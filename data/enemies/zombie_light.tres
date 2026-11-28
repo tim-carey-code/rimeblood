@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="EnemyDef" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_def.gd" id="1_def"]
+[ext_resource type="PackedScene" path="res://assets/characters/kenney_mini/character-zombie.glb" id="2_model"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"zombie_light"
+model_scene = ExtResource("2_model")
+model_scale = 2.3
+walk_anim = &"walk"
+walk_anim_speed = 1.0
+attack_anim = &"attack-melee-right"
+vat_path = "res://assets/vat/zombie_light_vat.res"

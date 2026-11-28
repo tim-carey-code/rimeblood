@@ -1,0 +1,49 @@
+[gd_scene load_steps=6 format=3]
+
+[sub_resource type="Gradient" id="Gradient_b"]
+colors = PackedColorArray(0.85, 0.05, 0.08, 1, 0.25, 0, 0.02, 0)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_b"]
+gradient = SubResource("Gradient_b")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_b"]
+emission_shape = 6
+emission_ring_axis = Vector3(0, 1, 0)
+emission_ring_height = 0.2
+emission_ring_radius = 0.6
+emission_ring_inner_radius = 0.2
+direction = Vector3(1, 0.25, 0)
+spread = 180.0
+flatness = 0.85
+initial_velocity_min = 7.0
+initial_velocity_max = 11.0
+gravity = Vector3(0, -6, 0)
+damping_min = 4.0
+damping_max = 6.0
+scale_min = 0.6
+scale_max = 1.2
+color_ramp = SubResource("GradientTexture1D_b")
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_b"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+billboard_mode = 3
+particles_anim_h_frames = 1
+particles_anim_v_frames = 1
+particles_anim_loop = false
+
+[sub_resource type="QuadMesh" id="QuadMesh_b"]
+material = SubResource("StandardMaterial3D_b")
+size = Vector2(0.35, 0.35)
+
+[node name="Burst" type="GPUParticles3D"]
+emitting = false
+amount = 160
+lifetime = 0.7
+one_shot = true
+explosiveness = 0.95
+visibility_aabb = AABB(-8, -2, -8, 16, 6, 16)
+process_material = SubResource("ParticleProcessMaterial_b")
+draw_pass_1 = SubResource("QuadMesh_b")
