@@ -53,6 +53,7 @@ var _mouse_pos := Vector2.ZERO
 var _mouse_seen := false
 var _click_held := false
 var _click_moved := false
+var _click_target: Enemy              ## held left mouse on an enemy: keep attacking it
 var _retarget_timer := 0.0
 var _mode_t := 0.0                   ## time left in CASTING / DODGING / MISTING
 var _invuln_t := 0.0
@@ -191,6 +192,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton and event.is_action("move_click"):
 		_click_held = event.pressed
 		_click_moved = false
+		_click_target = null
 		if event.pressed and alive:
 			_on_left_click(event.position, event.shift_pressed)
 	if not alive:
@@ -219,6 +221,7 @@ func _on_left_click(screen_pos: Vector2, attack_in_place: bool) -> void:
 	var target := enemy_near_point(p, 1.2)
 	if target or attack_in_place:
 		path = PackedVector3Array()
+		_click_target = target
 		skills.request("basic_attack", target)
 		return
 	move_to_screen_point(screen_pos)
@@ -361,8 +364,14 @@ func _physics_process(delta: float) -> void:
 		if stick != Vector3.ZERO:
 			path = PackedVector3Array()        # the stick always wins over a click-move
 			move = stick
+			skills.approach_move(stick)        # and over walking to a clicked enemy
 		else:
-			if _click_held and _click_moved:
+			if _click_held and _click_target:
+				if is_instance_valid(_click_target) and _click_target.alive:
+					skills.request("basic_attack", _click_target)   # holding the button keeps attacking
+				else:
+					_click_target = null
+			elif _click_held and _click_moved:
 				_retarget_timer -= delta
 				if _retarget_timer <= 0.0:
 					_retarget_timer = 0.15

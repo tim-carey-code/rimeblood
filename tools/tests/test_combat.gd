@@ -30,6 +30,7 @@ func place_hero(p: Vector3, face := Vector3(0, 0, -1)) -> void:
 	strip.rig.snap()
 
 func fresh() -> void:
+	hero.device = Player.Device.PAD   # a test that clicked leaves the mouse owning facing otherwise
 	crowd.clear()
 	crowd.corpses.clear()
 	strip.projectiles.clear()
@@ -68,6 +69,36 @@ func run() -> void:
 	check(not e.alive, "the basic attack kills a level 1 Hollowed (%d hits)" % hits)
 	check(hero.warmth > 10.0 + hits * 0.5, "the basic attack returns Warmth on hit (%.1f)" % hero.warmth)
 	check(hits >= 5 and hits <= 12, "the basic attack (Gutting Lancet 2-5) is weaker than Leech Bolt (%d hits to kill 24 life)" % hits)
+
+	# --- Keyboard and mouse: a click on an enemy walks to it and attacks; holding the button keeps
+	# attacking; the stick cancels the walk. ---
+	await fresh()
+	e = spawn(Vector3(0, 0, -6), 5)
+	await frames(2)
+	strip.rig.snap()
+	await get_tree().process_frame
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	click.position = strip.rig.camera.unproject_position(e.global_position + Vector3(0, 0.5, 0))
+	Input.parse_input_event(click)
+	var swings0 := int(hero.skills.used.get("basic_attack", 0))
+	await frames(120)
+	check(hero.global_position.distance_to(e.global_position) < Tuning.basic_attack_range + 0.8, "a click on an enemy walks the hero into reach (%.1f m)" % hero.global_position.distance_to(e.global_position))
+	check(int(hero.skills.used.get("basic_attack", 0)) - swings0 >= 2, "holding the button keeps attacking (%d swings)" % (int(hero.skills.used.get("basic_attack", 0)) - swings0))
+	var unclick := click.duplicate()
+	unclick.pressed = false
+	Input.parse_input_event(unclick)
+	await fresh()
+	e = spawn(Vector3(0, 0, -9), 5)
+	hero.skills.request("basic_attack", e)
+	await frames(10)
+	hero.scripted_stick = Vector2(-1, 0)
+	await frames(10)
+	hero.scripted_stick = Vector2.ZERO
+	var stood := hero.global_position
+	await frames(40)
+	check(hero.global_position.distance_to(stood) < 0.1, "the stick cancels walking to a clicked enemy (moved %.2f m after)" % hero.global_position.distance_to(stood))
 
 	# --- Leech Bolt: trash dies in 3-4 hits (plan §7: 24 / 8) ---
 	var spread := {}

@@ -7,7 +7,10 @@ A 3D action RPG (working title) in Godot 4.7.2: typed GDScript, Forward+ rendere
 gamepad first with keyboard and mouse. Read `docs/planning/OWNER_BRIEF.md` (owner decisions override
 everything else) and `docs/planning/research/RIMEBLOOD_3D_BRIEF.md` before changing behaviour.
 The plan is `docs/GAME_PLAN.md` (owner-approved for M1a). **M0, the engine spike, passed** on the owner's
-RTX 2070 (`docs/M0_RESULTS.md`); its arena, crowd and benches are the base for M1a.
+RTX 2070 (`docs/M0_RESULTS.md`). **M1a, combat feel**, is the grey-box strip (`docs/M1A_RESULTS.md`): the
+Leechwright's first skills, two enemy families, Thralls, corpses, potions, death and saves. Art direction
+(text only; the concept images are not in the repo): `docs/planning/ART_DIRECTION.md`. The Leechwright is
+**masked** (cracked porcelain, no facial animation; owner, 2026-11-28).
 Names: the frozen people are **the Hollowed** (never "Hollowborn"), the fire class is the **Hearthkeeper**, the
 combiner is the **Hearth-Pot**.
 
@@ -16,18 +19,26 @@ combiner is the **Hearth-Pot**.
 - Every action must work on gamepad **and** keyboard/mouse. Input actions are written by
   `tools/setup_input.gd`; edit that and re-run it, never hand-edit `[input]` in `project.godot`.
   R3 is reserved for target lock; B cancels in menus, Start pauses.
-- Placeholder numbers live in the `Tuning` autoload (`systems/tuning.gd`); enemy types are data
-  (`data/enemies/*.tres`, class `EnemyDef`).
-- Enemies have no per-node `_process`: the `Crowd` (`systems/crowd/crowd.gd`) ticks them in one loop. Keep it
-  that way; the crowd tricks (LOD, VAT far tier) depend on it.
-- Blender is not installed yet; nothing may depend on it.
+- Placeholder numbers live in the `Tuning` autoload (`systems/tuning.gd`); the plan's formulas in `Rules`
+  (`systems/rules.gd`, pure, unit-tested); skill numbers in `data/skills/leechwright.json`; enemy families
+  are data (`data/enemies/*.tres`, class `EnemyDef`); every shown name lives in `strings/en.json` (IDs are
+  snake_case).
+- Enemies and Thralls have no per-node `_process`: the `Crowd` (`systems/crowd/crowd.gd`) ticks them in one
+  loop. Keep it that way; the crowd tricks (LOD, VAT far tier) and the bench depend on it.
+- Agent runs never touch the owner's save (`user://saves/`): tests use `make_strip()` with a `user://test_*`
+  path or none; a direct run of the game takes `-- save=off`.
+- Blender 5.3 is installed (Flatpak; `blender` runs headless), but nothing in the game or tests may depend on it.
 
 ## Layout
-- `scenes/` scenes: `main/arena.tscn` (the grey-box arena, main scene), `player/`, `fx/`
-- `scripts/` per-feature nodes: `player/`, `camera/` (fixed ARPG camera), `enemies/` (`Enemy`, `EnemyDef`),
-  `skills/` (the M0 area burst), `world/` (`Arena`)
-- `systems/` game-wide logic: `tuning.gd` (autoload), `crowd/` (Crowd, mesh merge, VAT baker, shader)
-- `data/` resources that define content (`enemies/`)
+- `scenes/` scenes: `main/strip.tscn` (the M1a strip, **main scene**), `main/arena.tscn` (the M0 arena: bench
+  and tests), `player/`, `fx/`
+- `scripts/` per-feature nodes: `player/` (`Player`, `LeechwrightSkills`), `camera/` (fixed ARPG camera),
+  `enemies/` (`Enemy`, `EnemyDef`), `skills/` (the M0 area burst, bench only), `world/` (`GameWorld` and its
+  `Strip` and `Arena`), `ui/` (`GameHud`, `GameMenu`)
+- `systems/` game-wide logic: `tuning.gd` (autoload), `rules.gd`, `character_state.gd` (the saved hero),
+  `game_data.gd` (JSON tables), `combat/` (projectiles, hit feedback), `crowd/` (Crowd, corpses, mesh merge,
+  VAT baker, shader)
+- `data/` content (`enemies/`, `skills/`); `strings/` shown text
 - `assets/` files the game loads; third-party files only with a row in `assets/CREDITS.md`
 - `tools/` setup, bake, tests, bench and capture scripts; `docs/` results and playtest notes
 
@@ -38,7 +49,9 @@ tools/run_tests.sh                                                # import check
 tools/run_tests.sh movement enemies                               # just these tests
 python3 tools/check_docs.py                                       # doc links and referenced files exist
 godot --headless --audio-driver Dummy --path . -s res://tools/setup_input.gd   # rewrite the input map
-godot --headless --audio-driver Dummy --path . -s res://tools/build_arena.gd   # rebuild the arena and bake its navmesh
+godot --headless --audio-driver Dummy --path . -s res://tools/build_strip.gd   # rebuild the strip (main scene) and bake its navmesh
+godot --headless --audio-driver Dummy --path . -s res://tools/build_arena.gd   # rebuild the M0 arena and bake its navmesh
+godot --headless --audio-driver Dummy --path . -s res://tools/check_scripts.gd # quick: every script compiles
 godot --headless --audio-driver Dummy --path . -s res://tools/bake_vat.gd      # re-bake the VAT far tier after a model change
 ```
 Test scenes (each runs headless: `godot --headless --audio-driver Dummy --fixed-fps 60 --path . res://tools/tests/<name>.tscn`):
@@ -47,10 +60,15 @@ Test scenes (each runs headless: `godot --headless --audio-driver Dummy --fixed-
 - `tools/tests/test_enemies.tscn`: enemies spawn on the navmesh, reach the player, the area burst removes them
 - `tools/tests/test_crowd_modes.tscn`: every crowd preset switches at run time and does what it claims
 - `tools/tests/test_bench.tscn`: the CPU bench prints its table; the GPU bench logic writes its summary
+- `tools/tests/test_rules.tscn`: the plan's formulas and worked sums, skill points, belt and refill, death penalty, saving (round trip, backups, the v1 fixture)
+- `tools/tests/test_combat.tscn`: each M1a mechanic on the strip (five abilities, dodge, lock, tells, collisions, potions, hit-stop, occluders, far-tier shadows)
+- `tools/tests/test_playthrough.tscn`: a scripted hero goes from level 1 to 4 with every ability, kills the champions and the unique, dies, and its save round-trips
+- `tools/tests/test_smoke.tscn`: the main scene as the game starts it, 900 frames through the real input actions
 
 Test rules: tests extend `tools/tests/test_base.gd`, print `PASS`/`FAIL` lines and exit with the failure count.
 They strip joypad events first (a controller on this PC would steer the test player) and write only
-`user://test_*` files, which they delete. A test that fails to parse never quits by itself: `run_tests.sh`
+`user://test_*` files, which they delete. To press a button in a test use `Input.parse_input_event` with an
+`InputEventAction` (`Input.action_press` does not reach `_unhandled_input`). A test that fails to parse never quits by itself: `run_tests.sh`
 stops it as soon as Godot prints a parse or compile error, has a per-scene timeout (`TIMEOUT`, default 120 s)
 and each test has a watchdog.
 
@@ -58,6 +76,7 @@ and each test has a watchdog.
 ```
 godot --headless --audio-driver Dummy --fixed-fps 60 --path . res://tools/bench/bench.tscn -- count=150 preset=c
 tools/bench/run_cpu_bench.sh                                      # every count x preset, markdown table (about 1.5 min)
+tools/bench/run_m1a_bench.sh                                      # M1a rows: ring, dense, summoner (about 2 min)
 tools/bench/run_gpu_bench.sh                                      # OWNER ONLY: opens a window on his desktop
 ```
 Presets: `a` AnimationPlayer per enemy, `a_tree` AnimationTree per enemy, `b` = a + LOD (**the game's
@@ -108,3 +127,9 @@ result and must never be overwritten (the confirmed 2026-11-28 run is kept in `d
 - Baked navmesh polygons sit about 0.5 m above the floor; snap spawn points to the ground (`Crowd._ground`).
 - `Performance.TIME_PROCESS`, `TIME_PHYSICS_PROCESS` and `TIME_NAVIGATION_PROCESS` are the maximum over the
   last second, not per-frame values. The bench uses its own clocks.
+- `MeshInstance3D.bake_mesh_from_current_skeleton_pose` fails headless (the dummy renderer registers no
+  skins); corpses are skinned on the CPU (`Corpses.bake_pose`).
+- A MultiMesh's unwritten instances hold garbage transforms that blow up its bounding box (it then fails to
+  draw): size it to exactly the instances written, or set a custom AABB.
+- Hit-stop works through `Engine.time_scale`; its once-a-second limit counts wall-clock time, because frame
+  deltas summed under `--fixed-fps` (tests) went wrong while time was slowed.

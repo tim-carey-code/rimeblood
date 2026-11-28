@@ -19,6 +19,7 @@ var _buffer_t := 0.0
 var _buffer_target: Enemy
 var _approach: Enemy                  ## basic attack on a clicked enemy out of reach: walk to it first
 var _time := 0.0
+var _held_block_t := 0.0              ## after a menu closes, held buttons wait until released
 var _cast_id := 0
 var _thrall_def: EnemyDef = preload("res://data/enemies/thrall.tres")
 
@@ -51,9 +52,28 @@ func request(id: String, target: Enemy = null) -> void:
 	if id == "basic_attack" and target:
 		_approach = target
 
+## Held buttons are ignored until `time` passes and they are released (the A or B that closed a menu must
+## not attack or raise a Thrall).
+func block_held(time := 0.25) -> void:
+	_held_block_t = time
+	_buffer_id = ""
+
+func _any_held() -> bool:
+	if Input.is_action_pressed(ATTACK_ACTION):
+		return true
+	for action: String in SLOTS:
+		if Input.is_action_pressed(action):
+			return true
+	return false
+
 ## Called by the hero every physics tick.
 func tick(delta: float) -> void:
 	_time += delta
+	if _held_block_t > 0.0:
+		_held_block_t -= delta
+		if _held_block_t <= 0.0 and _any_held():
+			_held_block_t = 0.05   # still held: wait for the release
+		return
 	if hero.is_busy():
 		_buffer_t -= delta
 		if _buffer_t <= 0.0:
@@ -82,7 +102,13 @@ func tick(delta: float) -> void:
 
 ## While walking to a clicked enemy for a basic attack, the hero heads for it.
 func approach_move(move: Vector3) -> Vector3:
-	if move != Vector3.ZERO or _approach == null:
+	if _approach == null:
+		return move
+	if move != Vector3.ZERO:
+		# The stick (or a click on the ground) takes over: forget the clicked enemy.
+		_approach = null
+		if _buffer_id == "basic_attack":
+			_buffer_id = ""
 		return move
 	if not is_instance_valid(_approach) or not _approach.alive:
 		_approach = null

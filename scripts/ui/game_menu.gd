@@ -126,6 +126,7 @@ func close() -> void:
 	visible = false
 	get_tree().paused = false
 	if world:
+		world.player.skills.block_held()
 		world.save_game()
 
 func is_open() -> bool:
