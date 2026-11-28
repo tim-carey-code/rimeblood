@@ -1,0 +1,13 @@
+# Godot 4 cache and editor data (regenerated automatically)
+.godot/
+# Export output
+/build/
+*.x86_64
+*.exe
+*.pck
+# Private concept images and downloaded source assets stay out of the repo
+/art-samples/
+# OS clutter
+.DS_Store
+*~
+__pycache__/
