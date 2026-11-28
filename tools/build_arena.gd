@@ -22,6 +22,7 @@ const OBSTACLES := [
 	[-38.0, -2.0, 4.0, 5.0, 4.0],
 ]
 const PILLAR_RING := 10.0
+const PLAYER_START := Vector3.ZERO
 const PILLARS := 6
 
 var _root: Node3D
@@ -130,8 +131,13 @@ func _build() -> void:
 	brazier.add_child(fire)
 
 	region.bake_navigation_mesh(false)
+	var baked := region.navigation_mesh.get_polygon_count()
+	# Recast also finds "floor" on obstacle tops and inside the hollow box colliders. Keep only the polygons
+	# connected to the player's start; those islands would otherwise take spawns and clicks.
+	region.navigation_mesh = _keep_reachable(region.navigation_mesh, PLAYER_START)
 	var polys := region.navigation_mesh.get_polygon_count()
-	print("build_arena: navmesh baked, %d polygons, %d vertices" % [polys, region.navigation_mesh.get_vertices().size()])
+	print("build_arena: navmesh baked, %d polygons (%d unreachable islands removed), %d vertices" % [
+			polys, baked - polys, region.navigation_mesh.get_vertices().size()])
 	root.remove_child(region)
 	_root.add_child(region)
 
@@ -178,9 +184,97 @@ func _build() -> void:
 	var err := packed.pack(_root)
 	if err == OK:
 		err = ResourceSaver.save(packed, OUT)
+	if err == OK:
+		err = _stable_ids(OUT)
 	print("build_arena: saved %s (%s)" % [OUT, error_string(err)])
 	_root.free()
 	quit(0 if err == OK and polys > 0 else 1)
+
+## Godot gives every node a random unique_id on save; derive each from the node's path instead, so a rebuild
+## of an unchanged layout gives an unchanged file.
+func _stable_ids(path: String) -> Error:
+	var text := FileAccess.get_file_as_string(path)
+	var re := RegEx.create_from_string('\\[node name="([^"]+)"([^\\]]*?)unique_id=\\d+')
+	var parent_re := RegEx.create_from_string('parent="([^"]*)"')
+	var out := ""
+	var last := 0
+	var used := {}
+	for m in re.search_all(text):
+		var pm := parent_re.search(m.get_string(2))
+		var node_path := (pm.get_string(1) + "/" if pm else "") + m.get_string(1)
+		var id := (node_path.hash() & 0x7fffffff) | 1
+		while used.has(id):
+			id += 2
+		used[id] = true
+		out += text.substr(last, m.get_start() - last)
+		out += '[node name="%s"%sunique_id=%d' % [m.get_string(1), m.get_string(2), id]
+		last = m.get_end()
+	out += text.substr(last)
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f == null:
+		return FileAccess.get_open_error()
+	f.store_string(out)
+	f.close()
+	return OK
+
+## A copy of `nm` with only the polygons connected (by shared edges) to the polygon under `start`.
+func _keep_reachable(nm: NavigationMesh, start: Vector3) -> NavigationMesh:
+	var verts := nm.get_vertices()
+	var polys: Array[PackedInt32Array] = []
+	for i in nm.get_polygon_count():
+		polys.append(nm.get_polygon(i))
+	var by_edge := {}   # "a:b" (a < b) -> polygon indices
+	for i in polys.size():
+		var p := polys[i]
+		for k in p.size():
+			var a := p[k]
+			var b := p[(k + 1) % p.size()]
+			var key := "%d:%d" % [mini(a, b), maxi(a, b)]
+			if not by_edge.has(key):
+				by_edge[key] = []
+			by_edge[key].append(i)
+	var first := -1
+	for i in polys.size():
+		if _contains_xz(verts, polys[i], start) and absf(verts[polys[i][0]].y - start.y) < 1.0:
+			first = i
+			break
+	if first < 0:
+		push_error("build_arena: no navmesh polygon under the player start")
+		return nm
+	var seen := {first: true}
+	var queue: Array[int] = [first]
+	while not queue.is_empty():
+		var i: int = queue.pop_back()
+		var p := polys[i]
+		for k in p.size():
+			var a := p[k]
+			var b := p[(k + 1) % p.size()]
+			for j: int in by_edge["%d:%d" % [mini(a, b), maxi(a, b)]]:
+				if not seen.has(j):
+					seen[j] = true
+					queue.append(j)
+	var out: NavigationMesh = nm.duplicate()
+	out.clear_polygons()
+	var remap := {}
+	var new_verts := PackedVector3Array()
+	for i in polys.size():
+		if not seen.has(i):
+			continue
+		var np := PackedInt32Array()
+		for v in polys[i]:
+			if not remap.has(v):
+				remap[v] = new_verts.size()
+				new_verts.append(verts[v])
+			np.append(remap[v])
+		out.add_polygon(np)
+	out.vertices = new_verts
+	return out
+
+func _contains_xz(verts: PackedVector3Array, poly: PackedInt32Array, p: Vector3) -> bool:
+	var pts := PackedVector2Array()
+	for v in poly:
+		pts.append(Vector2(verts[v].x, verts[v].z))
+	return Geometry2D.is_point_in_polygon(Vector2(p.x, p.z), pts)
 
 func _snow() -> GPUParticles3D:
 	var p := GPUParticles3D.new()

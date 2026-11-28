@@ -77,7 +77,26 @@ func screen_to_nav_point(screen_pos: Vector2) -> Vector3:
 	var hit := get_world_3d().direct_space_state.intersect_ray(q)
 	if hit.is_empty():
 		return Vector3.INF
-	return NavigationServer3D.map_get_closest_point(get_world_3d().navigation_map, hit.position)
+	return walkable_point_toward_player(hit.position)
+
+## The navmesh point for a clicked world point. On open ground that is the point itself; on an obstacle (its
+## top or side, or ground the navmesh does not cover) it is the first walkable point on the line from the
+## click back to the player, i.e. the near side of the obstacle, never a point round the far side.
+func walkable_point_toward_player(p: Vector3) -> Vector3:
+	var map := get_world_3d().navigation_map
+	var q := NavigationServer3D.map_get_closest_point(map, p)
+	if Vector2(q.x - p.x, q.z - p.z).length() < 0.3 and absf(q.y - p.y) < 1.0:
+		return q
+	var a := Vector3(p.x, global_position.y, p.z)
+	var b := global_position
+	var dist := a.distance_to(b)
+	var steps := maxi(1, int(dist / 0.25))
+	for i in range(1, steps + 1):
+		var s := a.lerp(b, float(i) / steps)
+		var c := NavigationServer3D.map_get_closest_point(map, s)
+		if Vector2(c.x - s.x, c.z - s.z).length() < 0.15:
+			return c
+	return NavigationServer3D.map_get_closest_point(map, b)
 
 func move_to_screen_point(screen_pos: Vector2) -> bool:
 	var p := screen_to_nav_point(screen_pos)

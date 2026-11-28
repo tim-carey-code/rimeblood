@@ -160,16 +160,25 @@ func clear() -> void:
 	enemies.clear()
 
 func _spawn_point() -> Vector3:
+	return pick_spawn_point()
+
+## A random point in the spawn ring round the player that is on the navmesh AND reachable from the player
+## (a path ends on it), with the feet on the floor. Falls back to the player's own navmesh point.
+func pick_spawn_point() -> Vector3:
 	var center := player.global_position if player else Vector3.ZERO
 	var map := get_world_3d().navigation_map
-	for attempt in 10:
+	var home := NavigationServer3D.map_get_closest_point(map, center)
+	for attempt in 12:
 		var ang := _rng.randf() * TAU
 		var r := _rng.randf_range(spawn_ring.x, spawn_ring.y)
 		var p := center + Vector3(cos(ang) * r, 0.0, sin(ang) * r)
 		var q := NavigationServer3D.map_get_closest_point(map, p)
-		if Vector2(q.x - p.x, q.z - p.z).length() < 1.0:
+		if Vector2(q.x - p.x, q.z - p.z).length() >= 1.0:
+			continue
+		var path := NavigationServer3D.map_get_path(map, home, q, true)
+		if path.size() > 0 and path[path.size() - 1].distance_to(q) < 0.5:
 			return _ground(q)
-	return _ground(NavigationServer3D.map_get_closest_point(map, center + Vector3(spawn_ring.x, 0, 0)))
+	return _ground(home)
 
 ## Navmesh points sit a little above the floor (Recast cell height); put the feet on the ground.
 func _ground(p: Vector3) -> Vector3:
