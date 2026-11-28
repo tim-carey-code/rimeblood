@@ -64,8 +64,8 @@ stand-in). Nothing was downloaded or bought.
 - **Loot, gold drops, inventory, items:** M1b.
 - **Skills beyond the four:** Clot Shell, Red Thaw, Open Vein, Heartburst, Spine Wall and Raise Wailer show
   in the tree as "arrives in a later milestone".
-- **Hounds are humanoids** (the 7-bone Kenney zombie, scaled down and sped up): no quadruped is committed,
-  and the quadruped gate did not pass (below).
+- **Hounds are humanoids** (the 7-bone Kenney zombie, scaled down and sped up): no quadruped is committed
+  (the quadruped gate has since passed, below; building the hound is later work).
 - **Champion affixes:** champions have none. The plan's cut order mentions "the champion's second affix",
   but §7 gives champions no affixes; the unique has its two.
 - **Respec, the corner map, item labels, remapping:** not in M1a.
@@ -152,14 +152,16 @@ What the scenario leaves out (so the real numbers will be higher):
 
 Asked of a helper with the files already on disk (no new downloads); full report `docs/m1a/anim_gates.md`.
 
-- **Quadruped (the Sledge-Hound): NO, not verified.** No CC0 quadruped on disk has run, bite and death clips.
-  Quaternius Animal Pack Vol.2 (CC0; wolf, dog, cat) has only Idle and Walking (24 bones); Kenney Cube Pets
-  (CC0) have no skeleton. The likely pass, Quaternius' **Ultimate Animated Animal Pack** (CC0 on the author's
-  page, which lists Attack, Death and Gallop clips), was never actually downloaded: the file in the
-  downloads folder is a Google Drive "quota exceeded" page. **Retargeting:** clips move between animals of
-  the same pack in Godot 4.7.2 (Wolf's walk on the Dog and the Cat: 32 of 32 tracks after renaming the
-  armature path, or 24 of 24 through a custom 24-bone SkeletonProfile and BoneMap at import). Moving clips
-  onto a different quadruped rig is not proven (Godot has no quadruped profile).
+- **Quadruped (the Sledge-Hound): YES** (after the owner downloaded the pack, 2026-11-28). Quaternius'
+  **Ultimate Animated Animals** (CC0 1.0, per the `License.txt` inside the archive; kept outside the repo in
+  `~/.local/share/openclaw/rimeblood/downloads/quaternius_ultimate_animated_animals/`) has a Wolf (51 bones),
+  Husky, Fox and ShibaInu sharing one clip set: `Gallop` (run), `Walk`, `Attack` (bite), `Idle_HitReact1/2`
+  (hit), `Death`, `Gallop_Jump` and `Jump_ToIdle` (pounce), `Idle`, `Idle_2`, `Idle_2_HeadLow`, `Eating`. All
+  four import into Godot 4.7.2 and every clip moves the skeleton; the Wolf's clips play on the Fox (56 of 56
+  bone tracks), Husky (54 of 56) and ShibaInu (51 of 56; only missing tail bones), and the Husky's on the
+  Wolf (54 of 54). One rendered frame shows the gallop, bite, hit and death poses correctly. Not done: the
+  Sledge-Hound's special moves have no clips, and retargeting onto a rig from another pack was not tested.
+  (Before that, the agent's own fetch from the author's Google Drive hit "quota exceeded" on every file.)
 - **Casting clips (the Leechwright): YES.** KayKit's CC0 clips `Spellcast_Shoot` (cast forward),
   `Spellcasting` (a short channel loop), `Spellcast_Long`, `Spellcast_Raise`, and `Spellcast_Summon` (ground
   cast, Skeletons pack only) are on the same 41-bone rig as the Skeleton Minion the game already ships: 57
@@ -263,9 +265,12 @@ All bindings are InputMap actions written by `tools/setup_input.gd`; the HUD rea
 Removed: WASD, the T lock key, E and R skill keys, and the per-slot belt buttons (d-pad and 1-4): the belt
 stays, drunk left to right. Red Mist, like the dodge, goes towards the cursor on keyboard and mouse.
 
-### The quadruped gate: retried with approval
+### The quadruped gate: approved and passed
 
-See "The two animation questions" above for the result.
+Approved download of Quaternius' Ultimate Animated Animals. The author's only free route (a Google Drive
+folder linked from quaternius.com; the author's itch store has no page for this pack) refused every file with
+"quota exceeded" for 20 minutes; the owner then downloaded it himself and a copy was inspected. **The gate
+passes**: see "The two animation questions" above and `docs/m1a/anim_gates.md`.
 
 ## Not checked (needs the owner)
 
@@ -280,9 +285,9 @@ See "The two animation questions" above for the result.
 
 ## Risks that could change the milestone plan
 
-1. **The quadruped gate is still open.** M4's Sledge-Hound depends on it. Next step: fetch Quaternius' Ultimate
-   Animated Animal Pack (CC0, author's page) to `~/.local/share/openclaw/rimeblood/downloads/` and rerun the
-   helper's inspection; if it fails, the plan's code-driven fallbacks or a paid animator are the options.
+1. **The quadruped gate passed** (clips for run, bite, hit, death and pounce, shared across the pack's four
+   canines). What remains for M4's Sledge-Hound is the plan's own list: chain lash, sledge drag, harness
+   snap and howl have no library clips (code-driven fallbacks or Blender keys), and the look at 2-3x scale.
 2. **Crowd budget headroom is about 1.2 ms at p95** (150 packed, with Thralls and corpses) before M2's look,
    more families, ranged AI and status effects. b gives nothing in a dense fight, so savings must come from
    the AI and physics themselves (e.g. cheaper movement for enemies in the second rank) if M2 or M4 goes over.

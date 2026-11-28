@@ -6,7 +6,52 @@ Scratch project: `~/.cache/openclaw/project-scratch/m1a-gates/`, deleted after t
 
 ---
 
-## Q1 — Is there a free CC0 quadruped with run, bite/attack and death clips that is retargetable? → **NO, not verified with the files on disk**
+## Update, 2026-11-28 17:10: Q1 is now **YES** (the owner downloaded the pack)
+
+The owner fetched Quaternius' **Ultimate Animated Animals (July 2021)** from the author's Google Drive
+(the agent's own download hit Drive's "quota exceeded" on every file, three tries over 20 minutes). A copy
+of his zip (40,126,807 bytes, sha256 `42f0a7ce9414ac50…9e610d8e`) is extracted in
+`~/.local/share/openclaw/rimeblood/downloads/quaternius_ultimate_animated_animals/extracted/`; nothing from it
+is in the repo. `License.txt` in the archive reads, in full after the Patreon line: "License: CC0 1.0
+Universal (CC0 1.0) Public Domain Dedication https://creativecommons.org/publicdomain/zero/1.0/".
+
+The pack holds 12 animals (Alpaca, Bull, Cow, Deer, Donkey, Fox, Horse, Horse_White, **Husky**, ShibaInu, Stag,
+**Wolf**) in Blend, FBX, glTF (buffers embedded) and OBJ. The four canines share one clip set:
+
+| Clip | Wolf length | Sledge-Hound use |
+|---|---|---|
+| `Gallop` | 0.57 s | run, circle-and-rush |
+| `Walk` | 1.07 s | walk |
+| `Attack` | 1.33 s (Husky 1.20) | bite |
+| `Idle_HitReact1`, `Idle_HitReact2` | 0.67 s | hit |
+| `Death` | 1.07 s | death |
+| `Gallop_Jump`, `Jump_ToIdle` | 0.93 s, 1.33 s | pounce / leap |
+| `Idle`, `Idle_2`, `Idle_2_HeadLow`, `Eating` | 3.3-4 s, 2.5 s | idle, howl stand-in, corpse-eat |
+
+Rig: `AnimalArmature/Skeleton3D`, Wolf 51 bones (Body, Back, Torso1-3, Neck1-3, Head, 4-bone ears, front and
+back leg chains, an 8-bone tail, IK and pole targets), about 4,000 vertices; Husky 49, Fox 51, ShibaInu 46
+(shorter tails).
+
+What ran (Godot 4.7.2, headless, throwaway project; script `anim_gates_scripts/uaa_gate.gd`, output
+`uaa_gate_output.txt`): all four import with no errors and every clip moves the skeleton (Wolf, bones moved
+between 0% and 50% of the clip: Gallop 36 of 51, Walk 28, Attack 21, Idle_HitReact1 28, Death 33).
+**Retargeting within the pack:** with the track paths pointed at the target's skeleton and bones matched by
+name, the Wolf's Attack, Gallop and Death resolve 56 of 56 bone tracks on the Fox, 54 of 56 on the Husky and
+51 of 56 on the ShibaInu (the misses are tail bones those rigs lack: Tail7-8, Tail4-8), and they move the
+target's bones (Husky: Attack 21, Gallop 34, Death 32); the Husky's clips on the Wolf resolve 54 of 54. One
+frame rendered on the virtual display (software Vulkan) shows the Wolf mid-gallop, mid-bite, in a hit
+recoil and dead on its side: the poses read correctly.
+
+**Answer: YES.** A CC0 quadruped with run, bite, hit and death clips exists, imports into Godot 4.7.2, and its
+clips move between the pack's four canines. A scaled-up Wolf or Husky can stand in for the Sledge-Hound
+(M4). Still not done or not proven: the Sledge-Hound's own moves (chain lash, sledge drag, harness snap,
+howl) have no clips (the plan's code-driven fallbacks or Blender keys); moving these clips onto a rig from
+another pack (e.g. Animal Pack Vol.2's 24-bone wolf) was not tested; feel at 2-3x scale was not judged; no
+hound was built.
+
+---
+
+## Q1 (first pass, superseded by the update above) — Is there a free CC0 quadruped with run, bite/attack and death clips that is retargetable? → **NO, not verified with the files on disk**
 
 None of the downloaded quadruped packs has an attack/bite clip or a death clip. The pack that claims to have them was never downloaded.
 
@@ -112,5 +157,5 @@ None of the downloaded quadruped packs has an attack/bite clip or a death clip. 
 ---
 
 ## Bottom line
-- **Q1: NO, not verified.** There is no on-disk CC0 quadruped with run, bite and death clips. The likely pass is the Quaternius Ultimate Animated Animal Pack (CC0, claims Attack/Death/Gallop), but it was never downloaded (Google Drive quota error). Clip sharing between animals of the same pack is proven in Godot 4.7.2 with Quaternius Vol.2. Retargeting onto a different quadruped rig is not proven.
+- **Q1: NO, not verified (first pass; now YES, see the update at the top).** There is no on-disk CC0 quadruped with run, bite and death clips. The likely pass is the Quaternius Ultimate Animated Animal Pack (CC0, claims Attack/Death/Gallop), but it was never downloaded (Google Drive quota error). Clip sharing between animals of the same pack is proven in Godot 4.7.2 with Quaternius Vol.2. Retargeting onto a different quadruped rig is not proven.
 - **Q2: YES.** KayKit (CC0, Kay Lousberg) has `Spellcast_Shoot`, `Spellcasting`, `Spellcast_Long` and `Spellcast_Raise`, plus `Spellcast_Summon` in the Skeletons pack. They are on the **same 41-bone rig as the Skeleton_Minion** (57/57 tracks resolve with no retargeting). They also retarget through `SkeletonProfileHumanoid` (53/53 onto the Minion, 8/53 onto a 7-bone Kenney rig). There is no dedicated self-buff clip.
