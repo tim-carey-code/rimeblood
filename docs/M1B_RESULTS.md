@@ -173,6 +173,91 @@ The start square (chest, Brannoc, stash), drops with labels and beams, Banked Fi
 chooser, the character sheet. Looked at: labels are legible and coloured, the lancet reads as held, the screens
 lay out without overlap at 1280 x 720.
 
+## The Leech Bolt feel pass (follow-up, 2026-11-28)
+
+The owner played `b181021`: checks 1-4 passed; his one complaint was "Leech Bolt might feel flat". This pass
+changes only what a bolt looks and sounds like. **Balance did not move**: 6-10 Blood, 2 casts a second, 22 m,
+free, +2 Warmth at the hit, level 1 trash in 3-4 bolts (`test_combat`, unchanged, passes). Hit-stop is unchanged;
+there is no camera shake.
+
+**Play it:**
+```
+cd ~/Projects/rimeblood && git fetch && git checkout --detach origin/m1b/loot-loop && tools/play.sh
+```
+(The branch is checked out in the agent's worktree, so a plain `git checkout m1b/loot-loop` fails in the owner's
+folder.)
+
+**One switch:** `Tuning.combat_feel` (on by default), F9, or Options, "Combat feel". Off turns every piece below
+off at once, including on bolts already in flight, and the bolt goes back to M1a's round 26 m/s sphere from the
+body. Drop sounds are not part of it.
+
+What each item became (`systems/combat/combat_feel.gd`, one pooled node; `systems/sound_bank.gd`):
+1. **Sound.** Every sound is a named slot ([SOUNDS.md](SOUNDS.md)): a file named for the slot in
+   `assets/sounds/` wins; else the slot's recorded takes (one at random per play); else a code-made stand-in.
+   Volume, base pitch and per-play pitch variation per slot live in one table. **Recorded files from the owner's
+   three Kenney packs** (CC0; 35 files committed, each with a `CREDITS.md` row and the pack's `License.txt`
+   beside it): Leech Bolt hit `impactSoft_medium` (5 takes), kill `impactSoft_heavy` (5), basic attack swing
+   `drawKnife` (3) and hit `knifeSlice` (2), Clot Shards hit `impactGlass_light` (5), dodge `cloth` (4), enemy
+   death `dropLeather` pitched x0.85, hero hit `impactPunch_heavy` (5), footsteps `footstep_snow` (5, every
+   1.6 m). **Still code-made** (nothing fitted): the Leech Bolt cast, the wisp, the Clot Shards throw, Raise
+   Thrall, Red Mist. Every combat slot peaks at least 3 dB under the Rare drop (tested). The drop sounds are
+   unchanged. Under the Dummy driver (every test, bench and capture) sounds are logged, never played.
+2. **The leech.** Each Leech Bolt hit sends a red ember from the enemy back to the hero on a small arc in
+   `Tuning.wisp_time` (0.3 s); when it lands the Warmth bar glows for 0.18 s and the `wisp` slot plays. Warmth is
+   still granted at the hit.
+3. **The projectile.** The logical shot is unchanged (same start, height, radius and walls), but it is *drawn*
+   from the hand (the gear view's right-arm attachment) and eases onto the flight line in 0.12 s; it is a capsule
+   stretched along its flight (`bolt_stretch` 2.2), with a fading cone trail (`bolt_trail_length` 2.4 m) and a
+   small red OmniLight (`bolt_light_energy` 1.6, range 3.5 m). Speed with the feel on: `bolt_speed_feel` 33 m/s
+   (off: `projectile_speed` 26). Clot Shards share the trail (shorter).
+4. **The cast.** A red additive flash and a light pulse at the hand (0.09 s), and the hero's model (never the
+   body) kicks back `recoil_distance` 0.12 m over `recoil_time` 0.12 s. The bolt still leaves on the press.
+5. **The impact.** The enemy's *model* flinches along the bolt (`flinch_distance` 0.18 m, `flinch_time` 0.16 s;
+   the body, its AI and its attack are untouched); a blood splash decal, long along the bolt, goes down (own pool,
+   fades in 8 s); a 0.08 s light flash. On a kill: two blood bursts, a brighter flash, a bigger splash, and the
+   body turns to fall back along the bolt and slides up to `kill_slide` 0.6 m that way while the death clip plays
+   (dying bodies are out of the AI and collision; walls stop the slide). Clot Shards share the flinch and the fall.
+
+**Pools** (made once, nothing per cast or hit): 16 trails, 8 bolt lights, 6 flash lights, 4 hand flashes, 16
+wisps, 12 splashes, 24 flinch and 12 fall slots, 8 sound players. A bolt that finds every light busy flies without
+one (counted; zero in the 10 s split test).
+
+**Tuning** (all visual or sound; no rule reads them): `combat_feel` true, `bolt_speed_feel` 33.0, `bolt_stretch` 2.2,
+`bolt_trail_length` 2.4, `bolt_light_energy` 1.6, `recoil_distance` 0.12, `recoil_time` 0.12, `flinch_distance`
+0.18, `flinch_time` 0.16, `kill_slide` 0.6, `wisp_time` 0.3, `footstep_every` 1.6.
+
+**Tests:** `tools/tests/test_feel.tscn` (65 checks): the bolt drawn from the hand while the logical shot is
+unchanged, its trail, light and stretch, the flash and recoil (body unmoved), **one wisp per hit**, Warmth at the
+hit, the pulse about 0.3 s later, the flinch and its settling, the splash, the hit still 6-10 x 1.05, the kill
+fall (slide and facing), **each action's sound slot under the Dummy driver** (basic swing and hit, bolt cast, hit,
+kill, wisp, shards throw and hit, raise, mist, dodge, death, hero hit, footsteps), **the pools under a 10 s hold
+with The Last Wick's split** (60 bolts: no pool grows, every bolt lit, everything back in its pool after),
+**the F9 switch** (everything off at once, in flight too; 26 m/s, no wisp, flash, flinch, splash or sound; back on;
+the Options switch), and the sound slots (every table file exists, is credited and has its licence beside it;
+takes picked at random; **a file named for the slot, written by the test to a `user://` folder, is chosen over
+the table**; volume and pitch apply to it; drops unchanged; every combat slot at least 3 dB under the Rare).
+Every earlier test passes unchanged.
+
+**Bench** (dense fight, 150 enemies, preset b, the hero holding Leech Bolt into the mob, 2 bolts a second, every
+bolt hitting; `tools/bench/bench.tscn -- scenario=dense ... shards=0 bolts=1 feel=1|0`; three runs each,
+interleaved; raw in the agent's evidence):
+
+| feel | frame avg (runs) | frame p95 (runs) |
+|---|---|---|
+| on | 3.64 / 3.66 / 3.67 | 4.42 / 4.39 / 4.40 |
+| off | 3.64 / 3.63 / 3.67 | 4.26 / 4.29 / 4.36 |
+
+**The pass costs about 0.02 ms on average and about 0.1 ms at p95** (CPU, headless). Its GPU cost (lights, trails,
+decals) is not measured: headless renders nothing.
+
+**Screenshots** (virtual display): a bolt in flight (stretched, trail, red light on the snow) and an impact with
+the wisp on its way back, in the agent's evidence folder.
+
+**Could not judge:** whether any of it *feels* better, how the sounds sound (none was heard; recorded files were
+chosen by name, length and measured level), whether the volumes sit well together on real speakers, the lights'
+and trails' GPU cost and look on the RTX 2070 (software rendering only), and whether the wisp reads in a dense
+pack.
+
 ## Bench: do drops cost frame time?
 
 `tools/bench/run_m1b_bench.sh` (headless, `--fixed-fps 60`, 480 warm-up + 600 measured frames, two runs per row,

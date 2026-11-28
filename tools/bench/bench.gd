@@ -13,7 +13,7 @@ extends Node
 ##   godot --headless --audio-driver Dummy --fixed-fps 60 --path . res://tools/bench/bench.tscn -- count=150 preset=c
 ## User args after "--" (all optional): count=150 preset=a|a_tree|b|c|c_only|off frames=600 warmup=480
 ##   enemy=skeleton_minion|zombie_light|hollowed merge=1|0 hp=160 vat_distance=12
-##   scenario=ring|dense|summoner thralls=16 corpses=40 collide=1|0 shards=1|0 drops=1|0
+##   scenario=ring|dense|summoner thralls=16 corpses=40 collide=1|0 shards=1|0 drops=1|0 bolts=1|0 feel=1|0
 ## Bench enemies take 4 bursts (hp=160) so a dense mob forms round the player, as in a real pack fight.
 ## Every count and preset in one go, with a combined table: tools/bench/run_cpu_bench.sh
 ## Columns (ms of main-thread CPU per frame, from the bench's own clocks; Godot's Performance TIME_* monitors
@@ -48,6 +48,8 @@ var corpse_count := 40        ## summoner scenario
 var collide := true           ## enemies collide with each other (M1a); 0 = M0's avoidance only
 var shards := true            ## dense and summoner: the hero fires Clot Shards twice a second
 var drops := false            ## M1b: every kill rolls the §6 drop table; drops land with labels and beams
+var bolts := false            ## the feel pass: the hero holds Leech Bolt (2 casts a second) into the mob
+var feel := true              ## the feel pass on or off (Tuning.combat_feel)
 var read_args := true        ## false when a test embeds the bench and sets the fields itself
 var quit_when_done := true
 var table_text := ""
@@ -112,6 +114,7 @@ func _ready() -> void:
 	Tuning.enemy_collide = collide
 	Tuning.damage_numbers = true
 	Tuning.hit_stop = false        # hit-stop slows game time; the bench measures a steady fight
+	Tuning.combat_feel = feel
 	if vat_distance >= 0.0:
 		Tuning.vat_distance = vat_distance
 	arena = load("res://scenes/main/arena.tscn").instantiate()
@@ -173,6 +176,8 @@ func _parse_args(args: PackedStringArray) -> void:
 			"collide": collide = kv[1] != "0"
 			"shards": shards = kv[1] != "0"
 			"drops": drops = kv[1] != "0"
+			"bolts": bolts = kv[1] != "0"
+			"feel": feel = kv[1] != "0"
 
 func _edge_physics(first: bool) -> void:
 	if first:
@@ -209,6 +214,8 @@ func _drive_player(dt: float) -> void:
 		arena.skill.cast(p.global_position)
 	if scenario != "ring" and shards:
 		p.skills.cast("clot_shards")
+	if bolts:
+		p.skills.cast("leech_bolt")     # its cooldown keeps it at 2 a second, like holding the button
 
 func _record(frame_ms: float, now: int) -> void:
 	var crowd := arena.crowd
@@ -274,7 +281,7 @@ func _finish() -> void:
 		"corpses_avg": _counts.corpses / n, "attacking_avg": _counts.attacking / n, "near_avg": _counts.near / n,
 		"shots": arena.projectiles.fired, "hero_hits_taken": arena.player.hits_taken,
 		"drops": drops, "loot_rolls": arena.loot_rolls, "drops_made": arena.ground.drops, "ground_items": arena.ground.count(),
-		"labels_shown": arena.ground.shown_count(),
+		"labels_shown": arena.ground.shown_count(), "bolts": bolts, "feel": feel, "wisps": arena.feel.wisps_spawned,
 	}
 	var lines: Array[String] = []
 	lines.append("Rimeblood CPU bench (%s): %d x %s, preset %s, %d frames after %d warm-up (Godot %s, %s physics)" % [

@@ -168,6 +168,9 @@ func _process(delta: float) -> void:
 	life_text.text = "Life %d / %d" % [ceili(p.life), int(p.max_life())]
 	warmth_bar.max_value = p.max_warmth()
 	warmth_bar.value = p.warmth
+	# The leech arriving: the Warmth bar glows briefly (the feel pass).
+	var pulse: float = world.feel.pulse_t / 0.18 if world.feel else 0.0
+	warmth_bar.modulate = Color(1, 1, 1).lerp(Color(1.8, 1.25, 1.1), clampf(pulse, 0.0, 1.0))
 	warmth_text.text = "%s %d / %d" % [GameData.text("resource_warmth"), int(p.warmth), int(p.max_warmth())]
 	var lo := Rules.xp_for_level(st.level)
 	var hi := Rules.xp_for_level(st.level + 1)

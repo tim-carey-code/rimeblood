@@ -21,7 +21,6 @@ var sound_log: Array[String] = []   ## sounds asked for, newest last (tests read
 var _entries: Array[Dictionary] = []   ## {item, gold, pos, node, label, beam, decision}
 var _players: Array[AudioStreamPlayer] = []
 var _next_player := 0
-var _streams := {}
 var _beam_mesh: CylinderMesh
 var _beam_mats := {}
 var _shape_cache := {}
@@ -38,10 +37,6 @@ func _ready() -> void:
 		p.bus = "Master"
 		add_child(p)
 		_players.append(p)
-	for id: String in SOUND_IDS:
-		var path := "res://assets/sounds/drop_%s.wav" % id
-		if ResourceLoader.exists(path):
-			_streams[id] = load(path)
 	_beam_mesh = CylinderMesh.new()
 	_beam_mesh.top_radius = 0.035
 	_beam_mesh.bottom_radius = 0.09
@@ -192,12 +187,12 @@ func play(id: String) -> void:
 	sound_log.append(id)
 	if sound_log.size() > 64:
 		sound_log.remove_at(0)
-	if not sounds or not _streams.has(id) or _players.is_empty():
+	if not sounds or _players.is_empty():
 		return
 	var p := _players[_next_player]
 	_next_player = (_next_player + 1) % _players.size()
-	p.stream = _streams[id]
-	p.play()
+	if SoundBank.prepare(p, "drop_" + id):    # a slot: the owner's file in assets/audio/sfx/, else the stand-in
+		p.play()
 
 ## Applies the filter and labels again (after a preset change, a level-up or a label toggle).
 func refilter() -> void:

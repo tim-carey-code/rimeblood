@@ -21,8 +21,15 @@ class Shot:
 	var mesh: MeshInstance3D
 	var done := false
 	var hit_count := 0
+	# The feel pass (visual only): where the mesh is drawn relative to the logical shot, pooled trail and
+	# light indices (-1 = none) and the distance flown.
+	var vis_offset := Vector3.ZERO
+	var trail := -1
+	var light := -1
+	var travelled := 0.0
 
 var crowd: Crowd
+var feel: CombatFeel                  ## optional: the Leech Bolt feel pass (trail, light, stretch, hand start)
 var shots: Array[Shot] = []
 var fired := 0
 var _pool := {}                       ## kind -> Array[MeshInstance3D]
@@ -67,10 +74,24 @@ func fire(kind: String, from: Vector3, dir: Vector3, speed: float, range_m: floa
 	s.mesh = _take_mesh(kind)
 	s.mesh.global_position = s.pos
 	_orient(s)
+	if feel:
+		feel.attach_shot(s)
 	s.mesh.reset_physics_interpolation()
 	shots.append(s)
 	fired += 1
 	return s
+
+## The feel switch turned off: shots in flight drop their trail and light and look as they used to.
+func strip_feel() -> void:
+	for s in shots:
+		if feel:
+			feel.detach_shot(s)
+		s.vis_offset = Vector3.ZERO
+		if s.mesh:
+			s.mesh.mesh = _meshes.get(s.kind, _meshes["leech_bolt"])
+			s.mesh.global_basis = Basis.IDENTITY
+			_orient(s)
+			s.mesh.global_position = s.pos
 
 func clear() -> void:
 	for s in shots:
@@ -88,10 +109,14 @@ func _take_mesh(kind: String) -> MeshInstance3D:
 		add_child(mi)
 	else:
 		mi = pool.pop_back()
+	mi.mesh = _meshes.get(kind, _meshes["leech_bolt"])   # the feel pass may have swapped it
+	mi.global_basis = Basis.IDENTITY
 	mi.visible = true
 	return mi
 
 func _release(s: Shot) -> void:
+	if feel:
+		feel.detach_shot(s)
 	if s.mesh:
 		s.mesh.visible = false
 		if not _pool.has(s.kind):
@@ -143,12 +168,17 @@ func _physics_process(delta: float) -> void:
 					end = s.pos + s.dir * float(f[0])
 					s.done = true
 					break
-		s.left -= s.pos.distance_to(end)
+		var flown := s.pos.distance_to(end)
+		s.left -= flown
+		s.travelled += flown
 		s.pos = end
 		if wall or s.left <= 0.01:
 			s.done = true
 		if s.mesh:
-			s.mesh.global_position = s.pos
+			if feel and (s.trail >= 0 or s.light >= 0 or s.vis_offset != Vector3.ZERO):
+				feel.update_shot(s, s.travelled)
+			else:
+				s.mesh.global_position = s.pos
 	for i in range(shots.size() - 1, -1, -1):
 		if shots[i].done:
 			_release(shots[i])

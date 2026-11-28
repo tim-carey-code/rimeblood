@@ -1,0 +1,149 @@
+class_name SoundBank
+extends RefCounted
+## Every sound in the game is a named slot (docs/SOUNDS.md lists each one: when it plays, its files, its
+## volume). A slot plays, in this order of preference:
+##   1. a file named for the slot in res://assets/sounds/ (`<slot>.ogg` or `<slot>.wav`): drop one in and run
+##      tools/play.sh (it imports), no code change;
+##   2. the slot's recorded files from SLOTS (several takes: one is picked at random per play);
+##   3. the slot's code-made stand-in (tools/gen_sounds.py).
+## Volume, base pitch and per-play pitch variation are in SLOTS and apply to whichever file plays. Third-party
+## files need a row in assets/CREDITS.md and their pack's licence beside them (the tests check the rows).
+
+const SOUND_DIR := "res://assets/sounds/"
+const EXTENSIONS := ["ogg", "wav"]
+
+## slot -> {files: recorded takes (under assets/sounds/), stand_in: code-made file, volume_db, pitch (base),
+## pitch_var (± share per play), peak_db: the loudest take's peak in dBFS, measured with ffmpeg volumedetect for
+## recorded files (the tests measure the stand-ins). Loudness rule: peak_db + volume_db stays at least 3 dB under
+## the Rare drop's peak (-3.1 dB), so a Rare still stands out in a fight.}
+const SLOTS := {
+	# --- Drops (the loot filter picks the slot). Unchanged since M1b: the owner can tell a Rare by ear. ---
+	"drop_plain": {"stand_in": "drop_plain.wav", "volume_db": 0.0, "peak_db": -9.1},
+	"drop_socketed": {"stand_in": "drop_socketed.wav", "volume_db": 0.0, "peak_db": -6.9},
+	"drop_magic": {"stand_in": "drop_magic.wav", "volume_db": 0.0, "peak_db": -6.0},
+	"drop_rare": {"stand_in": "drop_rare.wav", "volume_db": 0.0, "peak_db": -3.1},
+	"drop_unique": {"stand_in": "drop_unique.wav", "volume_db": 0.0, "peak_db": -2.5},
+	"drop_cinder": {"stand_in": "drop_cinder.wav", "volume_db": 0.0, "peak_db": -5.2},
+	"drop_gem": {"stand_in": "drop_gem.wav", "volume_db": 0.0, "peak_db": -6.9},
+	"drop_gold": {"stand_in": "drop_gold.wav", "volume_db": 0.0, "peak_db": -8.0},
+	"drop_potion": {"stand_in": "drop_potion.wav", "volume_db": 0.0, "peak_db": -8.0},
+	"drop_frozen": {"stand_in": "drop_frozen.wav", "volume_db": 0.0, "peak_db": -5.2},
+	# --- Leech Bolt ---
+	"bolt_cast": {"stand_in": "sfx_bolt_cast.wav", "volume_db": -4.0, "pitch_var": 0.08, "peak_db": -9.9},
+	"bolt_hit": {"files": ["kenney_impact/impactSoft_medium_000.ogg", "kenney_impact/impactSoft_medium_001.ogg",
+		"kenney_impact/impactSoft_medium_002.ogg", "kenney_impact/impactSoft_medium_003.ogg", "kenney_impact/impactSoft_medium_004.ogg"],
+		"volume_db": -10.0, "pitch_var": 0.06, "peak_db": -0.9},
+	"bolt_kill": {"files": ["kenney_impact/impactSoft_heavy_000.ogg", "kenney_impact/impactSoft_heavy_001.ogg",
+		"kenney_impact/impactSoft_heavy_002.ogg", "kenney_impact/impactSoft_heavy_003.ogg", "kenney_impact/impactSoft_heavy_004.ogg"],
+		"volume_db": -5.5, "pitch_var": 0.05, "peak_db": -0.9},
+	"wisp": {"stand_in": "sfx_wisp.wav", "volume_db": -8.0, "pitch_var": 0.1, "peak_db": -14.0},
+	# --- The rest of the M1a kit ---
+	"basic_swing": {"files": ["kenney_rpg/drawKnife1.ogg", "kenney_rpg/drawKnife2.ogg", "kenney_rpg/drawKnife3.ogg"],
+		"volume_db": 5.0, "pitch_var": 0.06, "peak_db": -11.4},
+	"basic_hit": {"files": ["kenney_rpg/knifeSlice.ogg", "kenney_rpg/knifeSlice2.ogg"], "volume_db": -7.0, "pitch_var": 0.06, "peak_db": 0.0},
+	"shards_cast": {"stand_in": "sfx_shards_cast.wav", "volume_db": -5.0, "pitch_var": 0.08, "peak_db": -10.5},
+	"shards_hit": {"files": ["kenney_impact/impactGlass_light_000.ogg", "kenney_impact/impactGlass_light_001.ogg",
+		"kenney_impact/impactGlass_light_002.ogg", "kenney_impact/impactGlass_light_003.ogg", "kenney_impact/impactGlass_light_004.ogg"],
+		"volume_db": -7.0, "pitch_var": 0.1, "peak_db": -0.8},
+	"raise_thrall": {"stand_in": "sfx_raise_thrall.wav", "volume_db": -4.0, "pitch_var": 0.05, "peak_db": -8.9},
+	"red_mist": {"stand_in": "sfx_red_mist.wav", "volume_db": -4.0, "pitch_var": 0.06, "peak_db": -9.4},
+	"dodge": {"files": ["kenney_rpg/cloth1.ogg", "kenney_rpg/cloth2.ogg", "kenney_rpg/cloth3.ogg", "kenney_rpg/cloth4.ogg"],
+		"volume_db": -3.0, "pitch_var": 0.06, "peak_db": -3.5},
+	"enemy_death": {"files": ["kenney_rpg/dropLeather.ogg"], "volume_db": -8.0, "pitch": 0.85, "pitch_var": 0.06, "peak_db": -0.1},
+	"hero_hit": {"files": ["kenney_impact/impactPunch_heavy_000.ogg", "kenney_impact/impactPunch_heavy_001.ogg",
+		"kenney_impact/impactPunch_heavy_002.ogg", "kenney_impact/impactPunch_heavy_003.ogg", "kenney_impact/impactPunch_heavy_004.ogg"],
+		"volume_db": -6.0, "pitch_var": 0.05, "peak_db": -0.9},
+	"footstep": {"files": ["kenney_impact/footstep_snow_000.ogg", "kenney_impact/footstep_snow_001.ogg", "kenney_impact/footstep_snow_002.ogg",
+		"kenney_impact/footstep_snow_003.ogg", "kenney_impact/footstep_snow_004.ogg"], "volume_db": -11.0, "pitch_var": 0.08, "peak_db": -0.9},
+}
+const RARE_PEAK_DB := -3.1
+
+## Tests point this at a user:// folder to prove a file named for a slot wins.
+static var override_dir := SOUND_DIR
+static var _cache := {}        ## slot -> Array[AudioStream] (the takes)
+static var _source := {}       ## slot -> Array[String] (their paths)
+
+static func info(slot: String) -> Dictionary:
+	return SLOTS.get(slot, {})
+
+static func volume_db(slot: String) -> float:
+	return float(info(slot).get("volume_db", 0.0))
+
+static func pitch(slot: String) -> float:
+	return float(info(slot).get("pitch", 1.0))
+
+static func pitch_var(slot: String) -> float:
+	return float(info(slot).get("pitch_var", 0.0))
+
+## The paths a slot names in the table (recorded takes, or its stand-in).
+static func table_paths(slot: String) -> Array[String]:
+	var out: Array[String] = []
+	var d := info(slot)
+	for f: String in d.get("files", []):
+		out.append(SOUND_DIR.path_join(f))
+	if out.is_empty() and d.has("stand_in"):
+		out.append(SOUND_DIR.path_join(str(d.stand_in)))
+	return out
+
+static func _takes(slot: String) -> Array:
+	if _cache.has(slot):
+		return _cache[slot]
+	var streams := []
+	var paths: Array[String] = []
+	for ext: String in EXTENSIONS:
+		var path := override_dir.path_join("%s.%s" % [slot, ext])
+		var s := _load(path, ext)
+		if s:
+			streams.append(s)
+			paths.append(path)
+			break
+	if streams.is_empty():
+		for path in table_paths(slot):
+			var s := _load(path, path.get_extension())
+			if s:
+				streams.append(s)
+				paths.append(path)
+	_cache[slot] = streams
+	_source[slot] = paths
+	return streams
+
+## One take for a slot (random among several), or null.
+static func stream(slot: String) -> AudioStream:
+	var t := _takes(slot)
+	return t[randi() % t.size()] if t.size() > 0 else null
+
+## Every take a slot will pick from.
+static func takes(slot: String) -> Array:
+	return _takes(slot)
+
+## Where a slot's sound comes from (the first path; "" if none). Tests read it.
+static func source(slot: String) -> String:
+	_takes(slot)
+	var p: Array = _source.get(slot, [])
+	return str(p[0]) if p.size() > 0 else ""
+
+static func _load(path: String, ext: String) -> AudioStream:
+	# An imported file (in the project; tools/play.sh imports first), else a raw file read at run time.
+	if path.begins_with("res://") and ResourceLoader.exists(path):
+		return load(path) as AudioStream
+	if not FileAccess.file_exists(path):
+		return null
+	match ext:
+		"wav": return AudioStreamWAV.load_from_file(path)
+		"ogg": return AudioStreamOggVorbis.load_from_file(path)
+	return null
+
+static func clear_cache() -> void:
+	_cache.clear()
+	_source.clear()
+
+## Sets up a player for one play of a slot (a random take, its volume and pitch). False if it has no sound.
+static func prepare(p: AudioStreamPlayer, slot: String) -> bool:
+	var s := stream(slot)
+	if s == null:
+		return false
+	p.stream = s
+	p.volume_db = volume_db(slot)
+	var v := pitch_var(slot)
+	p.pitch_scale = pitch(slot) * (1.0 + (randf_range(-v, v) if v > 0.0 else 0.0))
+	return true

@@ -76,6 +76,7 @@ var gear_view: HeroGear              ## the equipped weapon and off-hand on the 
 var blocks := 0
 var _combat_t := -100.0              ## game time of the last blow given or taken
 var _clock := 0.0
+var _stride := 0.0                   ## m walked since the last footstep sound
 
 func _ready() -> void:
 	collision_layer = 2
@@ -276,6 +277,10 @@ func interact() -> void:
 	if world and world.has_method("try_interact") and world.try_interact(self):
 		interacted.emit()
 
+## The world's feel pass (sounds and effects), or null.
+func feel() -> CombatFeel:
+	return world.feel if world is GameWorld else null
+
 func _now() -> float:
 	return Time.get_ticks_msec() / 1000.0
 
@@ -447,6 +452,12 @@ func _physics_process(delta: float) -> void:
 func _after_move(move: Vector3, delta: float) -> void:
 	if move.length() > 0.05 or mode == Mode.DODGING or mode == Mode.MISTING:
 		still_time = 0.0
+		if mode == Mode.NORMAL:
+			_stride += velocity.length() * delta
+			if _stride >= Tuning.footstep_every:
+				_stride = 0.0
+				if feel():
+					feel().play("footstep")
 	else:
 		still_time += delta
 	_wade = 0
@@ -561,6 +572,8 @@ func dodge() -> bool:
 	_invuln_t = Tuning.dodge_invuln
 	path = PackedVector3Array()
 	dodges += 1
+	if feel():
+		feel().play("dodge", 0.06)
 	return true
 
 func _tick_dodge_charges(delta: float) -> void:
@@ -618,6 +631,8 @@ func take_enemy_hit(e: Enemy) -> void:
 		return
 	var dmg := Rules.damage_taken(e.hit_damage, true, state.defence(), maxi(e.level, 1))
 	hits_taken += 1
+	if feel():
+		feel().play("hero_hit", 0.05)
 	var thorns := state.mod("thorns")
 	if thorns > 0.0 and crowd and is_instance_valid(e) and e.alive:
 		crowd.damage_enemy(e, thorns, self)

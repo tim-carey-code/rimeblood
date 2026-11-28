@@ -219,7 +219,9 @@ func _basic_attack(target: Enemy) -> bool:
 	hero.face_toward(dir)
 	hero.begin_cast(Tuning.attack_root_time)
 	hero.play_action(&"attack-melee-right", 1.4)
+	_sfx("basic_swing")
 	if victim:
+		_sfx("basic_hit")
 		var st := hero.state
 		var w := st.weapon_damage()
 		var enh := (st.weapon().enhanced_damage() / 100.0) if st.weapon() else 0.0
@@ -241,14 +243,21 @@ func _leech_bolt() -> bool:
 	# The Last Wick (unique vessel): Leech Bolt splits into 3 bolts at 60% each.
 	var split := hero.state.mod("leech_bolt_split") > 0.0
 	var share := float(GameData.items().uniques.the_last_wick.split_share) if split else 1.0
-	var on_hit := func(_shot: Projectiles.Shot, e: Enemy) -> void:
+	var on_hit := func(shot: Projectiles.Shot, e: Enemy) -> void:
 		var d := Rules.spell_hit(rng.randf_range(float(dmg[0]), float(dmg[1])), float(s.per_rank), r, 0.0, gear) * share
-		_deal(e, d, cid)
-		hero.gain_warmth(float(s.get("warmth_on_hit", 2)))
+		var killed := _deal(e, d, cid)
+		hero.gain_warmth(float(s.get("warmth_on_hit", 2)))       # Warmth at the hit; the wisp only shows it
+		if hero.feel():
+			hero.feel().impact(e, shot.dir, killed, true)
 	var n := int(GameData.items().uniques.the_last_wick.split_count) if split else 1
+	var f := hero.feel()
+	var speed := Tuning.bolt_speed_feel if Tuning.combat_feel else Tuning.projectile_speed
+	if f:
+		f.play("bolt_cast", 0.08)
+		f.cast_flash(a[0])
 	for i in n:
 		var ang := 0.0 if n == 1 else lerpf(-0.26, 0.26, float(i) / (n - 1))
-		hero.projectiles.fire("leech_bolt", hero.global_position, (a[0] as Vector3).rotated(Vector3.UP, ang), Tuning.projectile_speed, float(s.range), 0.3, false, {}, on_hit)
+		hero.projectiles.fire("leech_bolt", hero.global_position, (a[0] as Vector3).rotated(Vector3.UP, ang), speed, float(s.range), 0.3, false, {}, on_hit)
 	return true
 
 ## The sheet's Leech Bolt numbers: [min, max, gear multiplier] (§4.2; the multiplier is "1.05" with a Plain
@@ -275,8 +284,12 @@ func _clot_shards() -> bool:
 	var fan := deg_to_rad(float(s.get("fan_deg", 30.0)))
 	var cid := _cast_id
 	var gear := hero.state.spell_gear(str(s.get("type", "physical")))
-	var on_hit := func(_shot: Projectiles.Shot, e: Enemy) -> void:
-		_deal(e, Rules.spell_hit(rng.randf_range(float(dmg[0]), float(dmg[1])), float(s.per_rank), r, 0.0, gear), cid)
+	var on_hit := func(shot: Projectiles.Shot, e: Enemy) -> void:
+		var killed := _deal(e, Rules.spell_hit(rng.randf_range(float(dmg[0]), float(dmg[1])), float(s.per_rank), r, 0.0, gear), cid)
+		if hero.feel():
+			hero.feel().play("shards_hit", 0.1)
+			hero.feel().impact(e, shot.dir, killed, false)
+	_sfx("shards_cast", 0.08)
 	for i in n:
 		var ang := 0.0 if n == 1 else lerpf(-fan * 0.5, fan * 0.5, float(i) / (n - 1))
 		var dir: Vector3 = (a[0] as Vector3).rotated(Vector3.UP, ang)
@@ -313,6 +326,7 @@ func _raise_thrall() -> bool:
 	hero.begin_cast(Tuning.cast_root_time * 1.5)
 	hero.play_action(&"interact-right", 1.2)
 	var raised := 0
+	_sfx("raise_thrall", 0.05)
 	while idx >= 0 and crowd.allies.size() < limit:
 		var c := crowd.corpses.take(idx)
 		var t := crowd.spawn_thrall(_thrall_def, c.pos, hero.state.level, r)
@@ -367,6 +381,7 @@ func _red_mist() -> bool:
 	if Vector2(on_mesh.x - end.x, on_mesh.z - end.z).length() < 1.5:
 		end = Vector3(on_mesh.x, hero.global_position.y, on_mesh.z)
 	hero.start_mist(end, float(s.get("time", 0.25)))
+	_sfx("red_mist", 0.06)
 	return true
 
 ## Called while misting: enemies the mist passes through (within 1.2 m of its path) are hit once.
@@ -396,10 +411,14 @@ func _shoot_pose(dir: Vector3) -> void:
 	hero.begin_cast(Tuning.cast_root_time)
 	hero.play_action(&"holding-right-shoot", 1.0)
 
-## Damage from the hero: numbers and hit-stop come from here and the world's listeners.
-func _deal(e: Enemy, amount: float, cast_id := -1) -> void:
+func _sfx(id: String, pitch_var := 0.0) -> void:
+	if hero.feel():
+		hero.feel().play(id, pitch_var)
+
+## Damage from the hero: numbers and hit-stop come from here and the world's listeners. True if it killed.
+func _deal(e: Enemy, amount: float, cast_id := -1) -> bool:
 	if not is_instance_valid(e) or not e.alive:
-		return
+		return false
 	var share := amount / maxf(e.max_health, 1.0)
 	var elite := e.is_elite()
 	hero.in_combat()
@@ -409,3 +428,4 @@ func _deal(e: Enemy, amount: float, cast_id := -1) -> void:
 		hero.life = minf(hero.max_life(), hero.life + amount * loh / 100.0)
 	if hero.feedback and (share >= Tuning.hit_stop_life_share or (killed and elite)):
 		hero.feedback.hit_stop(cast_id if cast_id >= 0 else _cast_id)
+	return killed

@@ -99,6 +99,8 @@ func _actions() -> Dictionary:
 		"toggle_damage_numbers": [_key(KEY_F6)],
 		"debug_drop_unique": [_key(KEY_F7)],
 		"debug_drop_cinders": [_key(KEY_F8)],
+		# The Leech Bolt feel pass on / off (sounds, trail, light, flash, recoil, flinch, splash, wisp), to compare.
+		"toggle_feel": [_key(KEY_F9)],
 		# Menus: B (or Escape) cancels. In play B dodges; menus pause play, so they never collide.
 		"ui_cancel": [_key(KEY_ESCAPE), _pad_button(JOY_BUTTON_B)],
 	}

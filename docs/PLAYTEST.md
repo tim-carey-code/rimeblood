@@ -2,17 +2,56 @@
 
 Each milestone ends with something for the owner to run. Newest first.
 
+## M1b follow-up: the Leech Bolt feel pass (about 10 minutes)
+
+You said Leech Bolt might feel flat. This pass changes how it **looks and sounds**, not what it does: still
+6-10 damage, 2 casts a second, 22 m, free, +2 Warmth a hit, and level 1 trash still dies in 3-4 bolts. The game
+now has **real recorded sounds** from the three Kenney packs you downloaded (CC0), plus code-made stand-ins where
+nothing in them fitted. Details: [M1B_RESULTS.md](M1B_RESULTS.md) ("The Leech Bolt feel pass"); every sound and
+its file: [SOUNDS.md](SOUNDS.md).
+
+**Start it** (the branch is checked out in the agent's worktree, so check out the remote branch detached):
+```
+cd ~/Projects/rimeblood && git fetch && git checkout --detach origin/m1b/loot-loop && tools/play.sh
+```
+
+**Press F9 any time** (or Options, "Combat feel") to switch the whole pass off and on, in the same fight, and
+compare. Off is exactly M1a's bolt: round, from your body, 26 m/s, silent.
+
+What changed, with the feel on:
+1. **Sound.** A hiss when the bolt leaves your hand, a soft wet hit, a heavier hit on a kill, each with a slightly
+   different pitch every time. The rest of the kit has a sound too: the basic attack (swing and hit), Clot Shards
+   (throw and a glassy hit), Raise Thrall, Red Mist, the dodge, an enemy dying, you being hit, footsteps in the
+   snow. The Rare drop is still the loudest thing in a fight.
+2. **The leech.** On each hit a small red ember flies back from the enemy to you (about 0.3 s) and your Warmth bar
+   glows when it arrives. (The Warmth itself still comes at the moment of the hit.)
+3. **The bolt.** It leaves your hand, not your middle; it is stretched along its flight with a short fading red
+   trail and a small red light on the snow, and it flies faster (33 m/s instead of 26).
+4. **The cast.** A red flash at your hand and a small kick back of your body (only the model; you don't move).
+5. **The impact.** The enemy flinches away along the bolt, a blood splash lands on the snow along it, a quick light
+   flashes. A killing bolt makes a bigger burst, and the body falls back and slides a little along the bolt.
+
+No camera shake, and hit-stop is unchanged (still in Options).
+
+### Questions
+1. **Does Leech Bolt still feel flat?** Compare F9 on and off on the first pack.
+2. **Do any sounds sound wrong?** Tell us the slot name from [SOUNDS.md](SOUNDS.md) (find it by what you were
+   doing). Five are still code-made stand-ins because nothing in the packs fitted: the Leech Bolt cast, the wisp,
+   the Clot Shards throw, Raise Thrall and Red Mist. If you find files for those, drop them in `assets/sounds/`
+   named after the slot (e.g. `bolt_cast.ogg`).
+3. Is the wisp readable in a pack, or too much with The Last Wick (F7; three bolts a cast)?
+
 ## M1b: the loot loop (about 20-30 minutes)
 
 The M1a road, now with loot: every kill rolls the drop table, items lie on the ground with coloured labels,
 beams and drop sounds, and you have an inventory, a paper doll, Brannoc the smith, a stash, the Hearth-Pot and
 the first Forging, **Banked Fire**. Also new: the **skill-slot screen** (your 2026-11-28 decision). Grey boxes,
-placeholder icons and **placeholder sounds made in code** (the first sounds in the game). What was built and
+placeholder icons and placeholder drop sounds made in code. What was built and
 measured: [M1B_RESULTS.md](M1B_RESULTS.md).
 
 **Start it (one command, in a terminal):**
 ```
-cd ~/Projects/rimeblood && git fetch && git checkout m1b/loot-loop && tools/play.sh
+cd ~/Projects/rimeblood && git fetch && git checkout --detach origin/m1b/loot-loop && tools/play.sh
 ```
 Your M1a hero carries over (the save is upgraded on load: your stub lancet becomes a Plain Gutting Lancet in
 your hand; your gold, level and skills stay). A new hero starts with no gold. To start over, delete
@@ -31,6 +70,7 @@ Everything from M1a stays. New:
 | Loot filter: Show all, Default, Strict, Very strict | Options tab | Z |
 | Skill slots | Start, then RB to Skills (top row) | K (top row) |
 | Debug drops | | F7: The Last Wick (the unique); F8: a Tallow and a Soot |
+| Combat feel on / off (the Leech Bolt pass) | | F9 (also in Options) |
 
 **In the inventory** (the game keeps running behind it; the hero stands still while it is open):
 

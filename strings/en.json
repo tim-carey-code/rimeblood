@@ -58,5 +58,6 @@
 	"opt_hit_stop": "Hit-stop",
 	"opt_crowd": "Crowd mode",
 	"opt_thrall_spike": "Minion spike (Thrall cap 16)",
-	"opt_lock_jump": "Lock jumps to the next enemy on a kill"
+	"opt_lock_jump": "Lock jumps to the next enemy on a kill",
+	"opt_combat_feel": "Combat feel: sounds, bolt trail and light, impacts, the leech wisp (F9)"
 }

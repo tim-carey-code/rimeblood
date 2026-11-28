@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Writes the placeholder drop sounds (assets/sounds/drop_*.wav), synthesised in code: no recordings, no
+"""Writes the placeholder drop sounds (assets/sounds/drop_*.wav) and combat sounds (assets/sounds/sfx_*.wav),
+synthesised in code: no recordings, no
 downloads. Deterministic (fixed seeds), so re-running it gives byte-identical files.
     python3 tools/gen_sounds.py
 The owner's check (GAME_PLAN.md M1b check 1) is "you can tell a Rare by sound alone", so each rarity has its
@@ -128,6 +129,117 @@ def frozen():
     return normalise(mix(*tracks), 0.55)
 
 
+# --- Combat sounds (the Leech Bolt feel pass): short, and every peak below the Rare drop's 0.7, so the Rare
+# still stands out in a fight. The game varies the pitch a little per play.
+
+
+def bandnoise(length, decay, seed, lowpass, highpass=0.0, attack=0.002):
+    """Noise through a one-pole low-pass and (optionally) a one-pole high-pass, with an envelope."""
+    rng = random.Random(seed)
+    out, lp, hp_prev, hp = [], 0.0, 0.0, 0.0
+    for i in range(int(RATE * length)):
+        t = i / RATE
+        lp += lowpass * (rng.uniform(-1, 1) - lp)
+        if highpass > 0.0:
+            hp = highpass * (hp + lp - hp_prev)
+            hp_prev = lp
+            x = hp
+        else:
+            x = lp
+        out.append(x * env(t, attack, decay))
+    return out
+
+
+def sweep(length, f0, f1, decay, attack=0.003, partials=((1.0, 1.0),)):
+    out, ph = [], 0.0
+    for i in range(int(RATE * length)):
+        t = i / RATE
+        f = f0 + (f1 - f0) * (t / length)
+        ph += 2 * math.pi * f / RATE
+        out.append(sum(a * math.sin(ph * r) for r, a in partials) * env(t, attack, decay))
+    return out
+
+
+def bolt_cast():
+    # A wet hiss of steam leaving the hand, with a small low push under it.
+    hiss = bandnoise(0.2, 0.06, 31, 0.5, 0.92, attack=0.006)
+    push = sweep(0.14, 260, 150, 0.04)
+    return normalise(mix([x * 0.9 for x in hiss], [x * 0.6 for x in push]), 0.32)
+
+
+def bolt_hit():
+    # A wet slap: a falling low thump, a short squelch of mid noise.
+    thump = sweep(0.2, 190, 70, 0.05, attack=0.001)
+    squelch = bandnoise(0.12, 0.03, 37, 0.25, attack=0.001)
+    return normalise(mix(thump, [x * 0.8 for x in squelch]), 0.42)
+
+
+def bolt_kill():
+    # Heavier: a deeper thump, a longer burst and a crack of bone.
+    thump = sweep(0.38, 140, 45, 0.11, attack=0.001)
+    burst = bandnoise(0.3, 0.08, 41, 0.18, attack=0.001)
+    crack = bandnoise(0.05, 0.01, 43, 0.9, 0.7)
+    return normalise(mix(thump, [x * 0.9 for x in burst], at(0.01, [x * 0.7 for x in crack])), 0.52)
+
+
+def basic_hit():
+    thwack = sweep(0.12, 320, 120, 0.03, attack=0.001)
+    return normalise(mix(thwack, [x * 0.7 for x in bandnoise(0.08, 0.02, 47, 0.35, attack=0.001)]), 0.36)
+
+
+def shards_cast():
+    # Ice forming and thrown: bright high noise and a quick glassy ring.
+    ice = bandnoise(0.16, 0.05, 53, 0.95, 0.85, attack=0.004)
+    ring = render(0.18, lambda t: tone(3100.0, t, ((1, 1), (1.31, 0.5))) * env(t, 0.002, 0.04))
+    return normalise(mix(ice, [x * 0.45 for x in ring]), 0.3)
+
+
+def shards_hit():
+    return normalise(mix(bandnoise(0.07, 0.012, 59, 0.9, 0.6, attack=0.0005), [x * 0.4 for x in sweep(0.06, 900, 500, 0.015)]), 0.3)
+
+
+def raise_thrall():
+    # A low groan rising, and a crackle of frozen joints.
+    groan = sweep(0.6, 70, 130, 0.25, attack=0.12, partials=((1, 1), (2, 0.4), (3, 0.2)))
+    crackle = mix(*[at(0.15 + 0.07 * k, bandnoise(0.03, 0.006, 61 + k, 0.8)) for k in range(5)])
+    return normalise(mix(groan, [x * 0.6 for x in crackle]), 0.36)
+
+
+def red_mist():
+    swell = bandnoise(0.32, 0.12, 67, 0.3, attack=0.08)
+    return normalise(mix(swell, [x * 0.3 for x in sweep(0.3, 220, 110, 0.1, attack=0.05)]), 0.34)
+
+
+def dodge():
+    return normalise(bandnoise(0.2, 0.05, 71, 0.45, 0.8, attack=0.03), 0.28)
+
+
+def enemy_death():
+    # Bones and frost giving way: a dull drop and a few clatters.
+    drop = sweep(0.25, 120, 60, 0.07, attack=0.002)
+    rng = random.Random(73)
+    clatter = mix(*[at(0.05 + 0.05 * k + rng.uniform(0, 0.02), bandnoise(0.03, 0.007, 74 + k, 0.7, 0.5)) for k in range(4)])
+    return normalise(mix(drop, [x * 0.8 for x in clatter]), 0.38)
+
+
+def hero_hit():
+    return normalise(mix(sweep(0.16, 150, 80, 0.05, attack=0.001), [x * 0.6 for x in bandnoise(0.1, 0.025, 79, 0.3, attack=0.001)]), 0.42)
+
+
+def wisp():
+    # The leech coming home: a soft airy rise, very quiet (it plays on every hit).
+    air = bandnoise(0.24, 0.08, 83, 0.6, 0.9, attack=0.06)
+    rise = sweep(0.24, 500, 900, 0.08, attack=0.05)
+    return normalise(mix([x * 0.5 for x in air], [x * 0.5 for x in rise]), 0.2)
+
+
+# Only the slots with no recorded file yet (systems/sound_bank.gd, docs/SOUNDS.md). The other functions are
+# the stand-ins that recorded files replaced; put a name back here to bring one back.
+SFX = {"wisp": wisp, "bolt_cast": bolt_cast, "shards_cast": shards_cast, "raise_thrall": raise_thrall, "red_mist": red_mist}
+UNUSED = {"bolt_hit": bolt_hit, "bolt_kill": bolt_kill, "basic_hit": basic_hit, "shards_hit": shards_hit,
+          "dodge": dodge, "enemy_death": enemy_death, "hero_hit": hero_hit}
+
+
 SOUNDS = {"plain": plain, "socketed": socketed, "magic": magic, "rare": rare, "unique": unique, "cinder": cinder,
           "gem": gem, "gold": gold, "potion": potion, "frozen": frozen}
 
@@ -147,6 +259,10 @@ def main():
         s = fn()
         write(os.path.join(root, "drop_%s.wav" % name), s)
         print("drop_%s.wav %.2f s" % (name, len(s) / RATE))
+    for name, fn in SFX.items():
+        s = fn()
+        write(os.path.join(root, "sfx_%s.wav" % name), s)
+        print("sfx_%s.wav %.2f s, peak %.2f" % (name, len(s) / RATE, max(abs(x) for x in s)))
     return 0
 
 

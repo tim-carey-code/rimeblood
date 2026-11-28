@@ -71,6 +71,20 @@ var world_tier := 0
 var respawn_delay := 2.0
 var start_gold := 0                ## M1b: gold drops now (M1a gave a new hero 200, having no drops); saves keep theirs
 
+# --- The Leech Bolt feel pass (2026-11-28). Visual and sound only: no rule reads these. F9 / Options. ---
+var combat_feel := true            ## the whole pass: sounds, trail, light, hand start, flash, recoil, flinch, splash, wisp
+var bolt_speed_feel := 33.0        ## m/s Leech Bolt flies at with the feel on (off: projectile_speed, M1a's 26)
+var bolt_stretch := 2.2            ## the bolt's length / width
+var bolt_trail_length := 2.4       ## m
+var bolt_light_energy := 1.6       ## the small red light on each bolt (range 3.5 m)
+var recoil_distance := 0.12        ## m the hero's model kicks back on a cast (the body does not move)
+var recoil_time := 0.12
+var flinch_distance := 0.18        ## m an enemy's model kicks along the bolt (the body does not move)
+var flinch_time := 0.16
+var kill_slide := 0.6              ## m a body slides along the killing bolt while it falls
+var wisp_time := 0.3               ## s the red wisp takes from the enemy to the hero
+var footstep_every := 1.6          ## m walked between footstep sounds
+
 # --- Loot (plan §6; the tables are data/items/items.json) ---
 var frozen_chance := 0.0           ## §6 says 4% from normal monsters; 0 in M1b because thawing (the Thaw recipe) is M4
 

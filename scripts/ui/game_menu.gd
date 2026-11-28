@@ -30,6 +30,7 @@ var _slot_note: Label
 var _summary: Label
 var _skill_points: Label
 var _crowd_button: Button
+var _feel_button: CheckButton
 var _filter_button: Button
 var _labels_button: Button
 var last_message := ""
@@ -165,6 +166,14 @@ func _build_options() -> void:
 		cb.button_pressed = bool(Tuning.get(prop))
 		cb.toggled.connect(func(on: bool) -> void: Tuning.set(prop, on))
 		_opt_box.add_child(cb)
+	var feel_cb := CheckButton.new()
+	feel_cb.text = GameData.text("opt_combat_feel")
+	feel_cb.button_pressed = Tuning.combat_feel
+	feel_cb.toggled.connect(func(on: bool) -> void:
+		if on != Tuning.combat_feel:
+			world.set_combat_feel(on))
+	_opt_box.add_child(feel_cb)
+	_feel_button = feel_cb
 	_filter_button = Button.new()
 	_filter_button.pressed.connect(func() -> void:
 		cycle_filter()
@@ -428,5 +437,6 @@ func _refresh() -> void:
 		b.text = "%s  %d / 20\n%s" % [GameData.skill_name(id), st.rank(id), GameData.text("desc_" + id)]
 		b.disabled = not st.can_place_skill(id)
 	_crowd_button.text = "%s: %s" % [GameData.text("opt_crowd"), world.crowd.describe()]
+	_feel_button.set_pressed_no_signal(Tuning.combat_feel)
 	_filter_button.text = "%s: %s" % [GameData.text("opt_filter"), GameData.text("filter_" + st.filter)]
 	_labels_button.text = "%s: %s" % [GameData.text("opt_labels"), "on" if st.labels else "off"]

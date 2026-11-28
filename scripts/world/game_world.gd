@@ -23,6 +23,7 @@ var env: WorldEnvironment
 var xp_gained := 0.0
 var refills := 0
 var deaths := 0
+var feel: CombatFeel
 var ground: GroundItems
 var loot_rng := RandomNumberGenerator.new()
 var loot_rolls := 0                 ## kills that rolled the drop table (tests, bench)
@@ -48,6 +49,12 @@ func _ready() -> void:
 	feedback = Feedback.new()
 	feedback.name = "Feedback"
 	add_child(feedback)
+	feel = CombatFeel.new()
+	feel.name = "CombatFeel"
+	feel.hero = player
+	feel.feedback = feedback
+	add_child(feel)
+	projectiles.feel = feel
 	ground = GroundItems.new()
 	ground.name = "GroundItems"
 	add_child(ground)
@@ -115,6 +122,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		menu.toggle_labels()
 	elif event.is_action_pressed("cycle_filter") and menu:
 		menu.cycle_filter()
+	elif event.is_action_pressed("toggle_feel"):
+		set_combat_feel(not Tuning.combat_feel)
 	elif event.is_action_pressed("debug_drop_unique"):
 		debug_drop("unique")
 	elif event.is_action_pressed("debug_drop_cinders"):
@@ -143,6 +152,7 @@ func _on_enemy_died(e: Enemy, killer: Node) -> void:
 		feedback.blood(e.global_position, 2.0 if e.is_elite() else 1.4)
 	if e.team != Enemy.Team.HOSTILE:
 		return
+	feel.play("enemy_death", 0.08)
 	if loot_enabled and not e.summoned:
 		drop_loot(e)
 	if killer == player:
@@ -185,6 +195,14 @@ func scatter(drops: Array, at: Vector3) -> void:
 		else:
 			ground.drop(d.item, 0, p)
 
+## The feel pass on or off (F9, Options): shots in flight drop their trail and light at once.
+func set_combat_feel(enabled: bool) -> void:
+	if not enabled:
+		projectiles.strip_feel()
+	feel.set_enabled(enabled)
+	if hud:
+		hud.show_message("Combat feel: %s" % ("on" if enabled else "off (M1a)"))
+
 ## Debug drops (F7, F8): The Last Wick (the M1b unique: §6 makes it about one per 13 hours, so its check uses
 ## a debug drop), or a Tallow and a Soot (for trying a Forging in the wrong order).
 func debug_drop(what: String) -> void:
@@ -213,6 +231,7 @@ func _shatter(at: Vector3, damage: float) -> void:
 			return
 		var dmg := Rules.damage_taken(damage, true, player.state.defence(), 3)
 		feedback.number(player.global_position, dmg, Color(1.0, 0.35, 0.3))
+		feel.play("hero_hit", 0.05)
 		if not player.god:
 			player.life -= dmg
 			if player.life <= 0.0:
