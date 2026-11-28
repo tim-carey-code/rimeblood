@@ -84,11 +84,18 @@ static func spell_hit(base: float, per_rank: float, rank: int, synergy := 0.0, g
 static func attack_hit(weapon: float, strength: int, enhanced := 0.0, flat := 0.0, skill := 0.0, gear := 0.0, taken := 0.0, resist := 0.0) -> float:
 	return (weapon * (1.0 + enhanced) + flat) * (1.0 + skill) * (1.0 + 0.01 * strength + gear) * (1.0 + taken) * (1.0 - minf(resist, RESIST_CAP))
 
-## Physical damage the hero takes after Defence: Defence ÷ (Defence + 40 × attacker level), capped at 75%.
+## Physical damage stopped by Defence (owner decision 2026-11-28, replacing the plan's D / (D + 40 x level)):
+##   reduction = D / (D + DEFENCE_BASE + DEFENCE_PER_LEVEL x attacker level), capped at 75%.
+## Read it as: Defence equal to 250 + 10 x the attacker's level stops half of a hit; the 75% cap needs three
+## times that. An un-geared hero (Agility 15 = 30 Defence) stops about 10% at level 1 and a few % later, so
+## §7's ladder (15-29 trash blows) holds with Defence applied; armour is what moves the number.
+const DEFENCE_BASE := 250.0
+const DEFENCE_PER_LEVEL := 10.0
+
 static func defence_reduction(defence_value: float, attacker_level: int) -> float:
 	if defence_value <= 0.0:
 		return 0.0
-	return minf(DEFENCE_CAP, defence_value / (defence_value + 40.0 * attacker_level))
+	return minf(DEFENCE_CAP, defence_value / (defence_value + DEFENCE_BASE + DEFENCE_PER_LEVEL * maxi(attacker_level, 1)))
 
 static func damage_taken(amount: float, physical: bool, defence_value: float, attacker_level: int, resist := 0.0, other_reduction := 0.0) -> float:
 	var r := defence_reduction(defence_value, attacker_level) if physical else minf(resist, RESIST_CAP)

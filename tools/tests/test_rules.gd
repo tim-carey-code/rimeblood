@@ -35,7 +35,32 @@ func run() -> void:
 	check(near(Rules.spell_hit(8.0, 0.18, 2, 0.30, 0.20), 14.7, 0.05), "Leech Bolt rank 2 filler: 14.7 (%.2f)" % Rules.spell_hit(8.0, 0.18, 2, 0.30, 0.20))
 	check(near(Rules.spell_hit(10.0, 0.0, 1, 0.0, 0.0, 0.0, 0.9), 2.5), "resistance caps at 75%")
 	check(near(Rules.attack_hit(4.0, 12), 4.48), "basic attack: weapon x (1 + Strength %%) (%.2f)" % Rules.attack_hit(4.0, 12))
-	check(near(Rules.defence_reduction(30.0, 1), 30.0 / 70.0, 0.001) and near(Rules.defence_reduction(1.0e6, 1), 0.75), "Defence: D / (D + 40 x level), capped at 75%")
+	check(near(Rules.defence_reduction(30.0, 1), 30.0 / 290.0, 0.0001) and near(Rules.defence_reduction(1.0e6, 1), 0.75), "Defence: D / (D + 250 + 10 x attacker level), capped at 75%")
+	check(near(Rules.defence_reduction(950.0, 70), 0.5, 0.0001) and near(Rules.defence_reduction(2850.0, 70), 0.75, 0.0001) and Rules.defence_reduction(2800.0, 70) < 0.75,
+			"Defence of 250 + 10 x level halves a hit; the cap needs three times that (2,850 against level 70)")
+	# The §7 ladder with Defence applied: an un-geared hero (the plan's reference growth, 3 Vitality and
+	# 2 Spirit a level, Agility 15 = 30 Defence) at monster-level parity takes 15-29 Hollowed blows (5% of
+	# R(L)), near the middle; a plausibly geared one takes more (docs/M1A_RESULTS.md, the Defence table).
+	var hits_by_level := {}
+	var geared := {1: 53.0, 20: 92.5, 45: 205.5, 70: 538.2}
+	var gear_more := true
+	for lvl: int in [1, 20, 45, 70]:
+		var hp := Rules.max_life(lvl, 18 + 3 * (lvl - 1))
+		var blow := 0.05 * Rules.ref_life(lvl)
+		var n := ceili(hp / Rules.damage_taken(blow, true, Rules.defence(15), lvl))
+		var g := ceili(hp / Rules.damage_taken(blow, true, geared[lvl], lvl))
+		hits_by_level[lvl] = [n, g]
+		if g <= n:
+			gear_more = false
+	var in_ladder := true
+	for lvl: int in hits_by_level:
+		if hits_by_level[lvl][0] < 15 or hits_by_level[lvl][0] > 29:
+			in_ladder = false
+	check(in_ladder and hits_by_level[1][0] == 24, "un-geared at parity, Hollowed blows to die stay in 15-29 (level: [un-geared, geared] %s)" % str(hits_by_level))
+	check(gear_more and hits_by_level[70][1] >= 30, "armour makes a geared hero clearly tougher (level 70: %d blows vs %d)" % [hits_by_level[70][1], hits_by_level[70][0]])
+	var champ := ceili(Rules.max_life(1, 18) / Rules.damage_taken(0.05 * 1.7 * Rules.ref_life(1), true, 30.0, 1))
+	var uniq := ceili(Rules.max_life(1, 18) / Rules.damage_taken(0.05 * 2.0 * Rules.ref_life(1), true, 30.0, 1))
+	check(champ >= 9 and champ <= 17 and uniq >= 8 and uniq <= 15, "level 1 champion and unique blows to die sit in their ladder rows (%d in 9-17, %d in 8-15)" % [champ, uniq])
 	check(near(Rules.damage_taken(10.0, true, 0.0, 1, 0.0, 0.99), 1.5), "total reduction caps at 85%")
 	# --- Skills (§5) ---
 	var rt := GameData.skill("raise_thrall")
