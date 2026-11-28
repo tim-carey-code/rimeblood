@@ -96,6 +96,15 @@ func _parse_args(args: PackedStringArray) -> void:
 				if kv[1] == "1":
 					set_quick()
 
+func _driver_text() -> String:
+	var parts := Array(OS.get_video_adapter_driver_info()).filter(func(p: String) -> bool: return p.strip_edges() != "")
+	return " ".join(parts) if parts.size() > 0 else "unknown"
+
+## Monitor refresh rate in Hz, or 0 when the display server cannot tell (headless, Xvfb).
+func _refresh_hz() -> float:
+	var hz := DisplayServer.screen_get_refresh_rate()
+	return hz if is_finite(hz) and hz > 0.0 else 0.0
+
 ## The output name: agent checks (quick or headless) never write the owner's result file.
 static func resolve_out_name(requested: String, is_quick: bool, is_headless: bool) -> String:
 	if requested == "":
@@ -216,8 +225,8 @@ func _finish() -> void:
 		"os": OS.get_name() + " " + OS.get_version(),
 		"resolution": "%dx%d" % [size.x, size.y],
 		"display_server": DisplayServer.get_name(),
-		"gpu_driver": " ".join(OS.get_video_adapter_driver_info()),
-		"refresh_hz": DisplayServer.screen_get_refresh_rate(),
+		"gpu_driver": _driver_text(),
+		"refresh_hz": _refresh_hz(),
 		"vsync_off": DisplayServer.window_get_vsync_mode() == DisplayServer.VSYNC_DISABLED,
 		"seconds_per_config": seconds,
 		"date": Time.get_datetime_string_from_system(),
@@ -227,8 +236,8 @@ func _finish() -> void:
 	lines.append("Rimeblood M0 GPU bench, %s" % info.date)
 	lines.append("Godot %s | %s (%s) | GPU: %s (%s, API %s) | %s | V-Sync %s" % [info.godot, info.renderer,
 		info.driver, info.gpu, info.gpu_vendor, info.gpu_api, info.resolution, "off" if info.vsync_off else "ON"])
-	lines.append("Display: %s | driver %s | %.0f Hz | output %s" % [info.display_server, info.gpu_driver,
-		info.refresh_hz, out_name])
+	lines.append("Display: %s | driver %s | %s | output %s" % [info.display_server, info.gpu_driver,
+		("%.0f Hz" % info.refresh_hz) if info.refresh_hz > 0.0 else "refresh rate unknown", out_name])
 	lines.append("CPU: %s | %s | fog, snow, fire light on | %.1f s per config" % [info.cpu, info.os, seconds])
 	lines.append("%7s %6s %8s %7s %8s %8s %8s %8s %6s %13s" % ["enemies", "preset", "fps avg", "1% low", "ms avg",
 		"ms p99", "rend cpu", "gpu ms", "draws", "skinned/VAT drawn"])

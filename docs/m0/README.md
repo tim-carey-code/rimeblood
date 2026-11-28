@@ -6,3 +6,5 @@
 | [gpu_owner_2026-11-28.json](gpu_owner_2026-11-28.json) | The same run's JSON (`user://bench_gpu.json`, written by that run; its table matches the pasted text except trailing spaces). That commit's summary had no display server, driver version or refresh rate; later runs record them. |
 | [cpu_run1.jsonl](cpu_run1.jsonl), [cpu_run2.jsonl](cpu_run2.jsonl) | Two full CPU bench suites (24 runs each) at 0b6eb1d, headless, this machine |
 | [cpu_extra.jsonl](cpu_extra.jsonl) | CPU comparisons at 150 enemies: unmerged meshes, the 7-bone Kenney rig |
+| [cpu_after_review.jsonl](cpu_after_review.jsonl) | CPU check after the review fixes: 150 enemies, presets a, b and c, two runs each, interleaved with the next file |
+| [cpu_before_review_same_load.jsonl](cpu_before_review_same_load.jsonl) | The same runs at 0b6eb1d (before the fixes) under the same machine load, for the A/B |
