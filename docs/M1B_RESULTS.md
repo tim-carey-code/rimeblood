@@ -97,7 +97,7 @@ Stubbed or left for later, by design or by the plan:
 
 ## Verification (all by agent, headless or on a virtual display)
 
-`tools/run_tests.sh`: the import check and **14 test scenes, 523 checks, 0 failures, 0 script errors, no engine
+`tools/run_tests.sh`: the import check and **14 test scenes, 521 checks, 0 failures, 0 script errors, no engine
 ERROR lines**, run twice on the final commit with the same result (about 35 s). New in M1b:
 
 | Test | What it proves |
@@ -133,7 +133,7 @@ ran the main scene for 1,200 frames, exit 0, no errors or warnings.
    in the second: nothing forms.
 5. **The Hearth-Pot.** X moves 3 Soot in, Y stokes: one Peat. 3 Rough Amber: one Cut Amber.
 6. **Leech Bolt's sheet damage** reads gear x1.05 with the plain lancet, then x1.11 + the Forging roll with
-   Banked Fire (x1.18 on the seed's +7%); with the average +9% it reads **x1.20**. The character sheet shows it.
+   Banked Fire (the roll is random, as in play: x1.16 to x1.24; x1.21 on the last run); with the average +9% it reads **x1.20**. The character sheet shows it.
 7. **The stash.** A next to the stash opens it, X stashes the wrong-order lancet; after a reload of the strip
    it is there with its Cinders, and so are Banked Fire in hand, the chest's state and the slots.
 
