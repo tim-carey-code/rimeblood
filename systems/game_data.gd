@@ -1,13 +1,18 @@
 class_name GameData
 extends RefCounted
-## Loads the JSON tables once: shown names (strings/en.json) and the Leechwright's skills
-## (data/skills/leechwright.json). IDs are snake_case; shown names live only in strings/.
+## Loads the JSON tables once: shown names (strings/en.json and strings/items_en.json), the Leechwright's
+## skills (data/skills/leechwright.json), items (data/items/items.json) and loot-filter presets
+## (data/items/filters.json). IDs are snake_case; shown names live only in strings/.
 
-const STRINGS_PATH := "res://strings/en.json"
+const STRINGS_PATHS := ["res://strings/en.json", "res://strings/items_en.json"]
 const SKILLS_PATH := "res://data/skills/leechwright.json"
+const ITEMS_PATH := "res://data/items/items.json"
+const FILTERS_PATH := "res://data/items/filters.json"
 
 static var _strings := {}
 static var _skills := {}
+static var _items := {}
+static var _filters := {}
 
 static func _load_json(path: String) -> Dictionary:
 	var text := FileAccess.get_file_as_string(path)
@@ -17,11 +22,25 @@ static func _load_json(path: String) -> Dictionary:
 	push_error("GameData: cannot parse %s" % path)
 	return {}
 
+static func _ensure_strings() -> void:
+	if _strings.is_empty():
+		for p: String in STRINGS_PATHS:
+			_strings.merge(_load_json(p), true)
+
 ## The shown text for an id; the id itself if it has none (so a missing string is visible, not blank).
 static func text(id: String) -> String:
-	if _strings.is_empty():
-		_strings = _load_json(STRINGS_PATH)
+	_ensure_strings()
 	return str(_strings.get(id, id))
+
+static func has_text(id: String) -> bool:
+	_ensure_strings()
+	return _strings.has(id)
+
+## A list of shown words (e.g. the Rare name parts).
+static func text_list(id: String) -> Array:
+	_ensure_strings()
+	var v: Variant = _strings.get(id, [])
+	return v if v is Array else []
 
 static func skills() -> Dictionary:
 	if _skills.is_empty():
@@ -39,3 +58,13 @@ static func tabs() -> Array:
 
 static func skill_name(id: String) -> String:
 	return text("skill_" + id)
+
+static func items() -> Dictionary:
+	if _items.is_empty():
+		_items = _load_json(ITEMS_PATH)
+	return _items
+
+static func filters() -> Dictionary:
+	if _filters.is_empty():
+		_filters = _load_json(FILTERS_PATH)
+	return _filters

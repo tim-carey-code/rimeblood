@@ -5,9 +5,17 @@ extends GameWorld
 ## Hollowed with its minions (level 3) and a far end. Resting at the fire refills life, Warmth and the
 ## potions by the fire, saves, and fills the road again (respawns every pack), so levels 1-4 can be farmed
 ## in a few minutes. Dying costs 10% of your gold and brings you back to the fire; the unique resets.
+## M1b, the loot loop: kills drop loot (§6); the start square has a chest that opens once per save (1 Tallow,
+## 4 Soot, 3 Rough Amber), Brannoc the smith (buys anything, sells gear, Tinder and always a 2-socket Plain
+## Gutting Lancet) and the personal stash. A (or F, or a click) uses the nearest of them, or picks up the
+## nearest item; gold and potions are picked up by walking over them.
 
 const FIRE_REACH := 3.2               ## m: rest by standing this close and pressing A / F (or clicking it)
 const PICKUP_REACH := 1.1
+const NPC_REACH := 2.6                ## the chest, the stash and Brannoc
+const ITEM_REACH := 1.8               ## A picks up the nearest item this close
+
+@export var with_loot := true         ## M1b drops (tests of M1a mechanics turn it off)
 
 @export var save_enabled := true
 @export var save_path := CharacterState.DEFAULT_PATH
@@ -20,6 +28,13 @@ var unique: Enemy
 var rests := 0
 var _pickups: Array[Dictionary] = []  ## {pos, kind, node}
 var _pack_id := 0
+var vendor := Vendor.new()
+var chest: Node3D
+var stash_box: Node3D
+var brannoc: Node3D
+var shop_open := false
+var _pending := {}                    ## a clicked target to walk to: {"kind", "pos", "entry"}
+var _clock := 0.0
 var _hollowed: EnemyDef = preload("res://data/enemies/hollowed.tres")
 var _hound: EnemyDef = preload("res://data/enemies/frostjaw_hound.tres")
 
@@ -34,7 +49,12 @@ func _ready() -> void:
 			save_enabled = false
 		elif a.begins_with("save_path="):
 			save_path = a.trim_prefix("save_path=")
+	loot_enabled = with_loot
 	super._ready()
+	chest = get_node_or_null("Chest")
+	stash_box = get_node_or_null("Stash")
+	brannoc = get_node_or_null("Brannoc")
+	_dress_start_square()
 	var loaded := false
 	if save_enabled and load_on_start:
 		var err := player.state.load_from(save_path)
@@ -43,12 +63,58 @@ func _ready() -> void:
 			push_warning("Strip: save not loaded (%s); starting a new hero" % err)
 	if not loaded:
 		player.state.reset_new(Tuning.start_gold)
+	on_state_loaded()
 	player.refill()
 	player.revive_at(respawn_point())
 	crowd.set_preset(play_preset)
 	if auto_spawn:
 		await navigation_ready()
 		reset_area()
+
+## After a load (or a new hero): the filter, labels and the gear view follow the saved hero.
+func on_state_loaded() -> void:
+	ground.preset = player.state.filter
+	ground.hero_level = player.state.level
+	ground.labels_on = player.state.labels
+	ground.refilter()
+	player.gear_view.refresh()
+	_update_chest_look()
+
+## Brannoc's grey-box body (the hero's model, in a smith's leather and iron) and the chest's lid.
+func _dress_start_square() -> void:
+	if brannoc and brannoc.get_child_count() == 0:
+		var model: Node3D = (load("res://assets/characters/kenney_mini/character-female-a.glb") as PackedScene).instantiate()
+		model.scale = Vector3.ONE * 2.4
+		model.rotation.y = PI * 0.75
+		brannoc.add_child(model)
+		var leather := StandardMaterial3D.new()
+		leather.albedo_color = Color(0.36, 0.27, 0.2)
+		for n in model.find_children("*", "MeshInstance3D"):
+			(n as MeshInstance3D).material_override = leather
+		var ap := model.find_children("*", "AnimationPlayer")
+		if ap.size() > 0 and (ap[0] as AnimationPlayer).has_animation("idle"):
+			(ap[0] as AnimationPlayer).get_animation("idle").loop_mode = Animation.LOOP_LINEAR
+			(ap[0] as AnimationPlayer).play("idle")
+	for pair in [[chest, "place_chest"], [stash_box, "place_stash"], [brannoc, "npc_brannoc"]]:
+		var n: Node3D = pair[0]
+		if n and n.get_node_or_null("Sign") == null:
+			var l := Label3D.new()
+			l.name = "Sign"
+			l.text = GameData.text(pair[1])
+			l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			l.fixed_size = true
+			l.pixel_size = 0.0008
+			l.font_size = 24
+			l.outline_size = 6
+			l.modulate = Color(0.85, 0.82, 0.75)
+			l.position = Vector3(0, 2.6 if n == brannoc else 1.4, 0)
+			n.add_child(l)
+
+func _update_chest_look() -> void:
+	if chest:
+		var sign := chest.get_node_or_null("Sign") as Label3D
+		if sign:
+			sign.modulate = Color(0.5, 0.5, 0.5) if player.state.chest_opened else Color(0.95, 0.85, 0.6)
 
 func nav_probe_point() -> Vector3:
 	return respawn_point()
@@ -135,17 +201,144 @@ func _add_pickup(pos: Vector3, kind: String) -> void:
 func pickups_left() -> int:
 	return _pickups.size()
 
+# --- Things to use: the fire, the chest, Brannoc, the stash, items on the ground ------------------
+
+## [{"kind", "pos", "reach"}] for the start square's fixed things.
+func _places() -> Array:
+	var out := [{"kind": "fire", "pos": fire.global_position, "reach": FIRE_REACH}]
+	if chest:
+		out.append({"kind": "chest", "pos": chest.global_position, "reach": NPC_REACH})
+	if brannoc:
+		out.append({"kind": "brannoc", "pos": brannoc.global_position, "reach": NPC_REACH})
+	if stash_box:
+		out.append({"kind": "stash", "pos": stash_box.global_position, "reach": NPC_REACH})
+	return out
+
+## What A (or F) would use now: the nearest thing in reach, items included. {} if nothing.
+func nearest_use(hero: Player) -> Dictionary:
+	if not hero.alive:
+		return {}
+	var best := {}
+	var best_d := INF
+	for pl: Dictionary in _places():
+		var d := _flat_dist(hero.global_position, pl.pos)
+		if d <= float(pl.reach) and d < best_d:
+			best_d = d
+			best = pl
+	var e := ground.nearest(hero.global_position, ITEM_REACH)
+	if not e.is_empty():
+		var d := _flat_dist(hero.global_position, e.pos)
+		if d < best_d:
+			best = {"kind": "item", "pos": e.pos, "entry": e}
+	return best
+
 func can_interact(hero: Player) -> bool:
-	return hero.alive and _flat_dist(hero.global_position, fire.global_position) <= FIRE_REACH
+	return not nearest_use(hero).is_empty()
 
 func try_interact(hero: Player) -> bool:
-	if not can_interact(hero):
+	return use(nearest_use(hero))
+
+func use(what: Dictionary) -> bool:
+	if what.is_empty():
 		return false
-	rest()
+	match str(what.kind):
+		"fire": rest()
+		"chest": open_chest()
+		"brannoc": open_shop()
+		"stash": open_stash()
+		"item": return pick_up(what.entry)
 	return true
 
 func interact_point(p: Vector3) -> bool:
-	return _flat_dist(p, fire.global_position) <= 1.5 and can_interact(player)
+	return _flat_dist(p, fire.global_position) <= 1.5 and _flat_dist(player.global_position, fire.global_position) <= FIRE_REACH
+
+## A left click on an item (or its label), the chest, the stash or Brannoc: walk there and use it.
+func click_interact(screen_pos: Vector2, ground_point: Vector3) -> bool:
+	var e := ground.at_screen(rig.camera, screen_pos, ground_point)
+	var what := {}
+	if not e.is_empty():
+		what = {"kind": "item", "pos": e.pos, "entry": e, "reach": ITEM_REACH}
+	else:
+		for pl: Dictionary in _places():
+			if pl.kind != "fire" and _flat_dist(ground_point, pl.pos) <= 1.3:
+				what = pl
+				break
+	if what.is_empty():
+		return false
+	if _flat_dist(player.global_position, what.pos) <= float(what.get("reach", NPC_REACH)):
+		use(what)
+	else:
+		_pending = what
+		player.move_to(NavigationServer3D.map_get_closest_point(get_world_3d().navigation_map, what.pos))
+	return true
+
+## Picks up a drop: gold to the purse, a potion to the belt (else the backpack), anything else to the backpack.
+func pick_up(e: Dictionary) -> bool:
+	if e.is_empty():
+		return false
+	var st := player.state
+	if e.item == null:
+		st.gold += int(e.gold)
+		st.changed.emit()
+		ground.remove_entry(e)
+		return true
+	var it: Item = e.item
+	if it.kind == "potion" and st.add_potion(CharacterState.potion_kind(it.id)):
+		ground.remove_entry(e)
+		return true
+	st.new_item(it)
+	if not st.backpack.add(it):
+		if hud:
+			hud.show_message(GameData.text("msg_no_room"))
+		return false
+	st.changed.emit()
+	ground.remove_entry(e)
+	return true
+
+## The start chest (M1b seeding): opens once per save, 1 Tallow, 4 Soot and 3 Rough Amber on the ground.
+func open_chest() -> void:
+	if player.state.chest_opened:
+		if hud:
+			hud.show_message(GameData.text("msg_chest_empty"))
+		return
+	player.state.chest_opened = true
+	var drops := []
+	for row: Array in GameData.items().start_chest:
+		for i in int(row[2]):
+			drops.append({"kind": "item", "item": Item.make(str(row[0]), str(row[1]))})
+	scatter(drops, chest.global_position + Vector3(0, 0, -1.4))
+	_update_chest_look()
+	save_game()
+	if hud:
+		hud.show_message(GameData.text("msg_chest"))
+
+func open_shop() -> void:
+	vendor.on_open(player.state.level, _clock)
+	shop_open = true
+	if menu:
+		menu.open_inventory("shop")
+
+func close_shop() -> void:
+	if shop_open:
+		shop_open = false
+		vendor.on_close(_clock)
+
+func open_stash() -> void:
+	if menu:
+		menu.open_inventory("stash")
+
+## Puts potions knocked out of the belt (a belt taken off) in the backpack, else on the ground.
+func place_belt_spill() -> void:
+	for k in player.state.take_belt_spill():
+		var it := Item.make("potion", CharacterState.potion_item_id(k))
+		player.state.new_item(it)
+		if not player.state.backpack.add(it):
+			ground.drop(it, 0, player.global_position, false)
+
+## Drops an item from the cursor onto the ground at the hero's feet.
+func drop_from_hand(it: Item) -> void:
+	ground.hero_level = player.state.level
+	ground.drop(it, 0, player.global_position + player.facing * 0.8, false)
 
 static func _flat_dist(a: Vector3, b: Vector3) -> float:
 	return Vector2(a.x - b.x, a.z - b.z).length()
@@ -169,6 +362,9 @@ func _notification(what: int) -> void:
 
 func _process(delta: float) -> void:
 	super._process(delta)
+	_clock += delta
+	if loot_enabled or ground.count() > 0:
+		_tick_loot()
 	# Auto-pickup by walking over potions (plan §4.1, PROPOSED: gold and potions only).
 	for i in range(_pickups.size() - 1, -1, -1):
 		var p: Dictionary = _pickups[i]
@@ -176,5 +372,35 @@ func _process(delta: float) -> void:
 			if player.state.add_potion(p.kind):
 				(p.node as Node).queue_free()
 				_pickups.remove_at(i)
-	if hud and can_interact(player) and hud._msg_t <= 0.0:
-		hud.show_message(GameData.text("msg_rest_hint"), 0.6)
+	if hud and hud._msg_t <= 0.0:
+		var u := nearest_use(player)
+		if not u.is_empty():
+			var hint: String = {"fire": "msg_rest_hint", "chest": "hint_chest", "stash": "hint_stash", "brannoc": "hint_brannoc", "item": "hint_pickup"}[u.kind]
+			hud.show_message(GameData.text(hint), 0.6)
+
+## Walk-over pickup of gold and potions, the clicked target, the highlighted item and the labels.
+func _tick_loot() -> void:
+	var st := player.state
+	ground.hero_level = st.level
+	# Labels draw over everything, so they hide while the menu is up.
+	ground.set_labels(st.labels != Input.is_action_pressed("show_labels") and not (menu and menu.is_open()))
+	if not player.alive:
+		return
+	for e in ground.entries().duplicate():
+		if GroundItems.is_auto(e) and e.decision.show and _flat_dist(player.global_position, e.pos) <= PICKUP_REACH:
+			if e.item == null or st.add_potion(CharacterState.potion_kind((e.item as Item).id)):
+				if e.item == null:
+					st.gold += int(e.gold)
+					st.changed.emit()
+				ground.remove_entry(e)
+	if not _pending.is_empty():
+		if player.path.is_empty() and _flat_dist(player.global_position, _pending.pos) > float(_pending.get("reach", NPC_REACH)) + 0.5:
+			_pending = {}          # walked off somewhere else
+		elif _flat_dist(player.global_position, _pending.pos) <= float(_pending.get("reach", NPC_REACH)):
+			player.path = PackedVector3Array()
+			var w := _pending
+			_pending = {}
+			if w.kind != "item" or ground.entries().has(w.entry):
+				use(w)
+	var u := nearest_use(player)
+	ground.set_highlight(u.entry if u.get("kind", "") == "item" else {})

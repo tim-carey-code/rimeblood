@@ -2,7 +2,7 @@
 
 A 3D action RPG in Godot 4.7.2. The sun has not risen in nine years, and the thing that took it lives on the warmth of your blood.
 
-**Status:** the game plan is owner-approved for milestone M1a (2026-11-28). M0, the engine stress test, passed on the owner's machine (CPU and GPU): [docs/M0_RESULTS.md](docs/M0_RESULTS.md). **M1a, combat feel**, is on branch `m1a/combat-feel`: a grey-box road to fight on from level 1 to 4 with the Leechwright's first skills, Thralls, potions, death and saves ([docs/M1A_RESULTS.md](docs/M1A_RESULTS.md)). What to run: [docs/PLAYTEST.md](docs/PLAYTEST.md). Agents start at [AGENTS.md](AGENTS.md).
+**Status:** the game plan is owner-approved for milestone M1a (2026-11-28). M0, the engine stress test, passed on the owner's machine (CPU and GPU): [docs/M0_RESULTS.md](docs/M0_RESULTS.md). **M1a, combat feel**, is on branch `m1a/combat-feel`: a grey-box road to fight on from level 1 to 4 with the Leechwright's first skills, Thralls, potions, death and saves ([docs/M1A_RESULTS.md](docs/M1A_RESULTS.md)). **M1b, the loot loop**, is on branch `m1b/loot-loop`: drops, the inventory and paper doll, Brannoc the smith, the stash, the Hearth-Pot, the first Forging and the skill-slot screen ([docs/M1B_RESULTS.md](docs/M1B_RESULTS.md)). What to run: [docs/PLAYTEST.md](docs/PLAYTEST.md). Agents start at [AGENTS.md](AGENTS.md).
 
 - **The plan: [docs/GAME_PLAN.md](docs/GAME_PLAN.md)** (its review: [docs/planning/REVIEW_GAME_PLAN.md](docs/planning/REVIEW_GAME_PLAN.md))
 

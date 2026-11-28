@@ -9,6 +9,7 @@ extends Node3D
 @export var play_preset := "b"      ## M0 result: b; c (the VAT far tier) is kept in reserve (F2 cycles)
 @export var atmosphere := true      ## volumetric fog, snow and the shadowed fire light (GPU cost)
 @export var with_ui := true         ## HUD and menu (the bench leaves them out)
+@export var loot_enabled := false   ## M1b: kills roll the §6 drop table (the strip turns it on; the bench with drops=1)
 
 var player: Player
 var rig: ArpgCamera
@@ -22,6 +23,9 @@ var env: WorldEnvironment
 var xp_gained := 0.0
 var refills := 0
 var deaths := 0
+var ground: GroundItems
+var loot_rng := RandomNumberGenerator.new()
+var loot_rolls := 0                 ## kills that rolled the drop table (tests, bench)
 var _faded: Array[GeometryInstance3D] = []
 var _occluder_t := 0.0
 
@@ -44,6 +48,10 @@ func _ready() -> void:
 	feedback = Feedback.new()
 	feedback.name = "Feedback"
 	add_child(feedback)
+	ground = GroundItems.new()
+	ground.name = "GroundItems"
+	add_child(ground)
+	loot_rng.randomize()
 	player.crowd = crowd
 	player.projectiles = projectiles
 	player.feedback = feedback
@@ -103,6 +111,14 @@ func _unhandled_input(event: InputEvent) -> void:
 			hud.show_message(GameData.text("msg_thrall_spike") % (Tuning.thrall_cap if Tuning.thrall_debug_full else 0))
 	elif event.is_action_pressed("toggle_damage_numbers"):
 		Tuning.damage_numbers = not Tuning.damage_numbers
+	elif event.is_action_pressed("toggle_labels") and menu:
+		menu.toggle_labels()
+	elif event.is_action_pressed("cycle_filter") and menu:
+		menu.cycle_filter()
+	elif event.is_action_pressed("debug_drop_unique"):
+		debug_drop("unique")
+	elif event.is_action_pressed("debug_drop_cinders"):
+		debug_drop("cinders")
 	elif event.is_action_pressed("zoom_in") or event.is_action_pressed("zoom_out"):
 		var step := -Tuning.camera_zoom_step if event.is_action_pressed("zoom_in") else Tuning.camera_zoom_step
 		Tuning.camera_distance = clampf(Tuning.camera_distance + step, Tuning.camera_zoom_min, Tuning.camera_zoom_max)
@@ -127,6 +143,12 @@ func _on_enemy_died(e: Enemy, killer: Node) -> void:
 		feedback.blood(e.global_position, 2.0 if e.is_elite() else 1.4)
 	if e.team != Enemy.Team.HOSTILE:
 		return
+	if loot_enabled and not e.summoned:
+		drop_loot(e)
+	if killer == player:
+		var wpk := player.state.mod("warmth_per_kill")
+		if wpk > 0.0:
+			player.gain_warmth(wpk)
 	# XP for the hero's kills and his Thralls' kills.
 	if killer == player or killer is Enemy:
 		var xp := Rules.monster_xp(maxi(e.level, 1), e.def.xp_mult, float(Rules.VARIANTS[e.variant].xp), player.state.level)
@@ -140,6 +162,41 @@ func _on_enemy_died(e: Enemy, killer: Node) -> void:
 					hud.show_message(GameData.text("msg_refill") % GameData.text("potion_" + added))
 	if e.affixes.has("shattering"):
 		_shatter(e.global_position, e.hit_damage)
+
+## The §6 drop roll for a kill: the variant's treasure class at the monster's level (ilvl), the hero's magic
+## find and the source bonus; drops scatter round the body.
+func drop_loot(e: Enemy) -> void:
+	loot_rolls += 1
+	var drops := Loot.roll_source(Loot.tc_for_variant(e.variant), maxi(e.level, 1), e.variant,
+			player.state.mod("magic_find"), loot_rng, Tuning.frozen_chance)
+	scatter(drops, e.global_position)
+
+## Puts drops on the ground round `at` (a small ring, so labels do not stack).
+func scatter(drops: Array, at: Vector3) -> void:
+	ground.hero_level = player.state.level
+	for i in drops.size():
+		var d: Dictionary = drops[i]
+		var a := loot_rng.randf() * TAU
+		var r := 0.5 + 0.35 * i + loot_rng.randf() * 0.4
+		var p := at + Vector3(cos(a) * r, 0.0, sin(a) * r)
+		p = crowd.ground(NavigationServer3D.map_get_closest_point(get_world_3d().navigation_map, p)) if is_navigation_ready() else Vector3(p.x, 0.0, p.z)
+		if d.kind == "gold":
+			ground.drop(null, int(d.amount), p)
+		else:
+			ground.drop(d.item, 0, p)
+
+## Debug drops (F7, F8): The Last Wick (the M1b unique: §6 makes it about one per 13 hours, so its check uses
+## a debug drop), or a Tallow and a Soot (for trying a Forging in the wrong order).
+func debug_drop(what: String) -> void:
+	var drops := []
+	if what == "unique":
+		drops.append({"kind": "item", "item": Loot.make_unique("the_last_wick")})
+	else:
+		drops.append({"kind": "item", "item": Item.make("cinder", "tallow")})
+		drops.append({"kind": "item", "item": Item.make("cinder", "soot")})
+	scatter(drops, player.global_position + player.facing * 1.5)
+	if hud:
+		hud.show_message(GameData.text("msg_debug_drop") % ", ".join(drops.map(func(d: Dictionary) -> String: return (d.item as Item).display_name())))
 
 ## The Shattering affix (plan §7): death shards after a 0.8 s tell (a yellow-white "dodge now" ring).
 func _shatter(at: Vector3, damage: float) -> void:

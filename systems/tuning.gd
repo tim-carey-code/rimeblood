@@ -69,7 +69,10 @@ var death_gold_loss := 0.10
 var death_xp_loss_by_tier := [0.0, 0.04, 0.08]
 var world_tier := 0
 var respawn_delay := 2.0
-var start_gold := 200              ## placeholder: there are no drops in M1a, so the hero starts with some gold
+var start_gold := 0                ## M1b: gold drops now (M1a gave a new hero 200, having no drops); saves keep theirs
+
+# --- Loot (plan §6; the tables are data/items/items.json) ---
+var frozen_chance := 0.0           ## §6 says 4% from normal monsters; 0 in M1b because thawing (the Thaw recipe) is M4
 
 # --- The M0 test skill (bench only): an area burst around the player. ---
 var skill_radius := 6.0

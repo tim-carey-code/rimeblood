@@ -1,26 +1,49 @@
 class_name CharacterState
 extends RefCounted
-## The hero's persistent state: level, XP, stats, points, skill ranks, belt and gold. Saved as JSON with
-## save_version and a chain of migrations (plan §10): written to a temporary file, then renamed, keeping
-## 3 backups. One slot in M1a. Life and Warmth are not saved (you load at the fire, full).
+## The hero's persistent state: level, XP, stats, points, skill ranks, belt and gold (M1a); equipment, the
+## backpack, the stash, the Hearth-Pot's contents, the six skill slots, the start chest and the loot filter
+## (M1b). Saved as JSON with save_version and a chain of migrations (plan §10): written to a temporary file,
+## then renamed, keeping 3 backups. One slot. Life and Warmth are not saved (you load at the fire, full).
 
-const SAVE_VERSION := 1
+const SAVE_VERSION := 2
 const DEFAULT_PATH := "user://saves/character.json"
 const BACKUPS := 3
-## A 1-row belt (plan §4.1: no belt = 1 row): 4 columns, each column holds one potion type.
+## One belt row (plan §4.1): 4 columns, each column holds one potion type; a Fireside Draught fits any column.
 const BELT_COLUMNS: Array[String] = ["blood", "blood", "warmth", "warmth"]
+const FIRESIDE: Array[String] = ["fireside_plain", "fireside_full"]
+## The paper doll (§6: helm, amulet, body, main hand, off-hand, gloves, belt, boots, two rings).
+const EQUIP_SLOTS: Array[String] = ["helm", "amulet", "body", "main_hand", "off_hand", "gloves", "belt", "boots", "ring_l", "ring_r"]
+## The six skill slots (plan §3, owner 2026-11-28): basic, core, 1-4, and the actions that use them.
+const SLOT_ACTIONS: Array[String] = ["basic_attack", "skill_1", "skill_2", "skill_3", "skill_4", "skill_5"]
+const DEFAULT_SLOTS: Array[String] = ["basic_attack", "leech_bolt", "clot_shards", "raise_thrall", "red_mist", ""]
+const BACKPACK := Vector2i(10, 4)
+const STASH := Vector2i(10, 10)
+const POT := Vector2i(3, 4)
+const FILTERS: Array[String] = ["show_all", "default", "strict", "very_strict"]
 
 signal changed
 
 var level := 1
 var xp := 0
-var stats := Rules.BASE_STATS.duplicate()     ## current totals (base + placed)
+var stats := Rules.BASE_STATS.duplicate()     ## placed totals (base + placed); gear adds on top (stat())
 var stat_points := 0
 var skill_points := 0
 var ranks := {}                               ## skill id -> placed points (the free Leech Bolt rank is not here)
-var belt: Array[String] = ["blood", "blood", "warmth", "warmth"]   ## "" = empty slot
+var belt: Array[String] = ["blood", "blood", "warmth", "warmth"]   ## 4 x rows; "" = empty slot
 var gold := 0
 var kills := 0                                ## refill-counting kills (boss-summoned monsters count for nothing)
+var equipment := {}                           ## slot -> Item
+var backpack := InventoryGrid.new(BACKPACK.x, BACKPACK.y)
+var stash := InventoryGrid.new(STASH.x, STASH.y)
+var pot := InventoryGrid.new(POT.x, POT.y)
+var slots: Array[String] = DEFAULT_SLOTS.duplicate()
+var chest_opened := false
+var filter := "default"
+var labels := true
+var forgings_known: Array[String] = []
+var next_uid := 1
+var _mods_cache := {}
+var _mods_dirty := true
 
 func reset_new(start_gold: int) -> void:
 	level = 1
@@ -32,37 +55,199 @@ func reset_new(start_gold: int) -> void:
 	belt = BELT_COLUMNS.duplicate()
 	gold = start_gold
 	kills = 0
+	equipment = {}
+	backpack.clear()
+	stash.clear()
+	pot.clear()
+	slots = DEFAULT_SLOTS.duplicate()
+	chest_opened = false
+	filter = "default"
+	labels = true
+	forgings_known = []
+	next_uid = 1
+	# The starting kit (M1a's stub weapon, now an item): a Plain Gutting Lancet, no sockets.
+	equipment["main_hand"] = new_item(Item.make_equip("gutting_lancet", "plain", 1, 0))
+	gear_changed()
+
+func new_uid() -> int:
+	next_uid += 1
+	return next_uid - 1
+
+func new_item(it: Item) -> Item:
+	if it.uid == 0:
+		it.uid = new_uid()
+	return it
+
+# --- Gear ---------------------------------------------------------------------------------------
+
+func gear_changed() -> void:
+	_mods_dirty = true
+	_fit_belt()
 	changed.emit()
 
-# --- Derived numbers ---
+## Every equipped item's mods, summed (stat -> value).
+func gear_mods() -> Dictionary:
+	if _mods_dirty:
+		_mods_cache = {}
+		for s: String in equipment:
+			var it: Item = equipment[s]
+			var m := it.mods()
+			for k: String in m:
+				_mods_cache[k] = float(_mods_cache.get(k, 0.0)) + float(m[k])
+		_mods_dirty = false
+	return _mods_cache
+
+func mod(k: String) -> float:
+	return float(gear_mods().get(k, 0.0))
+
+## A stat with gear: placed points plus "+N Strength" and the like.
+func stat(k: String) -> int:
+	return int(stats.get(k, 0)) + int(mod(k))
+
+func weapon() -> Item:
+	return equipment.get("main_hand", null)
+
+## The basic attack's weapon damage range (unarmed 1-2 with nothing in the main hand: our placeholder).
+func weapon_damage() -> Vector2:
+	var w := weapon()
+	if w == null or w.weapon_damage() == Vector2.ZERO:
+		return Vector2(1, 2)
+	return w.weapon_damage()
+
+func belt_rows() -> int:
+	var b: Item = equipment.get("belt", null)
+	return int(b.base().get("rows", 1)) if b else 1
+
+## Belt size follows the worn belt (no belt 1 row, Rope Belt 2); potions in rows that went away are returned.
+func _fit_belt() -> Array[String]:
+	var want := 4 * belt_rows()
+	var spilled: Array[String] = []
+	while belt.size() > want:
+		var k: String = belt.pop_back()
+		if k != "":
+			spilled.append(k)
+	while belt.size() < want:
+		belt.append("")
+	_belt_spill.append_array(spilled)
+	return spilled
+
+var _belt_spill: Array[String] = []
+
+## Potions pushed out of the belt by taking a belt off (the world puts them in the backpack or on the ground).
+func take_belt_spill() -> Array[String]:
+	var s := _belt_spill.duplicate()
+	_belt_spill.clear()
+	return s
+
+func slot_for(it: Item) -> Array[String]:
+	if not it.is_equipment():
+		return []
+	var s: String = it.base().slot
+	if s == "ring":
+		return ["ring_l", "ring_r"]
+	return [s]
+
+## Why `it` cannot be worn in `slot` ("" if it can). Two-handed staves need the off-hand free and the other
+## way round: equip() moves the blocking item to the backpack when there is room.
+func can_equip(it: Item, slot: String) -> String:
+	if it == null or not it.is_equipment():
+		return "wrong_slot"
+	if not slot_for(it).has(slot):
+		return "wrong_slot"
+	if it.req_level() > level:
+		return "level"
+	var other: Item = null
+	if it.base().get("two_handed", false):
+		other = equipment.get("off_hand", null)
+	elif slot == "off_hand":
+		var mh: Item = equipment.get("main_hand", null)
+		if mh and mh.base().get("two_handed", false):
+			other = mh
+	if other and backpack.find_space(other).x < 0:
+		return "no_room"
+	return ""
+
+## Wears `it` in `slot`; returns the item that was there (now the caller's to place), or null.
+func equip(it: Item, slot: String) -> Item:
+	if can_equip(it, slot) != "":
+		return it
+	var blocker := ""
+	if it.base().get("two_handed", false) and equipment.has("off_hand"):
+		blocker = "off_hand"
+	elif slot == "off_hand" and equipment.has("main_hand") and (equipment.main_hand as Item).base().get("two_handed", false):
+		blocker = "main_hand"
+	if blocker != "":
+		backpack.add(equipment[blocker])
+		equipment.erase(blocker)
+	var old: Item = equipment.get(slot, null)
+	equipment[slot] = it
+	gear_changed()
+	return old
+
+func unequip(slot: String) -> Item:
+	var it: Item = equipment.get(slot, null)
+	if it:
+		equipment.erase(slot)
+		gear_changed()
+	return it
+
+## Where an item from the backpack would go with one press (a free ring slot first).
+func best_slot(it: Item) -> String:
+	var options := slot_for(it)
+	for s in options:
+		if not equipment.has(s):
+			return s
+	return options[0] if options.size() > 0 else ""
+
+# --- Derived numbers ----------------------------------------------------------------------------
 
 func max_life() -> float:
-	return Rules.max_life(level, int(stats.vitality))
+	return Rules.max_life(level, stat("vitality")) + mod("life")
 
 func max_warmth() -> float:
-	return Rules.max_warmth(level, int(stats.spirit))
+	return Rules.max_warmth(level, stat("spirit")) + mod("warmth")
 
+## Defence: 2 per Agility point plus armour (and Soot's flat Defence).
 func defence() -> float:
-	return Rules.defence(int(stats.agility))
+	return Rules.defence(stat("agility")) + mod("defence")
 
-## Effective rank: placed points plus Leech Bolt's free rank.
+## Effective rank: placed points plus Leech Bolt's free rank, plus item "+skills" (which never unlock a skill).
 func rank(skill_id: String) -> int:
 	var r := int(ranks.get(skill_id, 0))
 	if GameData.skill(skill_id).get("free_rank", false):
 		r += 1
+	if r > 0:
+		r += int(mod("skills_leechwright"))
 	return r
+
+func placed_rank(skill_id: String) -> int:
+	var r := int(ranks.get(skill_id, 0))
+	if GameData.skill(skill_id).get("free_rank", false):
+		r += 1
+	return r
+
+## The gear bracket of §4.2 for a spell of `damage_type` (blood, physical): 1 + "+% damage" + matching %.
+func spell_gear(damage_type: String) -> float:
+	return (mod("damage_pct") + mod(damage_type + "_damage")) / 100.0
+
+## The attack bracket's gear part: matching "+% damage" for a physical attack (Strength % is separate).
+func attack_gear() -> float:
+	return (mod("damage_pct") + mod("physical_damage")) / 100.0
+
+func cast_speed() -> float:
+	return mod("cast_speed") / 100.0
 
 func can_place_skill(skill_id: String) -> bool:
 	var s := GameData.skill(skill_id)
 	if s.is_empty() or not s.get("in_m1a", false) or skill_points <= 0:
 		return false
 	for need: String in s.get("needs", []):
-		if rank(need) <= 0:
+		if placed_rank(need) <= 0:
 			return false
 	var cap := Rules.max_rank(level, int(s.get("gate", 1)))
 	if s.get("free_rank", false):
 		cap = maxi(cap, 1)
-	return rank(skill_id) < cap
+	return placed_rank(skill_id) < cap
 
 func place_skill(skill_id: String) -> bool:
 	if not can_place_skill(skill_id):
@@ -72,13 +257,47 @@ func place_skill(skill_id: String) -> bool:
 	changed.emit()
 	return true
 
-func place_stat(stat: String) -> bool:
-	if stat_points <= 0 or not stats.has(stat):
+func place_stat(stat_id: String) -> bool:
+	if stat_points <= 0 or not stats.has(stat_id):
 		return false
-	stats[stat] = int(stats[stat]) + 1
+	stats[stat_id] = int(stats[stat_id]) + 1
 	stat_points -= 1
 	changed.emit()
 	return true
+
+# --- Skill slots --------------------------------------------------------------------------------
+
+## Active skills the hero can put on a slot: the basic attack, and every skill with a rank.
+func learned_actives() -> Array[String]:
+	var out: Array[String] = ["basic_attack"]
+	for tab: Dictionary in GameData.tabs():
+		for id: String in tab.skills:
+			var s := GameData.skill(id)
+			if s.get("in_m1a", false) and str(s.get("kind", "")) != "passive" and placed_rank(id) > 0:
+				out.append(id)
+	return out
+
+func slot_skill(action: String) -> String:
+	var i := SLOT_ACTIONS.find(action)
+	return slots[i] if i >= 0 else ""
+
+func slot_of(skill_id: String) -> int:
+	return slots.find(skill_id) if skill_id != "" else -1
+
+## Puts a learned skill (or "" to empty it) on slot `i`; a skill already on another slot swaps with it.
+func assign_slot(i: int, skill_id: String) -> bool:
+	if i < 0 or i >= slots.size():
+		return false
+	if skill_id != "" and not learned_actives().has(skill_id):
+		return false
+	var was := slots.find(skill_id) if skill_id != "" else -1
+	if was >= 0 and was != i:
+		slots[was] = slots[i]
+	slots[i] = skill_id
+	changed.emit()
+	return true
+
+# --- XP, death, potions -------------------------------------------------------------------------
 
 ## Adds XP; returns how many levels were gained.
 func add_xp(amount: float) -> int:
@@ -104,24 +323,25 @@ func apply_death_penalty(gold_share: float, xp_share: float) -> Dictionary:
 	changed.emit()
 	return {"gold": lost_gold, "xp": lost_xp}
 
+func column_type(i: int) -> String:
+	return BELT_COLUMNS[i % 4]
+
 ## Kill refill (plan §4.1): every N counted kills, one Small Blood or Warmth Draught goes into an empty
-## column of that type (Blood first). Returns the potion type added, or "".
+## slot of that type (Blood first). Returns the potion type added, or "".
 func count_kill(every: int) -> String:
 	kills += 1
 	if every <= 0 or kills % every != 0:
 		return ""
 	for want in ["blood", "warmth"]:
-		for i in BELT_COLUMNS.size():
-			if BELT_COLUMNS[i] == want and belt[i] == "":
-				belt[i] = want
-				changed.emit()
-				return want
+		if add_potion(want):
+			return want
 	return ""
 
-## Picks up a potion into an empty column of its type. False if the belt has no room for it.
+## Puts a potion in the belt: Blood and Warmth in an empty slot of their column type, a Fireside Draught in
+## any empty slot. False if there is no room.
 func add_potion(kind: String) -> bool:
-	for i in BELT_COLUMNS.size():
-		if BELT_COLUMNS[i] == kind and belt[i] == "":
+	for i in belt.size():
+		if belt[i] == "" and (FIRESIDE.has(kind) or column_type(i) == kind):
 			belt[i] = kind
 			changed.emit()
 			return true
@@ -136,15 +356,41 @@ func take_potion(slot: int) -> String:
 		changed.emit()
 	return kind
 
-# --- Saving ---
+## The belt slot Q / LB drinks next: columns left to right, the bottom row of each column first.
+func next_potion_slot() -> int:
+	for col in 4:
+		for row in belt_rows():
+			var i := row * 4 + col
+			if i < belt.size() and belt[i] != "":
+				return i
+	return -1
+
+## Potion item id ("blood_small") -> belt kind ("blood").
+static func potion_kind(item_id: String) -> String:
+	if item_id.begins_with("blood"):
+		return "blood"
+	if item_id.begins_with("warmth"):
+		return "warmth"
+	return item_id
+
+static func potion_item_id(kind: String) -> String:
+	return kind + "_small" if kind == "blood" or kind == "warmth" else kind
+
+# --- Saving -------------------------------------------------------------------------------------
 
 func to_dict() -> Dictionary:
+	var eq := {}
+	for s: String in equipment:
+		eq[s] = (equipment[s] as Item).to_dict()
 	return {
 		"save_version": SAVE_VERSION,
 		"class": "leechwright",
 		"level": level, "xp": xp, "stats": stats.duplicate(),
 		"stat_points": stat_points, "skill_points": skill_points,
 		"ranks": ranks.duplicate(), "belt": belt.duplicate(), "gold": gold, "kills": kills,
+		"equipment": eq, "backpack": backpack.to_list(), "stash": stash.to_list(), "pot": pot.to_list(),
+		"slots": slots.duplicate(), "chest_opened": chest_opened, "filter": filter, "labels": labels,
+		"forgings_known": forgings_known.duplicate(), "next_uid": next_uid,
 	}
 
 ## Loads from a dictionary (after migrations). Returns an error message, or "" when it worked.
@@ -152,7 +398,7 @@ func from_dict(d: Dictionary) -> String:
 	var data := migrate(d)
 	if data.is_empty():
 		return "unknown save_version %s" % str(d.get("save_version"))
-	for key in ["level", "xp", "stats", "ranks", "belt", "gold"]:
+	for key in ["level", "xp", "stats", "ranks", "belt", "gold", "equipment", "backpack", "stash", "slots"]:
 		if not data.has(key):
 			return "missing field '%s'" % key
 	level = clampi(int(data.level), 1, Rules.LEVEL_CAP)
@@ -165,24 +411,87 @@ func from_dict(d: Dictionary) -> String:
 	ranks = {}
 	for k: String in (data.ranks as Dictionary):
 		ranks[k] = maxi(0, int(data.ranks[k]))
-	var b: Array[String] = []
-	for i in BELT_COLUMNS.size():
-		var v := str((data.belt as Array)[i]) if i < (data.belt as Array).size() else ""
-		b.append(v if v == "" or v == BELT_COLUMNS[i] else "")
-	belt = b
 	gold = maxi(0, int(data.gold))
 	kills = maxi(0, int(data.get("kills", 0)))
+	next_uid = maxi(1, int(data.get("next_uid", 1)))
+	equipment = {}
+	var spill := []
+	var eq: Dictionary = data.equipment
+	for s: String in eq:
+		var it := Item.from_dict(eq[s])
+		if it == null:
+			continue
+		if EQUIP_SLOTS.has(s) and slot_for(it).has(s):
+			equipment[s] = it
+		else:
+			spill.append(it)
+	spill.append_array(backpack.from_list(data.backpack))
+	spill.append_array(stash.from_list(data.stash))
+	spill.append_array(pot.from_list(data.get("pot", [])))
+	for it: Item in spill:        # nothing is lost: what no longer fits goes to the stash, else the backpack
+		if not stash.add(it):
+			backpack.add(it)
+	var sl: Array = data.slots
+	slots = DEFAULT_SLOTS.duplicate()
+	for i in mini(sl.size(), slots.size()):
+		slots[i] = str(sl[i])
+	chest_opened = bool(data.get("chest_opened", false))
+	filter = str(data.get("filter", "default"))
+	if not FILTERS.has(filter):
+		filter = "default"
+	labels = bool(data.get("labels", true))
+	forgings_known = []
+	for f: Variant in data.get("forgings_known", []):
+		forgings_known.append(str(f))
+	_mods_dirty = true
+	var b: Array[String] = []
+	var want := 4 * belt_rows()
+	for i in want:
+		var v := str((data.belt as Array)[i]) if i < (data.belt as Array).size() else ""
+		b.append(v if v == "" or FIRESIDE.has(v) or v == column_type(i) else "")
+	belt = b
+	# Keep every uid unique even if the file was edited by hand.
+	for it: Item in _all_items():
+		next_uid = maxi(next_uid, it.uid + 1)
 	changed.emit()
 	return ""
 
-## The migration chain: each step lifts one version. Version 1 is the first shipped format.
+func _all_items() -> Array:
+	var out := []
+	out.append_array(equipment.values())
+	out.append_array(backpack.items())
+	out.append_array(stash.items())
+	out.append_array(pot.items())
+	return out
+
+## The migration chain: each step lifts one version.
 static func migrate(d: Dictionary) -> Dictionary:
 	var v := int(d.get("save_version", 0))
 	var out := d.duplicate(true)
 	if v < 1 or v > SAVE_VERSION:
 		return {}
-	# while v < SAVE_VERSION: out = _migrate_from_N(out); v += 1   (none yet)
+	if v == 1:
+		out = _migrate_from_1(out)
+		v = 2
 	return out
+
+## Version 1 (M1a) -> 2 (M1b): M1a's stub Gutting Lancet becomes a real item in the main hand; the backpack,
+## stash and Hearth-Pot start empty; the six skill slots take the M1a layout; the start chest is still shut.
+static func _migrate_from_1(d: Dictionary) -> Dictionary:
+	var lancet := Item.make_equip("gutting_lancet", "plain", 1, 0)
+	lancet.uid = 1
+	d["equipment"] = {"main_hand": lancet.to_dict()}
+	d["backpack"] = []
+	d["stash"] = []
+	d["pot"] = []
+	d["slots"] = DEFAULT_SLOTS.duplicate()
+	d["chest_opened"] = false
+	d["filter"] = "default"
+	d["labels"] = true
+	d["forgings_known"] = []
+	d["next_uid"] = 2
+	d["save_version"] = 2
+	return d
 
 func save_to(path := DEFAULT_PATH) -> Error:
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())

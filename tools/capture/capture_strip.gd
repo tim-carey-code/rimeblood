@@ -65,11 +65,11 @@ func _ready() -> void:
 	hero.lock_target = strip.unique
 	await _wait(10)
 	await _shot("05_unique")
-	strip.menu.open(1)
+	strip.menu.open(GameMenu.TAB_SKILLS)
 	await get_tree().process_frame
 	await get_tree().process_frame
 	await _shot("06_skill_tree")
-	strip.menu.open(0)
+	strip.menu.open(GameMenu.TAB_CHARACTER)
 	await get_tree().process_frame
 	await get_tree().process_frame
 	await _shot("07_character")

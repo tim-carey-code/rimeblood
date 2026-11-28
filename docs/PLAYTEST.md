@@ -2,6 +2,88 @@
 
 Each milestone ends with something for the owner to run. Newest first.
 
+## M1b: the loot loop (about 20-30 minutes)
+
+The M1a road, now with loot: every kill rolls the drop table, items lie on the ground with coloured labels,
+beams and drop sounds, and you have an inventory, a paper doll, Brannoc the smith, a stash, the Hearth-Pot and
+the first Forging, **Banked Fire**. Also new: the **skill-slot screen** (your 2026-11-28 decision). Grey boxes,
+placeholder icons and **placeholder sounds made in code** (the first sounds in the game). What was built and
+measured: [M1B_RESULTS.md](M1B_RESULTS.md).
+
+**Start it (one command, in a terminal):**
+```
+cd ~/Projects/rimeblood && git fetch && git checkout m1b/loot-loop && tools/play.sh
+```
+Your M1a hero carries over (the save is upgraded on load: your stub lancet becomes a Plain Gutting Lancet in
+your hand; your gold, level and skills stay). A new hero starts with no gold. To start over, delete
+`~/.local/share/godot/app_userdata/Rimeblood/saves/`.
+
+### New controls
+
+Everything from M1a stays. New:
+
+| | Gamepad | Keyboard and mouse |
+|---|---|---|
+| Inventory (paper doll, backpack, Hearth-Pot) | Start (opens on the inventory; LB / RB to the other tabs) | I (or Esc) |
+| Pick up an item, open the chest, talk to Brannoc, open the stash | A next to it (the item's label grows when A will take it) | Left-click the item, its label, the chest, Brannoc or the stash |
+| Gold and potions | Walk over them | Walk over them |
+| Item labels on / off | Back (View) | Hold Alt to show them while they are off |
+| Loot filter: Show all, Default, Strict, Very strict | Options tab | Z |
+| Skill slots | Start, then RB to Skills (top row) | K (top row) |
+| Debug drops | | F7: The Last Wick (the unique); F8: a Tallow and a Soot |
+
+**In the inventory** (the game keeps running behind it; the hero stands still while it is open):
+
+| | Gamepad | Mouse |
+|---|---|---|
+| Move the cursor | D-pad or left stick (hold to repeat); it jumps between the doll, the backpack and the side panel at their edges | Point |
+| Pick up / place / swap / equip on the doll / socket a Cinder or gem into an item / buy / sell | A | Left click |
+| Quick move: equip or take off, to and from the stash or the Hearth-Pot, sell at Brannoc, buy from him | X | Right click |
+| Stoke the Hearth-Pot, or drink a potion under the cursor | Y | The Stoke button / right click on a potion |
+| Put a held item back (then close) | B | Esc |
+| Drop the held item on the ground | X while holding it | Click outside the panel |
+| Side panel (Hearth-Pot / stash / Brannoc) | LT / RT | Click its name |
+
+### Try these (the seven M1b checks)
+
+1. **Labels and sounds.** Fight up the road. Drops show coloured labels: grey Worn is hidden, white Plain,
+   grey for socketed whites, blue Magic, **yellow Rare** (with a beam and a bright rising bell), gold Unique,
+   pale red Forgings, tan for Cinders, gems and Tinder (Cinders get an ember-coloured beam). **Can you tell a
+   Rare by its sound alone, without looking?** (Expect a Rare every two or three clears, more from the
+   champions and Oskel; F7 drops the unique if you want to hear its gong.)
+2. **The Default filter.** It hides Worn junk but keeps socketed whites and Fine ones ("Fine Wool Hood").
+   Press Z (or the Options tab) to try Strict and Very strict, then come back to Default.
+3. **The lancet in your hand.** Your weapon is drawn on your right hand. Swap in another weapon (a Skinning
+   Knife, a Hatchet, a Driftwood Staff) and watch it change; a vessel or a shield shows in the left hand.
+4. **Banked Fire.** Open the **old chest** by the fire (once per save: 1 Tallow, 4 Soot, 3 Rough Amber). Buy
+   the **2-socket Gutting Lancet** from Brannoc (150 gold, about two clears of the road; your M1a hero already
+   has 200). In the inventory, pick up the Tallow (A), put it on the lancet (A), then the Soot: the lancet
+   becomes **Banked Fire** (pale red). Brannoc always has another 2-socket lancet: put a Soot in first and a
+   Tallow second, and nothing forms. (The chest's Tallow goes into the first lancet; for the second you need
+   one more Tallow and Soot from drops, or F8.) Banked Fire needs level 4 to wear.
+5. **The Hearth-Pot.** Put 3 Soot in the pot (X on each) and Stoke (Y): one Peat. Then 3 Rough Amber: one Cut
+   Amber.
+6. **Leech Bolt on the sheet.** On the Character tab, Leech Bolt's line ends with "gear x1.05" with the plain
+   lancet. Wield Banked Fire: it reads x1.16 to x1.24 (x1.20 on an average roll), about 15% more damage.
+7. **The stash.** Put something in the stash (the box right of the fire; X moves things across), quit
+   (Start, "Save and quit"), start again: it is still there.
+
+**And the skill slots:** Start, RB to Skills (or K). The top row is your six slots (basic, core, 1-4). Press
+one, then pick a learned skill; a skill already on another slot swaps with it. Try Clot Shards on X (right
+mouse) and Leech Bolt on Y (1). It refuses while you are fighting (a blow in the last 4 seconds or an awake
+enemy within 15 m). The bar at the bottom follows, and the layout is saved.
+
+### The questions we most need answered
+
+1. **Is loot exciting?** Do drops make you want to clear "one more road"? Is the rate right (about 20 drops
+   a clear, most of them white), and does a Rare feel like an event?
+2. **Is the inventory comfortable on the pad?** Moving the cursor, picking up, socketing, selling and stashing
+   with A / X / Y / B. Anything slow, unclear or easy to do by mistake? (The cursor moves one cell a press; the
+   stick repeats.)
+3. **Is the skill swap clear?** Could you find it, and did you understand what each slot button is?
+
+Also: **does Leech Bolt feel flat?** You liked Clot Shards and the Thralls but didn't mention it.
+
 ## M1a: combat feel (about 20 minutes)
 
 A grey-box road to fight on, levels 1 to 4. Grey boxes and placeholder models, **no sound yet**, no loot.

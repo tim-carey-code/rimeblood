@@ -1,0 +1,625 @@
+class_name InventoryView
+extends Control
+## The inventory screen (GAME_PLAN.md §3 and §6, M1b): the paper doll, the 10 x 4 backpack and a side panel
+## (the Hearth-Pot, the stash, or Brannoc's stock). Gamepad first: a cursor moves cell by cell (d-pad or left
+## stick, with repeat), jumping between the doll, the backpack and the side panel at their edges; A picks up,
+## places, equips, sockets, buys or sells; X is the quick move (equip, unequip, stash, sell, buy); Y stokes the
+## Hearth-Pot or drinks a potion; B puts a held item back (then closes); LT / RT switch the side panel. With a
+## held item, X drops it on the ground. The mouse does the same: hover moves the cursor, left click = A, right
+## click = X, a click outside the panel with a held item drops it. Everything is drawn here in one Control; the
+## logic is public so tests can drive it through the real input actions.
+
+signal message(text: String)
+
+const C := 48.0
+const DOLL_ORIGIN := Vector2(24, 60)
+## slot -> [position in cells from the doll origin, size in cells]
+const DOLL := {
+	"helm": [Vector2(3, 0), Vector2i(2, 2)], "amulet": [Vector2(5.4, 0.5), Vector2i(1, 1)],
+	"main_hand": [Vector2(0, 2), Vector2i(2, 4)], "body": [Vector2(3, 2.4), Vector2i(2, 3)], "off_hand": [Vector2(6, 2), Vector2i(2, 4)],
+	"ring_l": [Vector2(1.9, 5.8), Vector2i(1, 1)], "belt": [Vector2(3, 5.8), Vector2i(2, 1)], "ring_r": [Vector2(5.1, 5.8), Vector2i(1, 1)],
+	"gloves": [Vector2(0, 6.4), Vector2i(2, 2)], "boots": [Vector2(6, 6.4), Vector2i(2, 2)],
+}
+const PACK_ORIGIN := Vector2(24, 500)
+const SIDE_ORIGIN := Vector2(560, 60)
+const TIP_ORIGIN := Vector2(1090, 60)
+const STOKE_SIZE := Vector2(144, 44)
+const REPEAT_DELAY := 0.32
+const REPEAT_EVERY := 0.1
+const DIRS := {"inv_up": Vector2i(0, -1), "inv_down": Vector2i(0, 1), "inv_left": Vector2i(-1, 0), "inv_right": Vector2i(1, 0)}
+
+var world: GameWorld
+var side := "pot"
+var sides: Array[String] = ["pot"]
+var cursor := {"area": "pack", "key": Vector2i.ZERO}
+var held: Item
+var held_from := {}
+var last_message := ""
+var active := false                 ## the menu shows this tab
+var rng := RandomNumberGenerator.new()
+var _nodes: Array = []
+var _repeat_action := ""
+var _repeat_t := 0.0
+var _mouse_mode := false
+var _mouse_pos := Vector2.ZERO
+var _msg_t := 0.0
+var _armed := false                 ## A / X / Y act only after being released once since opening (the A that
+                                    ## opened the smith or the stash must not also pick something up)
+
+func _ready() -> void:
+	rng.randomize()
+	focus_mode = Control.FOCUS_ALL
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	custom_minimum_size = Vector2(1600, 800)
+	_build_nodes()
+
+func state() -> CharacterState:
+	return world.player.state
+
+func strip() -> Strip:
+	return world as Strip
+
+# --- Layout -------------------------------------------------------------------------------------
+
+func grid(area: String) -> InventoryGrid:
+	if area == "pack":
+		return state().backpack
+	if area == "side":
+		match side:
+			"pot": return state().pot
+			"stash": return state().stash
+			"shop": return strip().vendor.stock if strip() else null
+	return null
+
+func _origin(area: String) -> Vector2:
+	return PACK_ORIGIN if area == "pack" else SIDE_ORIGIN
+
+func _build_nodes() -> void:
+	_nodes = []
+	for s: String in DOLL:
+		_nodes.append({"area": "doll", "key": s, "rect": doll_rect(s)})
+	if world == null:
+		return
+	for area: String in ["pack", "side"]:
+		var g := grid(area)
+		if g == null:
+			continue
+		for y in g.height:
+			for x in g.width:
+				_nodes.append({"area": area, "key": Vector2i(x, y), "rect": Rect2(_origin(area) + Vector2(x, y) * C, Vector2(C, C))})
+	if side == "pot":
+		_nodes.append({"area": "stoke", "key": "stoke", "rect": stoke_rect()})
+
+static func doll_rect(slot: String) -> Rect2:
+	var d: Array = DOLL[slot]
+	return Rect2(DOLL_ORIGIN + (d[0] as Vector2) * C, Vector2(d[1]) * C)
+
+func stoke_rect() -> Rect2:
+	return Rect2(SIDE_ORIGIN + Vector2(0, CharacterState.POT.y * C + 16), STOKE_SIZE)
+
+func cell_rect(area: String, cell: Vector2i) -> Rect2:
+	return Rect2(_origin(area) + Vector2(cell) * C, Vector2(C, C))
+
+func item_rect(area: String, it: Item) -> Rect2:
+	var g := grid(area)
+	return Rect2(_origin(area) + Vector2(g.pos_of(it)) * C, Vector2(it.size()) * C)
+
+func cursor_rect() -> Rect2:
+	match cursor.area:
+		"doll": return doll_rect(cursor.key)
+		"stoke": return stoke_rect()
+	var g := grid(cursor.area)
+	var it := g.item_at(cursor.key) if g else null
+	return item_rect(cursor.area, it) if it else cell_rect(cursor.area, cursor.key)
+
+## The item under the cursor (equipped, in a grid, or none).
+func cursor_item() -> Item:
+	match cursor.area:
+		"doll": return state().equipment.get(cursor.key, null)
+		"stoke": return null
+	var g := grid(cursor.area)
+	return g.item_at(cursor.key) if g else null
+
+# --- Opening, closing, side panels --------------------------------------------------------------
+
+## Opens with `panel` beside the backpack: "pot" (always there), "stash" or "shop".
+func open(panel := "pot") -> void:
+	sides = ["pot"]
+	if panel == "stash" or panel == "shop":
+		sides.append(panel)
+	side = panel if sides.has(panel) else "pot"
+	cursor = {"area": "pack", "key": Vector2i.ZERO}
+	_armed = false
+	_build_nodes()
+	queue_redraw()
+
+## Puts a held item back and leaves the shop. Called when the menu closes.
+func close() -> void:
+	cancel()
+	if strip():
+		strip().close_shop()
+
+func cycle_side(step: int) -> void:
+	var i := sides.find(side)
+	side = sides[wrapi(i + step, 0, sides.size())]
+	if cursor.area == "side" or cursor.area == "stoke":
+		cursor = {"area": "side", "key": Vector2i.ZERO}
+	_build_nodes()
+	queue_redraw()
+
+func set_cursor(area: String, key: Variant) -> void:
+	cursor = {"area": area, "key": key}
+	queue_redraw()
+
+# --- Input --------------------------------------------------------------------------------------
+
+func _process(delta: float) -> void:
+	if not active or not is_visible_in_tree():
+		_repeat_action = ""
+		return
+	if _msg_t > 0.0:
+		_msg_t -= delta
+	for a: String in DIRS:
+		if Input.is_action_just_pressed(a):
+			_mouse_mode = false
+			move(DIRS[a])
+			_repeat_action = a
+			_repeat_t = REPEAT_DELAY
+	if _repeat_action != "":
+		if Input.is_action_pressed(_repeat_action):
+			_repeat_t -= delta
+			if _repeat_t <= 0.0:
+				_repeat_t = REPEAT_EVERY
+				move(DIRS[_repeat_action])
+		else:
+			_repeat_action = ""
+	if not _armed:
+		_armed = not (Input.is_action_pressed("inv_select") or Input.is_action_pressed("inv_quick") or Input.is_action_pressed("inv_use"))
+		queue_redraw()
+		return
+	if Input.is_action_just_pressed("inv_select"):
+		_mouse_mode = false
+		select()
+	if Input.is_action_just_pressed("inv_quick"):
+		_mouse_mode = false
+		quick()
+	if Input.is_action_just_pressed("inv_use"):
+		use_action()
+	if Input.is_action_just_pressed("inv_prev_panel"):
+		cycle_side(-1)
+	if Input.is_action_just_pressed("inv_next_panel"):
+		cycle_side(1)
+	queue_redraw()
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion:
+		_mouse_mode = true
+		_mouse_pos = event.position
+		var n := node_at(event.position)
+		if not n.is_empty():
+			cursor = {"area": n.area, "key": n.key}
+		accept_event()
+	elif event is InputEventMouseButton and event.pressed:
+		_mouse_mode = true
+		_mouse_pos = event.position
+		var n := node_at(event.position)
+		if n.is_empty():
+			var tab := side_tab_at(event.position)
+			if event.button_index == MOUSE_BUTTON_LEFT and tab != "":
+				cycle_side(sides.find(tab) - sides.find(side))
+			elif event.button_index == MOUSE_BUTTON_LEFT and held:
+				drop_held()
+			accept_event()
+			return
+		cursor = {"area": n.area, "key": n.key}
+		if event.button_index == MOUSE_BUTTON_LEFT:
+			select()
+		elif event.button_index == MOUSE_BUTTON_RIGHT:
+			quick()
+		accept_event()
+	elif event.is_action("ui_left") or event.is_action("ui_right") or event.is_action("ui_up") or event.is_action("ui_down") or event.is_action("ui_accept"):
+		accept_event()   # keep focus here: the cursor, not Godot's focus, moves
+
+## A click outside the panel (on the menu's shade).
+func outside_click() -> void:
+	if held:
+		drop_held()
+
+## The side panel's name under a point (the tab strip above it), or "".
+func side_tab_at(p: Vector2) -> String:
+	for sd: String in sides:
+		if side_tab_rect(sd).has_point(p):
+			return sd
+	return ""
+
+func side_tab_rect(sd: String) -> Rect2:
+	var x := SIDE_ORIGIN.x
+	for other: String in sides:
+		var w := 9.5 * GameData.text("panel_" + other).length()
+		if other == sd:
+			return Rect2(Vector2(x, SIDE_ORIGIN.y - 36), Vector2(w, 28))
+		x += 14 + w
+	return Rect2()
+
+func node_at(p: Vector2) -> Dictionary:
+	for n: Dictionary in _nodes:
+		if (n.rect as Rect2).has_point(p):
+			return n
+	return {}
+
+## One step of the cursor: cell by cell inside a grid (past the whole item under it), then to the nearest
+## spot on the doll, the backpack or the side panel that way.
+func move(dir: Vector2i) -> void:
+	var area: String = cursor.area
+	if area == "pack" or area == "side":
+		var g := grid(area)
+		var cell: Vector2i = cursor.key
+		var next := cell + dir
+		var it := g.item_at(cell)
+		if it:
+			var p := g.pos_of(it)
+			var s := it.size()
+			if dir.x > 0: next.x = p.x + s.x
+			if dir.x < 0: next.x = p.x - 1
+			if dir.y > 0: next.y = p.y + s.y
+			if dir.y < 0: next.y = p.y - 1
+		if next.x >= 0 and next.y >= 0 and next.x < g.width and next.y < g.height:
+			cursor.key = next
+			queue_redraw()
+			return
+	var from := cursor_rect().get_center()
+	if area == "pack" or area == "side":
+		from = cell_rect(area, cursor.key).get_center()
+	var d := Vector2(dir)
+	var best := {}
+	var best_score := INF
+	for n: Dictionary in _nodes:
+		if n.area == area and (area == "pack" or area == "side"):
+			continue
+		if n.area == area and n.key == cursor.key:
+			continue
+		var to: Vector2 = (n.rect as Rect2).get_center() - from
+		var along := to.dot(d)
+		if along <= 4.0:
+			continue
+		var score := along + 2.0 * absf(to.cross(d))
+		if score < best_score:
+			best_score = score
+			best = n
+	if not best.is_empty():
+		cursor = {"area": best.area, "key": best.key}
+		queue_redraw()
+
+# --- Actions ------------------------------------------------------------------------------------
+
+func say(id_or_text: String, args: Array = []) -> void:
+	var t := GameData.text(id_or_text) if GameData.has_text(id_or_text) else id_or_text
+	if args.size() > 0:
+		t = t % args
+	last_message = t
+	_msg_t = 2.5
+	message.emit(t)
+
+## A: pick up, place, swap, equip, socket, buy, sell, stoke.
+func select() -> void:
+	match cursor.area:
+		"stoke": stoke()
+		"doll": _select_doll(cursor.key)
+		_: _select_grid(cursor.area, cursor.key)
+	queue_redraw()
+
+func _select_grid(area: String, cell: Vector2i) -> void:
+	var g := grid(area)
+	if g == null:
+		return
+	if area == "side" and side == "shop":
+		if held:
+			sell_held()
+		else:
+			buy(g.item_at(cell))
+		return
+	if held == null:
+		var it := g.item_at(cell)
+		if it:
+			held_from = {"area": area, "side": side, "pos": g.pos_of(it)}
+			g.remove(it)
+			held = it
+		return
+	var target := g.item_at(cell)
+	if held.is_socketable() and target and target.is_equipment() and target.empty_sockets() > 0:
+		_insert(target)
+		return
+	var s := held.size()
+	var anchor := Vector2i(clampi(cell.x, 0, g.width - s.x), clampi(cell.y, 0, g.height - s.y))
+	var res := g.place_or_swap(held, anchor)
+	if not res[0]:
+		say("msg_no_room")
+		return
+	held = res[1]
+	held_from = {}
+	state().changed.emit()
+
+func _select_doll(slot: String) -> void:
+	var st := state()
+	var eq: Item = st.equipment.get(slot, null)
+	if held == null:
+		if eq:
+			st.unequip(slot)
+			held = eq
+			held_from = {"area": "doll", "key": slot}
+			_after_gear()
+		return
+	if held.is_socketable() and eq and eq.empty_sockets() > 0:
+		_insert(eq)
+		st.gear_changed()
+		return
+	var why := st.can_equip(held, slot)
+	if why != "":
+		_say_equip(why, held)
+		return
+	held = st.equip(held, slot)
+	held_from = {}
+	_after_gear()
+
+func _say_equip(why: String, it: Item) -> void:
+	match why:
+		"level": say("msg_need_level", [it.req_level()])
+		"no_room": say("msg_no_room")
+		_: say("msg_wrong_slot")
+
+func _after_gear() -> void:
+	if strip():
+		strip().place_belt_spill()
+	state().gear_changed()
+
+func _insert(host: Item) -> void:
+	var r := Forging.insert(host, held, rng)
+	if r.begins_with("!"):
+		say("msg_no_socket")
+		return
+	held = null
+	held_from = {}
+	if r != "":
+		if not state().forgings_known.has(r):
+			state().forgings_known.append(r)
+		say("msg_forged", [GameData.text("forging_" + r)])
+	state().gear_changed()
+
+## X: the quick move. With an item held, X drops it on the ground.
+func quick() -> void:
+	if held:
+		drop_held()
+		return
+	var st := state()
+	match cursor.area:
+		"doll":
+			var eq: Item = st.equipment.get(cursor.key, null)
+			if eq and st.backpack.find_space(eq).x >= 0:
+				st.unequip(cursor.key)
+				st.backpack.add(eq)
+				_after_gear()
+			elif eq:
+				say("msg_no_room")
+		"side":
+			var g := grid("side")
+			var it := g.item_at(cursor.key) if g else null
+			if it == null:
+				return
+			if side == "shop":
+				buy(it)
+			else:
+				g.remove(it)
+				if not st.backpack.add(it):
+					g.add(it)
+					say("msg_no_room")
+				st.changed.emit()
+		"pack":
+			var it := st.backpack.item_at(cursor.key)
+			if it == null:
+				return
+			if side == "shop":
+				st.backpack.remove(it)
+				say("msg_sold", [strip().vendor.sell(it, st)])
+			elif side == "stash":
+				_move(it, st.backpack, st.stash)
+			elif it.is_equipment():
+				var slot := st.best_slot(it)
+				var why := st.can_equip(it, slot)
+				if why != "":
+					_say_equip(why, it)
+					return
+				st.backpack.remove(it)
+				var old := st.equip(it, slot)
+				if old and not st.backpack.add(old):
+					held = old
+					held_from = {}
+				_after_gear()
+			elif it.is_socketable() and side == "pot":
+				_move(it, st.backpack, st.pot)
+			elif it.kind == "potion":
+				_drink(it, st.backpack)
+	queue_redraw()
+
+func _move(it: Item, from: InventoryGrid, to: InventoryGrid) -> void:
+	from.remove(it)
+	if not to.add(it):
+		from.add(it)
+		say("msg_no_room")
+	state().changed.emit()
+
+func _drink(it: Item, from: InventoryGrid) -> void:
+	if world.player.drink_kind(CharacterState.potion_kind(it.id)):
+		from.remove(it)
+		state().changed.emit()
+
+## Y: drink the potion under the cursor, else stoke the Hearth-Pot when it is open.
+func use_action() -> void:
+	var it := cursor_item()
+	if it and it.kind == "potion" and (cursor.area == "pack" or (cursor.area == "side" and side != "shop")):
+		_drink(it, grid(cursor.area))
+	elif side == "pot":
+		stoke()
+	queue_redraw()
+
+func stoke() -> void:
+	if side != "pot":
+		return
+	var r := HearthPot.stoke(state().pot, state().new_uid)
+	if r == "":
+		say("msg_stoke_nothing")
+	else:
+		var outs: Array[String] = []
+		for it: Item in state().pot.items():
+			outs.append(it.display_name())
+		say("msg_stoked", [", ".join(outs)])
+		state().changed.emit()
+
+func buy(it: Item) -> void:
+	if it == null or strip() == null:
+		return
+	var why := strip().vendor.buy(it, state())
+	match why:
+		"": say("msg_bought", [it.display_name()])
+		"no_gold": say("msg_no_gold")
+		"no_room": say("msg_no_room")
+	_build_nodes()
+
+func sell_held() -> void:
+	if held == null or strip() == null:
+		return
+	var price := strip().vendor.sell(held, state())
+	held = null
+	held_from = {}
+	say("msg_sold", [price])
+
+func drop_held() -> void:
+	if held == null:
+		return
+	if strip():
+		strip().drop_from_hand(held)
+	held = null
+	held_from = {}
+	state().changed.emit()
+
+## B: put the held item back where it came from (else anywhere in the backpack, else on the ground).
+## Returns true if something was held (so B does not also close the menu).
+func cancel() -> bool:
+	if held == null:
+		return false
+	var st := state()
+	var ok := false
+	if held_from.get("area", "") == "doll" and st.can_equip(held, held_from.key) == "":
+		var old := st.equip(held, held_from.key)
+		ok = old == null
+		held = old
+		_after_gear()
+	elif held_from.get("area", "") != "" and held_from.get("area", "") != "doll":
+		var prev := side
+		side = str(held_from.get("side", side))
+		var g := grid(held_from.area)
+		ok = g != null and g.place(held, held_from.pos)
+		side = prev
+	if not ok and held and not st.backpack.add(held):
+		drop_held()
+	held = null
+	held_from = {}
+	st.changed.emit()
+	queue_redraw()
+	return true
+
+# --- Drawing ------------------------------------------------------------------------------------
+
+func _font() -> Font:
+	return ThemeDB.fallback_font
+
+func _text(p: Vector2, t: String, col := Color(0.88, 0.86, 0.82), size := 16) -> void:
+	draw_string(_font(), p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col)
+
+func _frame(r: Rect2, it: Item) -> void:
+	draw_rect(r.grow(-2), Color(0.06, 0.06, 0.07, 0.95))
+	if it:
+		ItemIcons.draw(self, it, r.grow(-6))
+		draw_rect(r.grow(-2), it.colour(), false, 2.0)
+	else:
+		draw_rect(r.grow(-2), Color(0.25, 0.25, 0.28), false, 1.0)
+
+func _draw() -> void:
+	if world == null:
+		return
+	var st := state()
+	_text(DOLL_ORIGIN + Vector2(0, -16), GameData.text("menu_inventory"), Color(0.95, 0.9, 0.8), 20)
+	for s: String in DOLL:
+		var r := doll_rect(s)
+		_frame(r, st.equipment.get(s, null))
+		if not st.equipment.has(s):
+			_text(r.position + Vector2(4, 16), GameData.text("slot_" + s), Color(0.45, 0.45, 0.48), 12)
+	_text(PACK_ORIGIN + Vector2(0, -10), "%s    %s %d" % [GameData.text("panel_backpack"), "Gold", st.gold], Color(0.95, 0.9, 0.8), 18)
+	_draw_grid("pack")
+	for sd in sides:
+		_text(side_tab_rect(sd).position + Vector2(0, 20), GameData.text("panel_" + sd), Color(1, 0.9, 0.6) if sd == side else Color(0.5, 0.5, 0.52), 18)
+	_draw_grid("side")
+	if side == "pot":
+		var sr := stoke_rect()
+		draw_rect(sr, Color(0.25, 0.12, 0.08))
+		draw_rect(sr, Color(0.8, 0.45, 0.25), false, 2.0)
+		_text(sr.position + Vector2(36, 29), GameData.text("pot_stoke"), Color(1, 0.85, 0.6), 18)
+		var ry := SIDE_ORIGIN.y + 10
+		_text(Vector2(SIDE_ORIGIN.x + 170, ry), GameData.text("pot_recipes"), Color(0.95, 0.9, 0.8), 17)
+		var lines := [GameData.text("recipe_kindle_up"), GameData.text("recipe_brighten")]
+		for f: String in st.forgings_known:
+			var fd: Dictionary = GameData.items().forgings[f]
+			var order: Array[String] = []
+			for c: String in fd.order:
+				order.append(GameData.text("cinder_" + c))
+			lines.append(GameData.text("recipe_forging") % [GameData.text("forging_" + f), " -> ".join(order)])
+		for l: String in lines:
+			ry += 24
+			_text(Vector2(SIDE_ORIGIN.x + 170, ry), l, Color(0.75, 0.72, 0.68), 13)
+	# The cursor and the held item.
+	var cr := cursor_rect()
+	draw_rect(cr.grow(1), Color(1.0, 0.92, 0.6), false, 3.0)
+	if held:
+		var hr := Rect2(cr.position + Vector2(10, 10), Vector2(held.size()) * C)
+		if _mouse_mode:
+			hr.position = _mouse_pos - Vector2(C, C) * 0.5
+		draw_rect(hr, Color(0.06, 0.06, 0.07, 0.8))
+		ItemIcons.draw(self, held, hr.grow(-6))
+		draw_rect(hr, held.colour(), false, 2.0)
+	_draw_tooltip()
+	var help := GameData.text("inv_help_pad") if world.player.device == Player.Device.PAD else GameData.text("inv_help_kbm")
+	_text(Vector2(24, 740), help, Color(0.6, 0.6, 0.62), 14)
+	if _msg_t > 0.0:
+		_text(Vector2(24, 770), last_message, Color(1, 0.9, 0.6), 18)
+
+func _draw_grid(area: String) -> void:
+	var g := grid(area)
+	if g == null:
+		return
+	var o := _origin(area)
+	for y in g.height:
+		for x in g.width:
+			draw_rect(Rect2(o + Vector2(x, y) * C, Vector2(C, C)).grow(-1), Color(0.1, 0.1, 0.12, 0.9))
+	for e: Dictionary in g.entries():
+		var it: Item = e.item
+		_frame(Rect2(o + Vector2(e.pos) * C, Vector2(it.size()) * C), it)
+
+func _draw_tooltip() -> void:
+	var it := held if held else cursor_item()
+	var y := TIP_ORIGIN.y
+	if it:
+		var lines := it.describe()
+		for i in lines.size():
+			_text(Vector2(TIP_ORIGIN.x, y), lines[i], it.colour() if i == 0 else Color(0.82, 0.8, 0.76), 20 if i == 0 else 15)
+			y += 26 if i == 0 else 20
+		if strip() and side == "shop":
+			var in_shop: bool = cursor.area == "side" and held == null
+			var price := strip().vendor.buy_price(it, state().level) if in_shop else Vendor.sell_price(it)
+			_text(Vector2(TIP_ORIGIN.x, y + 6), (GameData.text("tip_price_buy") if in_shop else GameData.text("tip_price_sell")) % price, Color(0.95, 0.85, 0.55), 16)
+	var st := state()
+	var sy := 560.0
+	var lb := world.player.skills.leech_bolt_sheet()
+	for l: String in ["Life %d   Warmth %d   Defence %d" % [int(st.max_life()), int(st.max_warmth()), int(st.defence())],
+			"%s %.1f-%.1f (gear x%.2f)" % [GameData.skill_name("leech_bolt"), lb[0], lb[1], lb[2]],
+			"%s: %s" % [GameData.text("opt_filter"), GameData.text("filter_" + st.filter)]]:
+		_text(Vector2(TIP_ORIGIN.x, sy), l, Color(0.75, 0.73, 0.7), 15)
+		sy += 22

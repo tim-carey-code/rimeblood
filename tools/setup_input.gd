@@ -65,15 +65,40 @@ func _actions() -> Dictionary:
 		# Camera zoom (mouse wheel), within a small range.
 		"zoom_in": [_mouse(MOUSE_BUTTON_WHEEL_UP)],
 		"zoom_out": [_mouse(MOUSE_BUTTON_WHEEL_DOWN)],
-		# Screens: Start (or Escape) opens the menu; C the character sheet, K the skill tree.
+		# Screens: Start (or Escape) opens the menu on the inventory (Diablo IV's way); I the inventory, C the
+		# character sheet, K the skill tree (and the six skill slots).
 		"pause": [_pad_button(JOY_BUTTON_START), _key(KEY_ESCAPE)],
+		"inventory": [_key(KEY_I)],
 		"character": [_key(KEY_C)],
 		"skills_menu": [_key(KEY_K)],
-		# Debug: cycle the crowd mode, the perf overlay, the minion spike (Thrall cap 16), damage numbers.
-		"debug_crowd_mode": [_pad_button(JOY_BUTTON_BACK), _key(KEY_F2)],
+		# Item labels (plan §3): View / Back toggles them; holding Alt shows them while they are off. Z cycles the
+		# loot-filter preset (on a gamepad: Options tab).
+		"toggle_labels": [_pad_button(JOY_BUTTON_BACK)],
+		"show_labels": [_key(KEY_ALT)],
+		"cycle_filter": [_key(KEY_Z)],
+		# Menus (M1b): LB / RB switch tabs, LT / RT the inventory's side panel (Hearth-Pot, stash, shop). In the
+		# inventory the d-pad or left stick moves the cursor, A picks up and places, X is the quick move (equip,
+		# stash, sell), Y stokes the Hearth-Pot or drinks; the mouse clicks (right click = quick move). The arrow
+		# keys and Enter drive the cursor too. The menu takes these from play while it is open.
+		"menu_prev_tab": [_pad_button(JOY_BUTTON_LEFT_SHOULDER)],
+		"menu_next_tab": [_pad_button(JOY_BUTTON_RIGHT_SHOULDER)],
+		"inv_prev_panel": [_axis(JOY_AXIS_TRIGGER_LEFT, 1.0)],
+		"inv_next_panel": [_axis(JOY_AXIS_TRIGGER_RIGHT, 1.0)],
+		"inv_up": [_pad_button(JOY_BUTTON_DPAD_UP), _axis(JOY_AXIS_LEFT_Y, -1.0), _key(KEY_UP)],
+		"inv_down": [_pad_button(JOY_BUTTON_DPAD_DOWN), _axis(JOY_AXIS_LEFT_Y, 1.0), _key(KEY_DOWN)],
+		"inv_left": [_pad_button(JOY_BUTTON_DPAD_LEFT), _axis(JOY_AXIS_LEFT_X, -1.0), _key(KEY_LEFT)],
+		"inv_right": [_pad_button(JOY_BUTTON_DPAD_RIGHT), _axis(JOY_AXIS_LEFT_X, 1.0), _key(KEY_RIGHT)],
+		"inv_select": [_pad_button(JOY_BUTTON_A), _key(KEY_ENTER)],
+		"inv_quick": [_pad_button(JOY_BUTTON_X), _key(KEY_BACKSPACE)],
+		"inv_use": [_pad_button(JOY_BUTTON_Y), _key(KEY_DELETE)],
+		# Debug: cycle the crowd mode (Back now toggles item labels, as plan §3 says), the perf overlay, the minion
+		# spike (Thrall cap 16), damage numbers, and two M1b debug drops (The Last Wick; a Tallow and a Soot).
+		"debug_crowd_mode": [_key(KEY_F2)],
 		"debug_overlay": [_key(KEY_F3)],
 		"debug_thrall_spike": [_key(KEY_F4)],
 		"toggle_damage_numbers": [_key(KEY_F6)],
+		"debug_drop_unique": [_key(KEY_F7)],
+		"debug_drop_cinders": [_key(KEY_F8)],
 		# Menus: B (or Escape) cancels. In play B dodges; menus pause play, so they never collide.
 		"ui_cancel": [_key(KEY_ESCAPE), _pad_button(JOY_BUTTON_B)],
 	}

@@ -73,8 +73,13 @@ func run() -> void:
 	check(hero.skills.used.get("basic_attack", 0) >= 1, "the basic attack action attacks")
 	check(hero.hits_taken > 0 and strip.crowd.kills > 0, "the hero fought (%d kills, %d blows taken)" % [strip.crowd.kills, hero.hits_taken])
 	check(hero.state.belt[0] == "", "the drink action drinks")
+	check(strip.loot_enabled and strip.loot_rolls == strip.crowd.kills and strip.crowd.kills > 0,
+		"every kill rolled the §6 drop table (%d kills, %d rolls, %d drops on the ground)" % [strip.crowd.kills, strip.loot_rolls, strip.ground.count()])
 	await press("pause")
-	check(strip.menu.is_open() and get_tree().paused, "Start / Esc opens the menu and pauses")
+	check(strip.menu.is_open() and not get_tree().paused and strip.menu.tabs.current_tab == GameMenu.TAB_INVENTORY and hero.input_locked,
+		"Start / Esc opens the menu on the inventory, which does not pause (plan §4.1) but takes the buttons from play")
+	await press("menu_next_tab")
+	check(strip.menu.tabs.current_tab == GameMenu.TAB_CHARACTER and get_tree().paused, "RB / LB switch tabs; the character sheet pauses")
 	# A skill button held while the menu closes (A or B close menus on a gamepad) must not fire in the game.
 	Input.action_press("skill_1")
 	await press("pause")

@@ -50,11 +50,13 @@ func make_arena() -> Arena:
 	return arena
 
 ## The M1a strip with its packs, never touching the owner's save: saving goes to `save_path` (a user://test_*
-## file the test deletes) or is off. Hit-stop is off unless a test turns it on (it slows game time).
-func make_strip(save_path := "", spawn := true) -> Strip:
+## file the test deletes) or is off. Hit-stop is off unless a test turns it on (it slows game time). Drops are
+## off unless `loot` (the M1a mechanic tests count potions and gold exactly; the M1b tests turn it on).
+func make_strip(save_path := "", spawn := true, loot := false) -> Strip:
 	Tuning.hit_stop = false
 	var strip: Strip = load("res://scenes/main/strip.tscn").instantiate()
 	strip.auto_spawn = false
+	strip.with_loot = loot
 	strip.load_on_start = save_path != ""
 	strip.save_enabled = save_path != ""
 	strip.save_path = save_path if save_path != "" else "user://test_unused.json"

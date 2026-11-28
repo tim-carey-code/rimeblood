@@ -13,3 +13,7 @@ Generated from the above (not third-party files themselves): `assets/vat/*.res`,
 `tools/bake_vat.gd` from the models listed here. They are committed on purpose (see `AGENTS.md`, "Baked files").
 
 Downloaded archives are kept outside the repo, in `~/.local/share/openclaw/rimeblood/downloads/`.
+
+Made in this repo (not third-party): `assets/sounds/drop_*.wav`, the placeholder drop sounds, synthesised in
+code by `tools/gen_sounds.py` (deterministic; no recordings or samples). Item icons are drawn in code
+(`scripts/ui/item_icons.gd`); there are no icon files.

@@ -1,0 +1,102 @@
+{
+	"_comment": "Items for M1b (GAME_PLAN.md §6). Every number is a test value; every shown name lives in strings/items_en.json (id = the key below). tags: what the affix Slots column and the Cinder/gem columns match. pool: S spell bases, A attack bases; armour and jewellery take both.",
+	"bases": {
+		"gutting_lancet":  {"type": "lancet", "slot": "main_hand", "size": [1, 2], "level": 1, "tier": 0, "damage": [2, 5], "implicit": {"blood_damage": 5}, "max_sockets": 2, "pool": "S", "tags": ["weapon", "lancet"], "mesh_id": "lancet", "visual_slot": "main_hand"},
+		"skinning_knife":  {"type": "dagger", "slot": "main_hand", "size": [1, 2], "level": 1, "tier": 0, "damage": [2, 6], "implicit": {}, "max_sockets": 2, "pool": "A", "tags": ["weapon", "dagger"], "mesh_id": "dagger", "visual_slot": "main_hand"},
+		"hatchet":         {"type": "axe", "slot": "main_hand", "size": [1, 3], "level": 2, "tier": 0, "damage": [3, 7], "implicit": {}, "max_sockets": 3, "pool": "A", "tags": ["weapon", "axe"], "mesh_id": "axe", "visual_slot": "main_hand"},
+		"driftwood_staff": {"type": "staff", "slot": "main_hand", "two_handed": true, "size": [1, 4], "level": 3, "tier": 0, "damage": [3, 8], "implicit": {"damage_pct": 10}, "max_sockets": 5, "pool": "S", "tags": ["weapon", "staff"], "mesh_id": "staff", "visual_slot": "main_hand"},
+		"clay_vessel":     {"type": "vessel", "slot": "off_hand", "size": [2, 2], "level": 1, "tier": 0, "implicit": {"warmth": 10}, "max_sockets": 2, "pool": "S", "tags": ["vessel", "offhand"], "mesh_id": "vessel", "visual_slot": "off_hand", "no_fine": true},
+		"hide_shield":     {"type": "shield", "slot": "off_hand", "size": [2, 2], "level": 2, "tier": 0, "defence": 8, "block": 10, "implicit": {}, "max_sockets": 4, "pool": "armour", "tags": ["armour", "shield", "offhand"], "mesh_id": "shield", "visual_slot": "off_hand"},
+		"wool_hood":       {"type": "helm", "slot": "helm", "size": [2, 2], "level": 1, "tier": 0, "defence": 5, "implicit": {}, "max_sockets": 3, "pool": "armour", "tags": ["armour", "helm"], "mesh_id": "hood", "visual_slot": "helm"},
+		"quilted_coat":    {"type": "body", "slot": "body", "size": [2, 3], "level": 1, "tier": 0, "defence": 12, "implicit": {}, "max_sockets": 4, "pool": "armour", "tags": ["armour", "body"], "mesh_id": "coat", "visual_slot": "tint"},
+		"mittens":         {"type": "gloves", "slot": "gloves", "size": [2, 2], "level": 1, "tier": 0, "defence": 3, "implicit": {}, "max_sockets": 0, "pool": "armour", "tags": ["armour", "gloves"], "mesh_id": "mittens", "visual_slot": "tint"},
+		"fur_boots":       {"type": "boots", "slot": "boots", "size": [2, 2], "level": 1, "tier": 0, "defence": 3, "implicit": {}, "max_sockets": 0, "pool": "armour", "tags": ["armour", "boots"], "mesh_id": "boots", "visual_slot": "tint"},
+		"rope_belt":       {"type": "belt", "slot": "belt", "size": [2, 1], "level": 3, "tier": 0, "defence": 2, "rows": 2, "implicit": {}, "max_sockets": 0, "pool": "armour", "tags": ["armour", "belt"], "mesh_id": "belt", "visual_slot": "tint"},
+		"ring":            {"type": "ring", "slot": "ring", "size": [1, 1], "level": 1, "tier": 0, "weight": 0.5, "implicit": {}, "max_sockets": 0, "pool": "jewellery", "tags": ["jewellery", "ring"], "mesh_id": "ring", "visual_slot": "none", "min_magic": true},
+		"amulet":          {"type": "amulet", "slot": "amulet", "size": [1, 1], "level": 1, "tier": 0, "weight": 0.5, "implicit": {}, "max_sockets": 0, "pool": "jewellery", "tags": ["jewellery", "amulet"], "mesh_id": "amulet", "visual_slot": "none", "min_magic": true}
+	},
+	"affixes": {
+		"stout":         {"kind": "P", "pool": "any", "slots": ["armour"], "stat": "defence_local", "ranks": [[1, 10, 20], [12, 21, 40], [30, 41, 65], [55, 66, 90]]},
+		"keen":          {"kind": "P", "pool": "A", "slots": ["axe", "dagger"], "stat": "enhanced_damage", "ranks": [[1, 15, 30], [15, 31, 60], [35, 61, 100], [60, 101, 150]]},
+		"steaming":      {"kind": "P", "pool": "S", "slots": ["lancet", "staff", "vessel", "amulet"], "stat": "blood_damage", "ranks": [[3, 5, 10], [18, 11, 20], [40, 21, 35], [62, 36, 50]]},
+		"smouldering":   {"kind": "P", "pool": "A", "slots": ["axe", "dagger"], "stat": "adds_fire", "fixed_range": true, "ranks": [[2, 1, 3], [14, 3, 8], [32, 8, 20], [58, 20, 45]]},
+		"gravewise":     {"kind": "P", "pool": "S", "slots": ["vessel", "staff", "amulet", "helm"], "stat": "minion_damage", "ranks": [[2, 8, 15], [18, 16, 30], [40, 31, 50], [62, 51, 75]]},
+		"ruddy":         {"kind": "P", "pool": "any", "slots": ["armour", "jewellery"], "stat": "life", "ranks": [[1, 5, 10], [12, 11, 25], [30, 26, 45], [55, 46, 70]]},
+		"banked":        {"kind": "P", "pool": "any", "slots": ["armour", "jewellery"], "stat": "warmth", "ranks": [[1, 5, 10], [12, 11, 25], [30, 26, 45], [55, 46, 70]]},
+		"tarred":        {"kind": "P", "pool": "any", "slots": ["armour", "jewellery"], "stat": "fire_resist", "ranks": [[4, 8, 15], [20, 16, 25], [40, 26, 35]]},
+		"furred":        {"kind": "P", "pool": "any", "slots": ["armour", "jewellery"], "stat": "cold_resist", "ranks": [[4, 8, 15], [20, 16, 25], [40, 26, 35]]},
+		"scarred":       {"kind": "P", "pool": "any", "slots": ["armour", "jewellery"], "stat": "blood_resist", "ranks": [[4, 8, 15], [20, 16, 25], [40, 26, 35]]},
+		"salted":        {"kind": "P", "pool": "any", "slots": ["armour", "jewellery"], "stat": "rot_resist", "ranks": [[4, 8, 15], [20, 16, 25], [40, 26, 35]]},
+		"of_thews":      {"kind": "S", "pool": "any", "slots": ["any"], "stat": "strength", "ranks": [[1, 1, 3], [15, 4, 8], [35, 9, 15], [60, 16, 25]]},
+		"of_nimbleness": {"kind": "S", "pool": "any", "slots": ["any"], "stat": "agility", "ranks": [[1, 1, 3], [15, 4, 8], [35, 9, 15], [60, 16, 25]]},
+		"of_marrow":     {"kind": "S", "pool": "any", "slots": ["any"], "stat": "vitality", "ranks": [[1, 1, 3], [15, 4, 8], [35, 9, 15], [60, 16, 25]]},
+		"of_embers":     {"kind": "S", "pool": "any", "slots": ["any"], "stat": "spirit", "ranks": [[1, 1, 3], [15, 4, 8], [35, 9, 15], [60, 16, 25]]},
+		"of_thirst":     {"kind": "S", "pool": "any", "slots": ["weapon", "vessel", "ring"], "stat": "warmth_per_kill", "ranks": [[3, 1, 2], [20, 3, 4], [45, 5, 7]]},
+		"of_mending":    {"kind": "S", "pool": "any", "slots": ["armour", "jewellery"], "stat": "life_regen", "ranks": [[2, 1, 2], [18, 3, 5], [40, 6, 10]]},
+		"of_the_torch":  {"kind": "S", "pool": "any", "slots": ["helm", "jewellery"], "stat": "light_radius", "ranks": [[1, 1, 1], [15, 2, 2], [35, 3, 3]]},
+		"of_brambles":   {"kind": "S", "pool": "any", "slots": ["body", "shield"], "stat": "thorns", "ranks": [[1, 1, 3], [15, 4, 10], [35, 11, 25], [60, 26, 50]]},
+		"of_the_brewer": {"kind": "S", "pool": "any", "slots": ["belt"], "stat": "potion_effect", "ranks": [[1, 10, 10], [20, 20, 20], [40, 30, 30]]}
+	},
+	"cinders": {
+		"_comment": "The first playable's 10 (§6). Only drops: true ones drop in M1b (Soot to Wick); Kindle Up can still make the next one. weapon / armour (helm, body) / offhand (shield, vessel).",
+		"soot":     {"rank": 1, "req": 1, "weight": 1000, "drops": true,  "weapon": {"damage_pct": 6}, "armour": {"defence": 15}, "offhand": {"defence": 15}},
+		"peat":     {"rank": 2, "req": 2, "weight": 800,  "drops": true,  "weapon": {"fire_damage": 8}, "armour": {"fire_resist": 10}, "offhand": {"fire_resist": 10}},
+		"tallow":   {"rank": 3, "req": 4, "weight": 640,  "drops": true,  "weapon": {"warmth_per_kill": 2}, "armour": {"warmth_per_kill": 2}, "offhand": {"warmth_per_kill": 2}},
+		"flint":    {"rank": 4, "req": 5, "weight": 512,  "drops": true,  "weapon": {"physical_damage": 12}, "armour": {"cold_resist": 10}, "offhand": {"cold_resist": 10}},
+		"wick":     {"rank": 5, "req": 6, "weight": 410,  "drops": true,  "weapon": {"life_on_hit": 3}, "armour": {"life": 15}, "offhand": {"life": 15}},
+		"char":     {"rank": 6, "req": 7, "weight": 328,  "drops": false, "weapon": {"blood_damage": 10}, "armour": {"blood_resist": 12}, "offhand": {"blood_resist": 12}},
+		"ashbrand": {"rank": 7, "req": 8, "weight": 262,  "drops": false, "weapon": {"burn": 20}, "armour": {"run_speed": 5}, "offhand": {"block": 8}},
+		"glede":    {"rank": 8, "req": 9, "weight": 210,  "drops": false, "weapon": {"cast_speed": 10}, "armour": {"life_regen": 2}, "offhand": {"cast_speed": 10}},
+		"smoor":    {"rank": 9, "req": 11, "weight": 168, "drops": false, "weapon": {"hit_slow": 15}, "armour": {"rot_resist": 10}, "offhand": {"rot_resist": 10}},
+		"bale":     {"rank": 10, "req": 12, "weight": 134, "drops": false, "weapon": {"hollowed_damage": 20}, "armour": {"all_resist": 5}, "offhand": {"all_resist": 5}}
+	},
+	"cinder_order": ["soot", "peat", "tallow", "flint", "wick", "char", "ashbrand", "glede", "smoor", "bale"],
+	"gems": {
+		"_comment": "4 types x 3 grades (§6). Rough from ilvl 1, Cut from 12 (30% of gem drops), Bright from 30 (15%). Values: weapon / armour / offhand by grade.",
+		"types": {
+			"amber":      {"weapon": ["fire_damage", 4, 8, 14], "armour": ["fire_resist", 8, 14, 20], "offhand": ["fire_resist", 8, 14, 20]},
+			"rimequartz": {"weapon": ["cold_damage", 4, 8, 14], "armour": ["cold_resist", 8, 14, 20], "offhand": ["cold_resist", 8, 14, 20]},
+			"garnet":     {"weapon": ["life_on_hit", 2, 3, 5], "armour": ["life", 10, 20, 35], "offhand": ["blood_resist", 8, 14, 20]},
+			"jet":        {"weapon": ["rot_damage", 4, 8, 14], "armour": ["rot_resist", 8, 14, 20], "offhand": ["rot_resist", 8, 14, 20]}
+		},
+		"grades": ["rough", "cut", "bright"],
+		"grade_ilvl": [1, 12, 30],
+		"grade_share": [0.55, 0.30, 0.15]
+	},
+	"uniques": {
+		"the_last_wick": {"base": "clay_vessel", "level": 6, "mods": {"skills_leechwright": 1, "warmth": 20}, "signature": "leech_bolt_split", "split_count": 3, "split_share": 0.6}
+	},
+	"forgings": {
+		"banked_fire": {"types": ["lancet", "dagger"], "sockets": 2, "order": ["tallow", "soot"], "req": 4,
+			"rolled": {"damage_pct": [5, 13]}, "fixed": {"warmth_per_kill": 3, "cast_speed": 10}}
+	},
+	"quality": {
+		"_comment": "§6 drop roll step 5: one check at a time on what is left: unique, set, rare, magic, fine, worn; the rest is plain. MF multiplies magic (linear) and rare/set/unique (softened); the source bonus multiplies rare, set and unique.",
+		"order": ["unique", "set", "rare", "magic", "fine", "worn"],
+		"base": {"unique": 0.0025, "set": 0.005, "rare": 0.06, "magic": 0.30, "fine": 0.10, "worn": 0.06},
+		"mf_soft": {"rare": 400, "set": 300, "unique": 200},
+		"source_bonus": {"normal": 1.0, "champion": 1.5, "unique": 2.5, "boss": 4.0},
+		"magic_affixes": {"both": 0.25, "prefix": 0.25, "suffix": 0.50},
+		"rare_counts": [[3, 0.40], [4, 0.35], [5, 0.18], [6, 0.07]],
+		"fine_range": [5, 15],
+		"worn_share": 0.75,
+		"socket_chance": {"plain": 0.25, "fine": 0.25, "magic": 0.10, "rare": 0.05},
+		"socket_quality_cap": {"magic": 4, "rare": 2},
+		"socket_ilvl_caps": [[6, 2], [12, 3], [29, 4]]
+	},
+	"treasure": {
+		"_comment": "§6: picks, then weights for nodrop, gold, potion, equipment, cinder, gem (rows sum to 100).",
+		"trash":    {"picks": 1, "nodrop": 66, "gold": 15, "potion": 6,  "equipment": 12, "cinder": 0.6, "gem": 0.4},
+		"champion": {"picks": 2, "nodrop": 35, "gold": 20, "potion": 10, "equipment": 32, "cinder": 1.8, "gem": 1.2},
+		"unique":   {"picks": 3, "nodrop": 15, "gold": 20, "potion": 10, "equipment": 50, "cinder": 3, "gem": 2},
+		"mini_boss": {"picks": 5, "nodrop": 0, "gold": 15, "potion": 5, "equipment": 70, "cinder": 6, "gem": 4},
+		"act_boss": {"picks": 7, "nodrop": 0, "gold": 10, "potion": 5,  "equipment": 72, "cinder": 8, "gem": 5},
+		"chest":    {"picks": 1, "nodrop": 40, "gold": 30, "potion": 10, "equipment": 18, "cinder": 1, "gem": 1},
+		"cellar":   {"picks": 2, "nodrop": 0,  "gold": 30, "potion": 10, "equipment": 55, "cinder": 3, "gem": 2}
+	},
+	"gold": {"per_level": 4, "spread": 0.5, "mult": {"normal": 1, "minion": 1, "champion": 2, "unique": 3}},
+	"potions": {"fireside_plain": 0.03, "fireside_full": 0.005, "blood_share": 0.5},
+	"frozen": {"_comment": "§6 Frozen rule. In M1b the in-game chance is 0 (Tuning.frozen_chance): thawing (the Hearth-Pot's Thaw) is M4.", "normal": 0.04, "whiteout": 0.08, "boss": 0.10, "ilvl_bonus": 3},
+	"tinder": {"price_base": 40, "price_per_level": 30, "stack": 20},
+	"start_chest": [["cinder", "tallow", 1], ["cinder", "soot", 4], ["gem", "amber_rough", 3]]
+}

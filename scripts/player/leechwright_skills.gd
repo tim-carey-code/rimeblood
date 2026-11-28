@@ -6,8 +6,8 @@ extends Node
 ## and 15 m of the aim (right stick, cursor or facing). Red Mist follows the left stick (the cursor on
 ## keyboard and mouse), never the lock.
 
-## Skill slots: action -> skill id (plan §3: X, Y, B, RB, RT; the movement skill on RB).
-const SLOTS := {"skill_1": "leech_bolt", "skill_2": "clot_shards", "skill_3": "raise_thrall", "skill_4": "red_mist", "skill_5": ""}
+## The six skill slots (plan §3, owner 2026-11-28): basic (A / left mouse), core (X / right mouse) and 1-4
+## (Y, RB, LT, RT / 1-4). Which skill each holds is the hero's (CharacterState.slots, set on the skill screen).
 const ATTACK_ACTION := "basic_attack"
 
 var hero: Player
@@ -22,6 +22,7 @@ var _approach: Enemy                  ## basic attack on a clicked enemy out of 
 var _time := 0.0
 var _held_block_t := 0.0              ## after a menu closes, held buttons wait until released
 var _cast_id := 0
+var _aim_target: Enemy                ## a clicked enemy the cast goes to (the basic slot on the mouse)
 var _thrall_def: EnemyDef = preload("res://data/enemies/thrall.tres")
 
 func _ready() -> void:
@@ -60,12 +61,14 @@ func block_held(time := 0.25) -> void:
 	_buffer_id = ""
 
 func _any_held() -> bool:
-	if Input.is_action_pressed(ATTACK_ACTION):
-		return true
-	for action: String in SLOTS:
+	for action: String in CharacterState.SLOT_ACTIONS:
 		if Input.is_action_pressed(action):
 			return true
 	return false
+
+## The skill on the slot an action presses.
+func slot_skill(action: String) -> String:
+	return hero.state.slot_skill(action)
 
 ## Called by the hero every physics tick.
 func tick(delta: float) -> void:
@@ -80,12 +83,13 @@ func tick(delta: float) -> void:
 		if _buffer_t <= 0.0:
 			_buffer_id = ""
 		return
-	# Held buttons repeat at the skill's rate.
-	if Input.is_action_pressed(ATTACK_ACTION) and _buffer_id == "" and not hero.near_interactable():
-		request("basic_attack")
-	for action: String in SLOTS:
-		if SLOTS[action] != "" and Input.is_action_pressed(action) and _buffer_id == "":
-			request(SLOTS[action])
+	# Held buttons repeat at the skill's rate (not while a menu has the buttons).
+	if not hero.input_locked:
+		if Input.is_action_pressed(ATTACK_ACTION) and _buffer_id == "" and not hero.near_interactable():
+			request(slot_skill(ATTACK_ACTION))
+		for action: String in CharacterState.SLOT_ACTIONS:
+			if action != ATTACK_ACTION and slot_skill(action) != "" and Input.is_action_pressed(action) and _buffer_id == "":
+				request(slot_skill(action))
 	if _buffer_id == "":
 		return
 	if cooldown_left(_buffer_id) > 0.0:
@@ -136,6 +140,7 @@ func cast(id: String, target: Enemy = null) -> bool:
 		last_fail = "cooldown"
 		return false
 	var ok := false
+	_aim_target = target if target and is_instance_valid(target) and target.alive else null
 	match id:
 		"basic_attack": ok = _basic_attack(target)
 		"leech_bolt": ok = _leech_bolt()
@@ -143,7 +148,7 @@ func cast(id: String, target: Enemy = null) -> bool:
 		"raise_thrall": ok = _raise_thrall()
 		"red_mist": ok = _red_mist()
 	if ok:
-		var rate := float(GameData.basic_attack().rate) if id == "basic_attack" else float(GameData.skill(id).get("rate", 2.0))
+		var rate := float(GameData.basic_attack().rate) if id == "basic_attack" else float(GameData.skill(id).get("rate", 2.0)) * (1.0 + hero.state.cast_speed())
 		_ready_at[id] = _time + 1.0 / rate
 		used[id] = int(used.get(id, 0)) + 1
 		_cast_id += 1
@@ -153,6 +158,8 @@ func cast(id: String, target: Enemy = null) -> bool:
 
 ## [direction, target or null]: the lock, else soft-aim near the aim direction, else the aim direction.
 func aim(range_m: float) -> Array:
+	if _aim_target and is_instance_valid(_aim_target) and _aim_target.alive:
+		return [_flat(_aim_target.global_position - hero.global_position), _aim_target]
 	var lock := hero.lock_target
 	if lock and is_instance_valid(lock) and lock.alive:
 		return [_flat(lock.global_position - hero.global_position), lock]
@@ -189,7 +196,8 @@ static func _flat(v: Vector3) -> Vector3:
 
 # --- Skills ---------------------------------------------------------------------------------------
 
-## Basic attack: weapon damage (the stub Gutting Lancet, 2–5) + Strength %, 1.5 a second, +1 Warmth a hit.
+## Basic attack: the main-hand weapon's damage (a Gutting Lancet: 2-5) x (1 + enhanced %) + "adds fire", then
+## Strength % and matching "+% damage" (§4.2's attack hit), 1.5 a second, +1 Warmth a hit.
 func _basic_attack(target: Enemy) -> bool:
 	var ba := GameData.basic_attack()
 	var victim: Enemy = null
@@ -212,8 +220,11 @@ func _basic_attack(target: Enemy) -> bool:
 	hero.begin_cast(Tuning.attack_root_time)
 	hero.play_action(&"attack-melee-right", 1.4)
 	if victim:
-		var w: Array = ba.weapon
-		var dmg := Rules.attack_hit(rng.randf_range(float(w[0]), float(w[1])), int(hero.state.stats.strength))
+		var st := hero.state
+		var w := st.weapon_damage()
+		var enh := (st.weapon().enhanced_damage() / 100.0) if st.weapon() else 0.0
+		var flat := rng.randf_range(st.mod("adds_fire_min"), st.mod("adds_fire_max"))
+		var dmg := Rules.attack_hit(rng.randf_range(w.x, w.y), st.stat("strength"), enh, flat, 0.0, st.attack_gear())
 		_deal(victim, dmg)
 		hero.gain_warmth(float(ba.get("warmth_on_hit", 1)))
 	return true
@@ -226,12 +237,27 @@ func _leech_bolt() -> bool:
 	var r := rank("leech_bolt")
 	var dmg: Array = s.damage
 	var cid := _cast_id
+	var gear := hero.state.spell_gear(str(s.get("type", "blood")))
+	# The Last Wick (unique vessel): Leech Bolt splits into 3 bolts at 60% each.
+	var split := hero.state.mod("leech_bolt_split") > 0.0
+	var share := float(GameData.items().uniques.the_last_wick.split_share) if split else 1.0
 	var on_hit := func(_shot: Projectiles.Shot, e: Enemy) -> void:
-		var d := Rules.spell_hit(rng.randf_range(float(dmg[0]), float(dmg[1])), float(s.per_rank), r)
+		var d := Rules.spell_hit(rng.randf_range(float(dmg[0]), float(dmg[1])), float(s.per_rank), r, 0.0, gear) * share
 		_deal(e, d, cid)
 		hero.gain_warmth(float(s.get("warmth_on_hit", 2)))
-	hero.projectiles.fire("leech_bolt", hero.global_position, a[0], Tuning.projectile_speed, float(s.range), 0.3, false, {}, on_hit)
+	var n := int(GameData.items().uniques.the_last_wick.split_count) if split else 1
+	for i in n:
+		var ang := 0.0 if n == 1 else lerpf(-0.26, 0.26, float(i) / (n - 1))
+		hero.projectiles.fire("leech_bolt", hero.global_position, (a[0] as Vector3).rotated(Vector3.UP, ang), Tuning.projectile_speed, float(s.range), 0.3, false, {}, on_hit)
 	return true
+
+## The sheet's Leech Bolt numbers: [min, max, gear multiplier] (§4.2; the multiplier is "1.05" with a Plain
+## Gutting Lancet, "1.20" with an average Banked Fire).
+func leech_bolt_sheet() -> Array:
+	var s := GameData.skill("leech_bolt")
+	var gear := hero.state.spell_gear(str(s.get("type", "blood")))
+	var r := rank("leech_bolt")
+	return [Rules.spell_hit(float(s.damage[0]), float(s.per_rank), r, 0.0, gear), Rules.spell_hit(float(s.damage[1]), float(s.per_rank), r, 0.0, gear), 1.0 + gear]
 
 ## Clot Shards: 3 piercing shards in a 30° fan, 8–12 physical each (+16% a rank); a target is hit at most
 ## once per cast.
@@ -248,8 +274,9 @@ func _clot_shards() -> bool:
 	var n := int(s.get("count", 3))
 	var fan := deg_to_rad(float(s.get("fan_deg", 30.0)))
 	var cid := _cast_id
+	var gear := hero.state.spell_gear(str(s.get("type", "physical")))
 	var on_hit := func(_shot: Projectiles.Shot, e: Enemy) -> void:
-		_deal(e, Rules.spell_hit(rng.randf_range(float(dmg[0]), float(dmg[1])), float(s.per_rank), r), cid)
+		_deal(e, Rules.spell_hit(rng.randf_range(float(dmg[0]), float(dmg[1])), float(s.per_rank), r, 0.0, gear), cid)
 	for i in n:
 		var ang := 0.0 if n == 1 else lerpf(-fan * 0.5, fan * 0.5, float(i) / (n - 1))
 		var dir: Vector3 = (a[0] as Vector3).rotated(Vector3.UP, ang)
@@ -288,7 +315,11 @@ func _raise_thrall() -> bool:
 	var raised := 0
 	while idx >= 0 and crowd.allies.size() < limit:
 		var c := crowd.corpses.take(idx)
-		crowd.spawn_thrall(_thrall_def, c.pos, hero.state.level, r)
+		var t := crowd.spawn_thrall(_thrall_def, c.pos, hero.state.level, r)
+		var md := hero.state.mod("minion_damage") / 100.0      # "+% minion damage" (§4.2: your "+% damage" does not reach them)
+		if md != 0.0:
+			t.hit_roll *= 1.0 + md
+			t.hit_damage *= 1.0 + md
 		if hero.feedback:
 			hero.feedback.burst(c.pos)
 		raised += 1
@@ -358,7 +389,7 @@ func mist_sweep(hits: Dictionary) -> void:
 		if Vector2(closest.x - e.global_position.x, closest.z - e.global_position.z).length() <= 1.2 + e.radius():
 			hits[e] = true
 			e.apply_slow(float(s.get("slow", 0.2)), Tuning.red_mist_slow_time)
-			_deal(e, Rules.spell_hit(rng.randf_range(float(dmg[0]), float(dmg[1])), float(s.get("per_rank", 0.0)), rank("red_mist")))
+			_deal(e, Rules.spell_hit(rng.randf_range(float(dmg[0]), float(dmg[1])), float(s.get("per_rank", 0.0)), rank("red_mist"), 0.0, hero.state.spell_gear("blood")))
 
 func _shoot_pose(dir: Vector3) -> void:
 	hero.face_toward(dir)
@@ -371,6 +402,10 @@ func _deal(e: Enemy, amount: float, cast_id := -1) -> void:
 		return
 	var share := amount / maxf(e.max_health, 1.0)
 	var elite := e.is_elite()
+	hero.in_combat()
 	var killed := hero.crowd.damage_enemy(e, amount, hero)
+	var loh := hero.state.mod("life_on_hit")
+	if loh > 0.0:
+		hero.life = minf(hero.max_life(), hero.life + amount * loh / 100.0)
 	if hero.feedback and (share >= Tuning.hit_stop_life_share or (killed and elite)):
 		hero.feedback.hit_stop(cast_id if cast_id >= 0 else _cast_id)

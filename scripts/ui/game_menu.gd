@@ -1,48 +1,78 @@
 class_name GameMenu
 extends CanvasLayer
-## The pause menu (Start / Esc; C opens the character sheet, K the skill tree): Character (stats with +
-## buttons, life, Warmth, Defence, damage per skill), Skills (the three tabs; every point is placed by
-## hand, no hints), Options. Works on a gamepad: d-pad or stick moves focus, A presses, LB/RB switch tabs,
-## B or Start closes. The game is paused while it is open.
+## The menu (Start / Esc; I the inventory, C the character sheet, K the skills): Inventory (the paper doll,
+## backpack and a side panel: Hearth-Pot, stash or the smith; scripts/ui/inventory_view.gd), Character (stats
+## with + buttons, life, Warmth, Defence, damage per skill), Skills (the six skill slots, then the three tabs;
+## every point is placed by hand, no hints), Options. Works on a gamepad: LB / RB switch tabs, d-pad or stick
+## moves, A presses, B (or Start) closes. The inventory does not pause the game (plan §4.1); the other tabs do.
+## While the menu is open it has the buttons: the hero does not act.
+
+const TAB_INVENTORY := 0
+const TAB_CHARACTER := 1
+const TAB_SKILLS := 2
+const TAB_OPTIONS := 3
+const SLOT_NAMES: Array[String] = ["slot_name_basic", "slot_name_core", "slot_name_1", "slot_name_2", "slot_name_3", "slot_name_4"]
 
 var world: GameWorld
 var tabs: TabContainer
+var inventory: InventoryView
+var _shade: ColorRect
 var _char_box: VBoxContainer
 var _skill_box: HBoxContainer
 var _opt_box: VBoxContainer
 var _stat_rows := {}
 var _skill_buttons := {}
+var _slot_buttons: Array[Button] = []
+var _chooser: VBoxContainer
+var _chooser_title: Label
+var _choosing := -1
+var _slot_note: Label
 var _summary: Label
 var _skill_points: Label
 var _crowd_button: Button
+var _filter_button: Button
+var _labels_button: Button
+var last_message := ""
 
 func bind(w: GameWorld) -> void:
 	world = w
+	if inventory:
+		inventory.world = w
 
 func _ready() -> void:
 	layer = 20
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	visible = false
-	var shade := ColorRect.new()
-	shade.color = Color(0, 0, 0, 0.55)
-	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(shade)
+	_shade = ColorRect.new()
+	_shade.color = Color(0, 0, 0, 0.55)
+	_shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_shade.mouse_filter = Control.MOUSE_FILTER_STOP
+	_shade.gui_input.connect(_on_shade_input)
+	add_child(_shade)
 	var panel := PanelContainer.new()
 	panel.set_anchors_preset(Control.PRESET_CENTER)
-	panel.custom_minimum_size = Vector2(1100, 640)
-	panel.position = Vector2(-550, -320)
+	panel.custom_minimum_size = Vector2(1680, 900)
+	panel.position = Vector2(-840, -450)
 	add_child(panel)
 	var col := VBoxContainer.new()
 	panel.add_child(col)
 	tabs = TabContainer.new()
-	tabs.custom_minimum_size = Vector2(1080, 560)
+	tabs.custom_minimum_size = Vector2(1660, 830)
+	tabs.get_tab_bar().focus_mode = Control.FOCUS_NONE
+	tabs.tab_changed.connect(_on_tab_changed)
 	col.add_child(tabs)
+	inventory = InventoryView.new()
+	inventory.name = GameData.text("menu_inventory")
+	inventory.world = world
+	inventory.message.connect(func(t: String) -> void: last_message = t)
+	tabs.add_child(inventory)
 	_char_box = VBoxContainer.new()
 	_char_box.name = GameData.text("menu_character")
 	tabs.add_child(_char_box)
 	var skills_root := VBoxContainer.new()
 	skills_root.name = GameData.text("menu_skills")
 	tabs.add_child(skills_root)
+	_build_slots(skills_root)
 	_skill_points = Label.new()
 	skills_root.add_child(_skill_points)
 	_skill_box = HBoxContainer.new()
@@ -80,6 +110,32 @@ func _build_character() -> void:
 		_char_box.add_child(r)
 		_stat_rows[stat] = [l, b]
 
+## The six skill slots (owner decision 2026-11-28): press a slot, then pick a learned skill for it (a skill
+## already on another slot swaps). Not in combat.
+func _build_slots(parent: Control) -> void:
+	var title := Label.new()
+	title.text = GameData.text("slots_title")
+	title.add_theme_font_size_override("font_size", 20)
+	parent.add_child(title)
+	var bar := HBoxContainer.new()
+	bar.add_theme_constant_override("separation", 10)
+	parent.add_child(bar)
+	for i in CharacterState.SLOT_ACTIONS.size():
+		var b := Button.new()
+		b.custom_minimum_size = Vector2(250, 56)
+		b.pressed.connect(func() -> void: open_chooser(i))
+		bar.add_child(b)
+		_slot_buttons.append(b)
+	_chooser_title = Label.new()
+	parent.add_child(_chooser_title)
+	_chooser = VBoxContainer.new()
+	_chooser.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_chooser.visible = false
+	parent.add_child(_chooser)
+	_slot_note = Label.new()
+	_slot_note.add_theme_color_override("font_color", Color(1.0, 0.85, 0.5))
+	parent.add_child(_slot_note)
+
 func _build_skills() -> void:
 	for tab: Dictionary in GameData.tabs():
 		var c := VBoxContainer.new()
@@ -109,28 +165,71 @@ func _build_options() -> void:
 		cb.button_pressed = bool(Tuning.get(prop))
 		cb.toggled.connect(func(on: bool) -> void: Tuning.set(prop, on))
 		_opt_box.add_child(cb)
+	_filter_button = Button.new()
+	_filter_button.pressed.connect(func() -> void:
+		cycle_filter()
+		_refresh())
+	_opt_box.add_child(_filter_button)
+	_labels_button = Button.new()
+	_labels_button.pressed.connect(func() -> void:
+		toggle_labels()
+		_refresh())
+	_opt_box.add_child(_labels_button)
 	_crowd_button = Button.new()
 	_crowd_button.pressed.connect(func() -> void:
 		world.crowd.next_preset()
 		_refresh())
 	_opt_box.add_child(_crowd_button)
 
-func open(tab := 0) -> void:
+# --- Open, close, tabs --------------------------------------------------------------------------
+
+func open(tab := TAB_INVENTORY) -> void:
 	visible = true
+	if world:
+		world.player.input_locked = true
+	if tab == TAB_INVENTORY and not inventory.active:
+		inventory.open("pot")
 	tabs.current_tab = tab
-	get_tree().paused = true
+	_on_tab_changed(tab)
 	_refresh()
-	_focus_first()
+
+## Opens on the inventory with `panel` beside it ("pot", "stash" or "shop").
+func open_inventory(panel := "pot") -> void:
+	inventory.open(panel)
+	inventory.active = true
+	open(TAB_INVENTORY)
 
 func close() -> void:
+	inventory.close()
+	inventory.active = false
+	close_chooser()
 	visible = false
 	get_tree().paused = false
 	if world:
+		world.player.input_locked = false
 		world.player.skills.block_held()
 		world.save_game()
 
 func is_open() -> bool:
 	return visible
+
+func _on_tab_changed(tab: int) -> void:
+	if not visible:
+		return
+	get_tree().paused = tab != TAB_INVENTORY     # the inventory does not pause the game (plan §4.1)
+	_shade.color = Color(0, 0, 0, 0.3 if tab == TAB_INVENTORY else 0.55)
+	inventory.active = tab == TAB_INVENTORY
+	if tab != TAB_INVENTORY:
+		inventory.cancel()
+	close_chooser()
+	_refresh()
+	if tab == TAB_INVENTORY:
+		inventory.grab_focus()
+	else:
+		_focus_first()
+
+func switch_tab(step: int) -> void:
+	tabs.current_tab = wrapi(tabs.current_tab + step, 0, tabs.get_tab_count())
 
 func _save_quit() -> void:
 	close()
@@ -139,30 +238,140 @@ func _save_quit() -> void:
 func _focus_first() -> void:
 	var page := tabs.get_current_tab_control()
 	for n in page.find_children("*", "BaseButton", true, false):
-		if (n as BaseButton).visible and not (n as BaseButton).disabled:
+		if (n as BaseButton).is_visible_in_tree() and not (n as BaseButton).disabled:
 			(n as BaseButton).grab_focus()
 			return
 
+func _on_shade_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and inventory.active:
+		inventory.outside_click()
+
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible:
-		if event.is_action_pressed("pause"):
-			open(0)
-			get_viewport().set_input_as_handled()
+		var tab := -1
+		if event.is_action_pressed("pause") or event.is_action_pressed("inventory"):
+			tab = TAB_INVENTORY
 		elif event.is_action_pressed("character"):
-			open(0)
-			get_viewport().set_input_as_handled()
+			tab = TAB_CHARACTER
 		elif event.is_action_pressed("skills_menu"):
-			open(1)
+			tab = TAB_SKILLS
+		if tab >= 0:
+			if tab == TAB_INVENTORY:
+				inventory.open("pot")
+				inventory.active = true
+			open(tab)
 			get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel"):
-		close()
+		if inventory.active and inventory.cancel():
+			pass                         # B first puts a held item back
+		elif _choosing >= 0:
+			close_chooser()
+			_focus_first()
+		else:
+			close()
 		get_viewport().set_input_as_handled()
-	elif event is InputEventJoypadButton and event.pressed and (event.button_index == JOY_BUTTON_LEFT_SHOULDER or event.button_index == JOY_BUTTON_RIGHT_SHOULDER):
-		var step := -1 if event.button_index == JOY_BUTTON_LEFT_SHOULDER else 1
-		tabs.current_tab = wrapi(tabs.current_tab + step, 0, tabs.get_tab_count())
-		_focus_first()
+	elif event.is_action_pressed("menu_prev_tab") or event.is_action_pressed("menu_next_tab"):
+		switch_tab(-1 if event.is_action_pressed("menu_prev_tab") else 1)
 		get_viewport().set_input_as_handled()
+	else:
+		# I, C and K switch to their tab, or close it when it is already showing (Diablo IV's toggle).
+		for pair: Array in [["inventory", TAB_INVENTORY], ["character", TAB_CHARACTER], ["skills_menu", TAB_SKILLS]]:
+			if event.is_action_pressed(pair[0]):
+				if tabs.current_tab == pair[1]:
+					close()
+				else:
+					tabs.current_tab = pair[1]
+				get_viewport().set_input_as_handled()
+				return
+
+func _process(_delta: float) -> void:
+	if visible and tabs.current_tab == TAB_INVENTORY and not inventory.has_focus() and get_viewport().gui_get_focus_owner() == null:
+		inventory.grab_focus()
+
+# --- Skill slots --------------------------------------------------------------------------------
+
+func open_chooser(i: int) -> void:
+	_choosing = i
+	for c in _chooser.get_children():
+		c.queue_free()
+		_chooser.remove_child(c)
+	_chooser_title.text = GameData.text("slots_pick") % _slot_label(i)
+	var options: Array[String] = world.player.state.learned_actives()
+	options.append("")
+	for id in options:
+		var b := Button.new()
+		b.text = GameData.skill_name(id) if id != "" else GameData.text("slots_empty")
+		var on := world.player.state.slot_of(id)
+		if on >= 0:
+			b.text += "   (now on %s)" % GameData.text(SLOT_NAMES[on])
+		b.custom_minimum_size = Vector2(420, 40)
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.pressed.connect(func() -> void: choose(id))
+		_chooser.add_child(b)
+	var cancel := Button.new()
+	cancel.text = GameData.text("slots_cancel")
+	cancel.pressed.connect(func() -> void:
+		close_chooser()
+		_focus_first())
+	_chooser.add_child(cancel)
+	_chooser.visible = true
+	(_chooser.get_child(0) as Button).grab_focus()
+
+func close_chooser() -> void:
+	_choosing = -1
+	if _chooser:
+		_chooser.visible = false
+		_chooser_title.text = ""
+
+## Puts `skill_id` on the slot being chosen. Refused in combat. Returns true if it was set.
+func choose(skill_id: String) -> bool:
+	if _choosing < 0:
+		return false
+	return assign(_choosing, skill_id)
+
+func assign(i: int, skill_id: String) -> bool:
+	if world.player.is_in_combat():
+		_slot_note.text = GameData.text("msg_in_combat")
+		last_message = _slot_note.text
+		close_chooser()
+		return false
+	var ok := world.player.state.assign_slot(i, skill_id)
+	if ok:
+		_slot_note.text = GameData.text("msg_slot_set") % [GameData.skill_name(skill_id) if skill_id != "" else GameData.text("slots_empty"), _slot_label(i)]
+		last_message = _slot_note.text
+	close_chooser()
+	_refresh()
+	if _slot_buttons.size() > i:
+		_slot_buttons[i].grab_focus()
+	return ok
+
+func _slot_label(i: int) -> String:
+	var action := CharacterState.SLOT_ACTIONS[i]
+	var pad := Bindings.label(action, true)
+	var kbm := Bindings.label("move_click" if action == "basic_attack" else action, false)
+	return "%s (%s / %s)" % [GameData.text(SLOT_NAMES[i]), pad, kbm]
+
+# --- Options ------------------------------------------------------------------------------------
+
+func cycle_filter() -> void:
+	var st := world.player.state
+	var order := CharacterState.FILTERS
+	st.filter = order[wrapi(order.find(st.filter) + 1, 0, order.size())]
+	world.ground.preset = st.filter
+	world.ground.refilter()
+	last_message = GameData.text("msg_filter") % GameData.text("filter_" + st.filter)
+	if world.hud:
+		world.hud.show_message(last_message)
+
+func toggle_labels() -> void:
+	var st := world.player.state
+	st.labels = not st.labels
+	last_message = GameData.text("msg_labels") % ("on" if st.labels else "off")
+	if world.hud:
+		world.hud.show_message(last_message)
+
+# --- Refresh ------------------------------------------------------------------------------------
 
 func _place_stat(stat: String) -> void:
 	if world.player.state.place_stat(stat):
@@ -177,27 +386,37 @@ func _refresh() -> void:
 		return
 	var p := world.player
 	var st := p.state
-	var ba := GameData.basic_attack()
-	var lb := GameData.skill("leech_bolt")
 	var cs := GameData.skill("clot_shards")
-	var w: Array = ba.weapon
+	var w := st.weapon_damage()
+	var enh := (st.weapon().enhanced_damage() / 100.0) if st.weapon() else 0.0
+	var lb := p.skills.leech_bolt_sheet()
 	var lines: Array[String] = []
 	lines.append("%s, level %d    XP %d / %d    Gold %d" % [GameData.text("class_leechwright"), st.level, st.xp, Rules.xp_for_level(st.level + 1), st.gold])
-	lines.append("Life %d    %s %d (regains 2%% a second)    Defence %d" % [int(p.max_life()), GameData.text("resource_warmth"), int(p.max_warmth()), int(st.defence())])
-	lines.append("%s (%s): %.1f-%.1f" % [GameData.skill_name("basic_attack"), GameData.text("weapon_gutting_lancet"),
-		Rules.attack_hit(float(w[0]), int(st.stats.strength)), Rules.attack_hit(float(w[1]), int(st.stats.strength))])
-	lines.append("%s: %.1f-%.1f Blood" % [GameData.skill_name("leech_bolt"), Rules.spell_hit(float(lb.damage[0]), float(lb.per_rank), st.rank("leech_bolt")),
-		Rules.spell_hit(float(lb.damage[1]), float(lb.per_rank), st.rank("leech_bolt"))])
+	lines.append("Life %d    %s %d (regains 2%% a second)    Defence %d (stops %d%% of a level %d blow)" % [int(p.max_life()), GameData.text("resource_warmth"), int(p.max_warmth()),
+		int(st.defence()), int(round(100.0 * Rules.defence_reduction(st.defence(), st.level))), st.level])
+	lines.append("%s (%s): %.1f-%.1f" % [GameData.skill_name("basic_attack"), st.weapon().display_name() if st.weapon() else "unarmed",
+		Rules.attack_hit(w.x, st.stat("strength"), enh, st.mod("adds_fire_min"), 0.0, st.attack_gear()),
+		Rules.attack_hit(w.y, st.stat("strength"), enh, st.mod("adds_fire_max"), 0.0, st.attack_gear())])
+	lines.append("%s: %.1f-%.1f Blood    gear x%.2f" % [GameData.skill_name("leech_bolt"), lb[0], lb[1], lb[2]])
 	if st.rank("clot_shards") > 0:
-		lines.append("%s: %.1f-%.1f physical per shard" % [GameData.skill_name("clot_shards"), Rules.spell_hit(float(cs.damage[0]), float(cs.per_rank), st.rank("clot_shards")),
-			Rules.spell_hit(float(cs.damage[1]), float(cs.per_rank), st.rank("clot_shards"))])
+		var g := st.spell_gear("physical")
+		lines.append("%s: %.1f-%.1f physical per shard    gear x%.2f" % [GameData.skill_name("clot_shards"), Rules.spell_hit(float(cs.damage[0]), float(cs.per_rank), st.rank("clot_shards"), 0.0, g),
+			Rules.spell_hit(float(cs.damage[1]), float(cs.per_rank), st.rank("clot_shards"), 0.0, g), 1.0 + g])
+	var res: Array[String] = []
+	for r: String in ["fire", "cold", "blood", "rot"]:
+		res.append("%s %d%%" % [r.capitalize(), int(st.mod(r + "_resist") + st.mod("all_resist"))])
+	lines.append("Resistances: " + ", ".join(res) + ("    Cast speed +%d%%" % int(st.mod("cast_speed")) if st.mod("cast_speed") > 0 else ""))
 	lines.append(GameData.text("menu_points") % st.stat_points)
 	_summary.text = "\n".join(lines)
 	for stat: String in _stat_rows:
 		var r: Array = _stat_rows[stat]
-		(r[0] as Label).text = "%s  %d" % [GameData.text("stat_" + stat), int(st.stats[stat])]
+		var bonus := st.stat(stat) - int(st.stats[stat])
+		(r[0] as Label).text = "%s  %d%s" % [GameData.text("stat_" + stat), st.stat(stat), (" (+%d)" % bonus) if bonus > 0 else ""]
 		(r[1] as Button).disabled = st.stat_points <= 0
 	_skill_points.text = GameData.text("menu_points") % st.skill_points
+	for i in _slot_buttons.size():
+		var id := st.slots[i]
+		_slot_buttons[i].text = "%s\n%s" % [_slot_label(i), GameData.skill_name(id) if id != "" else GameData.text("slots_empty")]
 	for id: String in _skill_buttons:
 		var b: Button = _skill_buttons[id]
 		var s := GameData.skill(id)
@@ -209,3 +428,5 @@ func _refresh() -> void:
 		b.text = "%s  %d / 20\n%s" % [GameData.skill_name(id), st.rank(id), GameData.text("desc_" + id)]
 		b.disabled = not st.can_place_skill(id)
 	_crowd_button.text = "%s: %s" % [GameData.text("opt_crowd"), world.crowd.describe()]
+	_filter_button.text = "%s: %s" % [GameData.text("opt_filter"), GameData.text("filter_" + st.filter)]
+	_labels_button.text = "%s: %s" % [GameData.text("opt_labels"), "on" if st.labels else "off"]

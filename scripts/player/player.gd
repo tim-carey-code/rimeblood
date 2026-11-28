@@ -71,6 +71,11 @@ var _warmth_pool := 0.0
 var _warmth_rate := 0.0
 var _aim_was := 0.0                  ## right-stick deflection last frame (lock flicks)
 var _wade := 0                       ## enemies overlapping the hero
+var input_locked := false            ## a menu (the inventory does not pause) has the buttons and the sticks
+var gear_view: HeroGear              ## the equipped weapon and off-hand on the model's arm bones
+var blocks := 0
+var _combat_t := -100.0              ## game time of the last blow given or taken
+var _clock := 0.0
 
 func _ready() -> void:
 	collision_layer = 2
@@ -91,6 +96,11 @@ func _ready() -> void:
 	skills.name = "Skills"
 	skills.hero = self
 	add_child(skills)
+	gear_view = HeroGear.new()
+	gear_view.name = "Gear"
+	gear_view.hero = self
+	add_child(gear_view)
+	state.changed.connect(gear_view.refresh)
 	dodge_charges = Tuning.dodge_charges
 	refill()
 
@@ -187,7 +197,32 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventKey:
 		device = Device.KBM
 
+## Called on every blow given or taken: the skill screen refuses slot changes for a few seconds after.
+func in_combat() -> void:
+	_combat_t = _clock
+
+## In combat: a blow given or taken in the last 4 s, or an awake enemy within 15 m.
+func is_in_combat() -> bool:
+	if _clock - _combat_t < 4.0:
+		return true
+	if crowd:
+		for e in crowd.enemies:
+			if e.team == Enemy.Team.HOSTILE and e.aggro and e.alive and e.global_position.distance_squared_to(global_position) < 225.0:
+				return true
+	return false
+
+## Replaces the state (a load) and keeps the gear view following it.
+func set_state(s: CharacterState) -> void:
+	if state.changed.is_connected(gear_view.refresh):
+		state.changed.disconnect(gear_view.refresh)
+	state = s
+	state.changed.connect(gear_view.refresh)
+	gear_view.refresh()
+
 func _unhandled_input(event: InputEvent) -> void:
+	if input_locked:
+		_click_held = false
+		return
 	if event is InputEventMouseButton and event.is_action("move_click"):
 		_click_held = event.pressed
 		_click_target = null
@@ -208,24 +243,29 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("drink"):
 		drink_next()
 
-## Left click: on an enemy (or with Shift) it is the basic attack; on the fire it rests; else it walks.
+## Left click: on an enemy (or with Shift) it uses the basic slot (the basic attack unless the skill screen
+## put another skill there); on the fire, the chest, the smith, the stash or an item it walks there and uses it;
+## else it walks.
 func _on_left_click(screen_pos: Vector2, attack_in_place: bool) -> void:
 	var p := screen_to_ground(screen_pos)
 	if p == Vector3.INF:
+		return
+	if world and world.has_method("click_interact") and world.click_interact(screen_pos, p):
 		return
 	if world and world.has_method("interact_point") and world.interact_point(p):
 		interact()
 		return
 	var target := enemy_near_point(p, 1.2)
+	var basic := state.slot_skill("basic_attack")
 	if attack_in_place:
 		path = PackedVector3Array()
 		_click_in_place = true
-		skills.request("basic_attack", null)
+		skills.request(basic, null)
 		return
 	if target:
 		path = PackedVector3Array()
 		_click_target = target
-		skills.request("basic_attack", target)
+		skills.request(basic, target)
 		return
 	move_to_screen_point(screen_pos)
 
@@ -302,7 +342,7 @@ func move_to(world_point: Vector3) -> bool:
 
 ## The left stick (or WASD, or the scripted stick) as a ground direction; zero when idle.
 func move_input() -> Vector3:
-	var stick := Input.get_vector("move_left", "move_right", "move_up", "move_down", Tuning.stick_deadzone)
+	var stick := Vector2.ZERO if input_locked else Input.get_vector("move_left", "move_right", "move_up", "move_down", Tuning.stick_deadzone)
 	if stick == Vector2.ZERO:
 		stick = scripted_stick
 	if stick == Vector2.ZERO or not rig:
@@ -383,10 +423,10 @@ func _physics_process(delta: float) -> void:
 			skills.approach_move(stick)        # and over walking to a clicked enemy
 		else:
 			if _click_held and _click_in_place:
-				skills.request("basic_attack", null)               # Shift held with the button: keep swinging
+				skills.request(state.slot_skill("basic_attack"), null)               # Shift held with the button: keep swinging
 			elif _click_held and _click_target:
 				if is_instance_valid(_click_target) and _click_target.alive:
-					skills.request("basic_attack", _click_target)   # holding the button keeps attacking
+					skills.request(state.slot_skill("basic_attack"), _click_target)   # holding the button keeps attacking
 				else:
 					_click_target = null
 			elif _click_held:
@@ -439,7 +479,7 @@ func _follow_path() -> Vector3:
 ## gamepad is touched.
 func _update_facing(move: Vector3, delta: float) -> void:
 	var want := Vector3.ZERO
-	var aim := Input.get_vector("aim_left", "aim_right", "aim_up", "aim_down", 0.3)
+	var aim := Vector2.ZERO if input_locked else Input.get_vector("aim_left", "aim_right", "aim_up", "aim_down", 0.3)
 	if aim != Vector2.ZERO and rig:
 		want = rig.stick_to_ground(aim)
 	elif uses_cursor():
@@ -472,9 +512,13 @@ func face_toward(dir: Vector3, delta := -1.0) -> void:
 		_model.rotation = Vector3(0.0, atan2(facing.x, facing.z), 0.0)   # glTF models face +Z
 
 func _tick_resources(delta: float) -> void:
+	_clock += delta
 	if not alive:
 		return
 	warmth = minf(max_warmth(), warmth + max_warmth() * 0.02 * delta)
+	var regen := state.mod("life_regen")
+	if regen > 0.0:
+		life = minf(max_life(), life + regen * delta)
 	if _blood_pool > 0.0:
 		var h := minf(_blood_pool, _blood_rate * delta)
 		_blood_pool -= h
@@ -564,8 +608,19 @@ func take_enemy_hit(e: Enemy) -> void:
 		if feedback:
 			feedback.number(global_position, 0.0, Color(1.0, 0.95, 0.6), "dodged")
 		return
+	in_combat()
+	# A shield blocks attacks and projectiles (10% on a Hide Shield, cap 50%).
+	var block := minf(50.0, state.mod("block"))
+	if block > 0.0 and randf() * 100.0 < block:
+		blocks += 1
+		if feedback:
+			feedback.number(global_position, 0.0, Color(0.85, 0.85, 0.8), "blocked")
+		return
 	var dmg := Rules.damage_taken(e.hit_damage, true, state.defence(), maxi(e.level, 1))
 	hits_taken += 1
+	var thorns := state.mod("thorns")
+	if thorns > 0.0 and crowd and is_instance_valid(e) and e.alive:
+		crowd.damage_enemy(e, thorns, self)
 	if feedback:
 		feedback.number(global_position, dmg, Color(1.0, 0.35, 0.3))
 	if god:
@@ -607,23 +662,34 @@ func revive_at(pos: Vector3) -> void:
 
 ## Drinks the next draught in the belt, left to right (Q / LB). Returns the slot drunk, or -1.
 func drink_next() -> int:
-	for i in state.belt.size():
-		if state.belt[i] != "" and drink(i):
-			return i
+	var i := state.next_potion_slot()
+	if i >= 0 and drink(i):
+		return i
 	return -1
 
 ## Drinks the potion in belt slot `slot` (0-3). Heals over 2 s; a second one adds to the pool, not the rate.
 func drink(slot: int) -> bool:
 	if not alive:
 		return false
-	var kind := state.take_potion(slot)
+	return drink_kind(state.take_potion(slot))
+
+## Drinks a potion of `kind` (blood, warmth, fireside_plain, fireside_full), from the belt or the backpack.
+## "+% potion effect" (of the Brewer) scales it.
+func drink_kind(kind: String) -> bool:
+	if not alive:
+		return false
+	var pe := 1.0 + state.mod("potion_effect") / 100.0
 	match kind:
 		"blood":
-			_blood_pool += Tuning.small_blood
-			_blood_rate = Tuning.small_blood / Tuning.potion_time
+			_blood_pool += Tuning.small_blood * pe
+			_blood_rate = Tuning.small_blood * pe / Tuning.potion_time
 		"warmth":
-			_warmth_pool += Tuning.small_warmth
-			_warmth_rate = Tuning.small_warmth / Tuning.potion_time
+			_warmth_pool += Tuning.small_warmth * pe
+			_warmth_rate = Tuning.small_warmth * pe / Tuning.potion_time
+		"fireside_plain", "fireside_full":
+			var share := (0.35 if kind == "fireside_plain" else 1.0) * pe
+			life = minf(max_life(), life + max_life() * share)
+			warmth = minf(max_warmth(), warmth + max_warmth() * share)
 		_:
 			return false
 	return true
@@ -699,7 +765,7 @@ func _update_lock() -> void:
 		lock_target = null
 		return
 	# A firm right-stick flick switches to the best target that way.
-	var aim := Input.get_vector("aim_left", "aim_right", "aim_up", "aim_down", 0.3)
+	var aim := Vector2.ZERO if input_locked else Input.get_vector("aim_left", "aim_right", "aim_up", "aim_down", 0.3)
 	var mag := aim.length()
 	if mag >= Tuning.lock_flick_threshold and _aim_was < 0.5 and rig:
 		flick_lock(rig.stick_to_ground(aim.normalized()))

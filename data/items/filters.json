@@ -1,0 +1,62 @@
+{
+	"_comment": "Loot filter presets (§6, from M1b). Each preset is a list of rules; the first rule whose match holds decides. match keys (all optional, all must hold): kind (list: equip, cinder, gem, tinder, potion, gold, frozen), quality (list), socketed (bool), sockets_min, below_tier (bool: the base's tier is below the hero's), hero_level_min, ilvl_min, cinder_rank_min, gem_grade (list), type (list). Actions: show (bool), colour (a colour id; default the quality's), beam (a colour id), sound (a sound id), map_icon (later). The editor is M4.",
+	"order": ["show_all", "default", "strict", "very_strict"],
+	"presets": {
+		"show_all": [
+			{"match": {"quality": ["unique"]}, "show": true, "beam": "unique", "sound": "unique"},
+			{"match": {"quality": ["set"]}, "show": true, "beam": "set", "sound": "unique"},
+			{"match": {"quality": ["rare"]}, "show": true, "beam": "rare", "sound": "rare"},
+			{"match": {"kind": ["frozen"]}, "show": true, "beam": "frozen", "sound": "frozen"},
+			{"match": {"kind": ["cinder"]}, "show": true, "beam": "cinder", "sound": "cinder"},
+			{"match": {"kind": ["gem"]}, "show": true, "sound": "gem"},
+			{"match": {"kind": ["gold"]}, "show": true, "sound": "gold"},
+			{"match": {"kind": ["potion"]}, "show": true, "sound": "potion"},
+			{"match": {"quality": ["magic"]}, "show": true, "sound": "magic"},
+			{"match": {"socketed": true}, "show": true, "sound": "socketed"},
+			{"match": {"quality": ["fine"]}, "show": true, "sound": "socketed"},
+			{"match": {}, "show": true, "sound": "plain"}
+		],
+		"default": [
+			{"match": {"quality": ["unique"]}, "show": true, "beam": "unique", "sound": "unique"},
+			{"match": {"quality": ["set"]}, "show": true, "beam": "set", "sound": "unique"},
+			{"match": {"quality": ["rare"]}, "show": true, "beam": "rare", "sound": "rare"},
+			{"match": {"kind": ["frozen"]}, "show": true, "beam": "frozen", "sound": "frozen"},
+			{"match": {"kind": ["cinder"]}, "show": true, "beam": "cinder", "sound": "cinder"},
+			{"match": {"kind": ["gem"]}, "show": true, "sound": "gem"},
+			{"match": {"kind": ["tinder"]}, "show": true, "sound": "gem"},
+			{"match": {"kind": ["gold"]}, "show": true, "sound": "gold"},
+			{"match": {"kind": ["potion"]}, "show": true, "sound": "potion"},
+			{"match": {"quality": ["magic"]}, "show": true, "sound": "magic"},
+			{"match": {"socketed": true}, "show": true, "sound": "socketed"},
+			{"match": {"quality": ["fine"]}, "show": true, "sound": "socketed"},
+			{"match": {"quality": ["worn"]}, "show": false},
+			{"match": {"quality": ["plain"], "socketed": false, "below_tier": true, "hero_level_min": 11}, "show": false},
+			{"match": {}, "show": true, "sound": "plain"}
+		],
+		"strict": [
+			{"match": {"quality": ["unique"]}, "show": true, "beam": "unique", "sound": "unique"},
+			{"match": {"quality": ["set"]}, "show": true, "beam": "set", "sound": "unique"},
+			{"match": {"quality": ["rare"]}, "show": true, "beam": "rare", "sound": "rare"},
+			{"match": {"kind": ["frozen"]}, "show": true, "beam": "frozen", "sound": "frozen"},
+			{"match": {"kind": ["cinder"]}, "show": true, "beam": "cinder", "sound": "cinder"},
+			{"match": {"kind": ["gem", "tinder"]}, "show": true, "sound": "gem"},
+			{"match": {"kind": ["gold"]}, "show": true, "sound": "gold"},
+			{"match": {"kind": ["potion"]}, "show": true, "sound": "potion"},
+			{"match": {"quality": ["magic"]}, "show": true, "sound": "magic"},
+			{"match": {"socketed": true}, "show": true, "sound": "socketed"},
+			{"match": {"quality": ["fine"]}, "show": true, "sound": "socketed"},
+			{"match": {}, "show": false}
+		],
+		"very_strict": [
+			{"match": {"quality": ["unique"]}, "show": true, "beam": "unique", "sound": "unique"},
+			{"match": {"quality": ["set"]}, "show": true, "beam": "set", "sound": "unique"},
+			{"match": {"quality": ["rare"]}, "show": true, "beam": "rare", "sound": "rare"},
+			{"match": {"kind": ["frozen"]}, "show": true, "beam": "frozen", "sound": "frozen"},
+			{"match": {"kind": ["cinder"]}, "show": true, "beam": "cinder", "sound": "cinder"},
+			{"match": {"kind": ["gem", "tinder"]}, "show": true, "sound": "gem"},
+			{"match": {"kind": ["gold"]}, "show": true, "sound": "gold"},
+			{"match": {"quality": ["plain", "fine"], "sockets_min": 2}, "show": true, "sound": "socketed"},
+			{"match": {}, "show": false}
+		]
+	}
+}

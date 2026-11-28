@@ -26,7 +26,11 @@ const BLOCKS := [
 	[-13.5, -12.0, 13.0, 2.5, 1.2, "Narrows"], [13.5, -12.0, 13.0, 2.5, 1.2, "Narrows"],
 	# the far end
 	[0.0, -57.5, 2.0, 6.0, 2.0, "EndStone"],
+	# M1b, the start square: the chest that opens once per save, the stash, Brannoc's anvil
+	[-4.5, 56.0, 1.2, 0.8, 0.8, "ChestBox"], [5.0, 56.0, 1.6, 1.0, 0.9, "StashBox"], [-8.5, 51.0, 1.0, 0.8, 0.6, "Anvil"],
 ]
+## M1b: where the start square's things stand (the interact points; Brannoc is dressed at run time).
+const PLACES := {"Chest": Vector3(-4.5, 0.0, 56.0), "Stash": Vector3(5.0, 0.0, 56.0), "Brannoc": Vector3(-8.5, 0.0, 49.6)}
 
 ## Packs: [name, x, z, family, count, level, variant, radius, extra]
 const PACKS := [
@@ -96,7 +100,7 @@ func _build() -> void:
 	for b: Array in BLOCKS:
 		var kind: String = b[5]
 		counts[kind] = int(counts.get(kind, 0)) + 1
-		var mat: Material = wood if kind == "Sledge" else (drift if kind == "Drift" else stone)
+		var mat: Material = wood if kind in ["Sledge", "ChestBox", "StashBox"] else (drift if kind == "Drift" else stone)
 		_block(region, "%s%02d" % [kind, counts[kind]], Vector3(b[0], b[3] / 2.0, b[1]), Vector3(b[2], b[3], b[4]), mat)
 	# The fire's stone ring is an obstacle; the light and the rest point are the Fire node.
 	_block(region, "Campfire", FIRE + Vector3(0, 0.25, 0), Vector3(1.4, 0.5, 1.4), _mat(Color(0.18, 0.14, 0.12)))
@@ -144,6 +148,12 @@ func _build() -> void:
 	sign.font_size = 64
 	sign.outline_size = 12
 	_root.add_child(sign)
+
+	for pname: String in PLACES:
+		var place := Node3D.new()
+		place.name = pname
+		place.position = PLACES[pname]
+		_root.add_child(place)
 
 	var spawns := Node3D.new()
 	spawns.name = "Spawns"

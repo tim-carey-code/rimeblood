@@ -9,12 +9,9 @@ const AMBER := Color(0.95, 0.55, 0.18)
 const GOLD := Color(1.0, 0.82, 0.35)
 const BLUE := Color(0.55, 0.7, 1.0)
 const PANEL := Color(0.05, 0.06, 0.09, 0.82)
-## Skill -> the action that casts it; the shown button comes from the InputMap (Bindings).
-const SLOT_ACTIONS := {
-	"basic_attack": ["basic_attack", "move_click"], "leech_bolt": ["skill_1", "skill_1"], "clot_shards": ["skill_2", "skill_2"],
-	"raise_thrall": ["skill_3", "skill_3"], "red_mist": ["skill_4", "skill_4"], "": ["skill_5", "skill_5"],
-}
-const SLOT_ORDER := ["basic_attack", "leech_bolt", "clot_shards", "raise_thrall", "red_mist", ""]
+## The six slots (basic, core, 1-4): the action each one uses on a gamepad and on keyboard and mouse; the
+## shown button comes from the InputMap (Bindings) and the skill from the hero's slot assignment.
+const SLOT_KEYS := [["basic_attack", "move_click"], ["skill_1", "skill_1"], ["skill_2", "skill_2"], ["skill_3", "skill_3"], ["skill_4", "skill_4"], ["skill_5", "skill_5"]]
 
 var world: GameWorld
 var life_bar: ProgressBar
@@ -30,7 +27,7 @@ var target_bar: ProgressBar
 var message_label: Label
 var overlay: Label
 var points_badge: Label
-var _slots := {}          ## skill id -> [Panel, Label name, Label key, Label cd]
+var _slots: Array = []   ## per slot: [Panel, Label name, Label key, Label cd]
 var _belt: Array = []     ## [Panel, Label]
 var _dodge_label: Label
 var _msg_t := 0.0
@@ -72,15 +69,15 @@ func _ready() -> void:
 	var gap := Control.new()
 	gap.custom_minimum_size = Vector2(18, 1)
 	bar.add_child(gap)
-	for id: String in SLOT_ORDER:
+	for i in SLOT_KEYS.size():
 		var p := _slot_panel(bar, Vector2(108, 74))
-		var name := _label(p, GameData.skill_name(id) if id != "" else "", 14, Vector2(6, 22))
+		var name := _label(p, "", 14, Vector2(6, 22))
 		name.custom_minimum_size = Vector2(100, 0)
 		name.autowrap_mode = TextServer.AUTOWRAP_WORD
 		var key := _label(p, "", 16, Vector2(6, 2))
 		key.add_theme_color_override("font_color", GOLD)
 		var cd := _label(p, "", 14, Vector2(6, 52))
-		_slots[id] = [p, name, key, cd]
+		_slots.append([p, name, key, cd])
 	# Top: gold, Thralls, points; the target's name and life.
 	info_text = _label(root, "", 18, Vector2(24, 16))
 	points_badge = _label(root, "", 20, Vector2(24, 44))
@@ -185,9 +182,11 @@ func _process(delta: float) -> void:
 	if st.stat_points > 0 or st.skill_points > 0:
 		pts = "Points to place: %d stat, %d skill (Start / C / K)" % [st.stat_points, st.skill_points]
 	points_badge.text = pts
-	for id: String in _slots:
-		var s: Array = _slots[id]
-		(s[2] as Label).text = Bindings.label(SLOT_ACTIONS[id][0 if pad else 1], pad)
+	for i in _slots.size():
+		var s: Array = _slots[i]
+		var id: String = st.slots[i]
+		(s[1] as Label).text = GameData.skill_name(id) if id != "" else ""
+		(s[2] as Label).text = Bindings.label(SLOT_KEYS[i][0 if pad else 1], pad)
 		var usable: bool = id != "" and p.skills.can_use(id)
 		var cd := p.skills.cooldown_left(id) if id != "" else 0.0
 		var short: bool = usable and p.warmth < p.skills.cost(id) if id != "basic_attack" and id != "" else false
@@ -198,18 +197,26 @@ func _process(delta: float) -> void:
 			if usable and p.skills.cost(id) > 0.0:
 				extra += "  %d" % int(p.skills.cost(id))
 		(s[3] as Label).text = extra + ("  %.1f" % cd if cd > 0.05 else "")
-	var next := -1
-	for i in st.belt.size():
-		if st.belt[i] != "":
-			next = i
-			break
+	var next := st.next_potion_slot()
 	var drink_key := Bindings.label("drink", pad)
 	for i in _belt.size():
-		var kind := st.belt[i]
+		# A column shows its bottom potion; a second row (a belt) shows as "+1".
+		var kind := ""
+		var extra := 0
+		var first := -1
+		for row in st.belt_rows():
+			var j := row * 4 + i
+			if j < st.belt.size() and st.belt[j] != "":
+				if kind == "":
+					kind = st.belt[j]
+					first = j
+				else:
+					extra += 1
 		var panel: Panel = _belt[i][0]
 		var lab: Label = _belt[i][1]
-		lab.text = "%s\n%s" % [drink_key if i == next else "", "Blood" if kind == "blood" else ("Warmth" if kind == "warmth" else "")]
-		panel.self_modulate = RED.lightened(0.2) if kind == "blood" else (AMBER if kind == "warmth" else Color(0.5, 0.5, 0.55))
+		var shown: String = {"blood": "Blood", "warmth": "Warmth", "fireside_plain": "Fireside", "fireside_full": "Fireside+"}.get(kind, "")
+		lab.text = "%s\n%s%s" % [drink_key if first == next and first >= 0 else "", shown, (" +%d" % extra) if extra > 0 else ""]
+		panel.self_modulate = RED.lightened(0.2) if kind == "blood" else (AMBER if kind == "warmth" else (Color(0.85, 0.8, 0.7) if kind != "" else Color(0.5, 0.5, 0.55)))
 	_update_target(p)
 	if _msg_t > 0.0:
 		_msg_t -= delta

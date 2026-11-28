@@ -221,6 +221,7 @@ func run() -> void:
 	# --- Death ---
 	await rest()
 	hero.god = false
+	hero.state.gold = 200          # drops are off in this test (a new M1b hero starts with none): carry some to lose
 	var gold0 := hero.state.gold
 	var xp0 := hero.state.xp
 	var level0 := hero.state.level
