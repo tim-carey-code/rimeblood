@@ -22,6 +22,7 @@ func _ready() -> void:
 		for e in InputMap.action_get_events(action):
 			if e is InputEventJoypadButton or e is InputEventJoypadMotion:
 				InputMap.action_erase_event(action, e)
+	get_window().size = Vector2i(1920, 1080)   # headless windows are 64x64; tests see the game's 16:9 view
 	get_tree().create_timer(WATCHDOG_S, true, false, true).timeout.connect(_on_watchdog)
 	await run()
 	print("%d checks passed, %d failed" % [passes, fails])

@@ -73,6 +73,9 @@ func _ready() -> void:
 				InputMap.action_erase_event(action, e)
 	if read_args:
 		_parse_args(OS.get_cmdline_user_args())
+	# Headless windows are 64x64; the camera's view (and so what counts as off-screen for LOD and the far
+	# tier) must match the game's 16:9 screen.
+	get_window().size = Vector2i(1920, 1080)
 	for c in COLUMNS:
 		_samples[c] = PackedFloat32Array()
 	var head := Edge.new()
