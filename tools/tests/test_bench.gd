@@ -21,7 +21,12 @@ func run() -> void:
 	b.queue_free()
 	await frames(2)
 
-	var g: Node = load("res://tools/bench/gpu_bench.gd").new()
+	var gs: GDScript = load("res://tools/bench/gpu_bench.gd")
+	check(gs.resolve_out_name("", true, false) == "bench_gpu_check" and gs.resolve_out_name("", false, true) == "bench_gpu_check",
+			"GPU bench agent checks (quick or headless) write bench_gpu_check, not the owner's file")
+	check(gs.resolve_out_name("bench_gpu", true, true) == "bench_gpu_check", "an agent check can't be pointed at the owner's bench_gpu file")
+	check(gs.resolve_out_name("", false, false) == "bench_gpu", "the owner's windowed run writes bench_gpu")
+	var g: Node = gs.new()
 	g.read_args = false
 	g.quit_when_done = false
 	g.set_quick()
@@ -32,7 +37,7 @@ func run() -> void:
 	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(g.json_path))
 	check(data is Dictionary and data.results.size() == 4, "the GPU bench wrote its JSON")
 	if data is Dictionary:
-		for key in ["gpu", "renderer", "driver", "resolution", "vsync_off", "cpu"]:
+		for key in ["gpu", "renderer", "driver", "resolution", "vsync_off", "cpu", "display_server", "gpu_driver", "refresh_hz"]:
 			check(data.info.has(key), "the GPU bench JSON records '%s'" % key)
 		var r: Dictionary = data.results[0]
 		check(r.fps_avg > 0.0 and r.fps_1pct_low > 0.0 and r.frames > 0, "the GPU bench computes fps and the 1%% low (%.0f / %.0f)" % [r.fps_avg, r.fps_1pct_low])

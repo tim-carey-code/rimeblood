@@ -13,7 +13,12 @@ var seconds := 8.0
 var warmup := 2.0
 var counts: Array = COUNTS.duplicate()
 var presets: Array = PRESETS.duplicate()
-var out_name := "bench_gpu"
+## Output file name in user://. Empty = "bench_gpu" for the owner's real run, "bench_gpu_check" for quick or
+## headless agent checks. Agent checks never write "bench_gpu" (the owner's result).
+var out_name := ""
+var quick := false
+const OWNER_OUT := "bench_gpu"
+const CHECK_OUT := "bench_gpu_check"
 var results: Array = []
 var summary_text := ""
 var read_args := true        ## false when a test embeds the bench and sets the fields itself
@@ -51,6 +56,10 @@ func _ready() -> void:
 				InputMap.action_erase_event(action, e)
 	if read_args:
 		_parse_args(OS.get_cmdline_user_args())
+	var headless := DisplayServer.get_name() == "headless"
+	out_name = resolve_out_name(out_name, quick, headless)
+	if headless:
+		get_window().size = Vector2i(1920, 1080)   # headless windows are 64x64; keep the game's 16:9 view
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = 0
 	AudioServer.set_bus_mute(0, true)
@@ -87,8 +96,18 @@ func _parse_args(args: PackedStringArray) -> void:
 				if kv[1] == "1":
 					set_quick()
 
+## The output name: agent checks (quick or headless) never write the owner's result file.
+static func resolve_out_name(requested: String, is_quick: bool, is_headless: bool) -> String:
+	if requested == "":
+		return CHECK_OUT if is_quick or is_headless else OWNER_OUT
+	if requested == OWNER_OUT and (is_quick or is_headless):
+		push_warning("gpu_bench: a quick or headless check never writes %s; using %s" % [OWNER_OUT, CHECK_OUT])
+		return CHECK_OUT
+	return requested
+
 ## Agent check: two configs, under a second each.
 func set_quick() -> void:
+	quick = true
 	seconds = 0.5
 	warmup = 0.25
 	counts = [50, 150]
@@ -196,6 +215,9 @@ func _finish() -> void:
 		"cpu": OS.get_processor_name(),
 		"os": OS.get_name() + " " + OS.get_version(),
 		"resolution": "%dx%d" % [size.x, size.y],
+		"display_server": DisplayServer.get_name(),
+		"gpu_driver": " ".join(OS.get_video_adapter_driver_info()),
+		"refresh_hz": DisplayServer.screen_get_refresh_rate(),
 		"vsync_off": DisplayServer.window_get_vsync_mode() == DisplayServer.VSYNC_DISABLED,
 		"seconds_per_config": seconds,
 		"date": Time.get_datetime_string_from_system(),
@@ -205,6 +227,8 @@ func _finish() -> void:
 	lines.append("Rimeblood M0 GPU bench, %s" % info.date)
 	lines.append("Godot %s | %s (%s) | GPU: %s (%s, API %s) | %s | V-Sync %s" % [info.godot, info.renderer,
 		info.driver, info.gpu, info.gpu_vendor, info.gpu_api, info.resolution, "off" if info.vsync_off else "ON"])
+	lines.append("Display: %s | driver %s | %.0f Hz | output %s" % [info.display_server, info.gpu_driver,
+		info.refresh_hz, out_name])
 	lines.append("CPU: %s | %s | fog, snow, fire light on | %.1f s per config" % [info.cpu, info.os, seconds])
 	lines.append("%7s %6s %8s %7s %8s %8s %8s %8s %6s %13s" % ["enemies", "preset", "fps avg", "1% low", "ms avg",
 		"ms p99", "rend cpu", "gpu ms", "draws", "skinned/VAT drawn"])
