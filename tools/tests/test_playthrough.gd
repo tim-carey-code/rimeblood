@@ -191,8 +191,8 @@ func run() -> void:
 	var xp_per_clear: Array[int] = []
 	while hero.state.level < 4 and clears < 5:
 		var xp0 := hero.state.xp
-		for slot in 4:
-			hero.drink(slot)   # an empty belt, so the kill refill has somewhere to go
+		while hero.drink_next() >= 0:   # the drink button (Q / LB) empties the belt, so the refill has room
+			pass
 		await clear_road()
 		clears += 1
 		xp_per_clear.append(hero.state.xp - xp0)

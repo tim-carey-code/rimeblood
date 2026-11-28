@@ -354,16 +354,81 @@ func run() -> void:
 	hero.state.belt = ["blood", "blood", "warmth", "warmth"] as Array[String]
 	hero.life = 20.0
 	hero.warmth = 5.0
-	hero.drink(0)
+	hero.drink_next()
 	await frames(30)
 	var mid := hero.life
 	await frames(100)
 	check(mid > 25.0 and mid < 45.0, "a Blood Draught heals over 2 s, not at once (%.1f after 0.5 s)" % mid)
 	check(absf(hero.life - 60.0) < 1.0, "a Small Blood Draught heals 40 (%.1f)" % hero.life)
-	hero.drink(2)
+	hero.drink_next()
+	await frames(130)
+	check(hero.state.belt[1] == "", "the drink button takes the next draught, left to right (slot 2 after slot 1)")
+	hero.drink_next()
 	await frames(130)
 	check(hero.warmth > 5.0 + 30.0, "a Small Warmth Draught restores 30 over 2 s (%.1f)" % hero.warmth)
 	check(hero.state.belt[0] == "" and hero.state.belt[2] == "", "drunk potions leave the belt")
+
+	# Q / LB is the drink action: a real button press drinks the next draught.
+	hero.state.belt = ["", "", "", "warmth"] as Array[String]
+	var q := InputEventAction.new()
+	q.action = "drink"
+	q.pressed = true
+	Input.parse_input_event(q)
+	await frames(2)
+	var q_up := InputEventAction.new()
+	q_up.action = "drink"
+	Input.parse_input_event(q_up)
+	await frames(1)
+	check(hero.state.belt[3] == "", "the drink action (Q / LB) drinks the next draught even in the last slot")
+	check(hero.drink_next() == -1, "with the belt empty, drinking does nothing")
+
+	# --- Keyboard and mouse (Diablo IV): the dodge and Red Mist go towards the cursor, never the lock ---
+	await fresh()
+	locked = spawn(Vector3(8, 0, 0), 5)
+	hero.lock_target = locked
+	hero.device = Player.Device.KBM
+	hero.scripted_aim = hero.global_position + Vector3(-6, 0, -6)
+	start = hero.global_position
+	hero.dodge_charges = 2
+	check(hero.dodge(), "the hero dodges on keyboard and mouse")
+	await frames(25)
+	went = hero.global_position - start
+	check(went.normalized().dot(Vector3(-1, 0, -1).normalized()) > 0.95, "the roll goes towards the cursor, not the lock (dot %.2f)" % went.normalized().dot(Vector3(-1, 0, -1).normalized()))
+	start = hero.global_position
+	hero.scripted_aim = hero.global_position + Vector3(0, 0, 8)
+	hero.warmth = 30.0
+	await cast("red_mist", 25)
+	went = hero.global_position - start
+	check(went.normalized().dot(Vector3(0, 0, 1)) > 0.95 and went.length() > 6.0, "Red Mist goes towards the cursor (dot %.2f, %.1f m)" % [went.normalized().dot(Vector3(0, 0, 1)), went.length()])
+	hero.scripted_aim = Vector3.INF
+	# Shift + left mouse attacks in place: no step towards the enemy, swings while held.
+	await fresh()
+	e = spawn(Vector3(0, 0, -5), 5)
+	await frames(2)
+	strip.rig.snap()
+	await get_tree().process_frame
+	var shift := InputEventAction.new()
+	shift.action = "stand_still"
+	shift.pressed = true
+	Input.parse_input_event(shift)
+	var press_lmb := InputEventMouseButton.new()
+	press_lmb.button_index = MOUSE_BUTTON_LEFT
+	press_lmb.pressed = true
+	press_lmb.position = strip.rig.camera.unproject_position(e.global_position + Vector3(0, 0.5, 0))
+	Input.parse_input_event(press_lmb)
+	var stand := hero.global_position
+	var sw0 := int(hero.skills.used.get("basic_attack", 0))
+	await frames(90)
+	var rel_lmb := press_lmb.duplicate()
+	rel_lmb.pressed = false
+	Input.parse_input_event(rel_lmb)
+	var shift_up := InputEventAction.new()
+	shift_up.action = "stand_still"
+	Input.parse_input_event(shift_up)
+	await frames(2)
+	check(hero.global_position.distance_to(stand) < 0.05, "Shift + left mouse attacks in place: the hero does not walk (%.2f m)" % hero.global_position.distance_to(stand))
+	check(int(hero.skills.used.get("basic_attack", 0)) - sw0 >= 2, "and keeps swinging while held (%d swings)" % (int(hero.skills.used.get("basic_attack", 0)) - sw0))
+	hero.device = Player.Device.PAD
 
 	# --- Hit-stop (plan §9) ---
 	Tuning.hit_stop = true

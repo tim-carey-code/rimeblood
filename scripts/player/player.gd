@@ -1,9 +1,11 @@
 class_name Player
 extends CharacterBody3D
-## The hero (the Leechwright, grey-box). Movement: left stick or WASD (camera-relative), or a click on the
-## ground (walks there on the navmesh). Facing: right stick on a gamepad; the mouse cursor on keyboard and
-## mouse (whichever was used last owns facing: no timer). Combat: basic attack, Leech Bolt, Clot Shards,
-## Raise Thrall, Red Mist, the dodge roll, R3 target lock, Warmth, and a 1-row potion belt.
+## The hero (the Leechwright, grey-box). Controls follow Diablo IV (owner, 2026-11-28). Gamepad: the left
+## stick moves (camera-relative), the right stick aims and flicks the lock. Keyboard and mouse: the left
+## mouse button moves, interacts and attacks (click an enemy: walk into reach and attack; hold: keep going;
+## with Shift held: attack in place); the cursor aims. Whichever device was used last owns facing (no timer).
+## Combat: basic attack, Leech Bolt, Clot Shards, Raise Thrall, Red Mist, the dodge roll, R3 / middle-mouse
+## lock, Warmth, and a 1-row potion belt drunk left to right.
 ## The skills themselves live in scripts/player/leechwright_skills.gd.
 
 signal died
@@ -52,8 +54,8 @@ var _anim: AnimationPlayer
 var _mouse_pos := Vector2.ZERO
 var _mouse_seen := false
 var _click_held := false
-var _click_moved := false
 var _click_target: Enemy              ## held left mouse on an enemy: keep attacking it
+var _click_in_place := false          ## held Shift + left mouse: keep attacking where you stand
 var _retarget_timer := 0.0
 var _mode_t := 0.0                   ## time left in CASTING / DODGING / MISTING
 var _invuln_t := 0.0
@@ -186,15 +188,12 @@ func _input(event: InputEvent) -> void:
 		device = Device.KBM
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseMotion:
-		if _click_held:
-			_click_moved = true
-	elif event is InputEventMouseButton and event.is_action("move_click"):
+	if event is InputEventMouseButton and event.is_action("move_click"):
 		_click_held = event.pressed
-		_click_moved = false
 		_click_target = null
+		_click_in_place = false
 		if event.pressed and alive:
-			_on_left_click(event.position, event.shift_pressed)
+			_on_left_click(event.position, Input.is_action_pressed("stand_still") or event.shift_pressed)
 	if not alive:
 		return
 	if event.is_action_pressed("basic_attack") and near_interactable():
@@ -206,9 +205,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		dodge()
 	elif event.is_action_pressed("interact"):
 		interact()
-	for i in 4:
-		if event.is_action_pressed("belt_%d" % (i + 1)):
-			drink(i)
+	elif event.is_action_pressed("drink"):
+		drink_next()
 
 ## Left click: on an enemy (or with Shift) it is the basic attack; on the fire it rests; else it walks.
 func _on_left_click(screen_pos: Vector2, attack_in_place: bool) -> void:
@@ -219,7 +217,12 @@ func _on_left_click(screen_pos: Vector2, attack_in_place: bool) -> void:
 		interact()
 		return
 	var target := enemy_near_point(p, 1.2)
-	if target or attack_in_place:
+	if attack_in_place:
+		path = PackedVector3Array()
+		_click_in_place = true
+		skills.request("basic_attack", null)
+		return
+	if target:
 		path = PackedVector3Array()
 		_click_target = target
 		skills.request("basic_attack", target)
@@ -317,6 +320,19 @@ func cursor_point() -> Vector3:
 func uses_cursor() -> bool:
 	return scripted_aim != Vector3.INF or (device == Device.KBM and _mouse_seen)
 
+## Where a movement skill or the dodge goes: the left stick on a gamepad, the cursor on keyboard and mouse
+## (Diablo IV's way), else the way the hero faces. Never the lock.
+func movement_direction() -> Vector3:
+	var dir := move_input()
+	if dir == Vector3.ZERO and uses_cursor():
+		var c := cursor_point()
+		if c != Vector3.INF:
+			dir = c - global_position
+			dir.y = 0.0
+	if dir.length() < 0.01:
+		dir = facing
+	return dir.normalized()
+
 # --- Per tick -------------------------------------------------------------------------------------
 
 func _physics_process(delta: float) -> void:
@@ -366,12 +382,15 @@ func _physics_process(delta: float) -> void:
 			move = stick
 			skills.approach_move(stick)        # and over walking to a clicked enemy
 		else:
-			if _click_held and _click_target:
+			if _click_held and _click_in_place:
+				skills.request("basic_attack", null)               # Shift held with the button: keep swinging
+			elif _click_held and _click_target:
 				if is_instance_valid(_click_target) and _click_target.alive:
 					skills.request("basic_attack", _click_target)   # holding the button keeps attacking
 				else:
 					_click_target = null
-			elif _click_held and _click_moved:
+			elif _click_held:
+				# Holding the button on the ground keeps walking towards the cursor.
 				_retarget_timer -= delta
 				if _retarget_timer <= 0.0:
 					_retarget_timer = 0.15
@@ -483,14 +502,12 @@ func _end_special() -> void:
 		_model.visible = true
 		_model.rotation = Vector3(0.0, atan2(facing.x, facing.z), 0.0)
 
-## The dodge roll: 4 m in 0.35 s along the left stick (never the lock), no damage for the first 0.2 s,
-## 2 charges each back 2.5 s after use. It cancels a cast.
+## The dodge roll: 4 m in 0.35 s along the left stick, or towards the cursor on keyboard and mouse (never
+## the lock), no damage for the first 0.2 s, 2 charges each back 2.5 s after use. It cancels a cast.
 func dodge() -> bool:
 	if not alive or dodge_charges <= 0 or mode == Mode.DODGING or mode == Mode.MISTING:
 		return false
-	var dir := move_input()
-	if dir == Vector3.ZERO:
-		dir = facing
+	var dir := movement_direction()
 	dodge_charges -= 1
 	_dodge_recharge.append(Tuning.dodge_recharge)
 	_dodge_dir = dir.normalized()
@@ -587,6 +604,13 @@ func revive_at(pos: Vector3) -> void:
 	_play(idle_anim, 0.0)
 	if rig:
 		rig.snap()
+
+## Drinks the next draught in the belt, left to right (Q / LB). Returns the slot drunk, or -1.
+func drink_next() -> int:
+	for i in state.belt.size():
+		if state.belt[i] != "" and drink(i):
+			return i
+	return -1
 
 ## Drinks the potion in belt slot `slot` (0-3). Heals over 2 s; a second one adds to the pool, not the rate.
 func drink(slot: int) -> bool:

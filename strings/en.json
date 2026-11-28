@@ -42,7 +42,7 @@
 	"msg_level_up": "Level %d",
 	"msg_died": "You died. %d gold lost.",
 	"msg_rest": "You rest at the fire. The road fills again.",
-	"msg_rest_hint": "Rest at the fire: A / F / click the fire",
+	"msg_rest_hint": "Rest at the fire: A, F or click the fire",
 	"msg_saved": "Saved",
 	"msg_no_corpse": "No corpse nearby",
 	"msg_no_warmth": "Not enough Warmth",

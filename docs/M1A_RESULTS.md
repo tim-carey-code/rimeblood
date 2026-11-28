@@ -74,18 +74,17 @@ stand-in). Nothing was downloaded or bought.
 
 ## Verification (all by agent, all headless or on a virtual display)
 
-`tools/run_tests.sh`: the import check and **9 test scenes, 266 checks, 0 failures, 0 script errors, no
+`tools/run_tests.sh`: the import check and **9 test scenes, 282 checks (after the owner-decision commits), 0 failures, 0 script errors, no
 engine ERROR lines, in about 13 s**; run twice on the final commit with the same result. New in M1a:
 
 | Test | What it proves |
 |---|---|
-| `tools/tests/test_rules.tscn` (56 checks) | The plan's formulas: life 76 and Warmth 61 at level 1, XP 60 / 840 / 23,100, T(L) and R(L), variant multipliers, the §5 and §7 worked sums (Open Vein 49.6, Clot Shards 22.8, Leech Bolt 14.7), Defence and its caps, Thrall counts by rank, Red Mist's cost and range, skill-point gates and rank caps, the belt and the 25-kill refill, the death penalty by tier; saving: round trip, 3 backups, no leftover temp file, the version 1 fixture loads, an unknown version or a corrupt file is refused and changes nothing |
-| `tools/tests/test_combat.tscn` (62 checks) | Each mechanic on the strip: the basic attack (and its Warmth; a click on an enemy walks into reach and holding the button keeps attacking; the stick cancels the walk), **Leech Bolt kills level 1 trash in 3-4 hits every time (24 trials: 14 x 3, 10 x 4, average 3.4)** and returns 2 Warmth, Clot Shards (3 shards, pierce, the fan, one hit per target per cast, 2 Warmth), Raise Thrall (needs a corpse, uses it, 12 Warmth, 2 at rank 1, attacks the locked target and not another, the F4 spike raises 16), Red Mist (9 m in 0.25 s through 3 enemies hitting and slowing them, 8 Warmth, a wall stops it, it follows the stick with a lock on), the dodge (4 m, follows the stick not the lock, 2 charges, recharge, a blow in the first 0.2 s does nothing and one after hurts), enemy tells (wind-up before the blow, 0.5 s, the cold glow on and off, stepping out avoids the blow), the lock rules (unique over trash, the 1.5x rule, flick, jump on kill, break at 25 m), enemies keeping apart, the hero pushing out of a surrounding pack, potions over time, hit-stop limits, see-through occluders, far-tier shadows |
+| `tools/tests/test_rules.tscn` (60 checks) | The plan's formulas: life 76 and Warmth 61 at level 1, XP 60 / 840 / 23,100, T(L) and R(L), variant multipliers, the §5 and §7 worked sums (Open Vein 49.6, Clot Shards 22.8, Leech Bolt 14.7), Defence (the new formula) and its caps, the ladder with Defence at levels 1, 20, 45 and 70, Thrall counts by rank, Red Mist's cost and range, skill-point gates and rank caps, the belt and the 25-kill refill, the death penalty by tier; saving: round trip, 3 backups, no leftover temp file, the version 1 fixture loads, an unknown version or a corrupt file is refused and changes nothing |
+| `tools/tests/test_combat.tscn` (70 checks) | Each mechanic on the strip: the basic attack (and its Warmth; a click on an enemy walks into reach and holding the button keeps attacking; the stick cancels the walk), **Leech Bolt kills level 1 trash in 3-4 hits every time (24 trials: 14 x 3, 10 x 4, average 3.4)** and returns 2 Warmth, Clot Shards (3 shards, pierce, the fan, one hit per target per cast, 2 Warmth), Raise Thrall (needs a corpse, uses it, 12 Warmth, 2 at rank 1, attacks the locked target and not another, the F4 spike raises 16), Red Mist (9 m in 0.25 s through 3 enemies hitting and slowing them, 8 Warmth, a wall stops it, it follows the stick with a lock on), the dodge (4 m, follows the stick not the lock, 2 charges, recharge, a blow in the first 0.2 s does nothing and one after hurts), enemy tells (wind-up before the blow, 0.5 s, the cold glow on and off, stepping out avoids the blow), the lock rules (unique over trash, the 1.5x rule, flick, jump on kill, break at 25 m), enemies keeping apart, the hero pushing out of a surrounding pack, potions over time and the drink button (next draught, left to right), the dodge and Red Mist towards the cursor on keyboard and mouse, Shift + left mouse attacking in place, hit-stop limits, see-through occluders, far-tier shadows |
 | `tools/tests/test_playthrough.tscn` (37 checks) | A scripted level 1 hero clears the road with all five abilities, dodges, locks with R3 and places every point by hand; **reaches level 2 after 7 kills, level 3 after 32, level 4 after 70 (two clears with a rest between; 614 XP a clear)**; kills the champions and the unique; potion refills arrive every 25 kills; dies (10% gold, no XP, enemies forget, back at the fire with full life after 2 s); the save on disk matches; a fresh load of the strip brings the same hero back |
 | `tools/tests/test_smoke.tscn` (16 checks) | The main scene as the game starts it (preset b, 45 enemies), every enemy and the far end reachable on the navmesh, 900 frames driven through the real input actions (hold skill 1, basic attack, lock, dodge, belt, the menu opens, pauses and closes; a button held while the menu closes does not fire) |
 
-The M0 tests were updated, not weakened: R3 is now bound once, to `lock`; the mouse keeps facing after 3 s of
-walking (the M0 review's 1.5 s reset is gone) and a gamepad touch hands facing back to the sticks; enemies
+The M0 tests were updated, not weakened: the input map is checked against the Diablo IV layout (R3 bound once, to `lock`; no W, A, S or D; holding D does not move; holding the left mouse button walks towards the cursor and follows it); the mouse keeps facing after 3 s with no input (the M0 review's 1.5 s reset is gone) and a gamepad touch hands facing back to the sticks; enemies
 die through their death clip into corpses; the far tier draws off-screen enemies whose shadow is on screen.
 
 **The game runs headless:** `godot --headless --audio-driver Dummy --fixed-fps 60 --path . --quit-after 900 -- save=off`
@@ -170,14 +169,11 @@ Asked of a helper with the files already on disk (no new downloads); full report
 
 ## Where the plan disagreed with itself or with this brief (reported, not redesigned)
 
-1. **Defence versus the damage ladder.** §4.1 gives the Leechwright 2 Defence per Agility (30 at level 1) and
-   Defence reduces physical hits by D / (D + 40 x attacker level), which is 43% against a level 1 Hollowed.
-   §7's ladder ("trash: 15-29 hits from full to dead") ignores Defence: with it, a level 1 hero takes about
-   37 Hollowed blows to die. The formula is implemented as written; the ladder or the Agility rule needs a
-   decision before balance work.
-2. **Keyboard layout.** §3's keyboard plan puts skills on Q, W, E, R, D, F and moves by clicking; M0 added WASD
-   movement (owner-tested). Both cannot hold. M1a keeps WASD and puts the skills on right mouse, Q, E and R;
-   Space dodges, middle mouse or T locks, F rests, 1-4 drink, C and K open the sheets.
+1. **Defence versus the damage ladder.** §4.1's D / (D + 40 x attacker level) stopped 43% of a level 1
+   Hollowed's blow for an un-geared hero (37 blows to die against §7's 15-29). **Resolved by the owner
+   (2026-11-28): the formula changed, the ladder and the Agility rule stay.** See "Owner decisions" below.
+2. **Keyboard layout.** §3's keyboard plan and M0's WASD movement could not both hold. **Resolved by the owner
+   (2026-11-28): Diablo IV's layout, click-to-move, WASD removed.** See "Owner decisions" below.
 3. **Strip size and contents.** The plan's M1a map is 200 x 60 m with 4 trash areas, Tova and a stash stub; this
    milestone's brief says about 120 x 40 m and no NPCs. Built to the brief.
 4. **Hit-stop on almost every Leech Bolt at level 1.** §9 stops time for hits of 25%+ of the target's life; a
@@ -195,11 +191,87 @@ Asked of a helper with the files already on disk (no new downloads); full report
 7. **`main`**: this brief said `main` stays at d9f316b, but local and `origin/main` were already fast-forwarded
    to f8f226a (the M0 branch) before M1a started. M1a did not touch `main`.
 
+## Owner decisions, 2026-11-28 (follow-up commits)
+
+### Defence: a new formula
+
+**reduction = D / (D + 250 + 10 x attacker level)**, capped at 75% (constants `Rules.DEFENCE_BASE` and
+`Rules.DEFENCE_PER_LEVEL` in `systems/rules.gd`). In words: Defence equal to 250 + 10 x the attacker's level
+stops half of a physical hit, and the cap needs three times that. The Agility rule (+2 Defence a point) and
+§7's ladder are unchanged.
+
+Why this shape: the plan's version put the whole denominator on the attacker's level (40 x L), so at level 1
+the hero's 30 base Defence was huge (43%) and by level 20 it was nothing (4%), while gear scaling was too
+weak at the top. A constant (250) keeps base Defence small at every level; a gentle level term (10 x L) still
+asks for more armour as monsters level, about as fast as the plan's armour tiers grow (33 / 127 / 310 Defence
+for a full Homespun / Raider / Rimeforged set).
+
+Table (Hollowed blow = 5% of R(L) at monster level = hero level; the plan's stat growth for the reference
+build, 3 Vitality and 2 Spirit a level, **Agility left at 15**, so 30 Defence without gear; "blows" = blows
+from full life to dead, rounded up; §7's ladder for trash is 15-29):
+
+| Level | Life | Blow | No Defence | Un-geared (30): reduction, blows | Old formula, un-geared | Geared: Defence, reduction, blows | Cap (75%) needs |
+|---:|---:|---:|---:|---|---|---|---:|
+| 1 | 76 | 3.6 | 22 | 10.3%, **24** | 43%, 37 | 53, 16.9%, 26 | 780 |
+| 20 | 285 | 15 | 19 | 6.2%, **21** | 4%, 20 | 92, 17.1%, 23 | 1,350 |
+| 45 | 560 | 30 | 19 | 4.1%, **20** | 2%, 19 | 206, 22.7%, 25 | 2,100 |
+| 70 | 835 | 45 | 19 | 3.1%, **20** | 1%, 19 | 538, 36.2%, 30 | 2,850 |
+
+Geared assumptions (from §6's base table and affixes; the Leechwright holds a vessel, so no shield):
+- level 1: Homespun Wool Hood 5, Quilted Coat 12, Mittens 3, Fur Boots 3 = 23, plus 30 from Agility;
+- level 20 (Tier I has only Homespun bases): the five Homespun armour pieces (25) with Stout about +30%,
+  Soot in the helm and body (+30), plus 30;
+- level 45: Raider helm, body, gloves, boots and belt (97) with Stout about +50%, Soot x2, plus 30;
+- level 70: Rimeforged pieces (240) with Stout about +78%, the Longhouse Forging on the body (+60% of 110),
+  Soot in the helm, plus 30.
+- **Heavy investment at 70** (a Rimeplate Targe too, Stout +90% everywhere, 100 points in Agility, Hardened
+  Blood rank 20 for +120% Defence): about 2,010 Defence, 68%, 58 blows. The 75% cap needs 2,850 against a
+  level 70 attacker, so it takes that plus set bonuses (Snowblind +20%, the Saltwick Watch +25%), or fighting
+  lower-level monsters.
+
+Other rows of the ladder, un-geared at level 1: a champion's blow (x1.7) takes 14 to kill you (ladder 9-17),
+the unique's (x2.0) 12 (ladder 8-15). **One plan mismatch Defence cannot fix:** the lightest trash blow
+(3.5% of R(L), the hounds) takes 31 even with no Defence at all, because the level 1 hero's life (76) is
+above R(1) = 72; with the new formula it is 34, against the ladder's 29. The heaviest (7%) takes 17. The
+tests check the Hollowed row at levels 1, 20, 45 and 70, the champion and unique rows, and the cap
+(`tools/tests/test_rules.tscn`).
+
+### Controls: Diablo IV's layout
+
+All bindings are InputMap actions written by `tools/setup_input.gd`; the HUD reads them back
+(`systems/bindings.gd`), so a rebind screen later only edits actions (no rebind UI built).
+
+| Action (InputMap name) | Gamepad | Keyboard and mouse |
+|---|---|---|
+| Move (`move_*`, `move_click`) | Left stick | Left mouse on the ground; hold to keep walking towards the cursor |
+| Basic attack and interact (`basic_attack`, `move_click`) | A | Left mouse on an enemy (walks into reach, holds keep attacking) or on the fire |
+| Attack in place (`stand_still`) | | Shift + left mouse |
+| Core skill, Leech Bolt (`skill_1`) | X | Right mouse |
+| Skill 1, Clot Shards (`skill_2`) | Y | 1 |
+| Skill 2, Raise Thrall (`skill_3`) | RB | 2 |
+| Skill 3, Red Mist (`skill_4`) | LT | 3 |
+| Skill 4, empty (`skill_5`) | RT | 4 |
+| Dodge (`dodge`) | B (left stick direction) | Space (towards the cursor) |
+| Drink the next draught, left to right (`drink`) | LB | Q |
+| Lock (`lock`) | R3 | Middle mouse |
+| Aim and lock flick (`aim_*`) | Right stick | The cursor |
+| Force interact (`interact`) | | F |
+| Zoom (`zoom_in`, `zoom_out`) | | Mouse wheel, 11-22 m (it was trivial: one Tuning value) |
+| Menu, sheets (`pause`, `character`, `skills_menu`) | Start | Esc, C, K |
+| Debug | Back (crowd mode) | F2, F3, F4, F6 |
+
+Removed: WASD, the T lock key, E and R skill keys, and the per-slot belt buttons (d-pad and 1-4): the belt
+stays, drunk left to right. Red Mist, like the dodge, goes towards the cursor on keyboard and mouse.
+
+### The quadruped gate: retried with approval
+
+See "The two animation questions" above for the result.
+
 ## Not checked (needs the owner)
 
 - **Real fps and GPU time** with corpses, decals, the glow materials and Thralls on the RTX 2070 (`tools/bench/run_gpu_bench.sh` still measures the arena, now with the M1a crowd).
 - **A real gamepad:** every binding is tested through Godot's input actions, never with a controller in hand
-  (right-stick flick feel, trigger thresholds, d-pad belt).
+  (right-stick flick feel, trigger thresholds for LT / RT skills, LB drink, B dodge).
 - **Play feel:** hit weight, tell readability, dodge timing, Red Mist distance, hit-stop frequency, camera
   distance. The bot proves the rules; it cannot tell if they feel good.
 - The 1600 x 900 window: the HUD scales (stretch mode canvas_items), seen only at 1280 x 720 on the virtual

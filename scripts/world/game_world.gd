@@ -103,6 +103,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			hud.show_message(GameData.text("msg_thrall_spike") % (Tuning.thrall_cap if Tuning.thrall_debug_full else 0))
 	elif event.is_action_pressed("toggle_damage_numbers"):
 		Tuning.damage_numbers = not Tuning.damage_numbers
+	elif event.is_action_pressed("zoom_in") or event.is_action_pressed("zoom_out"):
+		var step := -Tuning.camera_zoom_step if event.is_action_pressed("zoom_in") else Tuning.camera_zoom_step
+		Tuning.camera_distance = clampf(Tuning.camera_distance + step, Tuning.camera_zoom_min, Tuning.camera_zoom_max)
+		rig.apply_tuning()
 
 # --- Rules the world applies --------------------------------------------------------------------
 

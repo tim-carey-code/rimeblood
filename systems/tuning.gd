@@ -9,6 +9,9 @@ var camera_yaw_deg := 45.0         ## fixed world yaw of the view (0 = looking n
 var camera_distance := 16.0        ## metres from the player along the view ray
 var camera_fov := 45.0
 var camera_follow_speed := 10.0    ## higher = tighter follow; 0 = locked to the player
+var camera_zoom_min := 11.0        ## mouse wheel zoom range (m); the plan's 16 m is the default
+var camera_zoom_max := 22.0
+var camera_zoom_step := 1.5
 var occluder_fade := true          ## level blocks between the camera and the hero turn see-through
 
 # --- Player movement ---

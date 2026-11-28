@@ -1,7 +1,7 @@
 extends SceneTree
 ## Writes the input map into project.godot. Edit the table below and re-run:
 ##   godot --headless --audio-driver Dummy --path . -s res://tools/setup_input.gd
-## Gamepad first, keyboard and mouse second; every action works on both.
+## Gamepad first, keyboard and mouse second; every action works on both. Layout: Diablo IV's (owner, 2026-11-28).
 
 const DEADZONE := 0.2
 
@@ -29,37 +29,42 @@ func _axis(axis: JoyAxis, value: float) -> InputEventJoypadMotion:
 	return e
 
 func _actions() -> Dictionary:
+	# The Diablo IV-style layout the owner chose (2026-11-28). Every binding lives here, as InputMap actions,
+	# so a rebind screen later only has to edit actions. R3 / middle mouse lock is ours (Diablo IV has none).
 	return {
-		# Left stick or WASD: move.
-		"move_left": [_axis(JOY_AXIS_LEFT_X, -1.0), _key(KEY_A)],
-		"move_right": [_axis(JOY_AXIS_LEFT_X, 1.0), _key(KEY_D)],
-		"move_up": [_axis(JOY_AXIS_LEFT_Y, -1.0), _key(KEY_W)],
-		"move_down": [_axis(JOY_AXIS_LEFT_Y, 1.0), _key(KEY_S)],
-		# Right stick: face a direction (the mouse cursor does the same on keyboard and mouse).
+		# Movement: the left stick on a gamepad; on keyboard and mouse, the left mouse button (click-to-move
+		# replaced WASD). The right stick aims and flicks the lock; the mouse cursor aims.
+		"move_left": [_axis(JOY_AXIS_LEFT_X, -1.0)],
+		"move_right": [_axis(JOY_AXIS_LEFT_X, 1.0)],
+		"move_up": [_axis(JOY_AXIS_LEFT_Y, -1.0)],
+		"move_down": [_axis(JOY_AXIS_LEFT_Y, 1.0)],
 		"aim_left": [_axis(JOY_AXIS_RIGHT_X, -1.0)],
 		"aim_right": [_axis(JOY_AXIS_RIGHT_X, 1.0)],
 		"aim_up": [_axis(JOY_AXIS_RIGHT_Y, -1.0)],
 		"aim_down": [_axis(JOY_AXIS_RIGHT_Y, 1.0)],
-		# Click on the ground: walk there on the navmesh (on an enemy: the basic attack; on the fire: rest).
+		# Left mouse: move, interact and basic attack in one (click an enemy: walk into reach and attack; hold:
+		# keep moving or attacking). Hold stand_still (Shift) to attack in place.
 		"move_click": [_mouse(MOUSE_BUTTON_LEFT)],
-		# Combat (GAME_PLAN.md §3). A: basic attack (or rest when next to the fire). X, Y, B, RB, RT: skills
-		# 1-5, the movement skill (Red Mist) on RB. LT: dodge. R3: target lock (and nothing else).
-		# Keyboard: WASD moves (kept from M0), so the skill keys are right mouse, Q, E, R; Space dodges;
-		# middle mouse or T locks; F rests at the fire; 1-4 drink.
+		"stand_still": [_key(KEY_SHIFT)],
+		# Gamepad A: basic attack, or interact when next to something (the fire).
 		"basic_attack": [_pad_button(JOY_BUTTON_A)],
+		# Skill slots: core (Leech Bolt), then slots 1-4 (Clot Shards, Raise Thrall, Red Mist, empty).
 		"skill_1": [_pad_button(JOY_BUTTON_X), _mouse(MOUSE_BUTTON_RIGHT)],
-		"skill_2": [_pad_button(JOY_BUTTON_Y), _key(KEY_Q)],
-		"skill_3": [_pad_button(JOY_BUTTON_B), _key(KEY_E)],
-		"skill_4": [_pad_button(JOY_BUTTON_RIGHT_SHOULDER), _key(KEY_R)],
-		"skill_5": [_axis(JOY_AXIS_TRIGGER_RIGHT, 1.0)],
-		"dodge": [_axis(JOY_AXIS_TRIGGER_LEFT, 1.0), _key(KEY_SPACE)],
-		"lock": [_pad_button(JOY_BUTTON_RIGHT_STICK), _mouse(MOUSE_BUTTON_MIDDLE), _key(KEY_T)],
+		"skill_2": [_pad_button(JOY_BUTTON_Y), _key(KEY_1)],
+		"skill_3": [_pad_button(JOY_BUTTON_RIGHT_SHOULDER), _key(KEY_2)],
+		"skill_4": [_axis(JOY_AXIS_TRIGGER_LEFT, 1.0), _key(KEY_3)],
+		"skill_5": [_axis(JOY_AXIS_TRIGGER_RIGHT, 1.0), _key(KEY_4)],
+		# Dodge (towards the cursor on keyboard and mouse, along the left stick on a gamepad).
+		"dodge": [_pad_button(JOY_BUTTON_B), _key(KEY_SPACE)],
+		# Drink the next draught in the belt, left to right.
+		"drink": [_pad_button(JOY_BUTTON_LEFT_SHOULDER), _key(KEY_Q)],
+		# Target lock (ours, not Diablo IV's).
+		"lock": [_pad_button(JOY_BUTTON_RIGHT_STICK), _mouse(MOUSE_BUTTON_MIDDLE)],
+		# Force-interact (resting at the fire is also a left click on it, or A next to it).
 		"interact": [_key(KEY_F)],
-		# The 1-row belt: d-pad left, up, right, down = slots 1-4 (keys 1-4).
-		"belt_1": [_pad_button(JOY_BUTTON_DPAD_LEFT), _key(KEY_1)],
-		"belt_2": [_pad_button(JOY_BUTTON_DPAD_UP), _key(KEY_2)],
-		"belt_3": [_pad_button(JOY_BUTTON_DPAD_RIGHT), _key(KEY_3)],
-		"belt_4": [_pad_button(JOY_BUTTON_DPAD_DOWN), _key(KEY_4)],
+		# Camera zoom (mouse wheel), within a small range.
+		"zoom_in": [_mouse(MOUSE_BUTTON_WHEEL_UP)],
+		"zoom_out": [_mouse(MOUSE_BUTTON_WHEEL_DOWN)],
 		# Screens: Start (or Escape) opens the menu; C the character sheet, K the skill tree.
 		"pause": [_pad_button(JOY_BUTTON_START), _key(KEY_ESCAPE)],
 		"character": [_key(KEY_C)],
@@ -69,7 +74,7 @@ func _actions() -> Dictionary:
 		"debug_overlay": [_key(KEY_F3)],
 		"debug_thrall_spike": [_key(KEY_F4)],
 		"toggle_damage_numbers": [_key(KEY_F6)],
-		# Menus: B (or Escape) cancels. R3 (right stick press) is target lock only (owner's request).
+		# Menus: B (or Escape) cancels. In play B dodges; menus pause play, so they never collide.
 		"ui_cancel": [_key(KEY_ESCAPE), _pad_button(JOY_BUTTON_B)],
 	}
 

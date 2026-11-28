@@ -9,9 +9,10 @@ const AMBER := Color(0.95, 0.55, 0.18)
 const GOLD := Color(1.0, 0.82, 0.35)
 const BLUE := Color(0.55, 0.7, 1.0)
 const PANEL := Color(0.05, 0.06, 0.09, 0.82)
-const SLOT_LABELS := {
-	"basic_attack": ["A", "LMB"], "leech_bolt": ["X", "RMB"], "clot_shards": ["Y", "Q"],
-	"raise_thrall": ["B", "E"], "red_mist": ["RB", "R"], "": ["RT", "-"],
+## Skill -> the action that casts it; the shown button comes from the InputMap (Bindings).
+const SLOT_ACTIONS := {
+	"basic_attack": ["basic_attack", "move_click"], "leech_bolt": ["skill_1", "skill_1"], "clot_shards": ["skill_2", "skill_2"],
+	"raise_thrall": ["skill_3", "skill_3"], "red_mist": ["skill_4", "skill_4"], "": ["skill_5", "skill_5"],
 }
 const SLOT_ORDER := ["basic_attack", "leech_bolt", "clot_shards", "raise_thrall", "red_mist", ""]
 
@@ -164,6 +165,7 @@ func _process(delta: float) -> void:
 		return
 	var p := world.player
 	var st := p.state
+	var pad := p.device == Player.Device.PAD
 	life_bar.max_value = p.max_life()
 	life_bar.value = p.life
 	life_text.text = "Life %d / %d" % [ceili(p.life), int(p.max_life())]
@@ -176,17 +178,16 @@ func _process(delta: float) -> void:
 	xp_bar.max_value = hi
 	xp_bar.value = st.xp
 	level_text.text = "%s  level %d   XP %d / %d" % [GameData.text("class_leechwright"), st.level, st.xp, hi]
-	_dodge_label.text = "%s %s%s" % [GameData.text("skill_dodge"), "● ".repeat(p.dodge_charges), "○ ".repeat(Tuning.dodge_charges - p.dodge_charges)]
+	_dodge_label.text = "%s (%s) %s%s" % [GameData.text("skill_dodge"), Bindings.label("dodge", pad), "● ".repeat(p.dodge_charges), "○ ".repeat(Tuning.dodge_charges - p.dodge_charges)]
 	info_text.text = "Gold %d   Thralls %d   Kills to next potion %d" % [st.gold, world.crowd.allies.size(),
 			Tuning.refill_every_kills - st.kills % Tuning.refill_every_kills]
 	var pts := ""
 	if st.stat_points > 0 or st.skill_points > 0:
 		pts = "Points to place: %d stat, %d skill (Start / C / K)" % [st.stat_points, st.skill_points]
 	points_badge.text = pts
-	var pad := p.device == Player.Device.PAD
 	for id: String in _slots:
 		var s: Array = _slots[id]
-		(s[2] as Label).text = SLOT_LABELS[id][0 if pad else 1]
+		(s[2] as Label).text = Bindings.label(SLOT_ACTIONS[id][0 if pad else 1], pad)
 		var usable: bool = id != "" and p.skills.can_use(id)
 		var cd := p.skills.cooldown_left(id) if id != "" else 0.0
 		var short: bool = usable and p.warmth < p.skills.cost(id) if id != "basic_attack" and id != "" else false
@@ -197,12 +198,17 @@ func _process(delta: float) -> void:
 			if usable and p.skills.cost(id) > 0.0:
 				extra += "  %d" % int(p.skills.cost(id))
 		(s[3] as Label).text = extra + ("  %.1f" % cd if cd > 0.05 else "")
-	var belt_keys := ["◄", "▲", "►", "▼"] if pad else ["1", "2", "3", "4"]
+	var next := -1
+	for i in st.belt.size():
+		if st.belt[i] != "":
+			next = i
+			break
+	var drink_key := Bindings.label("drink", pad)
 	for i in _belt.size():
 		var kind := st.belt[i]
 		var panel: Panel = _belt[i][0]
 		var lab: Label = _belt[i][1]
-		lab.text = "%s\n%s" % [belt_keys[i], "Blood" if kind == "blood" else ("Warmth" if kind == "warmth" else "")]
+		lab.text = "%s\n%s" % [drink_key if i == next else "", "Blood" if kind == "blood" else ("Warmth" if kind == "warmth" else "")]
 		panel.self_modulate = RED.lightened(0.2) if kind == "blood" else (AMBER if kind == "warmth" else Color(0.5, 0.5, 0.55))
 	_update_target(p)
 	if _msg_t > 0.0:
@@ -212,7 +218,7 @@ func _process(delta: float) -> void:
 	if overlay.visible and _overlay_t <= 0.0:
 		_overlay_t = 0.25
 		var c := world.crowd
-		overlay.text = "%d fps   %.1f ms\n%d enemies: %d skinned, %d far (VAT)\n%d Thralls, %d corpses\ncrowd: %s\nF2 crowd mode  F3 hide  F4 minion spike  F6 numbers" % [
+		overlay.text = "%d fps   %.1f ms\n%d enemies: %d skinned, %d far (VAT)\n%d Thralls, %d corpses\ncrowd: %s\nF2 crowd mode  F3 hide  F4 minion spike  F6 numbers  wheel zoom" % [
 			Engine.get_frames_per_second(), 1000.0 / maxf(1.0, Engine.get_frames_per_second()),
 			c.enemies.size(), c.skinned_count, c.vat_count, c.allies.size(), c.corpses.count(), c.describe()]
 

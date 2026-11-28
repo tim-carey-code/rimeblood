@@ -17,8 +17,10 @@ combiner is the **Hearth-Pot**.
 ## Working rules
 - Everything original: no names, text, item lists, lore or assets from other games. All names are working names.
 - Every action must work on gamepad **and** keyboard/mouse. Input actions are written by
-  `tools/setup_input.gd`; edit that and re-run it, never hand-edit `[input]` in `project.godot`.
-  R3 is reserved for target lock; B cancels in menus, Start pauses.
+  `tools/setup_input.gd`; edit that and re-run it, never hand-edit `[input]` in `project.godot`. The layout
+  is Diablo IV's (owner, 2026-11-28): click-to-move, no WASD. R3 / middle mouse is target lock; B dodges in
+  play and cancels in menus; Start pauses. Code reads actions, never raw keys, and the HUD shows bindings
+  through `Bindings.label()` (`systems/bindings.gd`), so a rebind screen only has to edit the InputMap.
 - Placeholder numbers live in the `Tuning` autoload (`systems/tuning.gd`); the plan's formulas in `Rules`
   (`systems/rules.gd`, pure, unit-tested); skill numbers in `data/skills/leechwright.json`; enemy families
   are data (`data/enemies/*.tres`, class `EnemyDef`); every shown name lives in `strings/en.json` (IDs are
@@ -55,7 +57,7 @@ godot --headless --audio-driver Dummy --path . -s res://tools/check_scripts.gd #
 godot --headless --audio-driver Dummy --path . -s res://tools/bake_vat.gd      # re-bake the VAT far tier after a model change
 ```
 Test scenes (each runs headless: `godot --headless --audio-driver Dummy --fixed-fps 60 --path . res://tools/tests/<name>.tscn`):
-- `tools/tests/test_movement.tscn`: input map (R3 free, B cancels), stick and WASD movement, right-stick and mouse facing, click-to-move round a wall
+- `tools/tests/test_movement.tscn`: input map (the Diablo IV layout, R3 lock, B cancels, no WASD), stick movement, click-and-hold movement, right-stick and mouse facing, click-to-move round a wall
 - `tools/tests/test_navmesh.tscn`: no navmesh islands on or inside obstacles, every polygon reachable, spawns reachable, clicks on obstacles stop on the near side
 - `tools/tests/test_enemies.tscn`: enemies spawn on the navmesh, reach the player, the area burst removes them
 - `tools/tests/test_crowd_modes.tscn`: every crowd preset switches at run time and does what it claims

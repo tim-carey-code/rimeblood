@@ -1,8 +1,8 @@
 extends "res://tools/tests/test_base.gd"
 ## The game's main scene as the owner starts it (packs spawned by the scene itself, crowd preset b), driven
 ## for 900 frames through the real input actions: walk up the road, hold Leech Bolt (X / right mouse),
-## press the basic attack (A), lock (R3), dodge (LT / Space), drink (d-pad / 1), open and close the menu
-## (Start / Esc). The runner fails it on any script error. The owner's save is never touched. Run:
+## press the basic attack (A), lock (R3 / middle mouse), dodge (B / Space), drink (LB / Q), open and close
+## the menu (Start / Esc). The runner fails it on any script error. The owner's save is never touched. Run:
 ##   godot --headless --audio-driver Dummy --fixed-fps 60 --path . res://tools/tests/test_smoke.tscn
 
 ## A real input event for the action (as a button press makes), held for some frames.
@@ -64,7 +64,7 @@ func run() -> void:
 		if i == 500:
 			hero.state.take_potion(0)
 			hero.state.add_potion("blood")
-			await press("belt_1")
+			await press("drink")
 	Input.action_release("skill_1")
 	hero.scripted_stick = Vector2.ZERO
 	check(frames_run == 900, "900 frames ran")
@@ -72,7 +72,7 @@ func run() -> void:
 	check(hero.dodges >= 1, "the dodge action rolls")
 	check(hero.skills.used.get("basic_attack", 0) >= 1, "the basic attack action attacks")
 	check(hero.hits_taken > 0 and strip.crowd.kills > 0, "the hero fought (%d kills, %d blows taken)" % [strip.crowd.kills, hero.hits_taken])
-	check(hero.state.belt[0] == "", "the belt action drinks")
+	check(hero.state.belt[0] == "", "the drink action drinks")
 	await press("pause")
 	check(strip.menu.is_open() and get_tree().paused, "Start / Esc opens the menu and pauses")
 	# A skill button held while the menu closes (A or B close menus on a gamepad) must not fire in the game.

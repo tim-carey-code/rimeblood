@@ -3,7 +3,8 @@ extends Node
 ## The Leechwright's M1a skills (GAME_PLAN.md §4-§5): the basic attack, Leech Bolt, Clot Shards, Raise
 ## Thrall and Red Mist. Holding a skill's button repeats it at its rate; a press while the hero is busy is
 ## buffered briefly. Aimed skills go to the locked target, else soft-aim at the nearest enemy within 30°
-## and 15 m of the aim (right stick, cursor or facing). Red Mist follows the left stick, never the lock.
+## and 15 m of the aim (right stick, cursor or facing). Red Mist follows the left stick (the cursor on
+## keyboard and mouse), never the lock.
 
 ## Skill slots: action -> skill id (plan §3: X, Y, B, RB, RT; the movement skill on RB).
 const SLOTS := {"skill_1": "leech_bolt", "skill_2": "clot_shards", "skill_3": "raise_thrall", "skill_4": "red_mist", "skill_5": ""}
@@ -315,14 +316,11 @@ static func _flat_dist(a: Vector3, b: Vector3) -> float:
 	return Vector2(a.x - b.x, a.z - b.z).length()
 
 ## Red Mist: become blood steam, 9 m (+0.2 a rank, up to 13 m) in 0.25 s through enemies along the left
-## stick (or facing, never the lock); 3–5 Blood and a 20% slow to those passed. Walls stop it.
+## stick or towards the cursor (or facing; never the lock); 3–5 Blood and a 20% slow to those passed. Walls stop it.
 func _red_mist() -> bool:
 	var s := GameData.skill("red_mist")
 	var r := rank("red_mist")
-	var dir := hero.move_input()
-	if dir == Vector3.ZERO:
-		dir = hero.facing
-	dir = _flat(dir)
+	var dir := hero.movement_direction()
 	if not hero.spend_warmth(cost("red_mist")):
 		last_fail = "warmth"
 		return false
