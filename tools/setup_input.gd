@@ -47,7 +47,10 @@ func _actions() -> Dictionary:
 		# Debug: cycle the crowd mode, toggle the perf overlay.
 		"debug_crowd_mode": [_pad_button(JOY_BUTTON_BACK), _key(KEY_F2)],
 		"debug_overlay": [_key(KEY_F3)],
-		"ui_cancel": [_key(KEY_ESCAPE), _pad_button(JOY_BUTTON_START)],
+		# Menus: B (or Escape) cancels, Start (or Escape) pauses. R3 (right stick press) is kept free for
+		# target lock (owner's request), so nothing here may bind JOY_BUTTON_RIGHT_STICK.
+		"ui_cancel": [_key(KEY_ESCAPE), _pad_button(JOY_BUTTON_B)],
+		"pause": [_pad_button(JOY_BUTTON_START), _key(KEY_ESCAPE)],
 	}
 
 func _init() -> void:

@@ -6,7 +6,26 @@
 #   tools/run_tests.sh movement enemies   # just these (test_movement, test_enemies), no import check
 set -uo pipefail
 cd "$(dirname "$0")/.."
-TIMEOUT=${TIMEOUT:-240}
+TIMEOUT=${TIMEOUT:-120}
+# A script that fails to parse leaves its test scene running forever; stop it as soon as Godot reports it.
+outdir=$(mktemp -d "${XDG_CACHE_HOME:-$HOME/.cache}/rimeblood-tests.XXXXXX")
+trap 'rm -rf "$outdir"' EXIT
+run_godot() {   # run_godot <outfile> <godot args...>; sets rc (124 = timeout, 125 = parse error)
+	local f=$1; shift
+	godot "$@" >"$f" 2>&1 &
+	local pid=$! start=$SECONDS
+	rc=
+	while kill -0 "$pid" 2>/dev/null; do
+		if grep -qE "Parse Error|Compile Error" "$f"; then
+			sleep 0.3; kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null; rc=125; return
+		fi
+		if [ $((SECONDS - start)) -ge "$TIMEOUT" ]; then
+			kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null; rc=124; return
+		fi
+		sleep 0.1
+	done
+	wait "$pid"; rc=$?
+}
 failed=0
 total=0
 ran=0
@@ -31,8 +50,8 @@ else
 fi
 for t in "${scenes[@]}"; do
 	ran=$((ran + 1))
-	out=$(timeout "$TIMEOUT" godot --headless --audio-driver Dummy --fixed-fps 60 --path . "res://$t" 2>&1)
-	rc=$?
+	run_godot "$outdir/out.txt" --headless --audio-driver Dummy --fixed-fps 60 --path . "res://$t"
+	out=$(cat "$outdir/out.txt")
 	script_errors=$(grep -c "SCRIPT ERROR" <<<"$out")
 	fails=$(grep -c "^FAIL" <<<"$out")
 	passes=$(grep -c "^PASS" <<<"$out")
@@ -41,8 +60,9 @@ for t in "${scenes[@]}"; do
 	if [ "$rc" -ne 0 ] || [ "$script_errors" -ne 0 ] || [ "$fails" -ne 0 ] || [ "$passes" -eq 0 ]; then
 		failed=$((failed + 1))
 		[ "$rc" -eq 124 ] && echo "TIMEOUT $t after ${TIMEOUT}s"
+		[ "$rc" -eq 125 ] && echo "PARSE ERROR $t (stopped early)"
 		echo "FAIL $t (exit $rc, $passes checks passed, $fails failed, $script_errors script errors)"
-		grep -E "^FAIL|SCRIPT ERROR|^ +at: " <<<"$out" | head -20
+		grep -E "^FAIL|SCRIPT ERROR|Parse Error|^ +at: " <<<"$out" | head -20
 	else
 		note=""
 		[ "$engine_errors" -ne 0 ] && note=", $engine_errors engine ERROR lines (look at them)"

@@ -4,6 +4,22 @@ extends "res://tools/tests/test_base.gd"
 ##   godot --headless --audio-driver Dummy --fixed-fps 60 --path . res://tools/tests/test_movement.tscn
 
 func run() -> void:
+	# The input map as saved in project.godot by tools/setup_input.gd (the test strips joypad events from the
+	# live InputMap): R3 is free for target lock; B cancels in menus.
+	var r3 := 0
+	var b_cancels := false
+	for prop in ProjectSettings.get_property_list():
+		var pname: String = prop.name
+		if not pname.begins_with("input/"):
+			continue
+		var action := pname.trim_prefix("input/")
+		for e: InputEvent in ProjectSettings.get_setting(pname).events:
+			if e is InputEventJoypadButton and e.button_index == JOY_BUTTON_RIGHT_STICK:
+				r3 += 1
+			if action == "ui_cancel" and e is InputEventJoypadButton and e.button_index == JOY_BUTTON_B:
+				b_cancels = true
+	check(r3 == 0, "no action uses R3 (kept for target lock)")
+	check(b_cancels, "gamepad B is a ui_cancel button")
 	var arena := await make_arena()
 	var p := arena.player
 	var rig := arena.rig
@@ -20,6 +36,21 @@ func run() -> void:
 	check(moved.dot(rig.ground_right()) > 4.0, "stick right moves the player screen-right (%.2f m in 1 s)" % moved.dot(rig.ground_right()))
 	check(absf(moved.dot(rig.ground_forward())) < 0.5, "stick right does not drift screen-up (%.2f m)" % moved.dot(rig.ground_forward()))
 	check(p.facing.dot(rig.ground_right()) > 0.9, "without aim input the player faces where it walks")
+
+	# Real key events: holding D (physical key) moves screen-right, as the stick does.
+	start = p.global_position
+	var key := InputEventKey.new()
+	key.physical_keycode = KEY_D
+	key.pressed = true
+	Input.parse_input_event(key)
+	await frames(30)
+	var key_up := key.duplicate()
+	key_up.pressed = false
+	Input.parse_input_event(key_up)
+	await frames(1)
+	moved = p.global_position - start
+	check(moved.dot(rig.ground_right()) > 2.0, "holding the D key moves the player screen-right (%.2f m in 0.5 s)" % moved.dot(rig.ground_right()))
+	check(not Input.is_action_pressed("move_right"), "releasing D stops the move")
 
 	# Left stick up: the player moves screen-up.
 	start = p.global_position

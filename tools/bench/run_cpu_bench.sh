@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # M0 CPU bench suite: every enemy count under every crowd preset, one headless silent run each, then one
-# combined table (markdown) on stdout. Takes about 10 minutes.
+# combined table (markdown) on stdout. Takes about 1.5 minutes (24 runs).
 #   tools/bench/run_cpu_bench.sh                       # counts 50 100 150 250, presets a a_tree b c c_only off
 #   COUNTS="150" PRESETS="a c" tools/bench/run_cpu_bench.sh
 #   FRAMES=300 tools/bench/run_cpu_bench.sh            # shorter runs
