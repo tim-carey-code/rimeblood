@@ -8,13 +8,18 @@ extends Node
 ##   enemy=skeleton_minion|zombie_light merge=1|0 hp=160 vat_distance=12
 ## Bench enemies take 4 bursts (hp=160) so a dense mob forms round the player, as in a real pack fight.
 ## Every count and preset in one go, with a combined table: tools/bench/run_cpu_bench.sh
-## Columns (ms of main-thread CPU per frame, from the bench's own clocks):
+## Columns (ms of main-thread CPU per frame, from the bench's own clocks; Godot's Performance TIME_* monitors
+## are once-a-second maxima, not per-frame values, so they are not used):
 ##   frame      whole frame, wall clock between frame starts (headless: no rendering work)
 ##   process    every node's _process and internal process (bench brackets the pass itself)
-##   physics    every node's _physics_process (AI, path following, move_and_slide)
-##   navigation path queries (timed in Enemy.ai_tick) + the navigation server step (avoidance)
-##   animation  advancing every enemy's AnimationPlayer/AnimationTree (skeleton pose updates that Godot
-##              defers to the end of the frame show up in "frame" only: compare with preset "off")
+##   physics    the physics iteration (every _physics_process: AI, path following, move_and_slide; then the
+##              Jolt step) minus the navigation parts below
+##   navigation path queries (timed in Enemy.ai_tick) + the navigation server step (end of the scene's
+##              physics pass to the last avoidance callback; Godot runs that step right after the pass)
+##   other      frame - process - physics - navigation: skeleton pose updates Godot defers to the end of the
+##              frame, message queue, engine sync
+##   animation  part of process: advancing every enemy's AnimationPlayer/AnimationTree (the deferred
+##              skeleton updates are in "other": compare with preset "off")
 
 signal finished
 
@@ -42,14 +47,14 @@ var _last_frame_us := 0
 var _proc_start := 0
 var _phys_start := 0
 var _proc_ms := 0.0
-var _phys_ms := 0.0
+var _phys_tail_us := 0
 var _samples := {}          # column -> PackedFloat32Array
-var _counts := {"skinned": 0.0, "vat": 0.0, "queries": 0.0}
+var _counts := {"skinned": 0.0, "vat": 0.0, "vat_drawn": 0.0, "queries": 0.0}
 var _kills0 := 0
 var _casts0 := 0
 var _t := 0.0
 
-const COLUMNS := ["frame", "process", "physics", "navigation", "animation", "ai", "move", "vat"]
+const COLUMNS := ["frame", "process", "physics", "navigation", "other", "animation", "ai", "move", "vat"]
 
 ## Runs first and last in each pass, so the bench can time the whole process and physics passes.
 class Edge extends Node:
@@ -119,7 +124,7 @@ func _edge_physics(first: bool) -> void:
 		_phys_start = Time.get_ticks_usec()
 		_drive_player(1.0 / Engine.physics_ticks_per_second)
 	else:
-		_phys_ms += (Time.get_ticks_usec() - _phys_start) / 1000.0
+		_phys_tail_us = Time.get_ticks_usec()
 
 func _edge_process(first: bool) -> void:
 	var now := Time.get_ticks_usec()
@@ -130,12 +135,11 @@ func _edge_process(first: bool) -> void:
 	if _measuring and not _done:
 		_frame += 1
 		if _frame > warmup and _last_frame_us > 0:
-			_record((now - _last_frame_us) / 1000.0)
+			_record((now - _last_frame_us) / 1000.0, now)
 		if _frame >= warmup + frames:
 			_finish()
 	_last_frame_us = now
 	_proc_start = now
-	_phys_ms = 0.0
 
 func _drive_player(dt: float) -> void:
 	if not _measuring or not arena:
@@ -144,19 +148,28 @@ func _drive_player(dt: float) -> void:
 	arena.player.scripted_stick = Vector2(cos(_t * 0.5), sin(_t * 0.5)) * 0.4
 	arena.player.skill_requested = true
 
-func _record(frame_ms: float) -> void:
+func _record(frame_ms: float, now: int) -> void:
 	var crowd := arena.crowd
+	# This frame's physics iteration ran from _phys_start to just before now (one tick per frame with
+	# --fixed-fps 60); the navigation server step starts at _phys_tail_us.
+	var phys_iter_ms := (now - _phys_start) / 1000.0 if _phys_start > _last_frame_us else 0.0
+	var nav_server_ms := 0.0
+	if crowd.last_avoidance_cb_us > _phys_tail_us and _phys_tail_us > _last_frame_us:
+		nav_server_ms = (crowd.last_avoidance_cb_us - _phys_tail_us) / 1000.0
+	var nav_ms := crowd.nav_query_us / 1000.0 + nav_server_ms
+	var phys_ms := maxf(0.0, phys_iter_ms - nav_ms)
 	_samples.frame.append(frame_ms)
 	_samples.process.append(_proc_ms)
-	_samples.physics.append(_phys_ms)
-	var nav_server_ms := Performance.get_monitor(Performance.TIME_NAVIGATION_PROCESS) * 1000.0
-	_samples.navigation.append(crowd.nav_query_us / 1000.0 + nav_server_ms)
+	_samples.physics.append(phys_ms)
+	_samples.navigation.append(nav_ms)
+	_samples.other.append(maxf(0.0, frame_ms - _proc_ms - phys_ms - nav_ms))
 	_samples.animation.append(crowd.anim_us / 1000.0)
 	_samples.ai.append(crowd.ai_us / 1000.0)
 	_samples.move.append(crowd.move_us / 1000.0)
 	_samples.vat.append(crowd.vat_us / 1000.0)
 	_counts.skinned += crowd.skinned_count
 	_counts.vat += crowd.vat_count
+	_counts.vat_drawn += crowd.vat_drawn
 	_counts.queries += crowd.nav_queries
 
 static func stats(a: PackedFloat32Array) -> Dictionary:
@@ -179,7 +192,7 @@ func _finish() -> void:
 	result = {
 		"count": count, "preset": preset, "enemy": enemy, "merge": merge, "frames": int(n),
 		"desc": crowd.describe(), "ms": cols,
-		"skinned_avg": _counts.skinned / n, "vat_avg": _counts.vat / n, "queries_per_frame": _counts.queries / n,
+		"skinned_avg": _counts.skinned / n, "vat_avg": _counts.vat / n, "vat_drawn_avg": _counts.vat_drawn / n, "queries_per_frame": _counts.queries / n,
 		"kills": crowd.kills - _kills0, "hp": hp, "vat_distance": Tuning.vat_distance, "godot": Engine.get_version_info().string,
 		"physics_engine": ProjectSettings.get_setting("physics/3d/physics_engine"),
 	}
@@ -188,12 +201,12 @@ func _finish() -> void:
 		count, enemy, crowd.describe(), int(n), warmup, result.godot, result.physics_engine])
 	lines.append("%-24s %7s %7s %7s" % ["ms per frame", "avg", "p95", "max"])
 	var labels := {"frame": "frame (main thread)", "process": "process", "physics": "physics",
-		"navigation": "navigation", "animation": "animation", "ai": "  ai decisions", "move": "  movement", "vat": "  VAT buffer"}
+		"navigation": "navigation", "other": "other", "animation": "  of process: animation", "ai": "  ai decisions", "move": "  movement", "vat": "  VAT buffer"}
 	for c in COLUMNS:
 		var st: Dictionary = cols[c]
 		lines.append("%-24s %7.2f %7.2f %7.2f" % [labels[c], st.avg, st.p95, st.max])
-	lines.append("avg skinned %.0f, VAT %.0f; path queries %.1f per frame; %d kills" % [
-		result.skinned_avg, result.vat_avg, result.queries_per_frame, result.kills])
+	lines.append("avg skinned %.0f, VAT %.0f (%.0f on screen); path queries %.1f per frame; %d kills" % [
+		result.skinned_avg, result.vat_avg, result.vat_drawn_avg, result.queries_per_frame, result.kills])
 	var f: Dictionary = cols.frame
 	var verdict := "within" if f.p95 <= CPU_SHARE_MS else ("over the %.0f ms crowd share but within" % CPU_SHARE_MS if f.p95 <= BUDGET_MS else "OVER")
 	lines.append("budget: p95 frame %.2f ms is %s the 16.6 ms frame (60 fps)" % [f.p95, verdict])

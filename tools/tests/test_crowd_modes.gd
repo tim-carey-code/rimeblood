@@ -9,6 +9,7 @@ const RUN := 120
 
 func run() -> void:
 	Tuning.enemy_health = 1.0e9      # nobody dies here
+	Tuning.enemy_speed = 0.4         # and the crowd stays spread out, so every tier and LOD band is in use
 	var arena := await make_arena()
 	var crowd := arena.crowd
 	crowd.respawn = true
@@ -58,7 +59,15 @@ func run() -> void:
 				check(hi >= RUN - 2, "b: near enemies still animate every frame (max %d)" % hi)
 			"c":
 				check(crowd.vat_count > 0 and crowd.skinned_count > 0, "c: both tiers in use (%d skinned, %d VAT)" % [crowd.skinned_count, crowd.vat_count])
-				check(mm_visible == crowd.vat_count and hidden == crowd.vat_count, "c: each VAT enemy hides its skeleton and has one MultiMesh instance (%d, %d)" % [mm_visible, hidden])
+				check(hidden == crowd.vat_count, "c: each far-tier enemy hides its skeleton (%d of %d)" % [hidden, crowd.vat_count])
+				var on_screen := 0
+				for e in crowd.enemies:
+					if e.tier == 1 and crowd.in_view(e.global_position):
+						on_screen += 1
+				check(mm_visible == on_screen and on_screen > 0 and on_screen < crowd.vat_count, "c: only on-screen far enemies are MultiMesh instances (%d drawn of %d)" % [mm_visible, crowd.vat_count])
+				var cam := arena.rig.camera
+				var ahead := cam.global_position - cam.global_transform.basis.z * 20.0
+				check(crowd.in_view(ahead - Vector3(0, 1, 0)) and not crowd.in_view(cam.global_position + cam.global_transform.basis.z * 20.0), "the crowd's view test sees ahead, not behind")
 			"c_only":
 				check(crowd.vat_count > 0 and reduced == 0, "c_only: VAT tier without LOD (%d VAT, %d reduced)" % [crowd.vat_count, reduced])
 			"off":

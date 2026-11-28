@@ -34,6 +34,9 @@ var _draws := 0.0
 var _prims := 0.0
 var _objects := 0.0
 var _cpu_proc := 0.0
+var _render_cpu := 0.0
+var _gpu := 0.0
+var _vp := RID()
 var _skinned := 0.0
 var _vat := 0.0
 var _last_us := 0
@@ -64,6 +67,8 @@ func _ready() -> void:
 	_label.add_theme_color_override("font_outline_color", Color.BLACK)
 	_label.add_theme_constant_override("outline_size", 8)
 	layer.add_child(_label)
+	_vp = get_viewport().get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(_vp, true)
 	_started_us = Time.get_ticks_usec()
 	_start_config()
 
@@ -101,7 +106,7 @@ func _start_config() -> void:
 	add_child(_arena)
 	await _arena.navigation_ready()
 	_arena.crowd.respawn = true
-	_arena.crowd.spawn_ring = Vector2(16.0, 32.0)
+	_arena.crowd.spawn_ring = Vector2(3.0, 30.0)   # the mob is there from the first frame, even at low fps
 	_arena.crowd.set_preset(cfg.preset)
 	_arena.crowd.spawn(cfg.count)
 	_arena.hud.visible = false
@@ -110,6 +115,8 @@ func _start_config() -> void:
 	_prims = 0.0
 	_objects = 0.0
 	_cpu_proc = 0.0
+	_render_cpu = 0.0
+	_gpu = 0.0
 	_skinned = 0.0
 	_vat = 0.0
 	_phase = "warm"
@@ -132,8 +139,10 @@ func _process(delta: float) -> void:
 		_prims += Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)
 		_objects += Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME)
 		_cpu_proc += Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
+		_render_cpu += RenderingServer.viewport_get_measured_render_time_cpu(_vp) + RenderingServer.get_frame_setup_time_cpu()
+		_gpu += RenderingServer.viewport_get_measured_render_time_gpu(_vp)
 		_skinned += _arena.crowd.skinned_count
-		_vat += _arena.crowd.vat_count
+		_vat += _arena.crowd.vat_drawn
 	var cfg: Dictionary = _configs[_cfg]
 	_label.text = "Rimeblood GPU bench  %d / %d\n%d enemies, crowd %s\n%d fps\n%s %.0f s left. Please don't touch anything; it closes itself." % [
 		_cfg + 1, _configs.size(), cfg.count, _arena.crowd.describe(), Engine.get_frames_per_second(),
@@ -171,7 +180,8 @@ func _summarise(cfg: Dictionary) -> Dictionary:
 		"frame_ms_avg": avg_ms,
 		"frame_ms_p99": sorted[mini(sorted.size() - 1, int(ceil(n * 0.99)) - 1)] if sorted.size() > 0 else 0.0,
 		"draw_calls_avg": _draws / n, "primitives_avg": _prims / n, "objects_avg": _objects / n,
-		"cpu_process_ms_avg": _cpu_proc / n, "skinned_avg": _skinned / n, "vat_avg": _vat / n,
+		"cpu_process_ms_1s_max_avg": _cpu_proc / n,
+		"render_cpu_ms_avg": _render_cpu / n, "gpu_ms_avg": _gpu / n, "skinned_avg": _skinned / n, "vat_avg": _vat / n,
 	}
 
 func _finish() -> void:
@@ -196,11 +206,14 @@ func _finish() -> void:
 	lines.append("Godot %s | %s (%s) | GPU: %s (%s, API %s) | %s | V-Sync %s" % [info.godot, info.renderer,
 		info.driver, info.gpu, info.gpu_vendor, info.gpu_api, info.resolution, "off" if info.vsync_off else "ON"])
 	lines.append("CPU: %s | %s | fog, snow, fire light on | %.1f s per config" % [info.cpu, info.os, seconds])
-	lines.append("%7s %6s %8s %7s %8s %8s %6s %13s" % ["enemies", "preset", "fps avg", "1% low", "ms avg", "ms p99", "draws", "skinned/VAT"])
+	lines.append("%7s %6s %8s %7s %8s %8s %8s %8s %6s %13s" % ["enemies", "preset", "fps avg", "1% low", "ms avg",
+		"ms p99", "rend cpu", "gpu ms", "draws", "skinned/VAT drawn"])
 	for r: Dictionary in results:
-		lines.append("%7d %6s %8.1f %7.1f %8.2f %8.2f %6.0f %6.0f/%-6.0f" % [r.count, r.preset, r.fps_avg, r.fps_1pct_low,
-			r.frame_ms_avg, r.frame_ms_p99, r.draw_calls_avg, r.skinned_avg, r.vat_avg])
-	lines.append("presets: a = AnimationPlayer per enemy, b = a + LOD, c = b + vertex-animated far tier")
+		lines.append("%7d %6s %8.1f %7.1f %8.2f %8.2f %8.2f %8.2f %6.0f %6.0f/%-6.0f" % [r.count, r.preset, r.fps_avg,
+			r.fps_1pct_low, r.frame_ms_avg, r.frame_ms_p99, r.render_cpu_ms_avg, r.gpu_ms_avg, r.draw_calls_avg,
+			r.skinned_avg, r.vat_avg])
+	lines.append("presets: a = AnimationPlayer per enemy, b = a + LOD, c = b + vertex-animated far tier;")
+	lines.append("rend cpu = Godot's CPU time to build the frame for the GPU; gpu ms = GPU time for the frame")
 	summary_text = "\n".join(lines)
 	json_path = "user://%s.json" % out_name
 	txt_path = "user://%s.txt" % out_name

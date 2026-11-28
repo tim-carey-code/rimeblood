@@ -37,7 +37,8 @@ var enemies: Array[Enemy] = []
 var kills := 0
 var frame := 0
 var skinned_count := 0
-var vat_count := 0
+var vat_count := 0                    ## enemies in the far tier (on screen or not)
+var vat_drawn := 0                    ## far-tier enemies on screen, i.e. MultiMesh instances drawn
 # Per-frame timings (microseconds), read by the bench after each frame.
 var anim_us := 0
 var ai_us := 0
@@ -45,6 +46,7 @@ var move_us := 0
 var vat_us := 0
 var nav_query_us := 0                 ## added to by Enemy.ai_tick
 var nav_queries := 0
+var last_avoidance_cb_us := 0         ## when the navigation server last delivered an avoidance result
 
 var _tree_roots := {}
 var _vat_data: VatData
@@ -52,6 +54,7 @@ var _mm_instance: MultiMeshInstance3D
 var _mm: MultiMesh
 var _mm_buffer := PackedFloat32Array()
 var _rng := RandomNumberGenerator.new()
+var _frustum: Array[Plane] = []
 var _spawn_index := 0
 
 func _ready() -> void:
@@ -78,6 +81,7 @@ func set_preset(name: String) -> void:
 			_set_tier(e, 0)
 		if _mm:
 			_mm.visible_instance_count = 0
+		vat_drawn = 0
 	if not lod:
 		for e in enemies:
 			e.lod_every = 1
@@ -209,6 +213,7 @@ func _process(delta: float) -> void:
 	var vat_near2 := vat_near * vat_near
 	skinned_count = 0
 	vat_count = 0
+	_frustum = camera.get_frustum() if camera else ([] as Array[Plane])
 	for e in enemies:
 		var d2 := center.distance_squared_to(e.global_position)
 		if vat:
@@ -222,7 +227,7 @@ func _process(delta: float) -> void:
 				every = 4
 			elif d2 > near2:
 				every = 2
-			if camera and every < Tuning.lod_offscreen_every and not camera.is_position_in_frustum(e.global_position + Vector3(0, 1, 0)):
+			if every < Tuning.lod_offscreen_every and not in_view(e.global_position):
 				every = Tuning.lod_offscreen_every
 			e.lod_every = every
 		if e.tier == 1:
@@ -299,6 +304,14 @@ func _resize_multimesh() -> void:
 		_mm_buffer.resize(cap * 16)
 	_mm.visible_instance_count = 0
 
+## True if a character standing at `p` (about 2 m tall) can be on screen. Frustum planes face outward.
+func in_view(p: Vector3, radius := 1.3) -> bool:
+	var c := p + Vector3(0.0, 1.0, 0.0)
+	for plane in _frustum:
+		if plane.distance_to(c) > radius:
+			return false
+	return true
+
 func vat_data() -> VatData:
 	return _vat_data
 
@@ -320,8 +333,8 @@ func _update_multimesh() -> void:
 	var k := 0
 	var buf := _mm_buffer
 	for e in enemies:
-		if e.tier != 1:
-			continue
+		if e.tier != 1 or not in_view(e.global_position):
+			continue   # off-screen far enemies are not drawn at all (one AABB covers the whole MultiMesh)
 		var xf := e.get_global_transform_interpolated() * e.model.transform
 		var b := xf.basis
 		var o := k * 16
@@ -338,3 +351,4 @@ func _update_multimesh() -> void:
 	_mm_buffer = buf
 	_mm.buffer = buf
 	_mm.visible_instance_count = k
+	vat_drawn = k

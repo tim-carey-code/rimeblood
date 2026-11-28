@@ -85,6 +85,7 @@ func _exit_tree() -> void:
 
 func _on_safe_velocity(v: Vector3) -> void:
 	safe_velocity = v
+	crowd.last_avoidance_cb_us = Time.get_ticks_usec()   # the bench times the navigation server step with this
 
 func current_anim() -> StringName:
 	return def.attack_anim if state == State.ATTACK else def.walk_anim
