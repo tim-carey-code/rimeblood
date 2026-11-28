@@ -2,7 +2,9 @@
 
 A 3D action RPG in Godot 4.7.2. The sun has not risen in nine years, and the thing that took it lives on the warmth of your blood.
 
-**Status: planning.** Nothing is playable yet.
+**Status:** the game plan is owner-approved for milestone M1a (2026-11-28). M0, the engine stress test, passed on the owner's machine. Nothing is playable yet.
+
+- **The plan: [docs/GAME_PLAN.md](docs/GAME_PLAN.md)** (its review: [docs/planning/REVIEW_GAME_PLAN.md](docs/planning/REVIEW_GAME_PLAN.md))
 
 - What the owner asked for and decided: [docs/planning/OWNER_BRIEF.md](docs/planning/OWNER_BRIEF.md)
 - Research: [ARPG systems](docs/planning/research/ARPG_SYSTEMS_BRIEF.md), [3D engine, art and scope](docs/planning/research/RIMEBLOOD_3D_BRIEF.md)

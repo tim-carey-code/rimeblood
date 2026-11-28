@@ -46,3 +46,23 @@ Owner, in reply to the 3D brief's decision list:
 5. **Project at `~/Projects/rimeblood`, private GitHub repo: approved. Installing Blender: approved** ("I was going to get it anyway").
 - **Spending: none approved.** Free CC0 kits and free animation libraries only, until the owner has seen the look test and approves a budget. AI-made art in the shipped game: not decided.
 - "Rimeblood" and all names are working names, not checked against trademarks.
+
+## Blender (2026-11-28)
+The owner installed Blender 5.3.0 as a Flatpak (`org.blender.Blender`, system install). `blender` on the PATH is a small wrapper at `~/.local/bin/blender` that runs the Flatpak; headless `blender --background --python ...` works. The Flatpak has host file access.
+
+## M0 GPU result (owner ran the bench, 2026-11-28)
+RTX 2070 at 1080p, V-Sync off, fog, snow and fire light on, placeholder CC0 models: 150 enemies about 280 fps average (1% low about 165-177); 250 enemies about 185 fps (1% low about 118). All three crowd presets are within a few percent of each other; preset c (baked far tier) cuts draw calls by about 30% but does not raise fps. Full table: `~/.local/share/openclaw/rimeblood/owner-results/m0_gpu_bench_2026-11-28.txt`. **The Godot decision stands.** His CPU is an Intel Core Ultra 7 270K Plus.
+
+## Decisions on 2026-11-28 (the plan's departures from Diablo II, and the gamepad)
+Owner: "all good to the 9 questions, it's basically D2 but better which is what I want, which is also basically a mix of D2 + PoE, but also its own game, not just a clone of those two games." So, as recommended:
+1. **No misses** (no hit-chance or attack-rating rolls).
+2. **No durability or repairs**, and so no ethereal items.
+3. **Level cap 70** for now.
+4. **Potions D2-style** (dropped and bought, on the belt) **with a small refill from kills.**
+5. **A dodge roll for every class.**
+6. **Death:** lose some gold, plus a little XP on the harder tiers; no corpse run.
+7. **Mana is called "Warmth"**; it works like mana.
+8. **Hirelings, charms and weapon swap are left out for now**; they can come later.
+9. **Rename** "Emberkeeper", "Ember Pot" (too close to Torchlight's Embermage and Ember gems) and "Hollowborn" (a 2026 Steam game title). **New names (owner, 2026-11-28): the Hollowed** (was Hollowborn), **Hearthkeeper** (was Emberkeeper), **the Hearth-Pot** (was the Ember Pot). Cinders and Forgings keep their names.
+- **Gamepad layout approved as a start** (remappable): A basic attack or pick up/talk; X, Y, B, RB, RT skills 1-5 with the movement skill on RB; hold LB for skills 6-10; LT dodge; R3 target lock; D-pad potions.
+- **Guiding line for every design call:** D2's systems plus PoE's pace, but its own game, not a clone of either.
