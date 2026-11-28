@@ -19,6 +19,8 @@ const PRESETS := {
 	"c_only": {"anim": AnimMode.PLAYER, "lod": false, "vat": true},
 	"off": {"anim": AnimMode.OFF, "lod": false, "vat": false},
 }
+const VAT_PAD_MIN := Vector3(-1.5, -0.2, -1.5)   ## one baked character's extent round its origin
+const VAT_PAD_SIZE := Vector3(3.0, 2.7, 3.0)
 const PRESET_ORDER := ["a", "a_tree", "b", "c", "c_only", "off"]
 
 signal enemy_died(enemy: Enemy)
@@ -302,7 +304,7 @@ func _ensure_vat() -> void:
 	_mm_instance.material_override = mat
 	_mm_instance.top_level = true
 	_mm_instance.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	_mm_instance.custom_aabb = AABB(Vector3(-200, -10, -200), Vector3(400, 40, 400))
+	_mm_instance.custom_aabb = AABB(Vector3.ZERO, Vector3.ONE * 0.01)   # tightened every frame to the drawn instances
 	add_child(_mm_instance)
 	_resize_multimesh()
 
@@ -327,6 +329,9 @@ func vat_data() -> VatData:
 func multimesh() -> MultiMesh:
 	return _mm
 
+func multimesh_instance() -> MultiMeshInstance3D:
+	return _mm_instance
+
 func _set_tier(e: Enemy, t: int) -> void:
 	if e.tier == t:
 		return
@@ -341,6 +346,8 @@ func _update_multimesh() -> void:
 		_resize_multimesh()
 	var k := 0
 	var buf := _mm_buffer
+	var lo := Vector3(INF, INF, INF)
+	var hi := Vector3(-INF, -INF, -INF)
 	for e in enemies:
 		if e.tier != 1 or not in_view(e.global_position):
 			continue   # off-screen far enemies are not drawn at all (one AABB covers the whole MultiMesh)
@@ -350,6 +357,8 @@ func _update_multimesh() -> void:
 		buf[o] = b.x.x; buf[o + 1] = b.y.x; buf[o + 2] = b.z.x; buf[o + 3] = xf.origin.x
 		buf[o + 4] = b.x.y; buf[o + 5] = b.y.y; buf[o + 6] = b.z.y; buf[o + 7] = xf.origin.y
 		buf[o + 8] = b.x.z; buf[o + 9] = b.y.z; buf[o + 10] = b.z.z; buf[o + 11] = xf.origin.z
+		lo = lo.min(xf.origin)
+		hi = hi.max(xf.origin)
 		var anim := e.current_anim()
 		var c := _vat_data.clip(anim)
 		buf[o + 12] = c.x
@@ -361,3 +370,9 @@ func _update_multimesh() -> void:
 	_mm.buffer = buf
 	_mm.visible_instance_count = k
 	vat_drawn = k
+	# A tight box round the drawn instances (plus one character's animated extent), so the batch is culled
+	# from views and shadow passes it is not in, instead of a fixed box covering the whole level.
+	if k > 0:
+		_mm_instance.custom_aabb = AABB(lo + VAT_PAD_MIN, hi - lo + VAT_PAD_SIZE)
+	else:
+		_mm_instance.custom_aabb = AABB(Vector3.ZERO, Vector3.ONE * 0.01)

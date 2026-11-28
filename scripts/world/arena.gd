@@ -7,7 +7,7 @@ extends Node3D
 
 @export var auto_spawn := true
 @export var play_enemy_count := 150
-@export var play_preset := "c"
+@export var play_preset := "b"      ## M0 result: b; c (the VAT far tier) is kept in reserve (docs/M0_RESULTS.md)
 @export var atmosphere := true          ## volumetric fog, snow and the shadowed fire light (GPU cost)
 
 @onready var player: Player = $Player

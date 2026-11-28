@@ -11,6 +11,7 @@ func run() -> void:
 	Tuning.enemy_health = 1.0e9      # nobody dies here
 	Tuning.enemy_speed = 0.4         # and the crowd stays spread out, so every tier and LOD band is in use
 	var arena := await make_arena()
+	check(arena.play_preset == "b", "the game's default crowd preset is b (AnimationPlayer + LOD), c in reserve")
 	var crowd := arena.crowd
 	crowd.respawn = true
 	crowd.spawn_ring = Vector2(3.0, 34.0)
@@ -65,6 +66,12 @@ func run() -> void:
 					if e.tier == 1 and crowd.in_view(e.global_position):
 						on_screen += 1
 				check(mm_visible == on_screen and on_screen > 0 and on_screen < crowd.vat_count, "c: only on-screen far enemies are MultiMesh instances (%d drawn of %d)" % [mm_visible, crowd.vat_count])
+				var box := crowd.multimesh_instance().custom_aabb
+				var all_in := true
+				for e in crowd.enemies:
+					if e.tier == 1 and crowd.in_view(e.global_position) and not box.grow(0.01).has_point(e.global_position):
+						all_in = false
+				check(all_in and box.size.x < 80.0 and box.size.z < 80.0, "c: the far-tier batch has a tight bounding box round its drawn instances (%s)" % box.size)
 				var cam := arena.rig.camera
 				var ahead := cam.global_position - cam.global_transform.basis.z * 20.0
 				check(crowd.in_view(ahead - Vector3(0, 1, 0)) and not crowd.in_view(cam.global_position + cam.global_transform.basis.z * 20.0), "the crowd's view test sees ahead, not behind")
