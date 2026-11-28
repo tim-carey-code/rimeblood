@@ -22,7 +22,9 @@ What changed, with the feel on:
 1. **Sound.** A hiss when the bolt leaves your hand, a soft wet hit, a heavier hit on a kill, each with a slightly
    different pitch every time. The rest of the kit has a sound too: the basic attack (swing and hit), Clot Shards
    (throw and a glassy hit), Raise Thrall, Red Mist, the dodge, an enemy dying, you being hit, footsteps in the
-   snow. The Rare drop is still the loudest thing in a fight.
+   snow. The Rare drop is still the loudest thing in a fight. The inventory and menus have sounds too (coins,
+   leather, a latch for sockets, the pot, the stash's lid, menu clicks, a buzz when something is refused);
+   those stay on with F9.
 2. **The leech.** On each hit a small red ember flies back from the enemy to you (about 0.3 s) and your Warmth bar
    glows when it arrives. (The Warmth itself still comes at the moment of the hit.)
 3. **The bolt.** It leaves your hand, not your middle; it is stretched along its flight with a short fading red

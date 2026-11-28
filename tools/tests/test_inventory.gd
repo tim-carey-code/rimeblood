@@ -55,6 +55,12 @@ func pad(button: String, times := 1) -> void:
 			Input.parse_input_event(e)
 			await frames(2)
 
+## The sound slots played since the last call (the feel's log; under the Dummy driver nothing is heard).
+func heard() -> Array:
+	var log: Array = strip.feel.sfx_log.duplicate()
+	strip.feel.sfx_log.clear()
+	return log
+
 func at() -> Variant:
 	return view.cursor.key
 
@@ -78,8 +84,10 @@ func run() -> void:
 	var casts0 := int(hero.skills.used.get("leech_bolt", 0)) + int(hero.skills.used.get("basic_attack", 0))
 	var dodges0 := hero.dodges
 
+	heard()
 	await pad("Start")
 	check(strip.menu.is_open() and strip.menu.tabs.current_tab == GameMenu.TAB_INVENTORY and not get_tree().paused, "Start opens the inventory (the game keeps running)")
+	check(heard().has("ui_open"), "sound: opening the menu plays ui_open")
 	check(view.cursor.area == "pack" and at() == Vector2i(0, 0), "the cursor starts on the backpack's first cell")
 	# Move: right steps one cell (the lancet is 1 wide), then onto the hood.
 	await pad("right")
@@ -94,12 +102,15 @@ func run() -> void:
 	await pad("right")
 	await pad("A")
 	check(view.held == hood and not st.backpack.has(hood), "A picks the hood up")
+	check(heard().has("ui_pickup"), "sound: picking up in the grid plays ui_pickup")
 	await pad("down", 2)
 	await pad("A")
 	check(view.held == null and st.backpack.pos_of(hood) == Vector2i(2, 2), "A places it where the cursor is (2, 2)")
+	check(heard().has("ui_place"), "sound: placing plays ui_place")
 	# Equip with X, then take it off and put it back with B.
 	await pad("X")
 	check(st.equipment.get("helm", null) == hood and not st.backpack.has(hood), "X equips the hood")
+	check(heard().has("ui_equip"), "sound: equipping plays ui_equip")
 	for i in 6:
 		await pad("up")
 	check(view.cursor.area == "doll", "up from the backpack reaches the paper doll (%s)" % str(view.cursor.key))
@@ -120,6 +131,7 @@ func run() -> void:
 	await _walk_to_pack(Vector2i(0, 0))
 	await pad("A")
 	check(view.held == null and lancet.socketed.size() == 1 and lancet.socketed[0] == tallow, "A on the lancet sockets it")
+	check(heard().has("ui_socket"), "sound: socketing plays ui_socket")
 	await _walk_to_pack(Vector2i(5, 0))
 	await pad("A")
 	await _walk_to_pack(Vector2i(0, 1))
@@ -139,8 +151,12 @@ func run() -> void:
 	await _walk_to_pack(Vector2i(8, 3))
 	await pad("X")
 	check(st.pot.count() == 3 and view.side == "pot", "X moves Cinders into the Hearth-Pot")
+	heard()
 	await pad("Y")
 	check(st.pot.count() == 1 and (st.pot.items()[0] as Item).id == "peat", "Y stokes: 3 Soot become a Peat")
+	check(heard().has("ui_stoke"), "sound: stoking plays ui_stoke")
+	await pad("Y")
+	check(heard().has("ui_error"), "sound: stoking nothing (one Peat) plays ui_error")
 	await pad("right", 12)
 	check(view.cursor.area == "side" or view.cursor.area == "stoke", "right from the backpack's edge reaches the side panel")
 	if view.cursor.area == "stoke":
@@ -148,22 +164,28 @@ func run() -> void:
 	view.set_cursor("side", Vector2i(0, 0))
 	await pad("X")
 	check(st.pot.count() == 0 and st.backpack.items().any(func(i: Item) -> bool: return i.id == "peat"), "X brings the Peat back to the backpack")
+	heard()
 	await pad("B")
 	check(not strip.menu.is_open(), "B closes the menu when nothing is held")
+	check(heard().has("ui_close"), "sound: closing the menu plays ui_close")
 	await frames(10)
 	check(int(hero.skills.used.get("leech_bolt", 0)) + int(hero.skills.used.get("basic_attack", 0)) == casts0 and hero.dodges == dodges0,
 		"no A, X or B press inside the menu attacked, cast or dodged in the game")
 
 	# The stash: open it at the stash, X moves things over and back, A places inside it.
+	heard()
 	strip.open_stash()
 	await frames(2)
 	check(strip.menu.is_open() and view.side == "stash", "the stash opens beside the backpack")
+	check(heard().has("ui_chest_open"), "sound: opening the stash plays ui_chest_open")
 	var peat: Item = st.backpack.items().filter(func(i: Item) -> bool: return i.id == "peat")[0]
 	await _walk_to_pack(st.backpack.pos_of(peat))
 	await pad("X")
 	check(st.stash.has(peat), "X stashes the Peat")
+	heard()
 	await pad("RT")
 	check(view.side == "pot", "RT switches the side panel (to the Hearth-Pot)")
+	check(heard().has("ui_tab"), "sound: switching a panel plays ui_tab")
 	await pad("LT")
 	check(view.side == "stash", "LT switches it back")
 	view.set_cursor("side", st.stash.pos_of(peat))
@@ -172,7 +194,9 @@ func run() -> void:
 	await pad("right", 2)
 	await pad("A")
 	check(st.stash.pos_of(peat) == Vector2i(2, 3), "A moves it inside the stash (to %s)" % str(st.stash.pos_of(peat)))
+	heard()
 	await pad("B")
+	check(heard().has("ui_chest_close"), "sound: leaving the stash plays ui_chest_close")
 
 	# The smith: sell with X, buy with A, side panels with LT / RT.
 	strip.open_shop()
@@ -183,6 +207,7 @@ func run() -> void:
 	await _walk_to_pack(st.backpack.pos_of(old))
 	await pad("X")
 	check(not st.backpack.has(old) and st.gold == g0 + Vendor.sell_price(old), "X sells the old lancet (+%d gold)" % Vendor.sell_price(old))
+	check(heard().has("ui_gold"), "sound: selling plays ui_gold")
 	view.set_cursor("side", Vector2i(0, 0))
 	var g1 := st.gold
 	var offered := strip.vendor.guaranteed

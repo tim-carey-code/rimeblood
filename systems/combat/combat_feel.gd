@@ -221,11 +221,18 @@ func visible_effects() -> int:
 
 # --- Sound --------------------------------------------------------------------------------------
 
+## An inventory or menu sound slot: the same players and log, but not behind the feel switch.
+func play_ui(id: String) -> void:
+	_play_slot(id)
+
 ## Plays a combat sound slot (SoundBank: the owner's file if there is one, else the stand-in; volume and pitch
 ## variation from SoundBank.SLOTS). Logged in sfx_log either way; not played under the Dummy driver.
 func play(id: String, _pitch_var := 0.0) -> void:
 	if not on():
 		return
+	_play_slot(id)
+
+func _play_slot(id: String) -> void:
 	if _time - float(_last_sfx.get(id, -1.0)) < SFX_MIN_GAP:
 		return
 	_last_sfx[id] = _time

@@ -55,6 +55,20 @@ const SLOTS := {
 		"volume_db": -6.0, "pitch_var": 0.05, "peak_db": -0.9},
 	"footstep": {"files": ["kenney_impact/footstep_snow_000.ogg", "kenney_impact/footstep_snow_001.ogg", "kenney_impact/footstep_snow_002.ogg",
 		"kenney_impact/footstep_snow_003.ogg", "kenney_impact/footstep_snow_004.ogg"], "volume_db": -11.0, "pitch_var": 0.08, "peak_db": -0.9},
+	# --- Inventory and menus (not part of the F9 feel switch) ---
+	"ui_gold": {"files": ["kenney_rpg/handleCoins.ogg", "kenney_rpg/handleCoins2.ogg"], "volume_db": -7.0, "pitch_var": 0.05, "peak_db": 0.0},
+	"ui_pickup": {"files": ["kenney_rpg/handleSmallLeather.ogg", "kenney_rpg/handleSmallLeather2.ogg"], "volume_db": 4.0, "pitch_var": 0.06, "peak_db": -11.6},
+	"ui_place": {"files": ["kenney_rpg/dropLeather.ogg"], "volume_db": -10.0, "pitch_var": 0.06, "peak_db": -0.1},
+	"ui_equip": {"files": ["kenney_rpg/clothBelt.ogg", "kenney_rpg/clothBelt2.ogg"], "volume_db": -2.0, "pitch_var": 0.05, "peak_db": -4.3},
+	"ui_socket": {"files": ["kenney_rpg/metalLatch.ogg"], "volume_db": -8.0, "pitch_var": 0.05, "peak_db": 0.0},
+	"ui_stoke": {"files": ["kenney_rpg/metalPot1.ogg", "kenney_rpg/metalPot2.ogg", "kenney_rpg/metalPot3.ogg"], "volume_db": -14.0, "pitch_var": 0.04, "peak_db": 0.0},
+	"ui_chest_open": {"files": ["kenney_rpg/doorOpen_1.ogg", "kenney_rpg/doorOpen_2.ogg"], "volume_db": -8.0, "pitch_var": 0.04, "peak_db": 0.0},
+	"ui_chest_close": {"files": ["kenney_rpg/doorClose_1.ogg", "kenney_rpg/doorClose_2.ogg", "kenney_rpg/doorClose_3.ogg", "kenney_rpg/doorClose_4.ogg"], "volume_db": -12.0, "pitch_var": 0.04, "peak_db": 0.0},
+	"ui_open": {"files": ["kenney_interface/open_001.ogg", "kenney_interface/open_002.ogg", "kenney_interface/open_003.ogg", "kenney_interface/open_004.ogg"], "volume_db": -12.0, "peak_db": -0.9},
+	"ui_close": {"files": ["kenney_interface/close_001.ogg", "kenney_interface/close_002.ogg", "kenney_interface/close_003.ogg", "kenney_interface/close_004.ogg"], "volume_db": -12.0, "peak_db": -0.9},
+	"ui_tab": {"files": ["kenney_interface/switch_002.ogg", "kenney_interface/switch_004.ogg", "kenney_interface/switch_005.ogg"], "volume_db": -6.0, "peak_db": -0.9},
+	"ui_select": {"files": ["kenney_interface/select_001.ogg", "kenney_interface/select_002.ogg", "kenney_interface/select_007.ogg", "kenney_interface/select_008.ogg"], "volume_db": -12.0, "peak_db": -1.0},
+	"ui_error": {"files": ["kenney_interface/error_004.ogg", "kenney_interface/error_008.ogg"], "volume_db": -9.0, "peak_db": -1.0},
 }
 const RARE_PEAK_DB := -3.1
 

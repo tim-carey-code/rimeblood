@@ -15,7 +15,7 @@ random each time), else its code-made stand-in (`tools/gen_sounds.py`). Each pla
 **Volume** is in dB on top of the file. Recorded files were measured with ffmpeg (`volumedetect`; files are not
 re-encoded); volumes were set so the slots sit at a similar loudness and every combat sound peaks at least 3 dB
 under the Rare drop (the tests check this). Packs: **Impact** = Kenney Impact Sounds, **RPG** = Kenney RPG Audio
-(both CC0, downloaded by the owner 2026-11-28; credits in [assets/CREDITS.md](../assets/CREDITS.md)).
+(both CC0, downloaded by the owner 2026-11-28; Interface is the third pack, below; credits in [assets/CREDITS.md](../assets/CREDITS.md)).
 **Code** = made by `tools/gen_sounds.py`.
 
 ## Combat
@@ -36,6 +36,27 @@ under the Rare drop (the tests check this). Packs: **Impact** = Kenney Impact So
 | `enemy_death` | Any enemy dies (with `bolt_kill` on top when a bolt killed it) | `kenney_rpg/dropLeather.ogg` | RPG | 0.42 s (0.49 s pitched down) | -8 dB | x0.85, ±6% | Chosen by name: a body dropping |
 | `hero_hit` | An enemy's blow lands on you (not dodged, not blocked) | `kenney_impact/impactPunch_heavy_000`-`004.ogg` (5 takes) | Impact | 0.46-0.65 s | -6 dB | ±5% | Chosen by name |
 | `footstep` | Every 1.6 m you walk | `kenney_impact/footstep_snow_000`-`004.ogg` (5 takes) | Impact | 0.37 s | -11 dB | ±8% | Chosen by name |
+
+## Inventory and menus
+
+Not behind F9 (they are not part of the feel pass). **Interface** = Kenney Interface Sounds (CC0, downloaded by
+the owner 2026-11-28).
+
+| Slot | When it plays | File(s) | Pack | Length | Volume |
+|---|---|---|---|---|---|
+| `ui_gold` | Gold picked up (walked over), selling or buying at Brannoc | `kenney_rpg/handleCoins.ogg`, `handleCoins2.ogg` | RPG | 0.34-0.85 s | -7 dB, ±5% |
+| `ui_pickup` | An item picked up from the ground (A or a click) or in the grid; a potion walked over | `kenney_rpg/handleSmallLeather.ogg`, `handleSmallLeather2.ogg` | RPG | 0.31-0.34 s | +4 dB (quiet files), ±6% |
+| `ui_place` | An item put down in the grid (or swapped, stashed, moved to the pot, dropped) | `kenney_rpg/dropLeather.ogg` | RPG | 0.42 s | -10 dB, ±6% |
+| `ui_equip` | Wearing or taking off an item | `kenney_rpg/clothBelt.ogg`, `clothBelt2.ogg` | RPG | 0.72-0.75 s | -2 dB, ±5% |
+| `ui_socket` | A Cinder or gem goes into a socket (and when a Forging forms) | `kenney_rpg/metalLatch.ogg` | RPG | 0.26 s | -8 dB, ±5% |
+| `ui_stoke` | The Hearth-Pot makes something | `kenney_rpg/metalPot1`-`3.ogg` (3 takes) | RPG | 0.91-1.46 s | -14 dB, ±4% |
+| `ui_chest_open` | The start chest or the stash opens | `kenney_rpg/doorOpen_1.ogg`, `doorOpen_2.ogg` | RPG | 0.92-1.41 s | -8 dB, ±4% |
+| `ui_chest_close` | The menu closes while the stash was open | `kenney_rpg/doorClose_1`-`4.ogg` (4 takes) | RPG | 0.60-0.71 s | -12 dB, ±4% |
+| `ui_open` | The menu opens (Start, Esc, I, C, K, Brannoc, the stash) | `kenney_interface/open_001`-`004.ogg` | Interface | 0.15-0.32 s | -12 dB |
+| `ui_close` | The menu closes | `kenney_interface/close_001`-`004.ogg` | Interface | 0.15-0.32 s | -12 dB |
+| `ui_tab` | LB / RB to another tab, LT / RT to another side panel | `kenney_interface/switch_002.ogg`, `switch_004.ogg`, `switch_005.ogg` | Interface | 0.50-0.61 s | -6 dB |
+| `ui_select` | A stat or skill point placed; a skill-slot button pressed; a skill put on a slot | `kenney_interface/select_001.ogg`, `select_002.ogg`, `select_007.ogg`, `select_008.ogg` | Interface | 0.04-0.05 s | -12 dB |
+| `ui_error` | Refused: no room, not enough gold, level too low, wrong slot, no socket, nothing to stoke, a skill swap in combat | `kenney_interface/error_004.ogg`, `error_008.ogg` | Interface | 0.10-0.14 s | -9 dB |
 
 ## Loot drops (M1b; unchanged, you can tell a Rare by ear)
 

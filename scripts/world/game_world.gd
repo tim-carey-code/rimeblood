@@ -195,6 +195,11 @@ func scatter(drops: Array, at: Vector3) -> void:
 		else:
 			ground.drop(d.item, 0, p)
 
+## An inventory or menu sound (a SoundBank slot; not behind the feel switch).
+func ui_sound(slot: String) -> void:
+	if feel:
+		feel.play_ui(slot)
+
 ## The feel pass on or off (F9, Options): shots in flight drop their trail and light at once.
 func set_combat_feel(enabled: bool) -> void:
 	if not enabled:

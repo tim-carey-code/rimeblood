@@ -136,10 +136,14 @@ func open(panel := "pot") -> void:
 ## Puts a held item back and leaves the shop. Called when the menu closes.
 func close() -> void:
 	cancel()
+	if active and side == "stash":
+		sound("ui_chest_close")
 	if strip():
 		strip().close_shop()
 
 func cycle_side(step: int) -> void:
+	if step != 0 and sides.size() > 1:
+		sound("ui_tab")
 	var i := sides.find(side)
 	side = sides[wrapi(i + step, 0, sides.size())]
 	if cursor.area == "side" or cursor.area == "stoke":
@@ -292,7 +296,15 @@ func move(dir: Vector2i) -> void:
 
 # --- Actions ------------------------------------------------------------------------------------
 
+const REFUSALS := ["msg_no_room", "msg_no_gold", "msg_need_level", "msg_wrong_slot", "msg_no_socket", "msg_stoke_nothing"]
+
+func sound(slot: String) -> void:
+	if world:
+		world.ui_sound(slot)
+
 func say(id_or_text: String, args: Array = []) -> void:
+	if REFUSALS.has(id_or_text):
+		sound("ui_error")
 	var t := GameData.text(id_or_text) if GameData.has_text(id_or_text) else id_or_text
 	if args.size() > 0:
 		t = t % args
@@ -324,6 +336,7 @@ func _select_grid(area: String, cell: Vector2i) -> void:
 			held_from = {"area": area, "side": side, "pos": g.pos_of(it)}
 			g.remove(it)
 			held = it
+			sound("ui_pickup")
 		return
 	var target := g.item_at(cell)
 	if held.is_socketable() and target and target.is_equipment() and target.empty_sockets() > 0:
@@ -337,6 +350,7 @@ func _select_grid(area: String, cell: Vector2i) -> void:
 		return
 	held = res[1]
 	held_from = {}
+	sound("ui_place")
 	state().changed.emit()
 
 func _select_doll(slot: String) -> void:
@@ -347,6 +361,7 @@ func _select_doll(slot: String) -> void:
 			st.unequip(slot)
 			held = eq
 			held_from = {"area": "doll", "key": slot}
+			sound("ui_equip")
 			_after_gear()
 		return
 	if held.is_socketable() and eq and eq.empty_sockets() > 0:
@@ -359,6 +374,7 @@ func _select_doll(slot: String) -> void:
 		return
 	held = st.equip(held, slot)
 	held_from = {}
+	sound("ui_equip")
 	_after_gear()
 
 func _say_equip(why: String, it: Item) -> void:
@@ -379,6 +395,7 @@ func _insert(host: Item) -> void:
 		return
 	held = null
 	held_from = {}
+	sound("ui_socket")
 	if r != "":
 		if not state().forgings_known.has(r):
 			state().forgings_known.append(r)
@@ -397,6 +414,7 @@ func quick() -> void:
 			if eq and st.backpack.find_space(eq).x >= 0:
 				st.unequip(cursor.key)
 				st.backpack.add(eq)
+				sound("ui_equip")
 				_after_gear()
 			elif eq:
 				say("msg_no_room")
@@ -420,6 +438,7 @@ func quick() -> void:
 			if side == "shop":
 				st.backpack.remove(it)
 				say("msg_sold", [strip().vendor.sell(it, st)])
+				sound("ui_gold")
 			elif side == "stash":
 				_move(it, st.backpack, st.stash)
 			elif it.is_equipment():
@@ -433,6 +452,7 @@ func quick() -> void:
 				if old and not st.backpack.add(old):
 					held = old
 					held_from = {}
+				sound("ui_equip")
 				_after_gear()
 			elif it.is_socketable() and side == "pot":
 				_move(it, st.backpack, st.pot)
@@ -445,6 +465,8 @@ func _move(it: Item, from: InventoryGrid, to: InventoryGrid) -> void:
 	if not to.add(it):
 		from.add(it)
 		say("msg_no_room")
+	else:
+		sound("ui_place")
 	state().changed.emit()
 
 func _drink(it: Item, from: InventoryGrid) -> void:
@@ -472,6 +494,7 @@ func stoke() -> void:
 		for it: Item in state().pot.items():
 			outs.append(it.display_name())
 		say("msg_stoked", [", ".join(outs)])
+		sound("ui_stoke")
 		state().changed.emit()
 
 func buy(it: Item) -> void:
@@ -479,7 +502,9 @@ func buy(it: Item) -> void:
 		return
 	var why := strip().vendor.buy(it, state())
 	match why:
-		"": say("msg_bought", [it.display_name()])
+		"":
+			say("msg_bought", [it.display_name()])
+			sound("ui_gold")
 		"no_gold": say("msg_no_gold")
 		"no_room": say("msg_no_room")
 	_build_nodes()
@@ -491,10 +516,12 @@ func sell_held() -> void:
 	held = null
 	held_from = {}
 	say("msg_sold", [price])
+	sound("ui_gold")
 
 func drop_held() -> void:
 	if held == null:
 		return
+	sound("ui_place")
 	if strip():
 		strip().drop_from_hand(held)
 	held = null
@@ -521,6 +548,8 @@ func cancel() -> bool:
 		side = prev
 	if not ok and held and not st.backpack.add(held):
 		drop_held()
+	elif held:
+		sound("ui_place")
 	held = null
 	held_from = {}
 	st.changed.emit()

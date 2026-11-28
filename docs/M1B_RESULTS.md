@@ -253,6 +253,11 @@ decals) is not measured: headless renders nothing.
 **Screenshots** (virtual display): a bolt in flight (stretched, trail, red light on the snow) and an impact with
 the wisp on its way back, in the agent's evidence folder.
 
+**Inventory and menu sounds** (second commit, not behind F9): gold, picking up, placing, equipping, socketing,
+stoking, the chest and stash opening and closing, the menu opening and closing, tab and panel switches, selects
+and refusals, all from the RPG and Interface packs through the same slots (33 more files; list in
+[SOUNDS.md](SOUNDS.md)). `test_inventory` checks each one fires on its controller action (12 new checks).
+
 **Could not judge:** whether any of it *feels* better, how the sounds sound (none was heard; recorded files were
 chosen by name, length and measured level), whether the volumes sit well together on real speakers, the lights'
 and trails' GPU cost and look on the RTX 2070 (software rendering only), and whether the wisp reads in a dense

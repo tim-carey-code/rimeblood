@@ -374,7 +374,7 @@ func _slots() -> void:
 			continue
 		if float(SoundBank.info(slot).peak_db) + SoundBank.volume_db(slot) > SoundBank.RARE_PEAK_DB - 3.0:
 			louder.append(slot)
-	check(louder.is_empty(), "every combat sound peaks at least 3 dB under the Rare drop %s" % str(louder))
+	check(louder.is_empty(), "every combat, inventory and menu sound peaks at least 3 dB under the Rare drop %s" % str(louder))
 
 func _write_wav(path: String, seconds: float) -> void:
 	var rate := 22050

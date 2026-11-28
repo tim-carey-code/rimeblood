@@ -193,6 +193,8 @@ func _build_options() -> void:
 # --- Open, close, tabs --------------------------------------------------------------------------
 
 func open(tab := TAB_INVENTORY) -> void:
+	if not visible and world:
+		world.ui_sound("ui_open")
 	visible = true
 	if world:
 		world.player.input_locked = true
@@ -209,6 +211,8 @@ func open_inventory(panel := "pot") -> void:
 	open(TAB_INVENTORY)
 
 func close() -> void:
+	if visible and world:
+		world.ui_sound("ui_close")
 	inventory.close()
 	inventory.active = false
 	close_chooser()
@@ -238,6 +242,8 @@ func _on_tab_changed(tab: int) -> void:
 		_focus_first()
 
 func switch_tab(step: int) -> void:
+	if world:
+		world.ui_sound("ui_tab")
 	tabs.current_tab = wrapi(tabs.current_tab + step, 0, tabs.get_tab_count())
 
 func _save_quit() -> void:
@@ -302,6 +308,7 @@ func _process(_delta: float) -> void:
 
 func open_chooser(i: int) -> void:
 	_choosing = i
+	world.ui_sound("ui_select")
 	for c in _chooser.get_children():
 		c.queue_free()
 		_chooser.remove_child(c)
@@ -342,11 +349,13 @@ func choose(skill_id: String) -> bool:
 func assign(i: int, skill_id: String) -> bool:
 	if world.player.is_in_combat():
 		_slot_note.text = GameData.text("msg_in_combat")
+		world.ui_sound("ui_error")
 		last_message = _slot_note.text
 		close_chooser()
 		return false
 	var ok := world.player.state.assign_slot(i, skill_id)
 	if ok:
+		world.ui_sound("ui_select")
 		_slot_note.text = GameData.text("msg_slot_set") % [GameData.skill_name(skill_id) if skill_id != "" else GameData.text("slots_empty"), _slot_label(i)]
 		last_message = _slot_note.text
 	close_chooser()
@@ -384,10 +393,12 @@ func toggle_labels() -> void:
 
 func _place_stat(stat: String) -> void:
 	if world.player.state.place_stat(stat):
+		world.ui_sound("ui_select")
 		_refresh()
 
 func _place_skill(id: String) -> void:
 	if world.player.state.place_skill(id):
+		world.ui_sound("ui_select")
 		_refresh()
 
 func _refresh() -> void:

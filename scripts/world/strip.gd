@@ -281,18 +281,22 @@ func pick_up(e: Dictionary) -> bool:
 		st.gold += int(e.gold)
 		st.changed.emit()
 		ground.remove_entry(e)
+		ui_sound("ui_gold")
 		return true
 	var it: Item = e.item
 	if it.kind == "potion" and st.add_potion(CharacterState.potion_kind(it.id)):
 		ground.remove_entry(e)
+		ui_sound("ui_pickup")
 		return true
 	st.new_item(it)
 	if not st.backpack.add(it):
 		if hud:
 			hud.show_message(GameData.text("msg_no_room"))
+		ui_sound("ui_error")
 		return false
 	st.changed.emit()
 	ground.remove_entry(e)
+	ui_sound("ui_pickup")
 	return true
 
 ## The start chest (M1b seeding): opens once per save, 1 Tallow, 4 Soot and 3 Rough Amber on the ground.
@@ -302,6 +306,7 @@ func open_chest() -> void:
 			hud.show_message(GameData.text("msg_chest_empty"))
 		return
 	player.state.chest_opened = true
+	ui_sound("ui_chest_open")
 	var drops := []
 	for row: Array in GameData.items().start_chest:
 		for i in int(row[2]):
@@ -324,6 +329,7 @@ func close_shop() -> void:
 		vendor.on_close(_clock)
 
 func open_stash() -> void:
+	ui_sound("ui_chest_open")
 	if menu:
 		menu.open_inventory("stash")
 
@@ -393,6 +399,7 @@ func _tick_loot() -> void:
 					st.gold += int(e.gold)
 					st.changed.emit()
 				ground.remove_entry(e)
+				ui_sound("ui_gold" if e.item == null else "ui_pickup")
 	if not _pending.is_empty():
 		if player.path.is_empty() and _flat_dist(player.global_position, _pending.pos) > float(_pending.get("reach", NPC_REACH)) + 0.5:
 			_pending = {}          # walked off somewhere else
