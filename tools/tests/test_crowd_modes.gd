@@ -1,0 +1,68 @@
+extends "res://tools/tests/test_base.gd"
+## Every crowd preset switches at run time without errors and does what it claims: AnimationPlayer or
+## AnimationTree per enemy (a, a_tree), reduced update rates by distance and visibility (b), the baked
+## vertex-animation far tier with near skeletons (c, c_only), no animation (off), and back to a cleanly. Run:
+##   godot --headless --audio-driver Dummy --fixed-fps 60 --path . res://tools/tests/test_crowd_modes.tscn
+
+const N := 60
+const RUN := 120
+
+func run() -> void:
+	Tuning.enemy_health = 1.0e9      # nobody dies here
+	var arena := await make_arena()
+	var crowd := arena.crowd
+	crowd.respawn = true
+	crowd.spawn_ring = Vector2(3.0, 34.0)
+	crowd.set_preset("a")
+	crowd.spawn(N)
+	check(Crowd.PRESET_ORDER.size() == Crowd.PRESETS.size(), "every preset is in the F2 cycle")
+
+	# The baked far-tier data matches its mesh.
+	var vat: VatData = load(crowd.def.vat_path)
+	var verts: int = vat.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size()
+	check(vat.pos_tex.get_width() == verts and vat.vertex_count == verts, "VAT texture has one column per mesh vertex (%d)" % verts)
+	check(vat.clips.has(String(crowd.def.walk_anim)) and vat.clips.has(String(crowd.def.attack_anim)), "VAT has the walk and attack clips")
+
+	for preset in Crowd.PRESET_ORDER + ["a"]:
+		crowd.set_preset(preset)
+		for e in crowd.enemies:
+			e.anim_advances = 0
+		await frames(RUN)
+		var adv: Array[int] = []
+		var trees := 0
+		var hidden := 0
+		var reduced := 0
+		for e in crowd.enemies:
+			adv.append(e.anim_advances)
+			if e.anim_tree and e.anim_tree.active:
+				trees += 1
+			if not e.model.visible:
+				hidden += 1
+			if e.lod_every > 1:
+				reduced += 1
+		adv.sort()
+		var lo: int = adv[0]
+		var hi: int = adv[adv.size() - 1]
+		var mm := crowd.multimesh()
+		var mm_visible := mm.visible_instance_count if mm else 0
+		match preset:
+			"a":
+				check(lo >= RUN - 2, "a: every enemy animates every frame (min %d of %d)" % [lo, RUN])
+				check(trees == 0 and hidden == 0 and mm_visible == 0, "a: AnimationPlayers only, all skinned (trees %d, hidden %d, VAT %d)" % [trees, hidden, mm_visible])
+			"a_tree":
+				check(trees == N, "a_tree: every enemy has an active AnimationTree (%d)" % trees)
+				check(lo >= RUN - 2, "a_tree: every tree advances every frame (min %d)" % lo)
+			"b":
+				check(trees == 0, "b: back on AnimationPlayers")
+				check(reduced > 0 and lo <= RUN / 2, "b: far or off-screen enemies update less often (%d reduced, min %d)" % [reduced, lo])
+				check(hi >= RUN - 2, "b: near enemies still animate every frame (max %d)" % hi)
+			"c":
+				check(crowd.vat_count > 0 and crowd.skinned_count > 0, "c: both tiers in use (%d skinned, %d VAT)" % [crowd.skinned_count, crowd.vat_count])
+				check(mm_visible == crowd.vat_count and hidden == crowd.vat_count, "c: each VAT enemy hides its skeleton and has one MultiMesh instance (%d, %d)" % [mm_visible, hidden])
+			"c_only":
+				check(crowd.vat_count > 0 and reduced == 0, "c_only: VAT tier without LOD (%d VAT, %d reduced)" % [crowd.vat_count, reduced])
+			"off":
+				check(hi == 0, "off: no enemy animates (max %d)" % hi)
+		if preset == "a" and crowd.frame > RUN * 2:
+			check(crowd.vat_count == 0 and mm_visible == 0 and hidden == 0, "back to a: the far tier is gone and every skeleton shows")
+	check(crowd.enemies.size() == N, "no enemy lost while switching (%d)" % crowd.enemies.size())

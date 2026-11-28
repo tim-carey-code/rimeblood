@@ -163,9 +163,15 @@ func _spawn_point() -> Vector3:
 		var r := _rng.randf_range(spawn_ring.x, spawn_ring.y)
 		var p := center + Vector3(cos(ang) * r, 0.0, sin(ang) * r)
 		var q := NavigationServer3D.map_get_closest_point(map, p)
-		if q.distance_to(p) < 1.0:
-			return q
-	return NavigationServer3D.map_get_closest_point(map, center + Vector3(spawn_ring.x, 0, 0))
+		if Vector2(q.x - p.x, q.z - p.z).length() < 1.0:
+			return _ground(q)
+	return _ground(NavigationServer3D.map_get_closest_point(map, center + Vector3(spawn_ring.x, 0, 0)))
+
+## Navmesh points sit a little above the floor (Recast cell height); put the feet on the ground.
+func _ground(p: Vector3) -> Vector3:
+	var q := PhysicsRayQueryParameters3D.create(p + Vector3.UP * 2.0, p + Vector3.DOWN * 3.0, 1)
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	return hit.position if hit else p
 
 ## Area hit from the player's skill. Returns how many enemies it hit.
 func apply_area_hit(center: Vector3, radius: float, damage: float) -> int:

@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Runs the import check and every test scene in tools/tests/, headless and silent (dummy audio), each with a
+# timeout. A test fails on a non-zero exit code, any FAIL line, or any SCRIPT ERROR in its output (in the
+# editor a script error freezes the game in the debugger even if every check passes).
+#   tools/run_tests.sh                    # import check + all tests
+#   tools/run_tests.sh movement enemies   # just these (test_movement, test_enemies), no import check
+set -uo pipefail
+cd "$(dirname "$0")/.."
+TIMEOUT=${TIMEOUT:-240}
+failed=0
+total=0
+ran=0
+if [ $# -gt 0 ]; then
+	scenes=()
+	for n in "$@"; do scenes+=("tools/tests/test_$n.tscn"); done
+else
+	scenes=(tools/tests/test_*.tscn)
+	# 1. The project imports clean: no errors, no script errors.
+	out=$(timeout "$TIMEOUT" godot --headless --audio-driver Dummy --path . --import 2>&1)
+	rc=$?
+	errs=$(grep -cE "^ERROR|SCRIPT ERROR" <<<"$out")
+	ran=$((ran + 1))
+	if [ "$rc" -ne 0 ] || [ "$errs" -ne 0 ]; then
+		failed=$((failed + 1))
+		echo "FAIL import (exit $rc, $errs errors)"
+		grep -E "^ERROR|SCRIPT ERROR|^ +at: " <<<"$out" | head -20
+	else
+		total=$((total + 1))
+		echo "ok   import (1 check)"
+	fi
+fi
+for t in "${scenes[@]}"; do
+	ran=$((ran + 1))
+	out=$(timeout "$TIMEOUT" godot --headless --audio-driver Dummy --fixed-fps 60 --path . "res://$t" 2>&1)
+	rc=$?
+	script_errors=$(grep -c "SCRIPT ERROR" <<<"$out")
+	fails=$(grep -c "^FAIL" <<<"$out")
+	passes=$(grep -c "^PASS" <<<"$out")
+	engine_errors=$(grep -c "^ERROR" <<<"$out")
+	total=$((total + passes))
+	if [ "$rc" -ne 0 ] || [ "$script_errors" -ne 0 ] || [ "$fails" -ne 0 ] || [ "$passes" -eq 0 ]; then
+		failed=$((failed + 1))
+		[ "$rc" -eq 124 ] && echo "TIMEOUT $t after ${TIMEOUT}s"
+		echo "FAIL $t (exit $rc, $passes checks passed, $fails failed, $script_errors script errors)"
+		grep -E "^FAIL|SCRIPT ERROR|^ +at: " <<<"$out" | head -20
+	else
+		note=""
+		[ "$engine_errors" -ne 0 ] && note=", $engine_errors engine ERROR lines (look at them)"
+		echo "ok   $t ($passes checks$note)"
+	fi
+done
+echo "$total checks passed; $failed of $ran steps failed"
+[ "$failed" -eq 0 ]
