@@ -1,0 +1,352 @@
+class_name LeechwrightSkills
+extends Node
+## The Leechwright's M1a skills (GAME_PLAN.md §4-§5): the basic attack, Leech Bolt, Clot Shards, Raise
+## Thrall and Red Mist. Holding a skill's button repeats it at its rate; a press while the hero is busy is
+## buffered briefly. Aimed skills go to the locked target, else soft-aim at the nearest enemy within 30°
+## and 15 m of the aim (right stick, cursor or facing). Red Mist follows the left stick, never the lock.
+
+## Skill slots: action -> skill id (plan §3: X, Y, B, RB, RT; the movement skill on RB).
+const SLOTS := {"skill_1": "leech_bolt", "skill_2": "clot_shards", "skill_3": "raise_thrall", "skill_4": "red_mist", "skill_5": ""}
+const ATTACK_ACTION := "basic_attack"
+
+var hero: Player
+var rng := RandomNumberGenerator.new()
+var used := {}                        ## skill id -> times cast (tests)
+var last_fail := ""
+var _ready_at := {}                   ## skill id -> time it can be cast again
+var _buffer_id := ""
+var _buffer_t := 0.0
+var _buffer_target: Enemy
+var _approach: Enemy                  ## basic attack on a clicked enemy out of reach: walk to it first
+var _time := 0.0
+var _cast_id := 0
+var _thrall_def: EnemyDef = preload("res://data/enemies/thrall.tres")
+
+func _ready() -> void:
+	rng.randomize()
+
+func rank(id: String) -> int:
+	return hero.state.rank(id)
+
+func can_use(id: String) -> bool:
+	if id == "basic_attack":
+		return true
+	return id != "" and rank(id) > 0
+
+func cost(id: String) -> float:
+	var s := GameData.skill(id)
+	if id == "red_mist":
+		return Rules.scaled(float(s.cost), float(s.get("cost_per_rank", 0.0)), rank(id), float(s.get("cost_min", 0.0)))
+	return float(s.get("cost", 0.0))
+
+func cooldown_left(id: String) -> float:
+	return maxf(0.0, float(_ready_at.get(id, 0.0)) - _time)
+
+func request(id: String, target: Enemy = null) -> void:
+	if id == "":
+		return
+	_buffer_id = id
+	_buffer_t = Tuning.input_buffer
+	_buffer_target = target
+	if id == "basic_attack" and target:
+		_approach = target
+
+## Called by the hero every physics tick.
+func tick(delta: float) -> void:
+	_time += delta
+	if hero.is_busy():
+		_buffer_t -= delta
+		if _buffer_t <= 0.0:
+			_buffer_id = ""
+		return
+	# Held buttons repeat at the skill's rate.
+	if Input.is_action_pressed(ATTACK_ACTION) and _buffer_id == "" and not hero.near_interactable():
+		request("basic_attack")
+	for action: String in SLOTS:
+		if SLOTS[action] != "" and Input.is_action_pressed(action) and _buffer_id == "":
+			request(SLOTS[action])
+	if _buffer_id == "":
+		return
+	if cooldown_left(_buffer_id) > 0.0:
+		_buffer_t -= delta
+		if _buffer_t <= 0.0:
+			_buffer_id = ""
+		return
+	var id := _buffer_id
+	var target := _buffer_target
+	if id == "basic_attack" and _approach and is_instance_valid(_approach) and _approach.alive:
+		if _reach_to(_approach) > Tuning.basic_attack_range:
+			return   # still walking to it (approach_move)
+	_buffer_id = ""
+	cast(id, target)
+
+## While walking to a clicked enemy for a basic attack, the hero heads for it.
+func approach_move(move: Vector3) -> Vector3:
+	if move != Vector3.ZERO or _approach == null:
+		return move
+	if not is_instance_valid(_approach) or not _approach.alive:
+		_approach = null
+		return move
+	if _reach_to(_approach) <= Tuning.basic_attack_range:
+		return Vector3.ZERO
+	var to := _approach.global_position - hero.global_position
+	to.y = 0.0
+	return to.normalized()
+
+func _reach_to(e: Enemy) -> float:
+	return hero.global_position.distance_to(e.global_position) - e.radius()
+
+## Casts a skill now. Returns true if it went off.
+func cast(id: String, target: Enemy = null) -> bool:
+	last_fail = ""
+	if not hero.alive or not can_use(id):
+		last_fail = "unusable"
+		return false
+	if hero.mode == Player.Mode.DODGING or hero.mode == Player.Mode.MISTING:
+		last_fail = "busy"
+		return false
+	if cooldown_left(id) > 0.0:
+		last_fail = "cooldown"
+		return false
+	var ok := false
+	match id:
+		"basic_attack": ok = _basic_attack(target)
+		"leech_bolt": ok = _leech_bolt()
+		"clot_shards": ok = _clot_shards()
+		"raise_thrall": ok = _raise_thrall()
+		"red_mist": ok = _red_mist()
+	if ok:
+		var rate := float(GameData.basic_attack().rate) if id == "basic_attack" else float(GameData.skill(id).get("rate", 2.0))
+		_ready_at[id] = _time + 1.0 / rate
+		used[id] = int(used.get(id, 0)) + 1
+		_cast_id += 1
+	return ok
+
+# --- Aim ------------------------------------------------------------------------------------------
+
+## [direction, target or null]: the lock, else soft-aim near the aim direction, else the aim direction.
+func aim(range_m: float) -> Array:
+	var lock := hero.lock_target
+	if lock and is_instance_valid(lock) and lock.alive:
+		return [_flat(lock.global_position - hero.global_position), lock]
+	var base := hero.facing
+	var stick := Input.get_vector("aim_left", "aim_right", "aim_up", "aim_down", 0.3)
+	var cursor := Vector3.INF
+	if stick != Vector2.ZERO and hero.rig:
+		base = hero.rig.stick_to_ground(stick)
+	elif hero.uses_cursor():
+		cursor = hero.cursor_point()
+		if cursor != Vector3.INF and _flat(cursor - hero.global_position).length() > 0.01:
+			base = _flat(cursor - hero.global_position)
+	var best: Enemy = null
+	var best_d := INF
+	var cone := cos(deg_to_rad(Tuning.soft_aim_angle_deg))
+	var r := minf(Tuning.soft_aim_range, range_m)
+	if hero.crowd:
+		for e in hero.crowd.enemies:
+			var to := e.global_position - hero.global_position
+			to.y = 0.0
+			var d := to.length()
+			if d > r or d < 0.01 or to.normalized().dot(base) < cone:
+				continue
+			if d < best_d:
+				best_d = d
+				best = e
+	if best:
+		return [_flat(best.global_position - hero.global_position), best]
+	return [base, null]
+
+static func _flat(v: Vector3) -> Vector3:
+	v.y = 0.0
+	return v.normalized() if v.length() > 0.0001 else Vector3.FORWARD
+
+# --- Skills ---------------------------------------------------------------------------------------
+
+## Basic attack: weapon damage (the stub Gutting Lancet, 2–5) + Strength %, 1.5 a second, +1 Warmth a hit.
+func _basic_attack(target: Enemy) -> bool:
+	var ba := GameData.basic_attack()
+	var victim: Enemy = null
+	if target and is_instance_valid(target) and target.alive and _reach_to(target) <= Tuning.basic_attack_range + 0.3:
+		victim = target
+	var a := aim(Tuning.basic_attack_range + 1.0)
+	var dir: Vector3 = a[0]
+	if victim == null and a[1] and _reach_to(a[1]) <= Tuning.basic_attack_range:
+		victim = a[1]
+	if victim == null and hero.crowd:
+		var arc := cos(deg_to_rad(Tuning.basic_attack_arc_deg * 0.5))
+		for e in hero.crowd.hostiles_near(hero.global_position, Tuning.basic_attack_range + 0.6):
+			if _reach_to(e) <= Tuning.basic_attack_range and _flat(e.global_position - hero.global_position).dot(dir) >= arc:
+				victim = e
+				break
+	if victim:
+		dir = _flat(victim.global_position - hero.global_position)
+	_approach = null
+	hero.face_toward(dir)
+	hero.begin_cast(Tuning.attack_root_time)
+	hero.play_action(&"attack-melee-right", 1.4)
+	if victim:
+		var w: Array = ba.weapon
+		var dmg := Rules.attack_hit(rng.randf_range(float(w[0]), float(w[1])), int(hero.state.stats.strength))
+		_deal(victim, dmg)
+		hero.gain_warmth(float(ba.get("warmth_on_hit", 1)))
+	return true
+
+## Leech Bolt: a red-steam bolt, 22 m, 6–10 Blood (+18% a rank), +2 Warmth on hit, free.
+func _leech_bolt() -> bool:
+	var s := GameData.skill("leech_bolt")
+	var a := aim(float(s.range))
+	_shoot_pose(a[0])
+	var r := rank("leech_bolt")
+	var dmg: Array = s.damage
+	var cid := _cast_id
+	var on_hit := func(_shot: Projectiles.Shot, e: Enemy) -> void:
+		var d := Rules.spell_hit(rng.randf_range(float(dmg[0]), float(dmg[1])), float(s.per_rank), r)
+		_deal(e, d, cid)
+		hero.gain_warmth(float(s.get("warmth_on_hit", 2)))
+	hero.projectiles.fire("leech_bolt", hero.global_position, a[0], Tuning.projectile_speed, float(s.range), 0.3, false, {}, on_hit)
+	return true
+
+## Clot Shards: 3 piercing shards in a 30° fan, 8–12 physical each (+16% a rank); a target is hit at most
+## once per cast.
+func _clot_shards() -> bool:
+	var s := GameData.skill("clot_shards")
+	if not hero.spend_warmth(cost("clot_shards")):
+		last_fail = "warmth"
+		return false
+	var a := aim(Tuning.shard_range)
+	_shoot_pose(a[0])
+	var r := rank("clot_shards")
+	var dmg: Array = s.damage
+	var hits := {}
+	var n := int(s.get("count", 3))
+	var fan := deg_to_rad(float(s.get("fan_deg", 30.0)))
+	var cid := _cast_id
+	var on_hit := func(_shot: Projectiles.Shot, e: Enemy) -> void:
+		_deal(e, Rules.spell_hit(rng.randf_range(float(dmg[0]), float(dmg[1])), float(s.per_rank), r), cid)
+	for i in n:
+		var ang := 0.0 if n == 1 else lerpf(-fan * 0.5, fan * 0.5, float(i) / (n - 1))
+		var dir: Vector3 = (a[0] as Vector3).rotated(Vector3.UP, ang)
+		hero.projectiles.fire("clot_shard", hero.global_position, dir, Tuning.shard_speed, Tuning.shard_range, 0.25, true, hits, on_hit)
+	return true
+
+## Raise Thrall: wakes a corpse within 10 m (the nearest to where you aim) as a Thrall. Count by rank
+## (2 at rank 1); the debug minion spike raises every corpse in reach up to the hard cap of 16.
+func _raise_thrall() -> bool:
+	var s := GameData.skill("raise_thrall")
+	var crowd := hero.crowd
+	if crowd == null or crowd.corpses == null:
+		return false
+	var r := rank("raise_thrall")
+	var limit := Rules.thrall_count(r, s.get("count_by_rank", []))
+	if Tuning.thrall_debug_full:
+		limit = Tuning.thrall_cap
+	limit = mini(limit, Tuning.thrall_cap)
+	if crowd.allies.size() >= limit:
+		last_fail = "max"
+		hero.message.emit("Thralls: %d of %d" % [crowd.allies.size(), limit])
+		return false
+	var a := aim(Tuning.raise_radius)
+	var aim_point: Vector3 = hero.global_position + (a[0] as Vector3) * 4.0
+	var idx := _corpse_near(aim_point)
+	if idx < 0:
+		last_fail = "corpse"
+		hero.message.emit(GameData.text("msg_no_corpse"))
+		return false
+	if not hero.spend_warmth(cost("raise_thrall")):
+		last_fail = "warmth"
+		return false
+	hero.face_toward(a[0])
+	hero.begin_cast(Tuning.cast_root_time * 1.5)
+	hero.play_action(&"interact-right", 1.2)
+	var raised := 0
+	while idx >= 0 and crowd.allies.size() < limit:
+		var c := crowd.corpses.take(idx)
+		crowd.spawn_thrall(_thrall_def, c.pos, hero.state.level, r)
+		if hero.feedback:
+			hero.feedback.burst(c.pos)
+		raised += 1
+		if not Tuning.thrall_debug_full:
+			break
+		idx = _corpse_near(aim_point)
+	return raised > 0
+
+## The corpse within 10 m of the hero nearest to the aim point.
+func _corpse_near(aim_point: Vector3) -> int:
+	var corpses := hero.crowd.corpses
+	var best := -1
+	var best_d := INF
+	for i in corpses.records.size():
+		var p: Vector3 = corpses.records[i].pos
+		if _flat_dist(p, hero.global_position) > Tuning.raise_radius:
+			continue
+		var d := _flat_dist(p, aim_point)
+		if d < best_d:
+			best_d = d
+			best = i
+	return best
+
+static func _flat_dist(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
+
+## Red Mist: become blood steam, 9 m (+0.2 a rank, up to 13 m) in 0.25 s through enemies along the left
+## stick (or facing, never the lock); 3–5 Blood and a 20% slow to those passed. Walls stop it.
+func _red_mist() -> bool:
+	var s := GameData.skill("red_mist")
+	var r := rank("red_mist")
+	var dir := hero.move_input()
+	if dir == Vector3.ZERO:
+		dir = hero.facing
+	dir = _flat(dir)
+	if not hero.spend_warmth(cost("red_mist")):
+		last_fail = "warmth"
+		return false
+	var dist := Rules.scaled(float(s.range), float(s.get("range_per_rank", 0.0)), r, 0.0, float(s.get("range_max", 13.0)))
+	var from := hero.global_position + Vector3.UP
+	var q := PhysicsRayQueryParameters3D.create(from, from + dir * dist, Player.WORLD_MASK)
+	var hit := hero.get_world_3d().direct_space_state.intersect_ray(q)
+	if hit:
+		dist = maxf(0.0, from.distance_to(hit.position) - 0.6)
+	var map := hero.get_world_3d().navigation_map
+	var end := hero.global_position + dir * dist
+	var on_mesh := NavigationServer3D.map_get_closest_point(map, end)
+	if Vector2(on_mesh.x - end.x, on_mesh.z - end.z).length() < 1.5:
+		end = Vector3(on_mesh.x, hero.global_position.y, on_mesh.z)
+	hero.start_mist(end, float(s.get("time", 0.25)))
+	return true
+
+## Called while misting: enemies the mist passes through (within 1.2 m of its path) are hit once.
+func mist_sweep(hits: Dictionary) -> void:
+	var s := GameData.skill("red_mist")
+	var seg: Array = hero.mist_segment()
+	var a: Vector3 = seg[0]
+	var b: Vector3 = seg[1]
+	var ab := b - a
+	ab.y = 0.0
+	var len2 := ab.length_squared()
+	var dmg: Array = s.damage
+	for e: Enemy in hero.crowd.enemies.duplicate():
+		if hits.has(e):
+			continue
+		var ap := e.global_position - a
+		ap.y = 0.0
+		var t := clampf(ap.dot(ab) / len2, 0.0, 1.0) if len2 > 0.0001 else 0.0
+		var closest := a + ab * t
+		if Vector2(closest.x - e.global_position.x, closest.z - e.global_position.z).length() <= 1.2 + e.radius():
+			hits[e] = true
+			e.apply_slow(float(s.get("slow", 0.2)), Tuning.red_mist_slow_time)
+			_deal(e, Rules.spell_hit(rng.randf_range(float(dmg[0]), float(dmg[1])), float(s.get("per_rank", 0.0)), rank("red_mist")))
+
+func _shoot_pose(dir: Vector3) -> void:
+	hero.face_toward(dir)
+	hero.begin_cast(Tuning.cast_root_time)
+	hero.play_action(&"holding-right-shoot", 1.0)
+
+## Damage from the hero: numbers and hit-stop come from here and the world's listeners.
+func _deal(e: Enemy, amount: float, cast_id := -1) -> void:
+	if not is_instance_valid(e) or not e.alive:
+		return
+	var share := amount / maxf(e.max_health, 1.0)
+	var elite := e.is_elite()
+	var killed := hero.crowd.damage_enemy(e, amount, hero)
+	if hero.feedback and (share >= Tuning.hit_stop_life_share or (killed and elite)):
+		hero.feedback.hit_stop(cast_id if cast_id >= 0 else _cast_id)

@@ -1,0 +1,108 @@
+class_name Rules
+extends RefCounted
+## The plan's formulas (GAME_PLAN.md §4 and §7), in one place, pure and testable. Every number is a test
+## value. Nothing here reads Tuning, so headless tools can use it.
+
+const STAT_POINTS_PER_LEVEL := 5
+const SKILL_POINTS_PER_LEVEL := 1
+const LEVEL_CAP := 70
+const RESIST_CAP := 0.75
+const DEFENCE_CAP := 0.75
+const TOTAL_REDUCTION_CAP := 0.85
+
+## Leechwright at level 1 (§4.1).
+const BASE_STATS := {"strength": 12, "agility": 15, "vitality": 18, "spirit": 25}
+
+## Variant multipliers (§7): life, damage, XP.
+const VARIANTS := {
+	"normal": {"life": 1.0, "damage": 1.0, "xp": 1.0},
+	"champion": {"life": 3.0, "damage": 1.7, "xp": 3.0},
+	"unique": {"life": 6.0, "damage": 2.0, "xp": 6.0},
+	"minion": {"life": 1.0, "damage": 1.0, "xp": 1.0},   ## a unique's pack: normal numbers plus its shared affix
+}
+
+# --- Hero ---
+
+static func max_life(level: int, vitality: int) -> float:
+	return 20.0 + 2.0 * level + 3.0 * vitality
+
+static func max_warmth(level: int, spirit: int) -> float:
+	return floorf(10.0 + 1.5 * level + 2.0 * spirit)
+
+## Defence from Agility (+2 per point); armour comes with items in M1b.
+static func defence(agility: int) -> float:
+	return 2.0 * agility
+
+## XP needed to go from `level` to `level + 1`.
+static func xp_to_next(level: int) -> int:
+	var xp := 60.0 * level * level
+	if level >= 40:
+		xp *= 1.0 + 0.2 * (level - 40)
+	return int(xp)
+
+## Total XP at the start of `level` (level 1 = 0).
+static func xp_for_level(level: int) -> int:
+	var total := 0
+	for l in range(1, level):
+		total += xp_to_next(l)
+	return total
+
+## XP for killing a monster: (5 + 3 × monster level) × family × variant, with the level-gap rule.
+static func monster_xp(monster_level: int, family_mult: float, variant_mult: float, hero_level: int) -> float:
+	var base := (5.0 + 3.0 * monster_level) * family_mult * variant_mult
+	var below := hero_level - monster_level
+	var factor := 1.0
+	if below > 5:
+		factor = maxf(0.05, 1.0 - 0.15 * (below - 5))
+	return base * factor
+
+## Max rank allowed by level and gate (§5 tree rules).
+static func max_rank(level: int, gate: int) -> int:
+	return clampi(level - gate + 1, 0, 20)
+
+# --- Monsters ---
+
+## Trash life T(L).
+static func trash_life(level: int) -> float:
+	return 24.0 * pow(1.12, level - 1)
+
+## Reference life R(L): monster hits are a share of it.
+static func ref_life(level: int) -> float:
+	return 60.0 + 12.0 * level
+
+# --- Damage (§4.2, the only definition) ---
+
+## Rank bracket: 1 + per-rank % × (rank − 1).
+static func rank_mult(per_rank: float, rank: int) -> float:
+	return 1.0 + per_rank * maxi(0, rank - 1)
+
+## A spell hit: base × rank × synergy × gear × target × (1 − resistance).
+static func spell_hit(base: float, per_rank: float, rank: int, synergy := 0.0, gear := 0.0, taken := 0.0, resist := 0.0) -> float:
+	return base * rank_mult(per_rank, rank) * (1.0 + synergy) * (1.0 + gear) * (1.0 + taken) * (1.0 - minf(resist, RESIST_CAP))
+
+## An attack hit: (weapon × (1 + enhanced) + flat) × skill × (gear and stats: Strength % + matching %) × target × (1 − resistance).
+static func attack_hit(weapon: float, strength: int, enhanced := 0.0, flat := 0.0, skill := 0.0, gear := 0.0, taken := 0.0, resist := 0.0) -> float:
+	return (weapon * (1.0 + enhanced) + flat) * (1.0 + skill) * (1.0 + 0.01 * strength + gear) * (1.0 + taken) * (1.0 - minf(resist, RESIST_CAP))
+
+## Physical damage the hero takes after Defence: Defence ÷ (Defence + 40 × attacker level), capped at 75%.
+static func defence_reduction(defence_value: float, attacker_level: int) -> float:
+	if defence_value <= 0.0:
+		return 0.0
+	return minf(DEFENCE_CAP, defence_value / (defence_value + 40.0 * attacker_level))
+
+static func damage_taken(amount: float, physical: bool, defence_value: float, attacker_level: int, resist := 0.0, other_reduction := 0.0) -> float:
+	var r := defence_reduction(defence_value, attacker_level) if physical else minf(resist, RESIST_CAP)
+	var total := 1.0 - (1.0 - r) * (1.0 - other_reduction)
+	return amount * (1.0 - minf(total, TOTAL_REDUCTION_CAP))
+
+## Raise Thrall: how many Thralls a rank allows (count_by_rank = [[rank, count], ...]).
+static func thrall_count(rank: int, count_by_rank: Array) -> int:
+	var n := 0
+	for pair: Array in count_by_rank:
+		if rank >= int(pair[0]):
+			n = int(pair[1])
+	return n
+
+## Red Mist's cost and range by rank.
+static func scaled(base: float, per_rank: float, rank: int, lo := -INF, hi := INF) -> float:
+	return clampf(base + per_rank * maxi(0, rank - 1), lo, hi)

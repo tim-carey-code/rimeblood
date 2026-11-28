@@ -1,0 +1,13 @@
+{
+	"save_version": 1,
+	"class": "leechwright",
+	"level": 3,
+	"xp": 412,
+	"stats": {"strength": 12, "agility": 15, "vitality": 24, "spirit": 29},
+	"stat_points": 0,
+	"skill_points": 0,
+	"ranks": {"leech_bolt": 1, "raise_thrall": 1},
+	"belt": ["blood", "", "", "warmth"],
+	"gold": 123,
+	"kills": 31
+}

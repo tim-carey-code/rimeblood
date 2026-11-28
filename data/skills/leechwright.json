@@ -1,0 +1,27 @@
+{
+	"_comment": "Leechwright skills (GAME_PLAN.md §5). Numbers are test values. 'in_m1a': false skills are shown in the tree but cannot take points yet. damage = [min, max] at rank 1; per_rank = extra fraction per rank after the first.",
+	"tabs": [
+		{"id": "vein", "skills": ["leech_bolt", "red_mist", "open_vein", "heartburst"]},
+		{"id": "clot", "skills": ["clot_shell", "clot_shards", "spine_wall"]},
+		{"id": "choir", "skills": ["raise_thrall", "red_thaw", "raise_wailer"]}
+	],
+	"skills": {
+		"leech_bolt": {"gate": 1, "needs": [], "in_m1a": true, "free_rank": true, "kind": "spell", "type": "blood",
+			"damage": [6, 10], "per_rank": 0.18, "cost": 0, "rate": 2.0, "range": 22.0, "warmth_on_hit": 2},
+		"red_mist": {"gate": 1, "needs": [], "in_m1a": true, "kind": "spell", "type": "blood",
+			"damage": [3, 5], "per_rank": 0.0, "cost": 8, "cost_per_rank": -0.25, "cost_min": 4,
+			"range": 9.0, "range_per_rank": 0.2, "range_max": 13.0, "time": 0.25, "slow": 0.2, "rate": 2.0},
+		"open_vein": {"gate": 6, "needs": ["leech_bolt"], "in_m1a": false},
+		"heartburst": {"gate": 6, "needs": ["leech_bolt"], "in_m1a": false},
+		"clot_shell": {"gate": 1, "needs": [], "in_m1a": false},
+		"clot_shards": {"gate": 1, "needs": [], "in_m1a": true, "kind": "spell", "type": "physical",
+			"damage": [8, 12], "per_rank": 0.16, "cost": 2, "rate": 2.0, "count": 3, "fan_deg": 30.0},
+		"spine_wall": {"gate": 6, "needs": ["clot_shards"], "in_m1a": false},
+		"raise_thrall": {"gate": 1, "needs": [], "in_m1a": true, "kind": "minion", "type": "physical",
+			"damage": [5, 9], "per_rank": 0.15, "life_share": 0.4, "life_per_rank": 0.12, "cost": 12, "rate": 2.0,
+			"interval": 1.2, "count_by_rank": [[1, 2], [4, 3], [8, 4], [12, 5], [16, 6]]},
+		"red_thaw": {"gate": 1, "needs": [], "in_m1a": false},
+		"raise_wailer": {"gate": 6, "needs": ["raise_thrall"], "in_m1a": false}
+	},
+	"basic_attack": {"kind": "attack", "type": "physical", "weapon": [2, 5], "weapon_name": "gutting_lancet", "rate": 1.5, "warmth_on_hit": 1}
+}

@@ -43,6 +43,7 @@ func _ready() -> void:
 	arena.auto_spawn = false
 	add_child(arena)
 	await arena.navigation_ready()
+	arena.player.god = true
 	arena.crowd.respawn = true
 	arena.crowd.spawn_ring = Vector2(10.0, 30.0)
 	arena.crowd.set_preset(preset)
@@ -52,7 +53,8 @@ func _process(_d: float) -> void:
 	if not arena or not arena.crowd.enemies.size():
 		return
 	_frame += 1
-	arena.player.skill_requested = _frame % 90 == 0
+	if _frame % 90 == 0:
+		arena.skill.cast(arena.player.global_position)
 	if _frame >= frames + _taken * 30:
 		await RenderingServer.frame_post_draw
 		var img := get_viewport().get_texture().get_image()

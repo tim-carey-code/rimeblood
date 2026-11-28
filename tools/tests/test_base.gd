@@ -8,6 +8,7 @@ const WATCHDOG_S := 150.0
 
 var fails := 0
 var passes := 0
+var watchdog_s := WATCHDOG_S   ## a long test may raise this in _init()
 
 func check(ok: bool, what: String) -> void:
 	print(("PASS " if ok else "FAIL ") + what)
@@ -23,13 +24,13 @@ func _ready() -> void:
 			if e is InputEventJoypadButton or e is InputEventJoypadMotion:
 				InputMap.action_erase_event(action, e)
 	get_window().size = Vector2i(1920, 1080)   # headless windows are 64x64; tests see the game's 16:9 view
-	get_tree().create_timer(WATCHDOG_S, true, false, true).timeout.connect(_on_watchdog)
+	get_tree().create_timer(watchdog_s, true, false, true).timeout.connect(_on_watchdog)
 	await run()
 	print("%d checks passed, %d failed" % [passes, fails])
 	get_tree().quit(mini(fails, 100))
 
 func _on_watchdog() -> void:
-	check(false, "test finished within %d s (watchdog)" % WATCHDOG_S)
+	check(false, "test finished within %d s (watchdog)" % watchdog_s)
 	get_tree().quit(100)
 
 ## Override in each test.
@@ -47,3 +48,19 @@ func make_arena() -> Arena:
 	add_child(arena)
 	await arena.navigation_ready()
 	return arena
+
+## The M1a strip with its packs, never touching the owner's save: saving goes to `save_path` (a user://test_*
+## file the test deletes) or is off. Hit-stop is off unless a test turns it on (it slows game time).
+func make_strip(save_path := "", spawn := true) -> Strip:
+	Tuning.hit_stop = false
+	var strip: Strip = load("res://scenes/main/strip.tscn").instantiate()
+	strip.auto_spawn = false
+	strip.load_on_start = save_path != ""
+	strip.save_enabled = save_path != ""
+	strip.save_path = save_path if save_path != "" else "user://test_unused.json"
+	add_child(strip)
+	await strip.navigation_ready()
+	if spawn:
+		strip.reset_area()
+	await frames(2)
+	return strip

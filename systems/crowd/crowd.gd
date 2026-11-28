@@ -1,13 +1,16 @@
 class_name Crowd
 extends Node3D
-## Owns and ticks every enemy. The crowd tricks from the 3D brief (section 7) are toggles:
+## Owns and ticks every crowd body: hostile monsters, the hero's Thralls and the dying. The crowd tricks
+## from the 3D brief (section 7) are toggles:
 ##   anim_mode  PLAYER = one AnimationPlayer per enemy (trick a), TREE = AnimationTree per enemy (trick a,
 ##              heavier variant), OFF = no animation at all (reference row only)
 ##   lod        trick b: animation and AI update every 2nd/4th frame by distance, every 8th off-screen,
 ##              and far enemies move kinematically along their path instead of with move_and_slide
-##   vat        trick c: enemies beyond Tuning.vat_distance are hidden and drawn by one vertex-animated
-##              MultiMesh; near ones keep their skeletons
-## Presets (bench and the F2 key): "a", "a_tree", "b" (a + lod), "c" (a + lod + vat), "c_only" (a + vat), "off".
+##   vat        trick c: normal enemies beyond Tuning.vat_distance are hidden and drawn by one
+##              vertex-animated MultiMesh per family; near ones (and elites, Thralls) keep their skeletons
+## Presets (bench and the F2 key): "a", "a_tree", "b" (a + lod: the game's default), "c" (a + lod + vat),
+## "c_only" (a + vat), "off".
+## Thralls always run at full rate (plan §5: full-rate agents).
 
 enum AnimMode { PLAYER, TREE, OFF }
 
@@ -22,10 +25,13 @@ const PRESETS := {
 const VAT_PAD_MIN := Vector3(-1.5, -0.2, -1.5)   ## one baked character's extent round its origin
 const VAT_PAD_SIZE := Vector3(3.0, 2.7, 3.0)
 const PRESET_ORDER := ["a", "a_tree", "b", "c", "c_only", "off"]
+const CASTER_HEIGHT := 2.0                       ## m: a character's height, for where its shadow falls
 
-signal enemy_died(enemy: Enemy)
+signal enemy_died(enemy: Enemy, killer: Node)
+signal enemy_damaged(enemy: Enemy, amount: float, source: Node)
+signal hero_struck(enemy: Enemy)
 
-@export var def: EnemyDef
+@export var def: EnemyDef             ## the bench's and tests' enemy type for spawn(count)
 @export var merge_meshes := true      ## merge each model's skinned parts into one mesh instance
 var anim_mode := AnimMode.PLAYER
 var lod := false
@@ -33,14 +39,21 @@ var vat := false
 var preset := "a"
 var respawn := false                  ## bench: killed enemies come back at the spawn ring
 var spawn_ring := Vector2(22.0, 34.0) ## min and max spawn distance from the player
+var spawn_level := 0                  ## monster level for spawn(count); 0 = fixed bench life
 var player: Node3D
 var camera: Camera3D
-var enemies: Array[Enemy] = []
+var sun: DirectionalLight3D           ## for far-tier shadow culling
+var corpses: Corpses
+var enemies: Array[Enemy] = []        ## living hostiles
+var allies: Array[Enemy] = []         ## the hero's Thralls (living)
+var dying: Array[Enemy] = []          ## playing their death clip
+var rising: Array[Enemy] = []         ## Thralls playing their rise clip
 var kills := 0
 var frame := 0
 var skinned_count := 0
 var vat_count := 0                    ## enemies in the far tier (on screen or not)
-var vat_drawn := 0                    ## far-tier enemies on screen, i.e. MultiMesh instances drawn
+var vat_drawn := 0                    ## far-tier enemies drawn (on screen, or casting a shadow on screen)
+var vat_shadow_only := 0              ## of vat_drawn: off screen, drawn for their shadow
 # Per-frame timings (microseconds), read by the bench after each frame.
 var anim_us := 0
 var ai_us := 0
@@ -51,18 +64,26 @@ var nav_queries := 0
 var last_avoidance_cb_us := 0         ## when the navigation server last delivered an avoidance result
 
 var _tree_roots := {}
-var _vat_data: VatData
-var _mm_instance: MultiMeshInstance3D
-var _mm: MultiMesh
-var _mm_buffer := PackedFloat32Array()
+var _materials := {}
+var _vat := {}                        ## def id -> {"data", "mm", "mmi", "buf"}
 var _rng := RandomNumberGenerator.new()
 var _frustum: Array[Plane] = []
 var _spawn_index := 0
+var _flashing: Array[Enemy] = []
+var _attackers := {}                  ## Enemy -> time it last hit the hero or a Thrall
+var _time := 0.0
+var _shadow_offset := Vector3.ZERO
 
 func _ready() -> void:
 	_rng.seed = 7
 	process_priority = 10
 	process_physics_priority = 10
+	if corpses == null:
+		corpses = Corpses.new()
+		corpses.name = "Corpses"
+		corpses.cap = Tuning.corpse_cap
+		corpses.crowd = self
+		add_child(corpses)
 
 func set_preset(name: String) -> void:
 	var p: Dictionary = PRESETS[name]
@@ -76,13 +97,11 @@ func set_preset(name: String) -> void:
 		if had_tree or mode == AnimMode.TREE:
 			for e in enemies:
 				_rebuild_animator(e)
-	if vat:
-		_ensure_vat()
 	if not vat:
 		for e in enemies:
 			_set_tier(e, 0)
-		if _mm:
-			_mm.visible_instance_count = 0
+		for k: String in _vat:
+			(_vat[k].mm as MultiMesh).visible_instance_count = 0
 		vat_drawn = 0
 	if not lod:
 		for e in enemies:
@@ -101,6 +120,9 @@ func describe() -> String:
 	if vat:
 		parts.append("VAT far tier")
 	return "%s (%s)" % [preset, " + ".join(parts)]
+
+func hero_alive() -> bool:
+	return player != null and player.get("alive") != false
 
 ## Shared AnimationTree graph per enemy type: a Transition node between walk and attack.
 func shared_tree_root(d: EnemyDef) -> AnimationNode:
@@ -125,6 +147,49 @@ func shared_tree_root(d: EnemyDef) -> AnimationNode:
 	_tree_roots[d.id] = bt
 	return bt
 
+## Shared materials per family and variant: [base, tell glow, hit flash]. The family tint multiplies the
+## model's own texture; champions are tinted blue, uniques gold (plan §7). Empty for an untinted normal
+## enemy (the M0 bench enemy keeps its own material, so its numbers stay comparable).
+func materials_for(d: EnemyDef, variant: String, corpse := false) -> Array:
+	var key := "%s:%s:%s" % [d.id, variant, corpse]
+	if _materials.has(key):
+		return _materials[key]
+	var tint := d.tint
+	match variant:
+		"champion": tint = tint * Color(0.55, 0.7, 1.25)
+		"unique": tint = tint * Color(1.25, 1.05, 0.55)
+	if corpse:
+		tint = tint * Color(0.55, 0.55, 0.6)
+	var out: Array = []
+	if tint != Color(1, 1, 1) or variant != "normal":
+		var src := _source_material(d)
+		var base: BaseMaterial3D = src.duplicate() if src else StandardMaterial3D.new()
+		base.albedo_color = base.albedo_color * tint
+		var tell: BaseMaterial3D = base.duplicate()
+		tell.emission_enabled = true
+		tell.emission = Color(0.37, 0.88, 1.0)          # the Hollowed's cold cyan (plan §9 palette)
+		tell.emission_energy_multiplier = 0.9
+		var hit: BaseMaterial3D = base.duplicate()
+		hit.emission_enabled = true
+		hit.emission = Color(1.0, 0.85, 0.8)
+		hit.emission_energy_multiplier = 1.6
+		out = [base, tell, hit]
+	_materials[key] = out
+	return out
+
+func _source_material(d: EnemyDef) -> BaseMaterial3D:
+	var m: Node = d.model_scene.instantiate()
+	var found: BaseMaterial3D = null
+	for n in m.find_children("*", "MeshInstance3D"):
+		var mi := n as MeshInstance3D
+		if mi.mesh and mi.mesh.get_surface_count() > 0:
+			var mat := mi.get_active_material(0)
+			if mat is BaseMaterial3D:
+				found = mat
+				break
+	m.free()
+	return found
+
 func _rebuild_animator(e: Enemy) -> void:
 	if e.anim_tree:
 		e.anim_tree.queue_free()
@@ -136,30 +201,72 @@ func _rebuild_animator(e: Enemy) -> void:
 		t.anim_player = t.get_path_to(e.anim_player)
 		t.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 		e.anim_player.stop()
+		e.anim_player.get_animation(e.def.attack_anim).loop_mode = Animation.LOOP_LINEAR
 		e.anim_tree = t
 		t.active = true
 	else:
 		e.anim_player.play(e.current_anim(), 0.0, e.def.walk_anim_speed if e.current_anim() == e.def.walk_anim else 1.0)
 	e.advance_anim(0.0)
 
+# --- Spawning --------------------------------------------------------------------------------------
+
+## Bench and tests: N enemies of `def` in the spawn ring round the player, already hunting.
 func spawn(count: int) -> void:
 	for i in count:
-		var e := Enemy.new()
-		e.name = "Enemy%d" % _spawn_index
-		e.phase = _spawn_index % 8
-		_spawn_index += 1
-		e.setup(def, self, anim_mode == AnimMode.TREE, merge_meshes)
-		e.position = _spawn_point()
-		add_child(e)
-		e.reset_physics_interpolation()
+		spawn_enemy(def, _spawn_point(), {"level": spawn_level, "aggro": true})
+
+## One body. opts: team, variant, level, affixes, pack, summoned, aggro, name.
+func spawn_enemy(d: EnemyDef, pos: Vector3, opts := {}) -> Enemy:
+	var e := Enemy.new()
+	e.name = "Enemy%d" % _spawn_index
+	e.phase = _spawn_index % 8
+	_spawn_index += 1
+	e.setup(d, self, anim_mode == AnimMode.TREE, merge_meshes, opts)
+	e.position = pos
+	add_child(e)
+	e.reset_physics_interpolation()
+	if e.team == Enemy.Team.ALLY:
+		allies.append(e)
+	else:
 		enemies.append(e)
-	if _mm:
-		_resize_multimesh()
+	return e
+
+## A Thrall at `pos` for a hero of `hero_level` with Raise Thrall at `rank` (plan §5 numbers).
+func spawn_thrall(d: EnemyDef, pos: Vector3, hero_level: int, rank: int, rising_clip := true) -> Enemy:
+	var s := GameData.skill("raise_thrall")
+	var e := spawn_enemy(d, pos, {"team": Enemy.Team.ALLY, "level": hero_level, "aggro": true})
+	var life := float(s.get("life_share", 0.4)) * Rules.ref_life(hero_level) * Rules.rank_mult(float(s.get("life_per_rank", 0.12)), rank)
+	e.max_health = life
+	e.health = life
+	var dmg: Array = s.get("damage", [5, 9])
+	var m := Rules.rank_mult(float(s.get("per_rank", 0.15)), rank)
+	e.hit_roll = Vector2(float(dmg[0]) * m, float(dmg[1]) * m)
+	e.hit_damage = (e.hit_roll.x + e.hit_roll.y) * 0.5
+	if rising_clip:
+		e.start_rising()
+		rising.append(e)
+		e.state_t = 0.0
+	return e
 
 func clear() -> void:
-	for e in enemies:
-		e.queue_free()
+	for list: Array in [enemies, allies, dying, rising]:
+		for e: Enemy in list:
+			e.queue_free()
 	enemies.clear()
+	allies.clear()
+	dying.clear()
+	rising.clear()
+	_flashing.clear()
+	_attackers.clear()
+
+func clear_hostiles() -> void:
+	for list: Array in [enemies, dying]:
+		for e: Enemy in list:
+			e.queue_free()
+	enemies.clear()
+	dying.clear()
+	_flashing = _flashing.filter(func(x: Enemy) -> bool: return x.team == Enemy.Team.ALLY and is_instance_valid(x))
+	_attackers.clear()
 
 func _spawn_point() -> Vector3:
 	return pick_spawn_point()
@@ -179,17 +286,119 @@ func pick_spawn_point() -> Vector3:
 			continue
 		var path := NavigationServer3D.map_get_path(map, home, q, true)
 		if path.size() > 0 and path[path.size() - 1].distance_to(q) < 0.5:
-			return _ground(q)
-	return _ground(home)
+			return ground(q)
+	return ground(home)
 
 ## Navmesh points sit a little above the floor (Recast cell height); put the feet on the ground.
-func _ground(p: Vector3) -> Vector3:
+func ground(p: Vector3) -> Vector3:
 	var q := PhysicsRayQueryParameters3D.create(p + Vector3.UP * 2.0, p + Vector3.DOWN * 3.0, 1)
 	var hit := get_world_3d().direct_space_state.intersect_ray(q)
 	return hit.position if hit else p
 
-## Area hit from the player's skill. Returns how many enemies it hit.
-func apply_area_hit(center: Vector3, radius: float, damage: float) -> int:
+# --- Targets ---------------------------------------------------------------------------------------
+
+## A pack wakes together: this enemy and its pack mates within the call radius start hunting.
+func wake(e: Enemy) -> void:
+	if e.aggro and not e.returning:
+		return
+	e.aggro = true
+	e.returning = false
+	if e.pack < 0:
+		return
+	var r2 := Tuning.pack_call_radius * Tuning.pack_call_radius
+	for o in enemies:
+		if o.pack == e.pack and not o.aggro and o.global_position.distance_squared_to(e.global_position) < r2 * 4.0:
+			o.aggro = true
+			o.returning = false
+
+## Hostiles go for the hero, or a Thrall that is in their way (clearly closer and within 5 m).
+func pick_foe_for_hostile(e: Enemy) -> Node3D:
+	if not hero_alive():
+		return null
+	var p := e.global_position
+	var best: Node3D = player
+	var best_d := p.distance_squared_to(player.global_position) * 0.6
+	for a in allies:
+		if a.state == Enemy.State.RISING:
+			continue
+		var d := p.distance_squared_to(a.global_position)
+		if d < 25.0 and d < best_d:
+			best_d = d
+			best = a
+	return best
+
+## Thralls (plan §5): the hero's locked target within 15 m, else the nearest enemy that hit the hero or a
+## Thrall, else none (they follow the hero).
+func pick_foe_for_ally(a: Enemy) -> Node3D:
+	if player == null:
+		return null
+	var hero := player.global_position
+	var engage2 := Tuning.thrall_engage * Tuning.thrall_engage
+	var lock: Variant = player.get("lock_target")
+	if lock is Enemy and is_instance_valid(lock) and (lock as Enemy).alive and (lock as Enemy).global_position.distance_squared_to(hero) <= engage2:
+		return lock
+	if a.foe is Enemy and is_instance_valid(a.foe) and (a.foe as Enemy).alive and (a.foe as Enemy).team == Enemy.Team.HOSTILE \
+			and a.foe.global_position.distance_squared_to(hero) <= engage2:
+		return a.foe
+	var best: Enemy = null
+	var best_d := INF
+	for k: Enemy in _attackers.keys():
+		if not is_instance_valid(k) or not k.alive or _time - float(_attackers[k]) > 8.0:
+			_attackers.erase(k)
+			continue
+		if k.global_position.distance_squared_to(hero) > engage2:
+			continue
+		var d := k.global_position.distance_squared_to(a.global_position)
+		if d < best_d:
+			best_d = d
+			best = k
+	return best
+
+func teleport_near_hero(a: Enemy) -> void:
+	var p := player.global_position + Vector3(_rng.randf_range(-2.0, 2.0), 0.0, _rng.randf_range(-2.0, 2.0))
+	var map := get_world_3d().navigation_map
+	a.global_position = ground(NavigationServer3D.map_get_closest_point(map, p))
+	a.reset_physics_interpolation()
+	a.foe = null
+	a.path = PackedVector3Array()
+
+# --- Damage ---------------------------------------------------------------------------------------
+
+## A body's blow landed on its foe (the hero, a Thrall or, for Thralls, a hostile).
+func enemy_strike(e: Enemy, foe: Node3D) -> void:
+	if foe is Enemy:
+		var target := foe as Enemy
+		var dmg := e.hit_damage
+		if e.hit_roll.y > 0.0:
+			dmg = _rng.randf_range(e.hit_roll.x, e.hit_roll.y)
+		if e.team == Enemy.Team.HOSTILE:
+			_attackers[e] = _time
+		damage_enemy(target, dmg, e)
+	elif foe and foe.has_method("take_enemy_hit"):
+		_attackers[e] = _time
+		foe.take_enemy_hit(e)
+		hero_struck.emit(e)
+
+## Damage to any crowd body. Returns true if it killed it.
+func damage_enemy(e: Enemy, amount: float, source: Node = null) -> bool:
+	if not is_instance_valid(e) or not e.alive:
+		return false
+	var killed := e.take_hit(amount)
+	enemy_damaged.emit(e, amount, source)
+	if source is Enemy and e.team == Enemy.Team.ALLY:
+		_attackers[source] = _time
+	if not killed:
+		e.flash_t = 0.09
+		if e.state != Enemy.State.WINDUP:
+			e.set_glow(2)
+		if not _flashing.has(e):
+			_flashing.append(e)
+	else:
+		_on_killed(e, source)
+	return killed
+
+## Area hit (the M0 bench burst). Returns how many enemies it hit.
+func apply_area_hit(center: Vector3, radius: float, damage: float, source: Node = null) -> int:
 	var hits := 0
 	var r2 := radius * radius
 	for e: Enemy in enemies.duplicate():
@@ -197,24 +406,52 @@ func apply_area_hit(center: Vector3, radius: float, damage: float) -> int:
 		d.y = 0.0
 		if d.length_squared() <= r2:
 			hits += 1
-			if e.take_hit(damage):
-				_on_killed(e)
+			damage_enemy(e, damage, source)
 	return hits
 
-func _on_killed(e: Enemy) -> void:
-	kills += 1
-	enemy_died.emit(e)
-	if respawn:
-		e.respawn_at(_spawn_point())
-		e.alive = true
-	else:
+## Living hostiles within `radius` of `p` (flat), nearest first.
+func hostiles_near(p: Vector3, radius: float) -> Array[Enemy]:
+	var out: Array[Enemy] = []
+	var r2 := radius * radius
+	for e in enemies:
+		var d := e.global_position - p
+		d.y = 0.0
+		if d.length_squared() <= r2:
+			out.append(e)
+	out.sort_custom(func(a: Enemy, b: Enemy) -> bool: return a.global_position.distance_squared_to(p) < b.global_position.distance_squared_to(p))
+	return out
+
+func _on_killed(e: Enemy, killer: Node) -> void:
+	if e.team == Enemy.Team.HOSTILE:
+		kills += 1
 		enemies.erase(e)
+	else:
+		allies.erase(e)
+	_attackers.erase(e)
+	_flashing.erase(e)
+	e.start_dying()
+	dying.append(e)
+	enemy_died.emit(e, killer)
+
+## After the death clip: a hostile becomes a static corpse (or, in the bench, comes back at the ring).
+func _finish_death(e: Enemy) -> void:
+	dying.erase(e)
+	if e.team == Enemy.Team.HOSTILE and corpses:
+		corpses.add(e.def, e.variant, e.level, e.global_position, e.model.rotation.y, e._size_mult(), e.mesh)
+	if respawn and e.team == Enemy.Team.HOSTILE:
+		e.respawn_at(_spawn_point())
+		enemies.append(e)
+	else:
 		e.queue_free()
+
+func force_skinned(e: Enemy) -> void:
+	_set_tier(e, 0)
 
 # --- Per-frame work -------------------------------------------------------------------------------
 
 func _process(delta: float) -> void:
 	frame += 1
+	_time += delta
 	var t0 := Time.get_ticks_usec()
 	var center := player.global_position if player else Vector3.ZERO
 	var near2 := Tuning.lod_near * Tuning.lod_near
@@ -227,7 +464,7 @@ func _process(delta: float) -> void:
 	_frustum = camera.get_frustum() if camera else ([] as Array[Plane])
 	for e in enemies:
 		var d2 := center.distance_squared_to(e.global_position)
-		if vat:
+		if vat and e.variant == "normal" and e.def.vat_path != "":
 			if e.tier == 0 and d2 > vat_far2:
 				_set_tier(e, 1)
 			elif e.tier == 1 and d2 < vat_near2:
@@ -251,10 +488,29 @@ func _process(delta: float) -> void:
 		if not lod or (frame + e.phase) % e.lod_every == 0:
 			e.advance_anim(e.anim_acc)
 			e.anim_acc = 0.0
+	# Thralls, the dying and the rising animate every frame (few, and near the hero).
+	if anim_mode != AnimMode.OFF:
+		for list: Array in [allies, dying, rising]:
+			for e: Enemy in list:
+				e.advance_anim(delta + e.anim_acc)
+				e.anim_acc = 0.0
+				skinned_count += 1
+	# Hit flashes end.
+	if not _flashing.is_empty():
+		for i in range(_flashing.size() - 1, -1, -1):
+			var f := _flashing[i]
+			if not is_instance_valid(f):
+				_flashing.remove_at(i)
+				continue
+			f.flash_t -= delta
+			if f.flash_t <= 0.0:
+				if f.alive and f.state != Enemy.State.WINDUP:
+					f.set_glow(0)
+				_flashing.remove_at(i)
 	var t1 := Time.get_ticks_usec()
 	anim_us = t1 - t0
-	if vat and _mm:
-		_update_multimesh()
+	if vat:
+		_update_far_tier()
 	vat_us = Time.get_ticks_usec() - t1
 
 func _physics_process(delta: float) -> void:
@@ -265,55 +521,79 @@ func _physics_process(delta: float) -> void:
 		ai_us = 0
 		move_us = 0
 		return
-	var target := player.global_position if player else Vector3.ZERO
 	var t0 := Time.get_ticks_usec()
 	for e in enemies:
 		e.ai_acc += delta
 		if not lod or not Tuning.lod_ai_scale or (frame + e.phase) % e.lod_every == 0:
-			nav_queries += e.ai_tick(e.ai_acc, target, map)
+			nav_queries += e.ai_tick(e.ai_acc, map)
 			e.ai_acc = 0.0
+	for a in allies:
+		if a.state != Enemy.State.RISING:
+			nav_queries += a.ai_tick(delta, map)
+	for i in range(dying.size() - 1, -1, -1):
+		var d := dying[i]
+		d.state_t += delta
+		if d.state_t >= d.death_time():
+			_finish_death(d)
+	for i in range(rising.size() - 1, -1, -1):
+		var r := rising[i]
+		r.state_t += delta
+		if r.state_t >= r.rise_time():
+			rising.remove_at(i)
+			r.finish_rising()
 	var t1 := Time.get_ticks_usec()
 	ai_us = t1 - t0 - nav_query_us
 	for e in enemies:
 		e.move_tick(delta, not lod or e.lod_every == 1)
+	for a in allies:
+		a.move_tick(delta, true)
 	move_us = Time.get_ticks_usec() - t1
+
+## The hero died: every hostile forgets it and walks home.
+func calm_all() -> void:
+	for e in enemies:
+		e.aggro = false
+		e.returning = true
+		e.foe = null
+		if e.state == Enemy.State.WINDUP or e.state == Enemy.State.RECOVER:
+			e.set_glow(0)
+			e.state = Enemy.State.CHASE
+	_attackers.clear()
 
 # --- Far tier (trick c) ---------------------------------------------------------------------------
 
-func _ensure_vat() -> void:
-	if _mm:
-		return
-	if def.vat_path == "" or not ResourceLoader.exists(def.vat_path):
-		push_warning("Crowd: no baked VAT for %s (run tools/bake_vat.gd); far tier disabled" % def.id)
-		vat = false
-		return
-	_vat_data = load(def.vat_path)
-	var mat := ShaderMaterial.new()
-	mat.shader = preload("res://systems/crowd/vat.gdshader")
-	mat.set_shader_parameter("vat_pos", _vat_data.pos_tex)
-	mat.set_shader_parameter("vat_nrm", _vat_data.nrm_tex)
-	mat.set_shader_parameter("albedo_tex", _vat_data.albedo)
-	mat.set_shader_parameter("fps", _vat_data.fps)
-	_mm = MultiMesh.new()
-	_mm.transform_format = MultiMesh.TRANSFORM_3D
-	_mm.use_custom_data = true
-	_mm.mesh = _vat_data.mesh
-	_mm_instance = MultiMeshInstance3D.new()
-	_mm_instance.name = "VatCrowd"
-	_mm_instance.multimesh = _mm
-	_mm_instance.material_override = mat
-	_mm_instance.top_level = true
-	_mm_instance.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	_mm_instance.custom_aabb = AABB(Vector3.ZERO, Vector3.ONE * 0.01)   # tightened every frame to the drawn instances
-	add_child(_mm_instance)
-	_resize_multimesh()
-
-func _resize_multimesh() -> void:
-	var cap := maxi(enemies.size(), 1)
-	if _mm.instance_count != cap:
-		_mm.instance_count = cap
-		_mm_buffer.resize(cap * 16)
-	_mm.visible_instance_count = 0
+func _batch(d: EnemyDef) -> Dictionary:
+	if _vat.has(d.id):
+		return _vat[d.id]
+	var out := {}
+	if d.vat_path != "" and ResourceLoader.exists(d.vat_path):
+		var data: VatData = load(d.vat_path)
+		var mat := ShaderMaterial.new()
+		mat.shader = preload("res://systems/crowd/vat.gdshader")
+		mat.set_shader_parameter("vat_pos", data.pos_tex)
+		mat.set_shader_parameter("vat_nrm", data.nrm_tex)
+		mat.set_shader_parameter("albedo_tex", data.albedo)
+		mat.set_shader_parameter("fps", data.fps)
+		mat.set_shader_parameter("tint", d.tint)
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_custom_data = true
+		mm.mesh = data.mesh
+		mm.instance_count = maxi(enemies.size(), 1)
+		mm.visible_instance_count = 0
+		var mmi := MultiMeshInstance3D.new()
+		mmi.name = "VatCrowd_" + String(d.id)
+		mmi.multimesh = mm
+		mmi.material_override = mat
+		mmi.top_level = true
+		mmi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+		mmi.custom_aabb = AABB(Vector3.ZERO, Vector3.ONE * 0.01)   # tightened every frame to the drawn instances
+		add_child(mmi)
+		out = {"data": data, "mm": mm, "mmi": mmi, "buf": PackedFloat32Array()}
+	else:
+		push_warning("Crowd: no baked VAT for %s (run tools/bake_vat.gd); it stays skinned" % d.id)
+	_vat[d.id] = out
+	return out
 
 ## True if a character standing at `p` (about 2 m tall) can be on screen. Frustum planes face outward.
 func in_view(p: Vector3, radius := 1.3) -> bool:
@@ -323,17 +603,40 @@ func in_view(p: Vector3, radius := 1.3) -> bool:
 			return false
 	return true
 
-func vat_data() -> VatData:
-	return _vat_data
+## Where a character's shadow falls, relative to its feet (from the sun's direction).
+func shadow_offset() -> Vector3:
+	if sun == null or not sun.visible or not sun.shadow_enabled:
+		return Vector3.ZERO
+	var d := -sun.global_transform.basis.z
+	if d.y > -0.05:
+		return Vector3.ZERO
+	return Vector3(d.x, 0.0, d.z) / -d.y * CASTER_HEIGHT
 
-func multimesh() -> MultiMesh:
-	return _mm
+## Drawn in the far tier: on screen, or off screen but its shadow reaches the screen (so shadows stay
+## consistent at the screen edge instead of vanishing with their caster).
+func far_drawn(p: Vector3) -> int:
+	if in_view(p):
+		return 1
+	if _shadow_offset != Vector3.ZERO and (in_view(p + _shadow_offset) or in_view(p + _shadow_offset * 0.5)):
+		return 2
+	return 0
 
-func multimesh_instance() -> MultiMeshInstance3D:
-	return _mm_instance
+func vat_data(d: EnemyDef = null) -> VatData:
+	var b := _batch(d if d else def)
+	return b.get("data")
+
+func multimesh(d: EnemyDef = null) -> MultiMesh:
+	var b := _batch(d if d else def)
+	return b.get("mm")
+
+func multimesh_instance(d: EnemyDef = null) -> MultiMeshInstance3D:
+	var b := _batch(d if d else def)
+	return b.get("mmi")
 
 func _set_tier(e: Enemy, t: int) -> void:
 	if e.tier == t:
+		return
+	if t == 1 and _batch(e.def).is_empty():
 		return
 	e.tier = t
 	e.model.visible = t == 0
@@ -341,38 +644,65 @@ func _set_tier(e: Enemy, t: int) -> void:
 		e.advance_anim(e.anim_acc)
 		e.anim_acc = 0.0
 
-func _update_multimesh() -> void:
-	if _mm.instance_count < enemies.size():
-		_resize_multimesh()
+func _update_far_tier() -> void:
+	_shadow_offset = shadow_offset()
+	vat_drawn = 0
+	vat_shadow_only = 0
+	var per := {}
+	for e in enemies:
+		if e.tier != 1:
+			continue
+		if not per.has(e.def.id):
+			per[e.def.id] = []
+		per[e.def.id].append(e)
+	for id: StringName in _vat:
+		var b: Dictionary = _vat[id]
+		if b.is_empty():
+			continue
+		var list: Array = per.get(id, [])
+		_fill_batch(b, list)
+
+func _fill_batch(b: Dictionary, list: Array) -> void:
+	var mm: MultiMesh = b.mm
+	var mmi: MultiMeshInstance3D = b.mmi
+	var data: VatData = b.data
+	var cap := maxi(enemies.size(), 1)
+	if mm.instance_count < cap:
+		mm.instance_count = cap
+	var buf: PackedFloat32Array = b.buf
+	if buf.size() != mm.instance_count * 16:
+		buf.resize(mm.instance_count * 16)
 	var k := 0
-	var buf := _mm_buffer
 	var lo := Vector3(INF, INF, INF)
 	var hi := Vector3(-INF, -INF, -INF)
-	for e in enemies:
-		if e.tier != 1 or not in_view(e.global_position):
-			continue   # off-screen far enemies are not drawn at all (one AABB covers the whole MultiMesh)
+	for e: Enemy in list:
+		var drawn := far_drawn(e.global_position)
+		if drawn == 0:
+			continue   # neither it nor its shadow can be seen
+		if drawn == 2:
+			vat_shadow_only += 1
 		var xf := e.get_global_transform_interpolated() * e.model.transform
-		var b := xf.basis
+		var bs := xf.basis
 		var o := k * 16
-		buf[o] = b.x.x; buf[o + 1] = b.y.x; buf[o + 2] = b.z.x; buf[o + 3] = xf.origin.x
-		buf[o + 4] = b.x.y; buf[o + 5] = b.y.y; buf[o + 6] = b.z.y; buf[o + 7] = xf.origin.y
-		buf[o + 8] = b.x.z; buf[o + 9] = b.y.z; buf[o + 10] = b.z.z; buf[o + 11] = xf.origin.z
+		buf[o] = bs.x.x; buf[o + 1] = bs.y.x; buf[o + 2] = bs.z.x; buf[o + 3] = xf.origin.x
+		buf[o + 4] = bs.x.y; buf[o + 5] = bs.y.y; buf[o + 6] = bs.z.y; buf[o + 7] = xf.origin.y
+		buf[o + 8] = bs.x.z; buf[o + 9] = bs.y.z; buf[o + 10] = bs.z.z; buf[o + 11] = xf.origin.z
 		lo = lo.min(xf.origin)
 		hi = hi.max(xf.origin)
 		var anim := e.current_anim()
-		var c := _vat_data.clip(anim)
+		var c := data.clip(anim)
 		buf[o + 12] = c.x
 		buf[o + 13] = c.y
 		buf[o + 14] = e.vat_offset
 		buf[o + 15] = e.def.walk_anim_speed if anim == e.def.walk_anim else 1.0
 		k += 1
-	_mm_buffer = buf
-	_mm.buffer = buf
-	_mm.visible_instance_count = k
-	vat_drawn = k
+	b.buf = buf
+	mm.buffer = buf
+	mm.visible_instance_count = k
+	vat_drawn += k
 	# A tight box round the drawn instances (plus one character's animated extent), so the batch is culled
 	# from views and shadow passes it is not in, instead of a fixed box covering the whole level.
 	if k > 0:
-		_mm_instance.custom_aabb = AABB(lo + VAT_PAD_MIN, hi - lo + VAT_PAD_SIZE)
+		mmi.custom_aabb = AABB(lo + VAT_PAD_MIN, hi - lo + VAT_PAD_SIZE)
 	else:
-		_mm_instance.custom_aabb = AABB(Vector3.ZERO, Vector3.ONE * 0.01)
+		mmi.custom_aabb = AABB(Vector3.ZERO, Vector3.ONE * 0.01)

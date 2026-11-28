@@ -183,15 +183,15 @@ Play-time factor: the first playable has about 25 minutes of killing in a 60–7
 - **World-tier penalty (PROPOSED):** 0 / −30 / −60. *Reason: three tiers over 70 levels, not 99.*
 - **Status:** Chill −30% speed. Freeze at most 1 s, then 4 s immunity, only from telegraphed boss moves and one affix. Bleed and Burn deal damage over time. Rot deals damage over time and −25% healing.
 
-**Potions and the belt (Diablo II's shape).** 4 columns on the d-pad; rows: no belt 1, Rope Belt 2, Leather Girdle 3, Iron-Ring Belt 4. Potions drop and are sold; size follows ilvl (Small 1–11, Medium 12–29, Large 30+); 3% of potion drops are Plain Hearthdraught and 0.5% Full.
+**Potions and the belt (Diablo II's shape).** 4 columns on the d-pad; rows: no belt 1, Rope Belt 2, Leather Girdle 3, Iron-Ring Belt 4. Potions drop and are sold; size follows ilvl (Small 1–11, Medium 12–29, Large 30+); 3% of potion drops are Plain Fireside Draught and 0.5% Full.
 
 | Potion | Sizes | Effect |
 |---|---|---|
 | **Blood Draught** (life) | Small 40, Medium 100, Large 220 | Heals over 2 s. A second one doesn't heal faster |
 | **Warmth Draught** (mana) | Small 30, Medium 70, Large 150 | Restores over 2 s |
-| **Hearthdraught** (rare) | Plain 35%, Full 100% | Instant life and Warmth |
+| **Fireside Draught** (rare) | Plain 35%, Full 100% | Instant life and Warmth |
 
-**Kill refill (Decided, OB 2026-11-28; numbers are test values):** every 25 kills add **one Small** Blood or Warmth Draught to a column of that type with room; never a Hearthdraught; **boss-summoned monsters count for nothing.**
+**Kill refill (Decided, OB 2026-11-28; numbers are test values):** every 25 kills add **one Small** Blood or Warmth Draught to a column of that type with room; never a Fireside Draught; **boss-summoned monsters count for nothing.**
 
 **A boss can still run you dry** (Skarrow, reference player at level 10): he lands about one hit per 6 s averaging 25% of R(10) = 45, so about **1,450** over 193 s. Life (175) plus Open Vein healing (10% × 49.6 × 0.7 × 193 ≈ 670) covers 845. The gap is about **600, or 6 Medium Blood Draughts**; a 2-row belt with 2 Blood columns holds 4 (400). Dodge better or wear a bigger belt, or you run dry.
 
@@ -348,7 +348,7 @@ The ones in **bold** are gate 6; the rest are gate 1.
 - **Slots:** helm, amulet, body, main hand, off-hand, gloves, belt, boots, two rings.
 - **Tier comes from base level and item level:** a base can drop when ilvl − 25 ≤ base level ≤ ilvl, all eligible bases equally weighted (rings and amulets ×0.5). *PROPOSED: this window does the job of D2's treasure-class tiers.* Every base stores `level`, `visual_slot` and `mesh_id`.
 
-| Type (slot) | Hearth (base level) | Raider (22–30) | Rimeforged (45–55) | Damage or defence (H / R / Rf) | Implicit | Max sockets | On the body |
+| Type (slot) | Homespun (base level) | Raider (22–30) | Rimeforged (45–55) | Damage or defence (H / R / Rf) | Implicit | Max sockets | On the body |
 |---|---|---|---|---|---|---|---|
 | Lancet (main) | Gutting Lancet (1) | Barbed Lancet | Rimeglass Lancet | 2–5 / 8–16 / 20–38 | +5 / 8 / 12% Blood damage | 2 | Attachment |
 | Dagger (main) | Skinning Knife (1) | Seax | Icefang Dirk | 2–6 / 9–18 / 22–42 | — | 2 | Attachment |
@@ -362,7 +362,7 @@ The ones in **bold** are gate 6; the rest are gate 1.
 | Boots | Fur Boots (1) | Iron-shod Boots | Rimewalkers | 3 / 12 / 30 | — | 0 | Tint |
 | Belt (rows) | Rope Belt (3; 2 rows) | Leather Girdle (3) | Iron-Ring Belt (4) | 2 / 8 / 20 | — | 0 | Tint |
 
-The data holds **33 tiered bases** plus rings and amulets. **The first playable drops the 13 Hearth-tier ones** (ilvl tops out near 16); Raider bases arrive in Tier II (M5), so "a higher-tier base is better" shows from M5.
+The data holds **33 tiered bases** plus rings and amulets. **The first playable drops the 13 Homespun-tier ones** (ilvl tops out near 16); Raider bases arrive in Tier II (M5), so "a higher-tier base is better" shows from M5.
 
 ### Item level and affixes
 
@@ -941,7 +941,7 @@ Also watch add-on support for 4.7.2 and the name checks (§14).
 
 ## 14. Owner questions
 
-**Answered on 2026-11-28 (OB) and removed:** 3 (gamepad), 5 (no misses), 6 (dodge), 7 (kill refill), 8 (death), 9 (Warmth), 13 (no durability or ethereal), 18 (level cap 70), 21 and 22 (renames: the Hollowed, formerly called Hollowborn; the Hearthkeeper, formerly Emberkeeper; the Hearth-Pot, formerly the Ember Pot; Cinders and Forgings keep their names), 26 (no hirelings, charms or weapon swap for now). Numbers below are kept stable.
+**Answered on 2026-11-28 (OB) and removed:** 3 (gamepad), 5 (no misses), 6 (dodge), 7 (kill refill), 8 (death), 9 (Warmth), 13 (no durability or ethereal), 18 (level cap 70), 21 and 22 (renames: the Hollowed, formerly called Hollowborn; the Hearthkeeper, formerly Emberkeeper; the Hearth-Pot, formerly the Ember Pot; Cinders and Forgings keep their names), 26 (no hirelings, charms or weapon swap for now), 30 (renames: the base-item tier is now **Homespun**, the instant potion is now the **Fireside Draught**; "Hearth" is the class only). Numbers below are kept stable.
 
 **Still open, by milestone.** None blocks M1a: builders use the recommendation until the owner says otherwise.
 
@@ -953,7 +953,6 @@ Also watch add-on support for 4.7.2 and the name checks (§14).
 | 10 | Respec: free until 15, one per tier, then the Rekindling Mark? (#12) | Yes | M1a / M5 |
 | 11 | Data as JSON? (A builder call.) | JSON | M1a |
 | 12 | Auto-pickup for gold and potions only? (#14) | Yes | M1b |
-| 30 | "Hearth" now names a class, its tab, the base-item tier, the Hearthdraught, the Hearthbound affix and the Hearth-Pot. Rename the base tier (e.g. **Homespun**) and the instant potion (e.g. **Fireside Draught**)? | Yes, both | M1b (data names) |
 | 27 | Budget after the look test, and which kit? | Decide after M2 (3D brief: about $200–600) | M3 |
 | 28 | May AI-made art ship (with Steam disclosure)? | Drafts only until M3 | M3 |
 | 14 | World: zone scenes joined by preloaded edges, dungeons as instances? | Yes; revisit streaming after M4 | M4 |

@@ -1,24 +1,62 @@
 class_name Enemy
 extends CharacterBody3D
-## One crowd enemy. It has no _process or _physics_process of its own: the Crowd ticks every enemy in one
-## loop (animation, AI, movement), which is both cheaper and what the M0 bench measures.
+## One crowd body: a hostile monster or one of the hero's Thralls (team ALLY). It has no _process or
+## _physics_process of its own: the Crowd ticks every body in one loop (animation, AI, movement), which is
+## both cheaper and what the bench measures.
+## Minimal AI (M1a): wait at home until the hero comes near (the pack wakes together), path to the target,
+## wind up a readable tell (the attack clip plus a cold glow), land the hit if the target is still in reach,
+## recover, repeat. Death plays the death clip, then the body becomes a static corpse (Crowd/Corpses).
 
-enum State { CHASE, ATTACK }
+enum State { IDLE, CHASE, WINDUP, RECOVER, DYING, RISING }
+enum Team { HOSTILE, ALLY }
+
+const LAYER_WORLD := 1
+const LAYER_PLAYER := 2
+const LAYER_HOSTILE := 4
+const LAYER_ALLY := 8
 
 var def: EnemyDef
-var crowd: Node                       ## the Crowd that owns this enemy
+var crowd: Node                       ## the Crowd that owns this body
 var model: Node3D
+var mesh: MeshInstance3D              ## the (merged) skinned mesh, for tint, tell glow and hit flash
 var anim_player: AnimationPlayer
 var anim_tree: AnimationTree
+var team := Team.HOSTILE
+var variant := "normal"               ## normal, champion, unique, minion (a unique's pack)
+var level := 0                        ## monster level; 0 = the bench's fixed life
+var affixes: Array[String] = []
+var display_name := ""
+var pack := -1                        ## spawn pack id: a pack wakes together
+var summoned := false                 ## boss-summoned: counts for nothing towards the potion refill
 var health := 0.0
+var max_health := 0.0
+var hit_damage := 0.0
+var hit_roll := Vector2.ZERO          ## > 0: each blow rolls in this range (Thralls: 5–9 × rank)
+var move_speed := 0.0
+var xp_value := 0.0
 var state := State.CHASE
+var aggro := true                     ## false: waits at home until the hero comes close
+var home := Vector3.ZERO
+var returning := false                ## walking home after the hero died
+var foe: Node3D                       ## what it attacks (hero, Thrall or, for Thralls, a hostile)
 var agent := RID()                    ## NavigationServer3D avoidance agent
 var path := PackedVector3Array()
 var path_index := 0
+var path_goal := Vector3.INF
 var repath_timer := 0.0
 var desired_velocity := Vector3.ZERO
 var safe_velocity := Vector3.ZERO
 var facing := Vector3.FORWARD
+var state_t := 0.0                    ## time spent in the current state
+var attack_cd := 0.0
+var lunge_t := 0.0
+var lunge_cd := 0.0
+var slow_t := 0.0
+var slow := 0.0
+var flash_t := 0.0                    ## hit flash time left (the Crowd restores the material)
+var last_attacker: Node3D             ## for Thralls: who hit them or the hero
+var retarget_t := 0.0
+var shattering_t := -1.0              ## Shattering affix: time until the death shards land
 # Crowd LOD bookkeeping.
 var phase := 0                        ## stagger slot for reduced-rate updates
 var lod_every := 1                    ## animation and AI run every Nth frame (1 = every frame)
@@ -26,34 +64,53 @@ var anim_acc := 0.0
 var ai_acc := 0.0
 var tier := 0                         ## 0 = skinned skeleton, 1 = vertex-animated MultiMesh instance
 var anim_advances := 0                ## times this enemy's animation was advanced (tests)
+var strikes := 0                      ## hits landed (tests)
 var vat_offset := 0.0
 var alive := true
+var _mats: Array = []                 ## [base, tell, hit] shared materials for this family and variant
+var _mat_state := 0
 
-func setup(enemy_def: EnemyDef, owner_crowd: Node, use_tree: bool, merge: bool) -> void:
+func setup(enemy_def: EnemyDef, owner_crowd: Node, use_tree: bool, merge: bool, opts := {}) -> void:
 	def = enemy_def
 	crowd = owner_crowd
-	collision_layer = 4
-	collision_mask = 1 | 2
+	team = opts.get("team", Team.HOSTILE)
+	variant = opts.get("variant", "normal")
+	level = opts.get("level", 0)
+	var aff: Array = opts.get("affixes", [])
+	for a in aff:
+		affixes.append(str(a))
+	pack = opts.get("pack", -1)
+	summoned = opts.get("summoned", false)
+	aggro = opts.get("aggro", true)
+	display_name = opts.get("name", "")
 	set_process(false)
 	set_physics_process(false)
+	_apply_layers()
 	var shape := CollisionShape3D.new()
+	shape.name = "Shape"
 	var capsule := CapsuleShape3D.new()
-	capsule.radius = def.get_radius()
+	capsule.radius = def.get_radius() * (1.1 if variant == "champion" else 1.0)
 	capsule.height = 1.7
 	shape.shape = capsule
 	shape.position.y = 0.85
 	add_child(shape)
 	model = def.model_scene.instantiate()
 	model.name = "Model"
-	model.scale = Vector3.ONE * def.model_scale
+	var s := def.model_scale * _size_mult()
+	model.scale = Vector3.ONE * s
 	add_child(model)
 	if merge:
-		ModelPrep.merge_skinned(model, def.model_scene.resource_path)
+		mesh = ModelPrep.merge_skinned(model, def.model_scene.resource_path)
+	if mesh == null:
+		var parts := ModelPrep.skinned_parts(model)
+		mesh = parts[0] if parts.size() > 0 else null
 	anim_player = model.find_children("*", "AnimationPlayer")[0]
 	anim_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
-	for a: StringName in [def.walk_anim, def.attack_anim]:
-		anim_player.get_animation(a).loop_mode = Animation.LOOP_LINEAR
+	for a: StringName in [def.walk_anim, def.idle_anim]:
+		if a != &"" and anim_player.has_animation(a):
+			anim_player.get_animation(a).loop_mode = Animation.LOOP_LINEAR
 	if use_tree:
+		anim_player.get_animation(def.attack_anim).loop_mode = Animation.LOOP_LINEAR
 		anim_tree = AnimationTree.new()
 		anim_tree.name = "AnimationTree"
 		anim_tree.tree_root = crowd.shared_tree_root(def)
@@ -61,21 +118,57 @@ func setup(enemy_def: EnemyDef, owner_crowd: Node, use_tree: bool, merge: bool) 
 		anim_tree.anim_player = anim_tree.get_path_to(anim_player)
 		anim_tree.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 		anim_tree.active = true
-	health = def.get_health()
+	max_health = def.life_at(level, variant)
+	health = max_health
+	hit_damage = def.hit_at(level, variant)
+	move_speed = def.get_speed() * _speed_mult()
+	var vm: Dictionary = Rules.VARIANTS[variant]
+	xp_value = (5.0 + 3.0 * maxi(level, 1)) * def.xp_mult * float(vm.xp)
+	_mats = crowd.materials_for(def, variant) if crowd.has_method("materials_for") else []
+	if _mats.size() == 3 and mesh:
+		mesh.material_override = _mats[0]
 	vat_offset = randf() * 2.0
+	if team == Team.ALLY or not aggro:
+		state = State.IDLE
+
+func _size_mult() -> float:
+	match variant:
+		"champion": return 1.1
+		"unique": return 1.3
+	return 1.0
+
+func _speed_mult() -> float:
+	var m := 1.0
+	if variant == "champion":
+		m *= 1.15
+	if affixes.has("swift"):
+		m *= 1.3
+	return m
+
+func _apply_layers() -> void:
+	var collide_crowd := Tuning.enemy_collide
+	if team == Team.HOSTILE:
+		collision_layer = LAYER_HOSTILE
+		# The hero is in the mask so a crowd steps aside when the hero pushes through (the hero's own mask
+		# leaves enemies out, so the crowd never fully blocks it).
+		collision_mask = LAYER_WORLD | LAYER_PLAYER | ((LAYER_HOSTILE | LAYER_ALLY) if collide_crowd else 0)
+	else:
+		collision_layer = LAYER_ALLY
+		collision_mask = LAYER_WORLD | ((LAYER_HOSTILE | LAYER_ALLY) if collide_crowd else 0)
 
 func _ready() -> void:
+	home = global_position
 	agent = NavigationServer3D.agent_create()
 	NavigationServer3D.agent_set_map(agent, get_world_3d().navigation_map)
 	NavigationServer3D.agent_set_radius(agent, def.get_radius())
-	NavigationServer3D.agent_set_max_speed(agent, def.get_speed())
+	NavigationServer3D.agent_set_max_speed(agent, maxf(move_speed, def.lunge_speed))
 	NavigationServer3D.agent_set_neighbor_distance(agent, 3.0)
 	NavigationServer3D.agent_set_max_neighbors(agent, 8)
 	NavigationServer3D.agent_set_time_horizon_agents(agent, 0.6)
 	NavigationServer3D.agent_set_avoidance_enabled(agent, Tuning.enemy_avoidance)
 	NavigationServer3D.agent_set_avoidance_callback(agent, _on_safe_velocity)
 	NavigationServer3D.agent_set_position(agent, global_position)
-	_set_anim(def.walk_anim)
+	_set_anim(_idle_or_walk())
 	advance_anim(0.0)
 
 func _exit_tree() -> void:
@@ -87,15 +180,35 @@ func _on_safe_velocity(v: Vector3) -> void:
 	safe_velocity = v
 	crowd.last_avoidance_cb_us = Time.get_ticks_usec()   # the bench times the navigation server step with this
 
-func current_anim() -> StringName:
-	return def.attack_anim if state == State.ATTACK else def.walk_anim
+func is_attacking() -> bool:
+	return state == State.WINDUP or state == State.RECOVER
 
-func _set_anim(anim: StringName) -> void:
-	var speed := def.walk_anim_speed if anim == def.walk_anim else 1.0
+func is_elite() -> bool:
+	return variant == "champion" or variant == "unique"
+
+func radius() -> float:
+	return def.get_radius() * _size_mult()
+
+## The clip the far tier (VAT) shows: attack while winding up, otherwise walk.
+func current_anim() -> StringName:
+	return def.attack_anim if state == State.WINDUP else def.walk_anim
+
+func _idle_or_walk() -> StringName:
+	if state == State.IDLE and def.idle_anim != &"":
+		return def.idle_anim
+	return def.walk_anim
+
+func _set_anim(anim: StringName, speed := -1.0, blend := 0.15) -> void:
+	if anim == &"" or not anim_player.has_animation(anim):
+		return
+	if speed < 0.0:
+		speed = def.walk_anim_speed if anim == def.walk_anim else 1.0
 	if anim_tree:
 		anim_tree.set("parameters/state/transition_request", "attack" if anim == def.attack_anim else "walk")
-	elif anim_player.current_animation != anim:
-		anim_player.play(anim, 0.15, speed)
+	elif anim_player.current_animation != anim or anim == def.attack_anim:
+		anim_player.play(anim, blend, speed)
+		if anim == def.attack_anim:
+			anim_player.seek(0.0, false)
 
 func advance_anim(dt: float) -> void:
 	anim_advances += 1
@@ -104,35 +217,173 @@ func advance_anim(dt: float) -> void:
 	else:
 		anim_player.advance(dt)
 
-## AI decision step: pick chase or attack and the wanted velocity. Path queries are timed by the crowd.
-func ai_tick(dt: float, target: Vector3, map: RID) -> int:
-	var queries := 0
-	var to := target - global_position
+func _set_state(s: State) -> void:
+	state = s
+	state_t = 0.0
+
+func set_glow(which: int) -> void:
+	## 0 = base, 1 = tell (cold glow), 2 = hit flash
+	if _mats.size() != 3 or mesh == null or which == _mat_state:
+		return
+	_mat_state = which
+	mesh.material_override = _mats[which]
+
+# --- AI -------------------------------------------------------------------------------------------
+
+## AI decision step: pick a foe, chase or attack, set the wanted velocity. Returns path queries made.
+func ai_tick(dt: float, map: RID) -> int:
+	state_t += dt
+	attack_cd = maxf(0.0, attack_cd - dt)
+	lunge_cd = maxf(0.0, lunge_cd - dt)
+	lunge_t = maxf(0.0, lunge_t - dt)
+	slow_t = maxf(0.0, slow_t - dt)
+	if state == State.DYING or state == State.RISING:
+		desired_velocity = Vector3.ZERO
+		_push_velocity()
+		return 0
+	if team == Team.ALLY:
+		return _ally_tick(dt, map)
+	return _hostile_tick(dt, map)
+
+func _hostile_tick(dt: float, map: RID) -> int:
+	var hero: Node3D = crowd.player
+	if not aggro:
+		if returning:
+			return _walk_to(home, 0.8, dt, map, true)
+		if hero and crowd.hero_alive() and global_position.distance_squared_to(hero.global_position) < Tuning.aggro_radius * Tuning.aggro_radius:
+			crowd.wake(self)
+		else:
+			_stand()
+			return 0
+	retarget_t -= dt
+	if retarget_t <= 0.0 or not _foe_ok(foe):
+		retarget_t = 0.5
+		foe = crowd.pick_foe_for_hostile(self)
+	if foe == null:
+		_stand()
+		return 0
+	return _fight(dt, map)
+
+func _ally_tick(dt: float, map: RID) -> int:
+	var hero: Node3D = crowd.player
+	if hero == null:
+		_stand()
+		return 0
+	var to_hero := global_position.distance_to(hero.global_position)
+	if to_hero > Tuning.thrall_teleport:
+		crowd.teleport_near_hero(self)
+		return 0
+	retarget_t -= dt
+	if retarget_t <= 0.0 or not _foe_ok(foe) or to_hero > Tuning.thrall_leash:
+		retarget_t = 0.35
+		foe = crowd.pick_foe_for_ally(self) if to_hero <= Tuning.thrall_leash else null
+	if foe == null:
+		if state == State.WINDUP or state == State.RECOVER:
+			_set_state(State.CHASE)
+		if to_hero > Tuning.thrall_follow:
+			return _walk_to(hero.global_position, 3.0, dt, map, false)
+		_stand()
+		return 0
+	return _fight(dt, map)
+
+func _foe_ok(f: Node3D) -> bool:
+	if f == null or not is_instance_valid(f):
+		return false
+	return f.get("alive") != false
+
+## Chase the foe, wind up when in reach, land the blow at the end of the tell.
+func _fight(dt: float, map: RID) -> int:
+	var to := foe.global_position - global_position
 	to.y = 0.0
 	var dist := to.length()
-	var new_state := State.ATTACK if dist <= Tuning.enemy_attack_range else State.CHASE
-	if new_state != state:
-		state = new_state
-		_set_anim(current_anim())
-	if state == State.ATTACK:
+	var reach := def.get_attack_range() + _foe_radius()
+	if state == State.WINDUP:
 		desired_velocity = Vector3.ZERO
 		if dist > 0.01:
 			facing = to / dist
-	else:
-		repath_timer -= dt
-		if repath_timer <= 0.0 or path_index >= path.size():
-			repath_timer = Tuning.enemy_repath_interval * lod_every
-			var t0 := Time.get_ticks_usec()
-			path = NavigationServer3D.map_get_path(map, global_position, target, true)
-			crowd.nav_query_us += Time.get_ticks_usec() - t0
-			path_index = 1 if path.size() > 1 else 0
-			queries += 1
-		desired_velocity = _steer() * def.get_speed()
-	if Tuning.enemy_avoidance:
+		if state_t >= def.tell:
+			# The blow lands only if the target is still in reach (step out or dodge to avoid it).
+			if dist <= reach + 0.6:
+				strikes += 1
+				crowd.enemy_strike(self, foe)
+			set_glow(0)
+			_set_state(State.RECOVER)
+		_push_velocity()
+		return 0
+	if state == State.RECOVER:
+		desired_velocity = Vector3.ZERO
+		if state_t >= 0.35:
+			_set_state(State.CHASE)
+			_set_anim(def.walk_anim)
+		_push_velocity()
+		return 0
+	if dist <= reach:
+		if dist > 0.01:
+			facing = to / dist
+		if attack_cd <= 0.0:
+			_set_state(State.WINDUP)
+			attack_cd = def.attack_interval
+			# Play the attack so its impact frame meets the end of the tell.
+			_set_anim(def.attack_anim, clampf(def.attack_impact / maxf(def.tell, 0.05), 0.3, 3.0), 0.08)
+			set_glow(1)
+		desired_velocity = Vector3.ZERO
+		_push_velocity()
+		return 0
+	if state != State.CHASE:
+		_set_state(State.CHASE)
+		_set_anim(def.walk_anim)
+	# The Hollowed lunge at a target standing still.
+	if def.lunge_speed > 0.0 and lunge_cd <= 0.0 and dist > 2.5 and dist < 6.0 and foe.get("still_time") != null and float(foe.get("still_time")) > 0.8:
+		lunge_t = 0.35
+		lunge_cd = 4.0
+	return _walk_to(foe.global_position, 0.0, dt, map, false)
+
+func _foe_radius() -> float:
+	if foe is Enemy:
+		return (foe as Enemy).radius()
+	return 0.4
+
+func _stand() -> void:
+	desired_velocity = Vector3.ZERO
+	if state != State.IDLE:
+		_set_state(State.IDLE)
+		_set_anim(_idle_or_walk())
+	_push_velocity()
+
+## Path towards a point. Stops within `stop` metres; `home_walk` ends the walk home when it arrives.
+func _walk_to(goal: Vector3, stop: float, dt: float, map: RID, home_walk: bool) -> int:
+	var queries := 0
+	var flat := goal - global_position
+	flat.y = 0.0
+	if flat.length() <= maxf(stop, 0.3):
+		if home_walk:
+			returning = false
+		_stand()
+		return 0
+	if state != State.CHASE:
+		_set_state(State.CHASE)
+		_set_anim(def.walk_anim)
+	repath_timer -= dt
+	if repath_timer <= 0.0 or path_index >= path.size() or path_goal.distance_squared_to(goal) > 4.0:
+		repath_timer = Tuning.enemy_repath_interval * lod_every
+		var t0 := Time.get_ticks_usec()
+		path = NavigationServer3D.map_get_path(map, global_position, goal, true)
+		crowd.nav_query_us += Time.get_ticks_usec() - t0
+		path_index = 1 if path.size() > 1 else 0
+		path_goal = goal
+		queries += 1
+	var speed := def.lunge_speed if lunge_t > 0.0 else move_speed
+	if slow_t > 0.0:
+		speed *= 1.0 - slow
+	desired_velocity = _steer() * speed
+	_push_velocity()
+	return queries
+
+func _push_velocity() -> void:
+	if Tuning.enemy_avoidance and agent.is_valid():
 		NavigationServer3D.agent_set_velocity(agent, desired_velocity)
 	else:
 		safe_velocity = desired_velocity
-	return queries
 
 func _steer() -> Vector3:
 	while path_index < path.size():
@@ -145,39 +396,107 @@ func _steer() -> Vector3:
 
 ## Move step. `physics` false = cheap kinematic step along the path (far LOD), no collision.
 func move_tick(dt: float, physics: bool) -> void:
+	if state == State.DYING or state == State.RISING:
+		return
 	var v := safe_velocity if state == State.CHASE else Vector3.ZERO
 	v.y = 0.0
+	# A body standing still needs the physics step only to be shoved aside (by the hero wading through, or
+	# a pack-mate); far from the hero and still, it skips it.
+	if physics and v == Vector3.ZERO and not _hero_close():
+		physics = false
 	if physics:
 		velocity = v
 		move_and_slide()
 	else:
 		global_position += v * dt
-	NavigationServer3D.agent_set_position(agent, global_position)
+	if agent.is_valid():
+		NavigationServer3D.agent_set_position(agent, global_position)
 	var flat := v
 	if flat.length() > 0.2:
 		facing = facing.lerp(flat.normalized(), clampf(10.0 * dt, 0.0, 1.0)).normalized()
 	model.rotation.y = atan2(facing.x, facing.z)
 
+func _hero_close() -> bool:
+	var hero: Node3D = crowd.player
+	return hero != null and global_position.distance_squared_to(hero.global_position) < 2.25
+
+# --- Damage and death -----------------------------------------------------------------------------
+
+## Applies damage; returns true if this hit killed it.
 func take_hit(damage: float) -> bool:
-	if not alive:
+	if not alive or state == State.RISING:
 		return false
 	health -= damage
+	if not aggro and team == Team.HOSTILE:
+		crowd.wake(self)
 	if health <= 0.0:
+		health = 0.0
 		alive = false
 		return true
 	return false
 
+func apply_slow(amount: float, time: float) -> void:
+	slow = maxf(slow if slow_t > 0.0 else 0.0, amount)
+	slow_t = maxf(slow_t, time)
+
+## Death: no collision, no avoidance, play the death clip; the Crowd turns the body into a corpse after it.
+func start_dying() -> void:
+	alive = false
+	_set_state(State.DYING)
+	collision_layer = 0
+	collision_mask = 0
+	if agent.is_valid():
+		NavigationServer3D.agent_set_avoidance_enabled(agent, false)
+	safe_velocity = Vector3.ZERO
+	set_glow(0)
+	if anim_tree:
+		anim_tree.active = false
+	if def.death_anim != &"" and anim_player.has_animation(def.death_anim):
+		anim_player.play(def.death_anim, 0.1, 1.0)
+	if tier == 1:
+		crowd.force_skinned(self)
+
+func death_time() -> float:
+	if def.death_anim != &"" and anim_player.has_animation(def.death_anim):
+		return minf(anim_player.get_animation(def.death_anim).length, 1.6)
+	return 0.3
+
+## A Thrall rising from a corpse: plays the rise clip, then joins the fight.
+func start_rising() -> void:
+	_set_state(State.RISING)
+	if def.rise_anim != &"" and anim_player.has_animation(def.rise_anim):
+		anim_player.play(def.rise_anim, 0.0, 1.0)
+
+func rise_time() -> float:
+	if def.rise_anim != &"" and anim_player.has_animation(def.rise_anim):
+		return minf(anim_player.get_animation(def.rise_anim).length, 1.4)
+	return 0.3
+
+func finish_rising() -> void:
+	_set_state(State.IDLE)
+	_set_anim(_idle_or_walk())
+
 ## Reset for reuse by the pool (bench respawns instead of freeing).
 func respawn_at(pos: Vector3) -> void:
 	global_position = pos
+	home = pos
 	reset_physics_interpolation()
-	health = def.get_health()
+	health = max_health
 	alive = true
-	state = State.CHASE
+	foe = null
+	_apply_layers()
+	if agent.is_valid():
+		NavigationServer3D.agent_set_avoidance_enabled(agent, Tuning.enemy_avoidance)
+	if anim_tree:
+		anim_tree.active = true
+	_set_state(State.CHASE if aggro else State.IDLE)
 	path = PackedVector3Array()
 	repath_timer = 0.0
+	attack_cd = 0.0
 	safe_velocity = Vector3.ZERO
 	desired_velocity = Vector3.ZERO
-	_set_anim(def.walk_anim)
-	NavigationServer3D.agent_set_position(agent, pos)
-	NavigationServer3D.agent_set_velocity_forced(agent, Vector3.ZERO)
+	set_glow(0)
+	_set_anim(_idle_or_walk(), -1.0, 0.0)
+	if agent.is_valid():
+		NavigationServer3D.agent_set_position(agent, pos)
+		NavigationServer3D.agent_set_velocity_forced(agent, Vector3.ZERO)

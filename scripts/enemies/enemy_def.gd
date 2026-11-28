@@ -1,16 +1,31 @@
 class_name EnemyDef
 extends Resource
-## Data for one enemy type (data/enemies/*.tres). Numbers here override Tuning defaults where set (> 0).
+## Data for one enemy family (data/enemies/*.tres), numbers from GAME_PLAN.md §7. Life and hits scale with
+## the monster level: life = life_mult × T(L) × variant; a hit = hit_share × R(L) × variant.
+## Numbers set to 0 fall back to Tuning defaults (the M0 bench enemies use those).
 
 @export var id := &""
+@export var name_id := ""                 ## strings/en.json key of the shown name
 @export var model_scene: PackedScene
 @export var model_scale := 1.0
+@export var tint := Color(1, 1, 1)        ## multiplies the model's albedo (grey-box family colour)
 @export var walk_anim := &""
-@export var walk_anim_speed := 1.0     ## playback speed so the feet roughly match the move speed
+@export var walk_anim_speed := 1.0        ## playback speed so the feet roughly match the move speed
 @export var attack_anim := &""
-@export var health := 0.0
+@export var attack_impact := 0.5          ## s into attack_anim where the blow lands (synced to the tell)
+@export var idle_anim := &""
+@export var death_anim := &""
+@export var rise_anim := &""              ## used when this family is raised as a Thrall
+@export var health := 0.0                 ## fixed life (M0 bench enemies); 0 = use life_mult × T(L)
+@export var life_mult := 1.0
+@export var hit_share := 0.05             ## share of R(L) per hit
+@export var attack_interval := 1.8        ## s between hits
+@export var tell := 0.5                   ## s of wind-up before a hit lands (readable tell)
+@export var attack_range := 0.0
 @export var speed := 0.0
+@export var lunge_speed := 0.0            ## > 0: lunges at targets standing still (the Hollowed)
 @export var radius := 0.0
+@export var xp_mult := 1.0
 ## Baked vertex animation for the far tier (written by tools/bake_vat.gd).
 @export_file("*.res") var vat_path := ""
 
@@ -22,3 +37,19 @@ func get_speed() -> float:
 
 func get_radius() -> float:
 	return radius if radius > 0.0 else Tuning.enemy_radius
+
+func get_attack_range() -> float:
+	return attack_range if attack_range > 0.0 else Tuning.enemy_attack_range
+
+## Life at a monster level for a variant (normal, champion, unique, minion). Level 0 = the bench's fixed
+## life (`health`, or Tuning.enemy_health).
+func life_at(level: int, variant: String) -> float:
+	if level <= 0:
+		return get_health()
+	return life_mult * Rules.trash_life(level) * float(Rules.VARIANTS[variant].life)
+
+func hit_at(level: int, variant: String) -> float:
+	return hit_share * Rules.ref_life(maxi(1, level)) * float(Rules.VARIANTS[variant].damage)
+
+func shown_name() -> String:
+	return GameData.text(name_id if name_id != "" else "enemy_" + String(id))

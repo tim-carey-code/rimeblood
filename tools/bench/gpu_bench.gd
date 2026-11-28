@@ -122,6 +122,8 @@ func set_quick() -> void:
 	counts = [50, 150]
 	presets = ["a", "c"]
 
+var _burst_cd := 0.0
+
 func _start_config() -> void:
 	if _arena:
 		_arena.queue_free()
@@ -131,13 +133,15 @@ func _start_config() -> void:
 	_arena = load("res://scenes/main/arena.tscn").instantiate()
 	_arena.auto_spawn = false
 	_arena.atmosphere = true
+	_arena.with_ui = false
 	add_child(_arena)
 	await _arena.navigation_ready()
+	_arena.player.god = true
+	Tuning.hit_stop = false
 	_arena.crowd.respawn = true
 	_arena.crowd.spawn_ring = Vector2(3.0, 30.0)   # the mob is there from the first frame, even at low fps
 	_arena.crowd.set_preset(cfg.preset)
 	_arena.crowd.spawn(cfg.count)
-	_arena.hud.visible = false
 	_frame_ms = PackedFloat32Array()
 	_draws = 0.0
 	_prims = 0.0
@@ -156,7 +160,10 @@ func _process(delta: float) -> void:
 		return
 	_t += delta
 	_arena.player.scripted_stick = Vector2(cos(_t * 0.5), sin(_t * 0.5)) * 0.4
-	_arena.player.skill_requested = true
+	_burst_cd -= delta
+	if _burst_cd <= 0.0:
+		_burst_cd = Tuning.skill_cooldown
+		_arena.skill.cast(_arena.player.global_position)
 	var now := Time.get_ticks_usec()
 	var ms := (now - _last_us) / 1000.0 if _last_us > 0 else 0.0
 	_last_us = now

@@ -12,6 +12,7 @@ func run() -> void:
 	Tuning.enemy_speed = 0.4         # and the crowd stays spread out, so every tier and LOD band is in use
 	var arena := await make_arena()
 	check(arena.play_preset == "b", "the game's default crowd preset is b (AnimationPlayer + LOD), c in reserve")
+	arena.player.god = true
 	var crowd := arena.crowd
 	crowd.respawn = true
 	crowd.spawn_ring = Vector2(3.0, 34.0)
@@ -65,7 +66,20 @@ func run() -> void:
 				for e in crowd.enemies:
 					if e.tier == 1 and crowd.in_view(e.global_position):
 						on_screen += 1
-				check(mm_visible == on_screen and on_screen > 0 and on_screen < crowd.vat_count, "c: only on-screen far enemies are MultiMesh instances (%d drawn of %d)" % [mm_visible, crowd.vat_count])
+				check(mm_visible == on_screen + crowd.vat_shadow_only and on_screen > 0 and mm_visible < crowd.vat_count,
+						"c: only far enemies on screen, or whose shadow reaches the screen, are drawn (%d on screen + %d for their shadow, of %d)" % [on_screen, crowd.vat_shadow_only, crowd.vat_count])
+				# M0 review: off-screen far enemies lost their shadows. Every far enemy whose shadow falls on screen
+				# is drawn, so its shadow stays (and its shadow point is on screen).
+				var off := crowd.shadow_offset()
+				var shadow_ok := true
+				var shadow_cases := 0
+				for e in crowd.enemies:
+					if e.tier == 1 and not crowd.in_view(e.global_position) and crowd.in_view(e.global_position + off):
+						shadow_cases += 1
+						if crowd.far_drawn(e.global_position) != 2:
+							shadow_ok = false
+				check(off.length() > 0.5, "the far tier knows where shadows fall (%.2f m from the feet)" % off.length())
+				check(shadow_ok, "c: off-screen far enemies whose shadow is on screen are drawn for it (%d such now)" % shadow_cases)
 				var box := crowd.multimesh_instance().custom_aabb
 				var all_in := true
 				for e in crowd.enemies:

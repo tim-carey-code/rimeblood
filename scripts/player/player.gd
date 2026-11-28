@@ -1,41 +1,82 @@
 class_name Player
 extends CharacterBody3D
-## The M0 player: left stick or WASD moves (camera-relative), a click on the ground walks there along the
-## navmesh, the right stick or the mouse sets facing, and skill_1 casts an area burst.
+## The hero (the Leechwright, grey-box). Movement: left stick or WASD (camera-relative), or a click on the
+## ground (walks there on the navmesh). Facing: right stick on a gamepad; the mouse cursor on keyboard and
+## mouse (whichever was used last owns facing: no timer). Combat: basic attack, Leech Bolt, Clot Shards,
+## Raise Thrall, Red Mist, the dodge roll, R3 target lock, Warmth, and a 1-row potion belt.
+## The skills themselves live in scripts/player/leechwright_skills.gd.
 
-signal skill_cast(center: Vector3)
+signal died
+signal leveled(level: int)
+signal message(text: String)
+signal interacted
+
+enum Mode { NORMAL, CASTING, DODGING, MISTING, DEAD }
+enum Device { KBM, PAD }
 
 const WORLD_MASK := 1
+const ENEMY_MASK := 4
 
 @export var model_scene: PackedScene
 @export var model_scale := 2.3
 @export var walk_anim := &"walk"
 @export var idle_anim := &"idle"
 
-var rig: ArpgCamera                  ## set by the arena
+var rig: ArpgCamera                  ## set by the world
+var crowd: Crowd
+var projectiles: Projectiles
+var feedback: Feedback
+var world: Node                      ## the GameWorld (interact target, respawn)
+var state := CharacterState.new()
+var skills: LeechwrightSkills
 var scripted_stick := Vector2.ZERO   ## bench and tests: acts like the left stick when the real one is idle
-var skill_requested := false         ## bench and tests: cast as soon as the cooldown allows
+var scripted_aim := Vector3.INF      ## tests: a world point to aim at (like the mouse cursor)
 var path := PackedVector3Array()     ## current click-move path (empty when not click-moving)
 var path_index := 0
 var facing := Vector3.FORWARD        ## ground direction the model faces
+var device := Device.PAD             ## who owns facing and aim: the last device used
+var mode := Mode.NORMAL
+var alive := true
+var god := false                     ## bench: hits are computed and shown but do not lower life
+var life := 76.0
+var warmth := 61.0
+var still_time := 0.0                ## s without moving (the Hollowed lunge at a target standing still)
+var lock_target: Enemy
+var dodge_charges := 2
+var dodges := 0
+var hits_taken := 0
+var hits_dodged := 0
 var casts := 0
-
 var _model: Node3D
 var _anim: AnimationPlayer
-var _cooldown := 0.0
 var _mouse_pos := Vector2.ZERO
-var _mouse_aim_until := -1.0
+var _mouse_seen := false
 var _click_held := false
 var _click_moved := false
 var _retarget_timer := 0.0
+var _mode_t := 0.0                   ## time left in CASTING / DODGING / MISTING
+var _invuln_t := 0.0
+var _dodge_dir := Vector3.ZERO
+var _dodge_recharge: Array[float] = []
+var _mist_from := Vector3.ZERO
+var _mist_to := Vector3.ZERO
+var _mist_total := 0.25
+var _mist_hits := {}
+var _blood_pool := 0.0
+var _blood_rate := 0.0
+var _warmth_pool := 0.0
+var _warmth_rate := 0.0
+var _aim_was := 0.0                  ## right-stick deflection last frame (lock flicks)
+var _wade := 0                       ## enemies overlapping the hero
 
 func _ready() -> void:
 	collision_layer = 2
-	collision_mask = WORLD_MASK | 4
+	collision_mask = WORLD_MASK      # enemies are not in the mask: a crowd never fully blocks the hero
 	if model_scene:
 		_model = model_scene.instantiate()
 		_model.scale = Vector3.ONE * model_scale
 		add_child(_model)
+		_dress_model()
 		var players := _model.find_children("*", "AnimationPlayer")
 		if players.size() > 0:
 			_anim = players[0]
@@ -43,27 +84,169 @@ func _ready() -> void:
 				if _anim.has_animation(a):
 					_anim.get_animation(a).loop_mode = Animation.LOOP_LINEAR
 			_play(idle_anim)
+	skills = LeechwrightSkills.new()
+	skills.name = "Skills"
+	skills.hero = self
+	add_child(skills)
+	dodge_charges = Tuning.dodge_charges
+	refill()
 
-func _play(anim: StringName) -> void:
+## Grey-box Leechwright: a dark coat tint and a pale porcelain mask on the head (no face, plan 2026-11-28).
+func _dress_model() -> void:
+	var coat := StandardMaterial3D.new()
+	coat.albedo_color = Color(0.32, 0.1, 0.12)
+	coat.roughness = 0.85
+	for n in _model.find_children("*", "MeshInstance3D"):
+		(n as MeshInstance3D).material_override = coat
+	var skel: Skeleton3D = null
+	var found := _model.find_children("*", "Skeleton3D")
+	if found.size() > 0:
+		skel = found[0]
+	var mask := MeshInstance3D.new()
+	mask.name = "Mask"
+	var sm := SphereMesh.new()
+	sm.radius = 0.12
+	sm.height = 0.3
+	sm.radial_segments = 12
+	sm.rings = 6
+	mask.mesh = sm
+	var porcelain := StandardMaterial3D.new()
+	porcelain.albedo_color = Color(0.9, 0.88, 0.84)
+	porcelain.roughness = 0.35
+	mask.material_override = porcelain
+	if skel:
+		var head := -1
+		for i in skel.get_bone_count():
+			if skel.get_bone_name(i).to_lower().contains("head"):
+				head = i
+				break
+		if head >= 0:
+			var att := BoneAttachment3D.new()
+			att.bone_idx = head
+			skel.add_child(att)
+			att.add_child(mask)
+			mask.position = Vector3(0, 0.16, 0.13)
+			mask.scale = Vector3(1.0, 1.0, 0.45)
+			return
+	add_child(mask)
+	mask.position = Vector3(0, 1.75, 0.2)
+
+func _play(anim: StringName, blend := 0.15, speed := 1.0) -> void:
 	if _anim and _anim.has_animation(anim) and _anim.current_animation != anim:
-		_anim.play(anim, 0.15)
+		_anim.play(anim, blend, speed)
+
+func play_action(anim: StringName, speed := 1.0) -> void:
+	if _anim and _anim.has_animation(anim):
+		_anim.play(anim, 0.05, speed)
+		_anim.seek(0.0, true)
+
+# --- Numbers --------------------------------------------------------------------------------------
+
+func max_life() -> float:
+	return state.max_life()
+
+func max_warmth() -> float:
+	return state.max_warmth()
+
+func refill() -> void:
+	life = max_life()
+	warmth = max_warmth()
+	_blood_pool = 0.0
+	_warmth_pool = 0.0
+
+func spend_warmth(cost: float) -> bool:
+	if warmth + 0.001 < cost:
+		message.emit(GameData.text("msg_no_warmth"))
+		return false
+	warmth -= cost
+	return true
+
+func gain_warmth(amount: float) -> void:
+	warmth = minf(max_warmth(), warmth + amount)
+
+## XP from a kill (the world calls this); levels up and refills.
+func gain_xp(amount: float) -> void:
+	var gained := state.add_xp(amount)
+	if gained > 0:
+		refill()
+		leveled.emit(state.level)
+		message.emit(GameData.text("msg_level_up") % state.level)
+
+# --- Input ----------------------------------------------------------------------------------------
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.4):
+		device = Device.PAD
+	elif event is InputEventMouseMotion or event is InputEventMouseButton:
+		device = Device.KBM
+		_mouse_seen = true
+		_mouse_pos = event.position
+	elif event is InputEventKey:
+		device = Device.KBM
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
-		_mouse_pos = event.position
-		_mouse_aim_until = _now() + Tuning.mouse_aim_hold
 		if _click_held:
 			_click_moved = true
 	elif event is InputEventMouseButton and event.is_action("move_click"):
-		_mouse_pos = event.position
 		_click_held = event.pressed
 		_click_moved = false
-		if event.pressed:
-			move_to_screen_point(event.position)
-			_mouse_aim_until = _now() + Tuning.mouse_aim_hold
+		if event.pressed and alive:
+			_on_left_click(event.position, event.shift_pressed)
+	if not alive:
+		return
+	if event.is_action_pressed("basic_attack") and near_interactable():
+		interact()   # A rests at the fire when next to it (plan §3: A interacts if something is there)
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("lock"):
+		toggle_lock()
+	elif event.is_action_pressed("dodge"):
+		dodge()
+	elif event.is_action_pressed("interact"):
+		interact()
+	for i in 4:
+		if event.is_action_pressed("belt_%d" % (i + 1)):
+			drink(i)
+
+## Left click: on an enemy (or with Shift) it is the basic attack; on the fire it rests; else it walks.
+func _on_left_click(screen_pos: Vector2, attack_in_place: bool) -> void:
+	var p := screen_to_ground(screen_pos)
+	if p == Vector3.INF:
+		return
+	if world and world.has_method("interact_point") and world.interact_point(p):
+		interact()
+		return
+	var target := enemy_near_point(p, 1.2)
+	if target or attack_in_place:
+		path = PackedVector3Array()
+		skills.request("basic_attack", target)
+		return
+	move_to_screen_point(screen_pos)
+
+func near_interactable() -> bool:
+	return world != null and world.has_method("can_interact") and world.can_interact(self)
+
+func interact() -> void:
+	if world and world.has_method("try_interact") and world.try_interact(self):
+		interacted.emit()
 
 func _now() -> float:
 	return Time.get_ticks_msec() / 1000.0
+
+## The hostile nearest a ground point within `radius`, or null.
+func enemy_near_point(p: Vector3, radius: float) -> Enemy:
+	if crowd == null:
+		return null
+	var list := crowd.hostiles_near(p, radius)
+	return list[0] if list.size() > 0 else null
+
+## Ray from the camera through a screen point onto the ground plane at the hero's feet.
+func screen_to_ground(screen_pos: Vector2) -> Vector3:
+	if not rig:
+		return Vector3.INF
+	var cam := rig.camera
+	var hit: Variant = Plane(Vector3.UP, global_position.y).intersects_ray(cam.project_ray_origin(screen_pos), cam.project_ray_normal(screen_pos))
+	return hit if hit != null else Vector3.INF
 
 ## Ray from the camera through a screen point onto the world; returns the closest navmesh point,
 ## or Vector3.INF if the ray hits nothing.
@@ -111,35 +294,105 @@ func move_to(world_point: Vector3) -> bool:
 	path_index = 1 if path.size() > 1 else 0
 	return path.size() > 0
 
-func _physics_process(delta: float) -> void:
-	_cooldown = maxf(0.0, _cooldown - delta)
+## The left stick (or WASD, or the scripted stick) as a ground direction; zero when idle.
+func move_input() -> Vector3:
 	var stick := Input.get_vector("move_left", "move_right", "move_up", "move_down", Tuning.stick_deadzone)
 	if stick == Vector2.ZERO:
 		stick = scripted_stick
+	if stick == Vector2.ZERO or not rig:
+		return Vector3.ZERO
+	return rig.stick_to_ground(stick.limit_length(1.0))
+
+## Where keyboard-and-mouse aims: the cursor on the ground (or the scripted aim point in tests).
+func cursor_point() -> Vector3:
+	if scripted_aim != Vector3.INF:
+		return scripted_aim
+	if not _mouse_seen or not rig:
+		return Vector3.INF
+	return screen_to_ground(_mouse_pos)
+
+func uses_cursor() -> bool:
+	return scripted_aim != Vector3.INF or (device == Device.KBM and _mouse_seen)
+
+# --- Per tick -------------------------------------------------------------------------------------
+
+func _physics_process(delta: float) -> void:
+	_tick_resources(delta)
+	_tick_dodge_charges(delta)
+	_invuln_t = maxf(0.0, _invuln_t - delta)
+	_update_lock()
+	if not alive:
+		velocity = Vector3.ZERO
+		return
 	var move := Vector3.ZERO
-	if stick != Vector2.ZERO and rig:
-		path = PackedVector3Array()        # the stick always wins over a click-move
-		move = rig.stick_to_ground(stick.limit_length(1.0))
-	else:
-		if _click_held and _click_moved:
-			_retarget_timer -= delta
-			if _retarget_timer <= 0.0:
-				_retarget_timer = 0.15
-				move_to_screen_point(_mouse_pos)
-		move = _follow_path()
-	velocity = move * Tuning.player_speed
+	match mode:
+		Mode.DODGING:
+			_mode_t -= delta
+			velocity = _dodge_dir * (Tuning.dodge_distance / Tuning.dodge_time)
+			move_and_slide()
+			if _model:
+				var t := 1.0 - clampf(_mode_t / Tuning.dodge_time, 0.0, 1.0)
+				_model.rotation = Vector3(t * TAU, atan2(_dodge_dir.x, _dodge_dir.z), 0.0)
+			if _mode_t <= 0.0:
+				_end_special()
+			_after_move(Vector3.ZERO, delta)
+			return
+		Mode.MISTING:
+			_mode_t -= delta
+			var t := 1.0 - clampf(_mode_t / _mist_total, 0.0, 1.0)
+			var goal := _mist_from.lerp(_mist_to, t)
+			velocity = (goal - global_position) / maxf(delta, 0.001)
+			velocity.y = 0.0
+			move_and_slide()
+			skills.mist_sweep(_mist_hits)
+			if _mode_t <= 0.0:
+				skills.mist_sweep(_mist_hits)
+				_end_special()
+				if feedback:
+					feedback.burst(global_position)
+			_after_move(Vector3.ZERO, delta)
+			return
+		Mode.CASTING:
+			_mode_t -= delta
+			if _mode_t <= 0.0:
+				mode = Mode.NORMAL
+	if mode == Mode.NORMAL:
+		var stick := move_input()
+		if stick != Vector3.ZERO:
+			path = PackedVector3Array()        # the stick always wins over a click-move
+			move = stick
+		else:
+			if _click_held and _click_moved:
+				_retarget_timer -= delta
+				if _retarget_timer <= 0.0:
+					_retarget_timer = 0.15
+					move_to_screen_point(_mouse_pos)
+			move = _follow_path()
+			move = skills.approach_move(move)
+	var speed := Tuning.player_speed * (Tuning.crowd_wade_slow if _wade >= 3 else 1.0)
+	velocity = move * speed
 	velocity.y = 0.0
 	move_and_slide()
-	_update_facing(move, delta)
-	if move.length() > 0.05:
-		_play(walk_anim)
+	_after_move(move, delta)
+	skills.tick(delta)
+
+func _after_move(move: Vector3, delta: float) -> void:
+	if move.length() > 0.05 or mode == Mode.DODGING or mode == Mode.MISTING:
+		still_time = 0.0
 	else:
-		_play(idle_anim)
-	if (Input.is_action_just_pressed("skill_1") or skill_requested or Input.is_action_pressed("skill_1")) and _cooldown <= 0.0:
-		skill_requested = false
-		_cooldown = Tuning.skill_cooldown
-		casts += 1
-		skill_cast.emit(global_position)
+		still_time += delta
+	_wade = 0
+	if crowd:
+		for e in crowd.enemies:
+			if e.global_position.distance_squared_to(global_position) < 0.81:
+				_wade += 1
+	if mode == Mode.NORMAL or mode == Mode.CASTING:
+		_update_facing(move, delta)
+	if mode == Mode.NORMAL:
+		if move.length() > 0.05:
+			_play(walk_anim)
+		elif _anim and (_anim.current_animation == walk_anim or not _anim.is_playing()):
+			_play(idle_anim)
 
 func _follow_path() -> Vector3:
 	while path_index < path.size():
@@ -153,26 +406,274 @@ func _follow_path() -> Vector3:
 	path = PackedVector3Array()
 	return Vector3.ZERO
 
+## Facing: the right stick on a gamepad (or the locked target), the cursor on keyboard and mouse, else the
+## way the hero walks. The device used last decides; there is no timer, so the mouse keeps facing until a
+## gamepad is touched.
 func _update_facing(move: Vector3, delta: float) -> void:
 	var want := Vector3.ZERO
 	var aim := Input.get_vector("aim_left", "aim_right", "aim_up", "aim_down", 0.3)
 	if aim != Vector2.ZERO and rig:
 		want = rig.stick_to_ground(aim)
-	elif _now() < _mouse_aim_until and rig:
-		var cam := rig.camera
-		var hit: Variant = Plane(Vector3.UP, global_position.y).intersects_ray(
-				cam.project_ray_origin(_mouse_pos), cam.project_ray_normal(_mouse_pos))
-		if hit != null:
-			want = (hit as Vector3) - global_position
+	elif uses_cursor():
+		var c := cursor_point()
+		if c != Vector3.INF:
+			want = c - global_position
 			want.y = 0.0
+	elif lock_target and is_instance_valid(lock_target) and move == Vector3.ZERO:
+		want = lock_target.global_position - global_position
+		want.y = 0.0
 	elif move != Vector3.ZERO:
 		want = move
 	if want.length() > 0.01:
-		want = want.normalized()
+		face_toward(want.normalized(), delta)
+
+func face_toward(dir: Vector3, delta := -1.0) -> void:
+	dir.y = 0.0
+	if dir.length() < 0.001:
+		return
+	dir = dir.normalized()
+	if delta < 0.0:
+		facing = dir
+	else:
 		var a := atan2(facing.x, facing.z)
-		var b := atan2(want.x, want.z)
+		var b := atan2(dir.x, dir.z)
 		var t := clampf(Tuning.player_turn_speed * delta, 0.0, 1.0)
 		var ang := lerp_angle(a, b, t)
 		facing = Vector3(sin(ang), 0.0, cos(ang))
 	if _model:
-		_model.rotation.y = atan2(facing.x, facing.z)   # glTF models face +Z
+		_model.rotation = Vector3(0.0, atan2(facing.x, facing.z), 0.0)   # glTF models face +Z
+
+func _tick_resources(delta: float) -> void:
+	if not alive:
+		return
+	warmth = minf(max_warmth(), warmth + max_warmth() * 0.02 * delta)
+	if _blood_pool > 0.0:
+		var h := minf(_blood_pool, _blood_rate * delta)
+		_blood_pool -= h
+		life = minf(max_life(), life + h)
+	if _warmth_pool > 0.0:
+		var w := minf(_warmth_pool, _warmth_rate * delta)
+		_warmth_pool -= w
+		warmth = minf(max_warmth(), warmth + w)
+
+# --- Busy states ----------------------------------------------------------------------------------
+
+func is_busy() -> bool:
+	return mode != Mode.NORMAL or not alive
+
+func begin_cast(root_time: float) -> void:
+	mode = Mode.CASTING
+	_mode_t = root_time
+	path = PackedVector3Array()
+	casts += 1
+
+func _end_special() -> void:
+	mode = Mode.NORMAL
+	_mode_t = 0.0
+	if _model:
+		_model.visible = true
+		_model.rotation = Vector3(0.0, atan2(facing.x, facing.z), 0.0)
+
+## The dodge roll: 4 m in 0.35 s along the left stick (never the lock), no damage for the first 0.2 s,
+## 2 charges each back 2.5 s after use. It cancels a cast.
+func dodge() -> bool:
+	if not alive or dodge_charges <= 0 or mode == Mode.DODGING or mode == Mode.MISTING:
+		return false
+	var dir := move_input()
+	if dir == Vector3.ZERO:
+		dir = facing
+	dodge_charges -= 1
+	_dodge_recharge.append(Tuning.dodge_recharge)
+	_dodge_dir = dir.normalized()
+	facing = _dodge_dir
+	mode = Mode.DODGING
+	_mode_t = Tuning.dodge_time
+	_invuln_t = Tuning.dodge_invuln
+	path = PackedVector3Array()
+	dodges += 1
+	return true
+
+func _tick_dodge_charges(delta: float) -> void:
+	for i in range(_dodge_recharge.size() - 1, -1, -1):
+		_dodge_recharge[i] -= delta
+		if _dodge_recharge[i] <= 0.0:
+			_dodge_recharge.remove_at(i)
+			dodge_charges = mini(Tuning.dodge_charges, dodge_charges + 1)
+
+func dodge_recharge_left() -> float:
+	return _dodge_recharge[0] if _dodge_recharge.size() > 0 else 0.0
+
+func is_invulnerable() -> bool:
+	return _invuln_t > 0.0
+
+## Red Mist's travel (called by the skill): from here to `to` in `time`, through enemies.
+func start_mist(to: Vector3, time: float) -> void:
+	_mist_from = global_position
+	_mist_to = to
+	_mist_total = time
+	_mode_t = time
+	_mist_hits = {}
+	mode = Mode.MISTING
+	path = PackedVector3Array()
+	var d := to - global_position
+	d.y = 0.0
+	if d.length() > 0.01:
+		facing = d.normalized()
+	if _model:
+		_model.visible = false
+	if feedback:
+		feedback.burst(global_position)
+
+func mist_segment() -> Array:
+	return [_mist_from, global_position]
+
+# --- Damage, death, potions -----------------------------------------------------------------------
+
+## An enemy's blow landed (the Crowd calls this at the end of its tell).
+func take_enemy_hit(e: Enemy) -> void:
+	if not alive:
+		return
+	if is_invulnerable():
+		hits_dodged += 1
+		if feedback:
+			feedback.number(global_position, 0.0, Color(1.0, 0.95, 0.6), "dodged")
+		return
+	var dmg := Rules.damage_taken(e.hit_damage, true, state.defence(), maxi(e.level, 1))
+	hits_taken += 1
+	if feedback:
+		feedback.number(global_position, dmg, Color(1.0, 0.35, 0.3))
+	if god:
+		return
+	life -= dmg
+	if life <= 0.0:
+		life = 0.0
+		die()
+
+func die() -> void:
+	if not alive:
+		return
+	alive = false
+	mode = Mode.DEAD
+	path = PackedVector3Array()
+	lock_target = null
+	_blood_pool = 0.0
+	_warmth_pool = 0.0
+	if _model:
+		_model.visible = true
+		_model.rotation = Vector3(0.0, atan2(facing.x, facing.z), 0.0)
+	play_action(&"die")
+	died.emit()
+
+func revive_at(pos: Vector3) -> void:
+	global_position = pos
+	reset_physics_interpolation()
+	alive = true
+	mode = Mode.NORMAL
+	_mode_t = 0.0
+	velocity = Vector3.ZERO
+	path = PackedVector3Array()
+	refill()
+	dodge_charges = Tuning.dodge_charges
+	_dodge_recharge.clear()
+	_play(idle_anim, 0.0)
+	if rig:
+		rig.snap()
+
+## Drinks the potion in belt slot `slot` (0-3). Heals over 2 s; a second one adds to the pool, not the rate.
+func drink(slot: int) -> bool:
+	if not alive:
+		return false
+	var kind := state.take_potion(slot)
+	match kind:
+		"blood":
+			_blood_pool += Tuning.small_blood
+			_blood_rate = Tuning.small_blood / Tuning.potion_time
+		"warmth":
+			_warmth_pool += Tuning.small_warmth
+			_warmth_rate = Tuning.small_warmth / Tuning.potion_time
+		_:
+			return false
+	return true
+
+# --- Target lock (plan §3) ------------------------------------------------------------------------
+
+func toggle_lock() -> Enemy:
+	if lock_target:
+		lock_target = null
+		return null
+	lock_target = pick_lock_target(facing, null)
+	return lock_target
+
+static func _priority(e: Enemy) -> int:
+	match e.variant:
+		"unique": return 3
+		"champion": return 2
+	return 1
+
+## The best target within 20 m in a 60° cone round `dir`: a unique over a champion over a normal one, if it
+## is within 1.5× the nearest's distance. With nothing in the cone, the nearest within range.
+func pick_lock_target(dir: Vector3, exclude: Enemy, fallback := true) -> Enemy:
+	if crowd == null:
+		return null
+	var cone := cos(deg_to_rad(Tuning.lock_cone_deg * 0.5))
+	var r2 := Tuning.lock_range * Tuning.lock_range
+	var in_cone: Array[Enemy] = []
+	var nearest_any: Enemy = null
+	var nearest_any_d := INF
+	for e in crowd.enemies:
+		if e == exclude or not e.alive:
+			continue
+		var to := e.global_position - global_position
+		to.y = 0.0
+		var d2 := to.length_squared()
+		if d2 > r2:
+			continue
+		if d2 < nearest_any_d:
+			nearest_any_d = d2
+			nearest_any = e
+		if d2 < 0.01 or to.normalized().dot(dir) >= cone:
+			in_cone.append(e)
+	if in_cone.is_empty():
+		return nearest_any if fallback else null
+	var nearest_d := INF
+	for e in in_cone:
+		nearest_d = minf(nearest_d, e.global_position.distance_to(global_position))
+	var best: Enemy = null
+	var best_key := Vector2(-1, -INF)
+	for e in in_cone:
+		var d := e.global_position.distance_to(global_position)
+		if d > nearest_d * 1.5 + 0.01:
+			continue
+		var key := Vector2(_priority(e), -d)
+		if key.x > best_key.x or (key.x == best_key.x and key.y > best_key.y):
+			best_key = key
+			best = e
+	return best
+
+func _update_lock() -> void:
+	if lock_target == null:
+		_aim_was = 0.0
+		return
+	if not is_instance_valid(lock_target) or not lock_target.alive:
+		var last := lock_target.global_position if is_instance_valid(lock_target) else global_position
+		lock_target = null
+		if Tuning.lock_jump_on_kill and crowd:
+			var near := crowd.hostiles_near(last, Tuning.lock_jump_range)
+			if near.size() > 0:
+				lock_target = near[0]
+		return
+	if lock_target.global_position.distance_to(global_position) > Tuning.lock_break_range:
+		lock_target = null
+		return
+	# A firm right-stick flick switches to the best target that way.
+	var aim := Input.get_vector("aim_left", "aim_right", "aim_up", "aim_down", 0.3)
+	var mag := aim.length()
+	if mag >= Tuning.lock_flick_threshold and _aim_was < 0.5 and rig:
+		flick_lock(rig.stick_to_ground(aim.normalized()))
+	_aim_was = mag
+
+func flick_lock(dir: Vector3) -> Enemy:
+	var next := pick_lock_target(dir.normalized(), lock_target, false)
+	if next:
+		lock_target = next
+	return lock_target

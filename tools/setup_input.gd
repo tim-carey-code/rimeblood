@@ -40,17 +40,37 @@ func _actions() -> Dictionary:
 		"aim_right": [_axis(JOY_AXIS_RIGHT_X, 1.0)],
 		"aim_up": [_axis(JOY_AXIS_RIGHT_Y, -1.0)],
 		"aim_down": [_axis(JOY_AXIS_RIGHT_Y, 1.0)],
-		# Click on the ground: walk there on the navmesh.
+		# Click on the ground: walk there on the navmesh (on an enemy: the basic attack; on the fire: rest).
 		"move_click": [_mouse(MOUSE_BUTTON_LEFT)],
-		# The M0 test skill (an area burst around the player).
-		"skill_1": [_pad_button(JOY_BUTTON_A), _axis(JOY_AXIS_TRIGGER_RIGHT, 1.0), _mouse(MOUSE_BUTTON_RIGHT), _key(KEY_Q), _key(KEY_SPACE)],
-		# Debug: cycle the crowd mode, toggle the perf overlay.
+		# Combat (GAME_PLAN.md §3). A: basic attack (or rest when next to the fire). X, Y, B, RB, RT: skills
+		# 1-5, the movement skill (Red Mist) on RB. LT: dodge. R3: target lock (and nothing else).
+		# Keyboard: WASD moves (kept from M0), so the skill keys are right mouse, Q, E, R; Space dodges;
+		# middle mouse or T locks; F rests at the fire; 1-4 drink.
+		"basic_attack": [_pad_button(JOY_BUTTON_A)],
+		"skill_1": [_pad_button(JOY_BUTTON_X), _mouse(MOUSE_BUTTON_RIGHT)],
+		"skill_2": [_pad_button(JOY_BUTTON_Y), _key(KEY_Q)],
+		"skill_3": [_pad_button(JOY_BUTTON_B), _key(KEY_E)],
+		"skill_4": [_pad_button(JOY_BUTTON_RIGHT_SHOULDER), _key(KEY_R)],
+		"skill_5": [_axis(JOY_AXIS_TRIGGER_RIGHT, 1.0)],
+		"dodge": [_axis(JOY_AXIS_TRIGGER_LEFT, 1.0), _key(KEY_SPACE)],
+		"lock": [_pad_button(JOY_BUTTON_RIGHT_STICK), _mouse(MOUSE_BUTTON_MIDDLE), _key(KEY_T)],
+		"interact": [_key(KEY_F)],
+		# The 1-row belt: d-pad left, up, right, down = slots 1-4 (keys 1-4).
+		"belt_1": [_pad_button(JOY_BUTTON_DPAD_LEFT), _key(KEY_1)],
+		"belt_2": [_pad_button(JOY_BUTTON_DPAD_UP), _key(KEY_2)],
+		"belt_3": [_pad_button(JOY_BUTTON_DPAD_RIGHT), _key(KEY_3)],
+		"belt_4": [_pad_button(JOY_BUTTON_DPAD_DOWN), _key(KEY_4)],
+		# Screens: Start (or Escape) opens the menu; C the character sheet, K the skill tree.
+		"pause": [_pad_button(JOY_BUTTON_START), _key(KEY_ESCAPE)],
+		"character": [_key(KEY_C)],
+		"skills_menu": [_key(KEY_K)],
+		# Debug: cycle the crowd mode, the perf overlay, the minion spike (Thrall cap 16), damage numbers.
 		"debug_crowd_mode": [_pad_button(JOY_BUTTON_BACK), _key(KEY_F2)],
 		"debug_overlay": [_key(KEY_F3)],
-		# Menus: B (or Escape) cancels, Start (or Escape) pauses. R3 (right stick press) is kept free for
-		# target lock (owner's request), so nothing here may bind JOY_BUTTON_RIGHT_STICK.
+		"debug_thrall_spike": [_key(KEY_F4)],
+		"toggle_damage_numbers": [_key(KEY_F6)],
+		# Menus: B (or Escape) cancels. R3 (right stick press) is target lock only (owner's request).
 		"ui_cancel": [_key(KEY_ESCAPE), _pad_button(JOY_BUTTON_B)],
-		"pause": [_pad_button(JOY_BUTTON_START), _key(KEY_ESCAPE)],
 	}
 
 func _init() -> void:

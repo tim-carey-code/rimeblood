@@ -5,8 +5,9 @@ extends "res://tools/tests/test_base.gd"
 
 func run() -> void:
 	# The input map as saved in project.godot by tools/setup_input.gd (the test strips joypad events from the
-	# live InputMap): R3 is free for target lock; B cancels in menus.
+	# live InputMap): R3 is target lock and nothing else; B cancels in menus.
 	var r3 := 0
+	var r3_lock := false
 	var b_cancels := false
 	for prop in ProjectSettings.get_property_list():
 		var pname: String = prop.name
@@ -16,9 +17,10 @@ func run() -> void:
 		for e: InputEvent in ProjectSettings.get_setting(pname).events:
 			if e is InputEventJoypadButton and e.button_index == JOY_BUTTON_RIGHT_STICK:
 				r3 += 1
+				r3_lock = action == "lock"
 			if action == "ui_cancel" and e is InputEventJoypadButton and e.button_index == JOY_BUTTON_B:
 				b_cancels = true
-	check(r3 == 0, "no action uses R3 (kept for target lock)")
+	check(r3 == 1 and r3_lock, "R3 is bound once, to target lock")
 	check(b_cancels, "gamepad B is a ui_cancel button")
 	var arena := await make_arena()
 	var p := arena.player
@@ -122,3 +124,29 @@ func run() -> void:
 	Input.parse_input_event(motion)
 	await frames(30)
 	check(p.facing.dot(rig.ground_right()) > 0.9, "the mouse cursor sets facing (dot %.2f)" % p.facing.dot(rig.ground_right()))
+
+	# M0 review: the mouse kept facing only 1.5 s. Now the last device used owns facing, with no timer: walking
+	# away with the keys for 3 s, the hero still faces the cursor.
+	Input.action_press("move_up", 1.0)
+	await frames(180)
+	Input.action_release("move_up")
+	await frames(2)
+	var cursor := p.cursor_point()
+	var to_cursor := cursor - p.global_position
+	to_cursor.y = 0.0
+	check(p.device == Player.Device.KBM and p.facing.dot(to_cursor.normalized()) > 0.9,
+			"after 3 s of walking the hero still faces the cursor (dot %.2f)" % p.facing.dot(to_cursor.normalized()))
+	# A gamepad touch hands facing back to the sticks: with no aim, the hero faces where it walks.
+	var pad := InputEventJoypadButton.new()
+	pad.button_index = JOY_BUTTON_LEFT_SHOULDER
+	pad.pressed = true
+	Input.parse_input_event(pad)
+	var pad_up := pad.duplicate()
+	pad_up.pressed = false
+	Input.parse_input_event(pad_up)
+	await frames(2)
+	check(p.device == Player.Device.PAD, "a gamepad button makes the gamepad the active device")
+	Input.action_press("move_left", 1.0)
+	await frames(30)
+	Input.action_release("move_left")
+	check(p.facing.dot(-rig.ground_right()) > 0.9, "on the gamepad, the hero faces where it walks (dot %.2f)" % p.facing.dot(-rig.ground_right()))
