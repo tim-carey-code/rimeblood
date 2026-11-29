@@ -81,6 +81,10 @@ func run() -> void:
 		await frames(1)
 		t += 1.0 / 60.0
 	check(brain.awake, "it wakes when the hero walks into the yard (%.1f s)" % t)
+	await frames(3)
+	var hud_col: Color = w.hud.target_name.get_theme_color("font_color") if w.hud else Color.BLACK
+	check(w.hud != null and w.hud.target_box.visible and w.hud.target_name.text.begins_with(boss.display_name) and hud_col.is_equal_approx(Color(1.0, 0.45, 0.35)),
+		"the HUD shows the hunting boss's name and bar without a lock, in the boss colour (%s)" % (w.hud.target_name.text if w.hud else "no HUD"))
 	hero.path = PackedVector3Array()
 	var fight_t := 0.0
 	var escaping := false

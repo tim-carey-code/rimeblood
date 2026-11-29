@@ -253,6 +253,9 @@ func _update_target(p: Player) -> void:
 	for a in t.affixes:
 		aff.append(GameData.text("affix_" + a))
 	target_name.text = nm + ("  (%s)" % ", ".join(aff) if aff.size() > 0 else "") + ("  [locked]" if t == p.lock_target else "")
-	target_name.add_theme_color_override("font_color", GOLD if t.variant == "unique" else (BLUE if t.variant == "champion" else Color(0.9, 0.9, 0.9)))
+	var col := GOLD if t.variant == "unique" else (BLUE if t.variant == "champion" else Color(0.9, 0.9, 0.9))
+	if t.variant == "boss":
+		col = Color(1.0, 0.45, 0.35)          # M4b: a boss's name and bar (the Sledge-Hound) whenever it hunts within 25 m
+	target_name.add_theme_color_override("font_color", col)
 	target_bar.max_value = t.max_health
 	target_bar.value = t.health
