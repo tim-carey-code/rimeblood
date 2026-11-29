@@ -134,6 +134,12 @@ var whiteout_outline_range := 12.0 ## m: enemy outlines within this (§8, §9)
 var outline_width := 0.035         ## m
 var outline_color := Color(0.03, 0.05, 0.09)
 var outline_tell_color := Color(0.373, 0.882, 1.0)
+# Footprints in the snow (night look; systems/look/footprints.gd). Visual only.
+var footprint_every := 0.62        ## m walked between prints (left, right, left...)
+var footprint_life := 18.0         ## s a print lasts at night (it fades over the last two thirds)
+var whiteout_footprint_life := 6.0 ## s in the Whiteout: the storm fills them in
+var footprint_strength := 0.55     ## how dark a fresh print is (decal albedo mix)
+var footprint_pool := 64
 # Blood on snow (night look): fresh hits brighter and steaming, then the palette's #8e0f14, gone after blood_decal_life.
 var blood_fresh_time := 4.0        ## s a splash stays bright before it darkens to the palette's blood
 var blood_fresh_glow := 0.6        ## a fresh splash's faint glow (it reads at night)

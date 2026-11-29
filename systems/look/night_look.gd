@@ -10,6 +10,7 @@ extends Node3D
 ##     (a 3D lookup table: shadows and mid-tones pushed cold, warm and red hues kept), a vignette, SSAO
 ##   - readability (§9): a small warm light and a cold rim light on the hero; enemies' cyan eyes and cold rim are
 ##     their material (Crowd); outlines within 12 m in the Whiteout; item labels on the screen; beams without fog
+##   - footprints: the hero's boot prints in the snow, fading (faster in the Whiteout)
 ##   - the Whiteout toggle (F10, Options): heavier, faster snow, denser and paler fog (sight -40%), a dimmer moon,
 ##     enemy outlines within 12 m. Visuals and readability only; its rules are M4.
 
@@ -39,6 +40,7 @@ var outline_material: ShaderMaterial
 var outline_tell_material: ShaderMaterial
 var outlined := 0                    ## enemies drawn with an outline now (tests)
 var ambience: Node
+var footprints: Footprints
 var backdrop: Array[ShaderMaterial] = []   ## the glacier and the valley mist: dimmed in the Whiteout
 var _backdrop_base := {}                   ## material -> its normal values
 var _outline_t := 0.0
@@ -69,6 +71,9 @@ func setup(w: GameWorld) -> void:
 		add_child(layer)
 		layer.add_child(labels)
 		w.rig.camera.cull_mask &= ~GroundItems.SCREEN_LABEL_LAYER
+	footprints = Footprints.new()
+	footprints.name = "Footprints"
+	add_child(footprints)
 	ambience = Ambience.new()
 	ambience.name = "Ambience"
 	add_child(ambience)
@@ -339,6 +344,7 @@ func _process(delta: float) -> void:
 	hero_rim.global_position = at + fwd * 1.5 + Vector3(0, 2.3, 0)
 	fog_clear.global_position = Vector3(at.x, at.y + 4.0, at.z)
 	snow_material.set_shader_parameter("hero_pos", at)
+	footprints.update(hero, delta)
 	if fire_light:
 		var f := 0.86 + 0.08 * sin(_time * 9.1) + 0.05 * sin(_time * 23.7 + 1.3) + 0.04 * sin(_time * 4.3)
 		fire_light.light_energy = Tuning.look_fire_energy * f

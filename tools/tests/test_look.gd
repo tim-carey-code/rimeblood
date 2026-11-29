@@ -271,5 +271,41 @@ func run() -> void:
 		"the fire crackles and the wind blows (two looping sound slots, code-made stand-ins)")
 	var ls := SoundBank.loop_stream("amb_wind") as AudioStreamWAV
 	check(ls != null and ls.loop_mode == AudioStreamWAV.LOOP_FORWARD and ls.loop_end > 0, "the ambience loops")
+
+	# --- Footprints in the snow (M2's first cut, built) ---
+	var fp := look.footprints
+	place_hero(sq, Vector3(0.5, 0, -14.0), Vector3(0, 0, -1))
+	await frames(3)
+	var p0 := fp.placed
+	var start := hero.global_position
+	var dir := Vector3(0, 0, -1)
+	hero.scripted_stick = Vector2(dir.dot(sq.rig.ground_right()), -dir.dot(sq.rig.ground_forward())).normalized()
+	await frames(60)
+	hero.scripted_stick = Vector2.ZERO
+	var walked := Vector2(hero.global_position.x - start.x, hero.global_position.z - start.z).length()
+	var made := fp.placed - p0
+	check(made >= int(walked / Tuning.footprint_every) - 1 and made >= 4, "walking %.1f m leaves %d boot prints (one every %.2f m)" % [walked, made, Tuning.footprint_every])
+	var on_path := true
+	var sides: Array[float] = []
+	for d: Decal in fp.get_children():
+		if d.visible:
+			var off := d.global_position.x - start.x
+			on_path = on_path and absf(off) < 0.6 and d.global_position.z <= start.z + 0.1
+			sides.append(signf(off - (hero.global_position.x - start.x) * 0.5))
+	check(on_path and sides.has(1.0) and sides.has(-1.0), "they lie along the line he walked, left and right of it")
+	var newest: Decal = fp.get_child((fp._next - 1 + fp.pool_size()) % fp.pool_size())
+	check(near(fp.newest_life(), Tuning.footprint_life) or fp.newest_life() > Tuning.footprint_life - 1.5, "a print lasts %.0f s at night" % Tuning.footprint_life)
+	var ang := Vector3(0, 0, -1).rotated(Vector3.UP, newest.rotation.y)
+	check(ang.dot(dir) > 0.9, "its toe points the way he walked")
+	for i in 300:
+		fp.place(hero.global_position, dir)
+	check(fp.pool_size() == Tuning.footprint_pool and fp.showing() <= Tuning.footprint_pool, "a long walk reuses the pool (%d decals)" % fp.pool_size())
+	look.set_whiteout(true)
+	fp.place(hero.global_position, dir)
+	check(near(fp.newest_life(), Tuning.whiteout_footprint_life) and Tuning.whiteout_footprint_life < Tuning.footprint_life,
+		"in the Whiteout the storm fills a print in after %.0f s" % Tuning.whiteout_footprint_life)
+	look.set_whiteout(false)
+	fp.update(hero, Tuning.footprint_life + 0.1)
+	check(fp.showing() == 0, "and every print is gone once its time is up")
 	sq.queue_free()
 	await frames(2)
