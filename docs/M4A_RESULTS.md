@@ -172,6 +172,14 @@ respawn at the last waypoint or town, levelling, waypoints, the minimap. Four fi
    question, the cancel, the drop from the backpack and from the hand, on the navmesh at the feet, shown under Very
    strict, kept past 200 more drops, picked up again with A. Known: like all loot, items on the ground are not saved
    when you quit.
+3. **The waypoint is not the town fire.** Every zone's waypoint is now a **ward flame**: cold blue-white (light
+   `#9eccff`, blue-white particles) on a carved octagonal stone with two rune bands that glow when it is found, in the
+   ring of standing stones; the campfire stones and the orange light are gone. The town's great fire stays the only
+   warm flame. On both maps the waypoint is a blue-white flame on a small stone (grey until found) and the town fire an
+   orange disc; the legend says so. `test_saves_world` checks the cold light, the stone and no campfire in Saltwick,
+   Drift Road and Blackpine, and the two map colours. Before / after (Saltwick, the fire top left, the waypoint bottom
+   right; and the full map): `~/.local/share/openclaw/rimeblood/m4a/fixes/m4a_12_saltwick_fire_and_waypoint_{before,after}.png`,
+   `m4a_12b_saltwick_full_map_{before,after}.png` (`tools/capture/capture_m4a.tscn`, `shots=saltwick_waypoint`).
 
 ## Verification (all by agent)
 

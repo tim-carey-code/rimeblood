@@ -21,7 +21,7 @@ Saltwick Hold; after that it loads him where he last touched a waypoint. To star
 
 | Do | Pad | Keyboard and mouse |
 |---|---|---|
-| Use a waypoint (travel menu) | A next to its fire | F, or click it |
+| Use a waypoint (travel menu) | A next to its blue ward flame | F, or click it |
 | In the menu: choose, travel, close | d-pad or stick, A, B | arrows and Enter, or click a row; Esc or click outside |
 | Full map | **View** (Back): a tap opens and closes it; the corner map shows "Back: map" | **Tab** |
 | Close the map | View or B | Tab, Esc or a click |
@@ -38,8 +38,9 @@ Saltwick Hold; after that it loads him where he last touched a waypoint. To star
    edge.** Leave by the gate south of the market (the lane past the stash). At the far end of Drift Road a plank bridge
    crosses a frozen stream into the wood: walk straight over it. Is there any hitch, stutter or black fade at the gate
    or the bridge? (A short fade is the fallback if the next zone isn't ready; you should not see it.)
-2. **Touch each waypoint and travel home.** Each zone has one (a small fire in a ring of standing stones: Saltwick's by
-   the market, Drift Road's half way, Blackpine's half way through the wood). Walk up to it (its fire lights), press A
+2. **Touch each waypoint and travel home.** Each zone has one (a cold blue-white ward flame on a carved stone in a ring of
+   standing stones, since your playtest: Saltwick's by the market, Drift Road's half way, Blackpine's half way through
+   the wood; the orange fire is only the town's). Walk up to it (the ward flame lights), press A
    at it, pick Saltwick Hold. Then travel back out.
 3. **Clear a cellar.** Doors in rocks by the road (two on each road; they show as squares on the map). Go down, kill the
    pack, open the chest, climb out.

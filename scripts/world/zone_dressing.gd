@@ -5,7 +5,7 @@ extends SquareDressing
 ## town's rows (houses, props, pines, the cliff, the backdrop), plus the market's new things. Drift Road and
 ## Blackpine Wood: snow over the shoulder, pines and rocks (one MultiMesh per model), wrecked sledges, drifts, logs,
 ## woodcutter huts (M2's kit houses), frozen streams, the sea ice below Drift Road, each edge's gate, bridge or pass,
-## the waypoint (a small fire in a stone ring: §2's fires are the waypoints), cellar doors and the event's props.
+## the waypoint (a cold blue-white ward flame on a carved stone in a ring of standing stones; M4a owner playtest), cellar doors and the event's props.
 ## A cellar: a stone room with torches.
 ## The work is split into steps (steps()) so a zone loading near an edge can build a few each frame (Zone).
 ## Kenney kits (CC0), re-tinted by M2's prop shader; the look does the work.
@@ -451,7 +451,12 @@ func _edges() -> void:
 					var log_node := place("nature/log", Vector3(p.x, 0.3 + k * 0.4, p.y), rot + PI * 0.5 + rng.randf_range(-0.3, 0.3), 3.6, holder)
 					log_node.rotation.z = rng.randf_range(-0.2, 0.2)
 
-## The waypoint: a small fire in a ring of standing stones (cold until found).
+## The waypoint: a ward flame, cold blue-white, on a carved stone in a ring of standing stones (dark until found). Its
+## own look (M4a owner playtest: the old small orange fire read as the town's fire): no campfire, no orange; the
+## town's great fire stays the only warm flame in Saltwick. The carved rings glow faintly when it is lit.
+const WARD_LIGHT := Color(0.62, 0.8, 1.0)
+const WARD_CARVING := Color(0.45, 0.75, 1.0)
+
 func _waypoint() -> void:
 	if zl.waypoint == Vector2.INF:
 		return
@@ -463,25 +468,69 @@ func _waypoint() -> void:
 	for k in 5:
 		var a := TAU * k / 5.0
 		place("nature/stone_tallA", Vector3(cos(a) * 1.9, 0, sin(a) * 1.9), a, 1.1, waypoint_fire)
-	place("nature/campfire_stones", Vector3.ZERO, 0.0, 2.0, waypoint_fire)
-	var flames := _particles("Flames", 16, 0.6, Vector3(0, 0.2, 0), 0.2, Vector2(0.8, 1.6), Vector3(0, 0.5, 0), 0.3,
-			[Color(1.0, 0.85, 0.45, 0.0), Color(1.0, 0.62, 0.2, 0.9), Color(1.0, 0.36, 0.08, 0.7), Color(0.6, 0.08, 0.02, 0.0)], 1.5)
+	# The carved stone: a squat octagonal plinth, a narrower cap, and two rune bands cut into it (emissive when lit).
+	var stone := StandardMaterial3D.new()
+	stone.albedo_color = Color(0.36, 0.4, 0.46)
+	stone.roughness = 0.9
+	var plinth := MeshInstance3D.new()
+	plinth.name = "WardStone"
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 0.55
+	cyl.bottom_radius = 0.7
+	cyl.height = 0.9
+	cyl.radial_segments = 8
+	cyl.rings = 1
+	plinth.mesh = cyl
+	plinth.material_override = stone
+	plinth.position = Vector3(0, 0.45, 0)
+	waypoint_fire.add_child(plinth)
+	var cap := MeshInstance3D.new()
+	cap.name = "WardCap"
+	var cyl2 := CylinderMesh.new()
+	cyl2.top_radius = 0.38
+	cyl2.bottom_radius = 0.5
+	cyl2.height = 0.22
+	cyl2.radial_segments = 8
+	cyl2.rings = 1
+	cap.mesh = cyl2
+	cap.material_override = stone
+	cap.position = Vector3(0, 1.01, 0)
+	waypoint_fire.add_child(cap)
+	var rune := StandardMaterial3D.new()
+	rune.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	rune.albedo_color = WARD_CARVING * 0.35
+	for k in 2:
+		var band := MeshInstance3D.new()
+		band.name = "Carving%d" % k
+		var t := TorusMesh.new()
+		t.inner_radius = 0.62 - k * 0.06
+		t.outer_radius = 0.67 - k * 0.06
+		t.rings = 16
+		t.ring_segments = 4
+		band.mesh = t
+		band.material_override = rune
+		band.position = Vector3(0, 0.3 + k * 0.38, 0)
+		waypoint_fire.add_child(band)
+	waypoint_fire.set_meta("rune_mat", rune)
+	var flames := _particles("Flames", 18, 0.8, Vector3(0, 1.15, 0), 0.12, Vector2(0.6, 1.1), Vector3(0, 0.7, 0), 0.25,
+			[Color(0.95, 0.98, 1.0, 0.0), Color(0.85, 0.94, 1.0, 0.95), Color(0.45, 0.7, 1.0, 0.7), Color(0.15, 0.3, 0.7, 0.0)], 1.2)
 	waypoint_fire.add_child(flames)
 	waypoint_light = OmniLight3D.new()
 	waypoint_light.name = "Light"
-	waypoint_light.light_color = Color(1.0, 0.54, 0.16)
-	waypoint_light.light_energy = 2.0
+	waypoint_light.light_color = WARD_LIGHT
+	waypoint_light.light_energy = 2.2
 	waypoint_light.omni_range = 8.0
-	waypoint_light.position = Vector3(0, 1.2, 0)
+	waypoint_light.position = Vector3(0, 1.6, 0)
 	waypoint_fire.add_child(waypoint_light)
 
-## Lights the waypoint's fire (found) or leaves it cold.
+## Lights the waypoint's ward flame (found) or leaves it dark; the carvings glow when it is lit.
 func set_waypoint_lit(lit: bool) -> void:
 	if waypoint_fire == null:
 		return
 	(waypoint_fire.get_node("Flames") as GPUParticles3D).emitting = lit
 	(waypoint_fire.get_node("Flames") as GPUParticles3D).visible = lit
 	waypoint_light.visible = lit
+	(waypoint_fire.get_meta("rune_mat") as StandardMaterial3D).albedo_color = WARD_CARVING if lit else WARD_CARVING * 0.35
 
 func _cellar_doors() -> void:
 	for c: Dictionary in zl.cellar_doors:

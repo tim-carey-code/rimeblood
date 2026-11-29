@@ -7,7 +7,8 @@ extends Node
 ##     --fixed-fps 60 --path . res://tools/capture/capture_m4a.tscn -- out=<absolute dir outside the repo> [shots=a,b]
 ## Shots: saltwick, drift_road, blackpine, edge, waypoint_menu, stash, map, cellar; and for the AI files (M4a's AI
 ## commit): mask (the hero at night from the game camera, with a 3x crop of the face), banner (a ward banner by the fire
-## among the Kenney pieces), inventory (the icons). `noai` takes the same shots with M3's look ("_noai" in the names).
+## among the Kenney pieces), inventory (the icons); saltwick_waypoint (the town fire and the waypoint in one frame, and the
+## full map; M4a owner playtest fix 3: `suffix=_before` / `suffix=_after` names the pair). `noai` takes the same shots with M3's look ("_noai" in the names).
 
 const ALL := ["saltwick", "drift_road", "blackpine", "edge", "waypoint_menu", "stash", "map", "cellar"]
 
@@ -15,6 +16,7 @@ var out_dir := ""
 var shots: Array = ALL
 var w: Overworld
 var tag := ""
+var shot_suffix := ""                 ## suffix=<text>: added to some shot names (before/after pairs)
 
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
@@ -22,6 +24,8 @@ func _ready() -> void:
 			out_dir = a.trim_prefix("out=")
 		elif a.begins_with("shots="):
 			shots = a.trim_prefix("shots=").split(",")
+		elif a.begins_with("suffix="):
+			shot_suffix = a.trim_prefix("suffix=")
 		elif a == "noai":
 			# M3's look, for before/after: the pipeline's icons, the plain porcelain mask, no wool on the mantle
 			Tuning.ai_icons = false
@@ -193,3 +197,17 @@ func _inventory() -> void:
 	await _wait(20)
 	await _shot("11_inventory_icons")
 	w.menu.close()
+
+## The town fire and the waypoint in one frame (the owner confused them; M4a fix 3: before/after).
+func _saltwick_waypoint() -> void:
+	await _go("saltwick", Vector3(11.0, 0, 3.5), Vector3(1, 0, 1))
+	Tuning.camera_distance = 22.0
+	w.rig.apply_tuning()
+	await _wait(40)
+	await _shot("12_saltwick_fire_and_waypoint" + shot_suffix)
+	Tuning.camera_distance = 16.0
+	w.rig.apply_tuning()
+	w.world_map.set_full(true)
+	await _wait(20)
+	await _shot("12b_saltwick_full_map" + shot_suffix)
+	w.world_map.set_full(false)

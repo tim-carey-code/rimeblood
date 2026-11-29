@@ -23,6 +23,7 @@ func run() -> void:
 	_stash_rules()
 	await _saves_per_zone()
 	await _waypoint_menu()
+	await _ward_look()
 	await _map()
 	await _stash_screen()
 	_cleanup()
@@ -162,6 +163,29 @@ func pad(button: JoyButton) -> void:
 	await frames(2)
 	_joy(button, false)
 	await frames(2)
+
+## M4a owner playtest: the waypoint was confused with the town fire.
+func _ward_look() -> void:
+	var w := await make_world("", false)
+	for id: String in ["drift_road", "blackpine"]:
+		w.player.state.find_waypoint(id)
+	# Its own look in every zone: a cold blue-white
+	# ward flame on a carved stone (no campfire ring, no orange), and its own map icon.
+	for zid: String in ["drift_road", "saltwick", "blackpine"]:
+		if w.current.zone_id != zid:
+			await w.travel_to(zid)
+			await frames(10)
+		var d := w.current.dressing
+		var lc := d.waypoint_light.light_color
+		var warm_child := false
+		for c in d.waypoint_fire.get_children():
+			warm_child = warm_child or str(c.name).contains("campfire")
+		check(lc.b > lc.r + 0.25 and d.waypoint_fire.has_node("WardStone") and not warm_child,
+			"%s: the waypoint is a cold ward flame on a carved stone (light %s, no campfire)" % [zid, lc.to_html(false)])
+	check(WorldMap.WARD_COLOR.b > WorldMap.WARD_COLOR.r and WorldMap.FIRE_COLOR.r > WorldMap.FIRE_COLOR.b,
+		"the map draws the waypoint cold blue and the town fire warm orange")
+	w.queue_free()
+	await frames(3)
 
 func _waypoint_menu() -> void:
 	# Real pad buttons for the menu: put them back on a private device for this part.

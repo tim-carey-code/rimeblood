@@ -13,6 +13,8 @@ const EXPLORE_M := 18.0
 const MINI := Vector2(280, 280)
 const MINI_SPAN := 110.0               ## metres across the corner map
 const WALK_COLOR := Color(0.55, 0.62, 0.72, 0.85)
+const WARD_COLOR := Color(0.62, 0.85, 1.0)        ## the waypoint's icon: a cold blue-white flame on a stone
+const FIRE_COLOR := Color(1.0, 0.55, 0.16)        ## the town fire's icon: a warm orange disc
 
 var world: Overworld
 var full := false
@@ -184,6 +186,21 @@ func _process(delta: float) -> void:
 	if full:
 		_full.queue_redraw()
 
+## The waypoint's icon: a pointed flame (blue-white when found, grey before) on a small square stone.
+func ward_icon(c: Control, p: Vector2, r: float, lit: bool) -> void:
+	var col := WARD_COLOR if lit else Color(0.4, 0.42, 0.47)
+	var base := Rect2(p + Vector2(-r * 0.8, r * 0.35), Vector2(r * 1.6, r * 0.75))
+	c.draw_rect(base.grow(1.5), Color(0, 0, 0, 0.75))
+	c.draw_rect(base, Color(0.55, 0.6, 0.68))
+	var flame := PackedVector2Array([p + Vector2(0, -r * 1.5), p + Vector2(r * 0.75, -r * 0.1), p + Vector2(0, r * 0.4), p + Vector2(-r * 0.75, -r * 0.1)])
+	var rim := PackedVector2Array()
+	for q in flame:
+		rim.append(p + (q - p) * 1.25)
+	c.draw_colored_polygon(rim, Color(0, 0, 0, 0.75))
+	c.draw_colored_polygon(flame, col)
+	if lit:
+		c.draw_circle(p + Vector2(0, -r * 0.3), r * 0.22, Color(1, 1, 1))
+
 ## World xz -> map units (the fixed camera's turn: screen up is -x -z).
 static func turn(p: Vector2) -> Vector2:
 	return Vector2(p.x - p.y, p.x + p.y) * 0.70710678
@@ -210,13 +227,17 @@ func _icons(c: Control, z: Zone, centre: Vector2, scale_f: float, clip: Rect2, b
 		if not clip.has_point(p) or not shows(z.zone_id, m.global_position):
 			continue
 		if m.name == "Waypoint":
-			var lit := world.player.state.waypoints.has(z.zone_id)
-			c.draw_circle(p, r + 2, Color(0, 0, 0, 0.7))
-			c.draw_circle(p, r, Color(1.0, 0.55, 0.16) if lit else Color(0.4, 0.4, 0.45))
+			ward_icon(c, p, r, world.player.state.waypoints.has(z.zone_id))
 		elif m.name.begins_with("Door_"):
 			c.draw_rect(Rect2(p - Vector2(r, r), Vector2(r, r) * 2), Color(0.75, 0.45, 0.2))
 		elif m.name == "Event":
 			c.draw_colored_polygon(PackedVector2Array([p + Vector2(0, -r - 2), p + Vector2(r + 2, 0), p + Vector2(0, r + 2), p + Vector2(-r - 2, 0)]), Color(1.0, 0.85, 0.35))
+		elif m.has_meta("kind") and m.get_meta("kind") == "fire":
+			# The town's great fire: warm orange, round (the waypoint is the cold blue flame).
+			c.draw_circle(p, r + 1, Color(0, 0, 0, 0.7))
+			c.draw_circle(p, r * 0.85, FIRE_COLOR)
+			if big:
+				c.draw_string(font, p + Vector2(12, 6), GameData.text("map_fire"), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.9, 0.88, 0.8))
 		elif m.has_meta("kind") and m.get_meta("kind") != "start":
 			c.draw_circle(p, r * 0.7, Color(0.95, 0.85, 0.6))
 			if big:
