@@ -61,7 +61,7 @@ below meet all three. The owner still has to confirm them by hand.
   - Because the layout is a tree, the merged walkable shape is one polygon with no holes. Every room is reachable from the
     stair you come down.
   - The stair down (and, on floor 3, the Gnawing Hall's door) is in the room deepest down the tree.
-- `tools/build_zones.gd` builds each floor into `scenes/zones/barrows_{1,2,3}.tscn`: colliders, pillars, and the navmesh
+- `tools/build_zones.gd` builds each floor into `scenes/zones/barrows_1.tscn` (and `_2`, `_3`): colliders, pillars, and the navmesh
   baked with islands dropped.
   - Rebuilds are byte-identical (checked by md5), and the older zones did not change.
   - The mill's scene gained one marker, the Barrow Door.
@@ -186,8 +186,8 @@ New M4c tests:
 | `test_skarrow_faint` | 70 | The hero dies in each of his ten moves and while held. Each time he resets clean (no stuck grab, feast or summon), the hero wakes at floor 3's waypoint full and visible, and the save is valid. |
 | `test_skarrow_feast` | 19 | §7's numbers. An undenied feast heals 4% (268) and eats the corpse. Denied by Raise Thrall and by Red Thaw (used up), by a fire bowl (burned, mid-channel), and by Open Vein (about 106 dealt in about 1.7 s; he staggers). 90 damage is not enough. A burning corpse is never chosen. |
 
-**The fight bot's time varies from run to run** (the navigation server's avoidance runs on threads). In 12 runs it won
-every time, in 212-262 s with 4-8 potions. §7's estimate is 193 s (band 150-240 s); the overrun comes from the Hollow
+**The fight bot's time varies from run to run** (the navigation server's avoidance runs on threads). On the final fight code it won all 9 runs, in 166-262 s
+(most 212-262 s) with 4-8 potions. §7's estimate is 193 s (band 150-240 s); the overrun comes from the Hollow
 Call and the feasts, which §7's sum leaves out. The test accepts 120-330 s and records the time.
 
 **The art pipeline test** (`tools/art/test_pipeline.sh`) rebuilds everything, Skarrow included, and matches the manifest.
@@ -219,7 +219,7 @@ Call and the feasts, which §7's sum leaves out. The test accepts 120-330 s and 
   damage denial and the Choir path's corpse use; the Wall path's 114 in 2.5 s is §7's sum, not yet checked by a bot.
 
 ## Open decisions for the owner
-1. **The fight's length:** about 3.5-4.5 minutes for the reference bot, against §7's 3.2. Keep the Hollow Call at 6 every
+1. **The fight's length:** about 3-4.5 minutes for the reference bot (most runs 3.5-4.5), against §7's 3.2. Keep the Hollow Call at 6 every
    25 s, or thin it (for example 4, or every 30 s)?
 2. **The Barrows reseeding per area reset** (decision 1): wanted for M4d or later?
 3. **The waypoint on floor 3** (decision 2): keep it, or make the Barrows one waypoint deep?

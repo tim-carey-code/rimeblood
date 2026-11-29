@@ -48,7 +48,7 @@ To go straight to the boss, run `tools/play.sh skarrow_fight`. You get a level 1
 7. **Die to him once.** You should wake at floor 3's waypoint. He should be back at full life, with his old bones by
    the walls, and nothing left over: no Hollowed, no ice, and you out of his hand.
 
-Our bot (level 10, the Drain path, a 2-row belt) beats him in about 3.5 to 4.5 minutes with 4 to 8 potions. The plan
+Our bot (level 10, the Drain path, a 2-row belt) beats him in about 3 to 4.5 minutes with 4 to 8 potions. The plan
 says about 3.2 minutes.
 
 ### Questions

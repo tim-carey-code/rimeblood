@@ -158,7 +158,7 @@ Test scenes (each runs headless: `godot --headless --audio-driver Dummy --fixed-
   (front only; ground skills never), the Rimelice swarm check, both fight in the Crowd's loop
 - `tools/tests/test_skarrow_fight.tscn` (M4c, about 10 s): the level 10 Drain reference bot beats Skarrow; every move and
   clip, bands, tells, caps, phases, the call, the belly, slows, the grab, feasts, the win (the bot's fight time varies
-  run to run, about 215-265 s, because the navigation server's avoidance is threaded)
+  run to run, about 165-265 s, because the navigation server's avoidance is threaded)
 - `tools/tests/test_skarrow_faint.tscn` (M4c): the hero dies in each of his ten moves and while held; he resets clean,
   the hero wakes at floor 3's waypoint, the save is valid
 - `tools/tests/test_skarrow_feast.tscn` (M4c): the feast heals 4%; denied by Raise Thrall and Red Thaw (used up), by a
