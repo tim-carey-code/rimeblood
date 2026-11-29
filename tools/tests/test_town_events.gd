@@ -1,0 +1,176 @@
+extends "res://tools/tests/test_base_m4a.gd"
+## M4a: Saltwick Hold's people and the two events (GAME_PLAN.md §6 "Vendors, gambling", §4.1 respec, §8 events).
+## - Brannoc, Tova and Old Hessa stand in the market, reachable; A next to each opens their panel.
+## - Tova heals for free, sells draughts and gives a free respec until level 15.
+## - Old Hessa gambles: Magic 88% / Rare 11.5% / Set 0.3% / Unique 0.2% (a seeded sample), item level = your level
+##   -4 to +3, price 300 + 150 x level (x1.5 for jewellery: 1,800 at level 10, 2,700 for a ring).
+## - Keep the Cairn Lit: hold the fire for 60 s against waves; leave it and it fails. Free the Frozen: thaw three
+##   villagers while Rime-Callers refreeze them (a 1 s tell first). Each pays a reward once per area reset.
+## Writes nothing. Run:
+##   godot --headless --audio-driver Dummy --fixed-fps 60 --path . res://tools/tests/test_town_events.tscn
+## timeout: 300
+
+func _init() -> void:
+	watchdog_s = 290.0
+
+func run() -> void:
+	_gamble_rules()
+	var w := await make_world()
+	await _people(w)
+	await _cairn(w)
+	await _frozen(w)
+
+func _gamble_rules() -> void:
+	check(Gambler.gamble_price("hatchet", 10) == 1800 and Gambler.gamble_price("ring", 10) == 2700 and Gambler.gamble_price("amulet", 10) == 2700,
+		"Hessa's prices: 300 + 150 x level (1,800 at level 10), x1.5 for jewellery (2,700 for a ring)")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4242
+	var n := 200000
+	var counts := {"magic": 0, "rare": 0, "set": 0, "unique": 0}
+	for i in n:
+		counts[Gambler.roll_quality(rng)] += 1
+	var ok := true
+	var lines: Array[String] = []
+	for row: Array in Gambler.ODDS:
+		var p: float = row[1]
+		var se := sqrt(p * (1.0 - p) / n)
+		var got := float(counts[row[0]]) / n
+		ok = ok and absf(got - p) <= 4.0 * se
+		lines.append("%s %.3f%%" % [row[0], got * 100.0])
+	check(ok, "gamble quality over 200,000 seeded rolls within 4 standard errors of 88 / 11.5 / 0.3 / 0.2%% (%s)" % ", ".join(lines))
+	var lv_ok := true
+	var seen := {}
+	for i in 2000:
+		var it := Gambler.roll("gutting_lancet", 10, rng)
+		lv_ok = lv_ok and it.ilvl >= 6 and it.ilvl <= 13 and it.quality in ["magic", "rare", "unique"]
+		seen[it.ilvl] = true
+	check(lv_ok and seen.has(6) and seen.has(13), "a gamble's item level is your level -4 to +3 (6-13 at level 10), never Plain")
+
+func _people(w: Overworld) -> void:
+	var st := w.player.state
+	for kind: String in ["brannoc", "tova", "hessa", "stash", "fire"]:
+		var m := w.current.place(kind.capitalize())
+		check(m != null and reachable(w, w.current.start_point(), m.global_position + (Vector3(0, 0, 2.2) if kind == "fire" else Vector3.ZERO)), "%s stands in Saltwick Hold, reachable" % kind)
+	# Tova.
+	w.player.life = 10.0
+	w.put_hero(w.current.place("Tova").global_position + Vector3(0, 0, -1.5))
+	await frames(2)
+	var u := w.nearest_use(w.player)
+	check(u.get("kind", "") == "tova", "A next to Tova talks to her")
+	w.use(u)
+	await frames(2)
+	check(is_equal_approx(w.player.life, w.player.max_life()) and w.menu.is_open() and w.menu.inventory.side == "shop" and w.shop_vendor() == w.healer,
+		"Tova heals you for free and opens her stock")
+	st.gold = 1000
+	st.belt = ["", "", "", ""]
+	var draught: Item = w.healer.stock.items()[0]
+	var price := w.healer.buy_price(draught, st.level)
+	check(w.healer.buy(draught, st) == "" and st.belt[0] == "blood" and st.gold == 1000 - price and w.healer.stock.has(draught),
+		"a draught bought from her goes into the belt; her stock never runs out")
+	w.menu.close()
+	st.level = 8
+	st.stats.vitality = Rules.BASE_STATS.vitality + 10
+	st.ranks = {"leech_bolt": 3, "clot_shards": 2}
+	var pts0 := st.stat_points
+	var sk0 := st.skill_points
+	check(w.respec() == "" and st.stats.vitality == Rules.BASE_STATS.vitality and st.stat_points == pts0 + 10 and st.skill_points == sk0 + 5 and st.ranks.is_empty() and st.rank("leech_bolt") == 1,
+		"Tova's respec hands back every placed point (the free Leech Bolt rank stays)")
+	st.level = 15
+	check(w.respec() != "", "and is free only below level 15 (§4.1)")
+	st.level = 10
+	# Hessa.
+	w.put_hero(w.current.place("Hessa").global_position + Vector3(0, 0, -1.5))
+	await frames(2)
+	u = w.nearest_use(w.player)
+	w.use(u)
+	await frames(2)
+	check(u.get("kind", "") == "hessa" and w.shop_vendor() == w.gambler and w.gambler.stock.count() == Item.items_db().bases.size(),
+		"A next to Old Hessa opens her ice: one block for each base")
+	st.gold = 5000
+	st.backpack.clear()
+	var block: Item = w.gambler.stock.items()[0]
+	var cost := w.gambler.buy_price(block, st.level)
+	check(w.gambler.buy(block, st) == "" and st.gold == 5000 - cost and st.backpack.count() == 1 and (st.backpack.items()[0] as Item).id == block.id and (st.backpack.items()[0] as Item).quality != "plain",
+		"a gamble costs %d at level 10 and gives an unknown %s, rolled then (%s)" % [cost, block.id, (st.backpack.items()[0] as Item).quality])
+	w.menu.close()
+	await frames(2)
+
+func _cairn(w: Overworld) -> void:
+	w.player.state.find_waypoint("drift_road")
+	await w.travel_to("drift_road")
+	w.player.god = true
+	var at := w.current.place("Event").global_position
+	w.put_hero(at + Vector3(2.5, 0, 0))
+	await frames(2)
+	var u := w.nearest_use(w.player)
+	check(u.get("kind", "") == "event", "A at the cairn starts Keep the Cairn Lit")
+	w.use(u)
+	check(w.events.running == "drift_road", "the event runs")
+	var spawned := 0
+	var xp0 := w.player.state.xp
+	var lvl0 := w.player.state.level
+	for i in 64 * 60:
+		await frames(1)
+		spawned = maxi(spawned, w.crowd.enemies.filter(func(e: Enemy) -> bool: return e.get_meta("event", "") == "drift_road").size())
+		if w.events.running == "":
+			break
+	check(w.events.status("drift_road") == "done" and spawned >= 5, "holding the fire for 60 s while waves come (%d at once) completes it" % spawned)
+	check(w.player.state.xp > xp0 or w.player.state.level > lvl0, "it pays XP and a reward")
+	check(not w.events.can_start("drift_road"), "it runs once until the area resets")
+	w.reset_area()
+	check(w.events.can_start("drift_road"), "after a reset (resting at the town fire) it can be run again")
+	# Leaving the cairn fails it.
+	w.use({"kind": "event"})
+	await frames(30)
+	w.put_hero(at + Vector3(0, 0, -30))
+	for i in 8 * 60:
+		await frames(1)
+		if w.events.running == "":
+			break
+	check(w.events.status("drift_road") == "failed", "walking away from the cairn for 6 s lets it go out (failed)")
+	w.crowd.clear_hostiles()
+	w.player.god = false
+
+func _frozen(w: Overworld) -> void:
+	w.player.state.find_waypoint("blackpine")
+	await w.travel_to("blackpine")
+	w.player.god = true
+	var z := w.current
+	var at := z.place("Event").global_position
+	w.put_hero(at)
+	await frames(2)
+	check(z.dressing.event_nodes.size() == 3, "Free the Frozen: three villagers stand frozen in ice")
+	w.use({"kind": "event"})
+	await frames(2)
+	var callers := w.crowd.enemies.filter(func(e: Enemy) -> bool: return e.def.id == &"rime_caller" and e.get_meta("event", "") == "blackpine")
+	check(w.events.running == "blackpine" and callers.size() == 3, "starting it wakes 3 Rime-Callers")
+	# Thaw one, then see a refreeze come with its tell.
+	var v0: Node3D = z.dressing.event_nodes[0]
+	w.put_hero(v0.global_position + Vector3(1.2, 0, 0))
+	for i in 150:
+		await frames(1)
+	check(w.events.freed_count() == 1 and not (v0.get_node("Ice") as Node3D).visible, "standing by a villager for 2 s frees it")
+	var told := false
+	var refrozen := false
+	for i in 12 * 60:
+		await frames(1)
+		w.put_hero(v0.global_position + Vector3(5, 0, 5))
+		if w.events._tell[0] > 0.0:
+			told = true
+		if told and w.events.freed_count() == 0:
+			refrozen = true
+			break
+	check(told and refrozen, "a Rime-Caller refreezes a freed villager, after a 1 s tell on its ice")
+	# Kill the callers, free all three.
+	for e in w.crowd.enemies.duplicate():
+		if e.get_meta("event", "") == "blackpine":
+			w.crowd.damage_enemy(e, 99999.0, w.player)
+	for k in 3:
+		var v: Node3D = z.dressing.event_nodes[k]
+		w.put_hero(v.global_position + Vector3(1.2, 0, 0))
+		for i in 140:
+			await frames(1)
+			if w.events.running == "":
+				break
+	check(w.events.status("blackpine") == "done", "with the Rime-Callers dead and all three free, the event is done")
+	w.player.god = false

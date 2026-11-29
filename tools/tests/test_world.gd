@@ -164,6 +164,7 @@ func _levels(w: Overworld, z: Zone) -> void:
 	w.crowd.clear_hostiles()
 	for zz: String in w.memory:
 		w.memory[zz].spawned = {}
+		w._spawn_queue.clear()
 
 ## A Rime-Caller: a 1.0 s tell, then a shard where the hero stood; it shields a hurt pack-mate.
 func _casters(w: Overworld) -> void:
@@ -172,6 +173,7 @@ func _casters(w: Overworld) -> void:
 	w.crowd.clear_hostiles()
 	for zz: String in w.memory:
 		w.memory[zz].spawned = {}
+		w._spawn_queue.clear()
 	w.player.god = true
 	var hero := w.player
 	var map := w.get_world_3d().navigation_map

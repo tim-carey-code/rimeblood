@@ -17,7 +17,9 @@ extends Strip
 ## - **Saves:** the character (with the zone of the last waypoint touched) and the shared stash, separate files.
 ##   Quitting anywhere and loading puts you at that waypoint (or the town) with everything you carry.
 ## - Events (Keep the Cairn Lit, Free the Frozen) run in ZoneEvents.
-## Started by `tools/play.sh world` (the owner's save) or `tools/play.sh world -- new` (a new, unsaved hero).
+## Started by `tools/play.sh road` (M4a's own save slot, user://saves/m4a/: a new hero the first time, then he loads;
+## `-- fresh` starts it over; the M1-M3 hero is not touched), `tools/play.sh world` (the owner's main save, migrated to
+## v3) or `-- new` (a new hero, never saved).
 
 const PRELOAD_M := 70.0               ## start loading the next zone this far before its edge
 const UNLOAD_M := 90.0                ## free a zone once you are this far back from the edge it shares (beyond PRELOAD_M)
@@ -46,6 +48,7 @@ var healer := Healer.new()
 var gambler := Gambler.new()
 var npcs := {}                        ## kind -> Node3D (Brannoc, Tova, Hessa)
 var new_hero := false                 ## `-- new`: a fresh hero, never saved
+var fresh := false                    ## `-- fresh` with the M4a slot: delete it first (a new hero, saved)
 var load_log: Array = []             ## [zone id, step, microseconds] for every step of a background load (tests, bench)
 var _loading := {}                    ## zone id -> path (threaded loads in flight)
 var _pending_open := {}               ## zone id -> true: loaded and dressing, edges not yet open
@@ -69,6 +72,11 @@ func _ready() -> void:
 			save_enabled = false
 		elif a.begins_with("save_path="):
 			save_path = a.trim_prefix("save_path=")
+		elif a == "fresh":
+			fresh = true
+	if fresh and save_path.begins_with("user://saves/m4a/"):
+		CharacterState.delete_save(save_path)          # `tools/play.sh road -- fresh`: start the M4a slot over
+		SharedStash.delete_save(SharedStash.path_for(save_path))
 	if new_hero:
 		load_on_start = false
 		save_enabled = false
@@ -333,9 +341,19 @@ func warm_family(f: String) -> void:
 
 # --- Packs ---------------------------------------------------------------------------------------------
 
+const SPAWN_PER_FRAME := 3             ## bodies made a frame (one pack would cost a frame over 16 ms at once)
+
 func _tick_spawns() -> void:
 	var hero := player.global_position
 	var spawned_one := false
+	if not _spawn_queue.is_empty():
+		for k in SPAWN_PER_FRAME:
+			if _spawn_queue.is_empty():
+				break
+			var spec: Array = _spawn_queue.pop_front()
+			if zones.has(spec[0]) and memory[spec[0]].spawned.has(spec[1]):
+				_spawn_member(spec)
+		spawned_one = true
 	for z: Zone in zones.values():
 		if not z.dressed or z.is_cellar() != current.is_cellar():
 			continue
@@ -344,7 +362,7 @@ func _tick_spawns() -> void:
 			if mem.spawned.has(m.name):
 				continue
 			if _flat_dist(m.global_position, hero) < SPAWN_M and not spawned_one:
-				spawn_pack(z, m)
+				_spawn_queue.append_array(pack_members(z, m))
 				spawned_one = true
 	# Put away far, sleeping packs.
 	var groups := {}
@@ -369,8 +387,15 @@ func _tick_spawns() -> void:
 			(memory[zid].spawned as Dictionary).erase(key.get_slice("/", 1))
 
 ## Spawns one pack from its marker: its families, variant, affixes and minions, at the zone's monster level for
-## its place on the road; members that died before (zone memory) stay dead.
+## its place on the road; members that died before (zone memory) stay dead. All at once (tests, cellars).
 func spawn_pack(z: Zone, m: Marker3D) -> Array[Enemy]:
+	var out: Array[Enemy] = []
+	for spec: Array in pack_members(z, m):
+		out.append(_spawn_member(spec))
+	return out
+
+## The members a pack would spawn: [zone id, pack name, index, family, position, options]. Marks the pack spawned.
+func pack_members(z: Zone, m: Marker3D) -> Array:
 	var mem: Dictionary = memory[z.zone_id]
 	mem.spawned[m.name] = true
 	var dead: Array = mem.dead.get(m.name, [])
@@ -398,7 +423,7 @@ func spawn_pack(z: Zone, m: Marker3D) -> Array[Enemy]:
 	var map := get_world_3d().navigation_map
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(z.zone_id + m.name)
-	var out: Array[Enemy] = []
+	var out := []
 	for i in members.size():
 		var a := TAU * i / maxf(1.0, members.size()) + rng.randf_range(-0.3, 0.3)
 		var r := 0.0 if (i == 0 and variant == "unique") else radius * rng.randf_range(0.35, 1.0)
@@ -414,15 +439,19 @@ func spawn_pack(z: Zone, m: Marker3D) -> Array[Enemy]:
 				opts["name"] = GameData.text(title)
 		elif role == "minion":
 			opts["affixes"] = [minion_affix] if minion_affix != "" else []
-		var e := crowd.spawn_enemy(GameData.enemy_def(members[i][0]), p, opts)
-		e.facing = Vector3(-cos(a), 0, -sin(a))
-		e.set_meta("zone", z.zone_id)
-		e.set_meta("pack_name", m.name)
-		e.set_meta("idx", i)
-		out.append(e)
+		out.append([z.zone_id, m.name, i, members[i][0], p, opts, Vector3(-cos(a), 0, -sin(a))])
 	return out
 
+func _spawn_member(spec: Array) -> Enemy:
+	var e := crowd.spawn_enemy(GameData.enemy_def(spec[3]), spec[4], spec[5])
+	e.facing = spec[6]
+	e.set_meta("zone", spec[0])
+	e.set_meta("pack_name", spec[1])
+	e.set_meta("idx", spec[2])
+	return e
+
 func _despawn_zone(id: String) -> void:
+	_spawn_queue = _spawn_queue.filter(func(spec: Array) -> bool: return spec[0] != id)
 	for list: Array in [crowd.enemies, crowd.dying]:
 		for e: Enemy in list.duplicate():
 			if e.has_meta("zone") and e.get_meta("zone") == id:
@@ -501,6 +530,7 @@ func travel_to(id: String) -> bool:
 	current = null
 	_set_current(z)
 	crowd.clear_hostiles()
+	_spawn_queue.clear()
 	for zz: String in memory:
 		memory[zz].spawned = {}
 	player.state.location = id
@@ -766,6 +796,7 @@ func reset_area() -> void:
 	crowd.clear_hostiles()
 	crowd.corpses.clear()
 	projectiles.clear()
+	_spawn_queue.clear()
 	for zid: String in memory:
 		memory[zid] = {"dead": {}, "spawned": {}, "chest": false}
 	if events:

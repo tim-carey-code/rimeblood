@@ -240,9 +240,18 @@ func go(p: Vector3, limit_s := 240.0) -> void:
 				return
 
 func cellar(cid: String, door: Vector3) -> void:
-	await go(door)
-	await idle(0.3)
-	await w.enter_cellar(cid)
+	for attempt in 5:
+		await go(door)
+		await idle(0.3)
+		if w._busy or not hero.alive:
+			await idle(3.0)
+			continue
+		await w.enter_cellar(cid)
+		if w.in_cellar():
+			break
+	if not w.in_cellar():
+		push_warning("road bot: could not go down into %s" % cid)
+		return
 	report[cid] = {"in_t": game_t, "in_level": hero.state.level, "kills": kills}
 	var t := 0.0
 	while t < 60.0:
@@ -257,10 +266,14 @@ func cellar(cid: String, door: Vector3) -> void:
 		fight_step()
 		await idle(1.0 / 60.0)
 		t += 1.0 / 60.0
-	await go(w.current.place("Chest").global_position + Vector3(0, 0, 1.2), 20.0)
-	w.open_cellar_chest()
-	await go(w.current.place("Exit").global_position, 20.0)
-	await w.leave_cellar()
+	# Died down there: the game took it back to its waypoint; the cellar is left for another time.
+	if w.in_cellar() and w.current.zone_id == cid:
+		await go(w.current.place("Chest").global_position + Vector3(0, 0, 1.2), 20.0)
+	if w.in_cellar() and w.current.zone_id == cid:
+		w.open_cellar_chest()
+		await go(w.current.place("Exit").global_position, 20.0)
+	if w.in_cellar():
+		await w.leave_cellar()
 	report[cid].out_t = game_t
 	report[cid].out_level = hero.state.level
 

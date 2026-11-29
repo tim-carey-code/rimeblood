@@ -5,6 +5,10 @@
 #   tools/play.sh square           # M2's look test: Saltwick's fire square at night (your hero, read-only)
 #   tools/play.sh gear             # M3: the square with a fresh, unsaved hero and the M3 gear in his backpack
 #   tools/play.sh hound            # M3: the Sledge-Hound clip viewer (keys 1-8, d-pad or arrows, A / Enter replays)
+#   tools/play.sh road             # M4a: the road out (Saltwick Hold, Drift Road, Blackpine Wood) in its own save slot
+#                                  #   (user://saves/m4a/; your M1-M3 hero is not touched). `tools/play.sh road -- fresh`
+#                                  #   starts that slot over with a new hero.
+#   tools/play.sh world            # M4a with your main save (migrated to the new format: it wakes in Saltwick Hold)
 # Extra arguments go to Godot, e.g. `tools/play.sh -- save=off` to play without touching your save.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -13,6 +17,11 @@ case "${1:-}" in
 	square) scene=(res://scenes/main/square.tscn); shift ;;
 	gear) scene=(res://scenes/main/square.tscn); shift; set -- "$@" -- gear ;;
 	hound) scene=(res://scenes/viewer/hound_viewer.tscn); shift ;;
+	road) scene=(res://scenes/main/world.tscn); shift
+		extra=(save_path=user://saves/m4a/character.json)
+		if [ "${1:-}" = "--" ]; then shift; extra+=("$@"); fi
+		set -- -- "${extra[@]}" ;;
+	world) scene=(res://scenes/main/world.tscn); shift ;;
 esac
 godot --headless --path . --import >/dev/null 2>&1 || { echo "import failed: run 'godot --headless --path . --import' to see why"; exit 1; }
 exec godot --path . "${scene[@]}" "$@"
