@@ -1,0 +1,18 @@
+{
+ "_comment": "M3 (GAME_PLAN §9, 'B + C first'): body, gloves, boots and belt are tinted by the worn item's tier and quality. Colours are sRGB. tiers: one row per tier (0 Homespun, 1 Raider, 2 Rimeforged; the first playable drops only Homespun). quality: value and saturation multipliers, an optional dye (mixed in by 'mix'), and for sets and uniques a glow trim (emission colour and energy). The hero's own clothes (nothing worn) are the model's colours. Pure data, read by systems/items/hero_tints.gd.",
+ "slots": {"body": "coat", "gloves": "gloves", "boots": "boots", "belt": "belt"},
+ "tiers": [
+  {"name": "homespun", "body": "#4a3f34", "gloves": "#4f3a29", "boots": "#46331f", "belt": "#6b5233", "metallic": 0.0, "roughness": 0.9},
+  {"name": "raider", "body": "#36383d", "gloves": "#3c3d42", "boots": "#33302c", "belt": "#40291a", "metallic": 0.45, "roughness": 0.6},
+  {"name": "rimeforged", "body": "#27303d", "gloves": "#2c3644", "boots": "#262d38", "belt": "#2e3540", "metallic": 0.7, "roughness": 0.4}
+ ],
+ "quality": {
+  "worn": {"value": 0.72, "sat": 0.6},
+  "plain": {"value": 1.0, "sat": 1.0},
+  "fine": {"value": 1.12, "sat": 1.05},
+  "magic": {"value": 1.0, "sat": 1.0, "dye": "#272a52", "mix": 0.45},
+  "rare": {"value": 1.0, "sat": 1.0, "dye": "#5a1014", "mix": 0.55},
+  "set": {"value": 1.0, "sat": 1.0, "dye": "#1f3a24", "mix": 0.35, "trim": "#3fae5a", "trim_energy": 0.35},
+  "unique": {"value": 1.0, "sat": 1.0, "dye": "#4a3410", "mix": 0.4, "trim": "#d9a640", "trim_energy": 0.4}
+ }
+}

@@ -90,6 +90,10 @@ if __name__ == "__main__":
                 if "=" in g:
                     continue
                 sock = "socket_head" if g in ("wool_hood",) else "socket_hand_r"
+                if g == "wool_hood":            # the helm replaces the hero's own hood (as in the game)
+                    for o in objs:
+                        if o.name.startswith("Hood"):
+                            o.hide_render = True
                 attach(arm, sock, os.path.join(A.REPO, "assets/art/gear", g + ".glb"))
         light("key", "AREA", (-2.5, -3.0, 3.5), 260, (1.0, 0.85, 0.7), 2.0)
         light("rim", "AREA", (2.5, 3.0, 2.8), 320, (0.6, 0.75, 1.0), 2.0)

@@ -1,0 +1,141 @@
+{
+ "_comment": "M3 gear: one entry per item base. kind: hand (authored in the hand socket's frame: grip at the origin, blade along +Z, the edge side +X, as Godot's socket sees it after the Y-up turn) or head (the head socket at the crown: up +Z, the face -Y). Icons are rendered for every entry in 'icons' at the inventory's size (48 px a cell) on a transparent background.",
+ "items": {
+  "gutting_lancet": {
+   "kind": "hand",
+   "model": "lancet"
+  },
+  "skinning_knife": {
+   "kind": "hand",
+   "model": "knife"
+  },
+  "hatchet": {
+   "kind": "hand",
+   "model": "hatchet"
+  },
+  "wool_hood": {
+   "kind": "head",
+   "model": "wool_hood"
+  }
+ },
+ "icons": {
+  "gutting_lancet": {
+   "model": "lancet",
+   "cells": [
+    1,
+    2
+   ]
+  },
+  "skinning_knife": {
+   "model": "knife",
+   "cells": [
+    1,
+    2
+   ]
+  },
+  "hatchet": {
+   "model": "hatchet",
+   "cells": [
+    1,
+    3
+   ]
+  },
+  "wool_hood": {
+   "model": "wool_hood",
+   "cells": [
+    2,
+    2
+   ]
+  },
+  "quilted_coat": {
+   "model": "coat",
+   "cells": [
+    2,
+    3
+   ]
+  },
+  "mittens": {
+   "model": "mitten",
+   "cells": [
+    2,
+    2
+   ]
+  },
+  "fur_boots": {
+   "model": "boot",
+   "cells": [
+    2,
+    2
+   ]
+  },
+  "rope_belt": {
+   "model": "belt",
+   "cells": [
+    2,
+    1
+   ]
+  }
+ },
+ "colors": {
+  "iron": [
+   0.42,
+   0.4,
+   0.38
+  ],
+  "dark_iron": [
+   0.12,
+   0.115,
+   0.11
+  ],
+  "bone": [
+   0.62,
+   0.56,
+   0.44
+  ],
+  "wood": [
+   0.16,
+   0.085,
+   0.04
+  ],
+  "wrap": [
+   0.05,
+   0.045,
+   0.04
+  ],
+  "leather": [
+   0.11,
+   0.06,
+   0.032
+  ],
+  "wool": [
+   0.085,
+   0.058,
+   0.038
+  ],
+  "wool_dark": [
+   0.045,
+   0.034,
+   0.026
+  ],
+  "fur": [
+   0.06,
+   0.05,
+   0.042
+  ],
+  "hood_inner": [
+   0.004,
+   0.003,
+   0.004
+  ],
+  "rust": [
+   0.3,
+   0.1,
+   0.04
+  ],
+  "blood": [
+   0.2,
+   0.01,
+   0.01
+  ]
+ }
+}

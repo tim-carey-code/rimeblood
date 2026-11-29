@@ -106,12 +106,12 @@ func run() -> void:
 	var gv := hero.gear_view
 	var sk := gv.skeleton()
 	check(gv.main_attachment != null and gv.main_attachment.bone_name == HeroGear.MAIN_BONE and gv.main_attachment.get_parent() == sk,
-		"check 3: the main hand is a BoneAttachment3D on the rig's right arm bone '%s' (the Kenney rig has no hand bone)" % HeroGear.MAIN_BONE)
+		"check 3: the main hand is a BoneAttachment3D on the rig's right-hand socket '%s' (M3: a real hand)" % HeroGear.MAIN_BONE)
 	check(gv.main_node != null and gv.main_node.name == "Item_gutting_lancet" and gv.main_node.get_parent() == gv.main_attachment, "check 3: the lancet's mesh hangs on that attachment")
 	var bone := sk.find_bone(HeroGear.MAIN_BONE)
 	var want := (sk.global_transform * sk.get_bone_global_pose(bone)).origin
 	check(gv.main_attachment.global_position.distance_to(want) < 0.02, "check 3: the attachment follows the bone's pose")
-	hero.play_action(&"attack-melee-right")
+	hero.play_action(&"attack")
 	var p0 := gv.main_node.global_position
 	await frames(12)
 	check(gv.main_node.global_position.distance_to(p0) > 0.05, "check 3: it moves with the arm when the hero swings (%.2f m)" % gv.main_node.global_position.distance_to(p0))

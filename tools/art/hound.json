@@ -1,0 +1,94 @@
+{
+ "_comment": "The Sledge-Hound (M3 boss clip trial). Clips: game name <- source clip (Quaternius Wolf). Colours linear RGB.",
+ "source": "quaternius_ultimate_animated_animals/extracted/Ultimate Animated Animals - July 2021/glTF/Wolf.gltf",
+ "mesh": "Wolf",
+ "drop_objects": [
+  "Icosphere"
+ ],
+ "bonemap": "bonemaps/wolf_to_hound.json",
+ "clips": [
+  {
+   "name": "idle",
+   "source": "Idle",
+   "loop": true
+  },
+  {
+   "name": "run",
+   "source": "Gallop",
+   "loop": true
+  },
+  {
+   "name": "walk",
+   "source": "Walk",
+   "loop": true
+  },
+  {
+   "name": "bite",
+   "source": "Attack",
+   "loop": false
+  },
+  {
+   "name": "hit",
+   "source": "Idle_HitReact1",
+   "loop": false
+  },
+  {
+   "name": "death",
+   "source": "Death",
+   "loop": false
+  },
+  {
+   "name": "pounce",
+   "source": "Gallop_Jump",
+   "loop": false
+  }
+ ],
+ "colors": {
+  "Main": [
+   0.035,
+   0.042,
+   0.052
+  ],
+  "Main_Light": [
+   0.3,
+   0.34,
+   0.38
+  ],
+  "Nose": [
+   0.01,
+   0.01,
+   0.012
+  ],
+  "Eyes_Black": [
+   0.02,
+   0.05,
+   0.06
+  ],
+  "ice": [
+   0.55,
+   0.68,
+   0.8
+  ],
+  "bone_plate": [
+   0.42,
+   0.38,
+   0.3
+  ],
+  "harness": [
+   0.07,
+   0.045,
+   0.03
+  ],
+  "iron": [
+   0.2,
+   0.2,
+   0.21
+  ]
+ },
+ "eye_glow": [
+  0.37,
+  0.88,
+  1.0,
+  3.0
+ ]
+}

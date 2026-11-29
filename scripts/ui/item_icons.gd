@@ -16,8 +16,26 @@ const BLOOD := Color(0.62, 0.1, 0.1)
 const EMBER := Color(0.85, 0.42, 0.16)
 const GEMS := {"amber": Color(0.78, 0.5, 0.2), "rimequartz": Color(0.9, 0.88, 0.82), "garnet": Color(0.6, 0.08, 0.1), "jet": Color(0.16, 0.15, 0.15)}
 
+const ICON_DIR := "res://assets/art/icons/"   ## M3: icons rendered by the Blender pipeline (tools/art/render_icons.py)
+static var _textures := {}
+
+## The pipeline's icon for an equipment base (null if it has none; then the code-drawn shape is used).
+static func texture(it: Item) -> Texture2D:
+	if it.kind != "equip":
+		return null
+	if not _textures.has(it.id):
+		var path := ICON_DIR + it.id + ".png"
+		_textures[it.id] = load(path) if ResourceLoader.exists(path) else null
+	return _textures[it.id]
+
 ## Draws `it` filling `r` (the caller draws the rarity frame).
 static func draw(ci: CanvasItem, it: Item, r: Rect2) -> void:
+	var tex := texture(it)
+	if tex:
+		var k := minf(r.size.x / tex.get_width(), r.size.y / tex.get_height())
+		var sz := Vector2(tex.get_width(), tex.get_height()) * k
+		ci.draw_texture_rect(tex, Rect2(r.get_center() - sz * 0.5, sz), false)
+		return
 	var c := r.get_center()
 	var w := r.size.x
 	var h := r.size.y

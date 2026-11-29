@@ -76,7 +76,7 @@ func _ready() -> void:
 	await _wait(20)
 	print("capture_m1b: lancet at %s, hero at %s" % [hero.gear_view.main_node.global_position, hero.global_position])
 	await _shot("10_lancet_in_hand")
-	hero.play_action(&"attack-melee-right")
+	hero.play_action(&"attack")
 	await _wait(9)
 	await _shot("11_lancet_swing")
 	cam.current = false

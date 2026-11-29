@@ -234,7 +234,7 @@ func _basic_attack(target: Enemy) -> bool:
 	_approach = null
 	hero.face_toward(dir)
 	hero.begin_cast(Tuning.attack_root_time)
-	hero.play_action(&"attack-melee-right", 1.4)
+	hero.play_action(&"attack", 1.4)
 	_sfx("basic_swing")
 	if victim:
 		_sfx("basic_hit")
@@ -320,7 +320,7 @@ func _open_vein() -> bool:
 	_channel_cast = _cast_id
 	hero.face_toward(_flat(t.global_position - hero.global_position))
 	hero.hold_root(0.2)
-	hero.play_action(&"holding-right", 1.0)
+	hero.play_action(&"channel", 1.0)
 	if hero.beam():
 		hero.beam().start(t)
 	if hero.feel():
@@ -491,7 +491,7 @@ func _raise_thrall() -> bool:
 		return false
 	hero.face_toward(a[0])
 	hero.begin_cast(Tuning.cast_root_time * 1.5)
-	hero.play_action(&"interact-right", 1.2)
+	hero.play_action(&"cast", 0.8)
 	var raised := 0
 	_sfx("raise_thrall", 0.05)
 	while idx >= 0 and crowd.allies.size() < limit:
@@ -576,7 +576,7 @@ func mist_sweep(hits: Dictionary) -> void:
 func _shoot_pose(dir: Vector3) -> void:
 	hero.face_toward(dir)
 	hero.begin_cast(Tuning.cast_root_time)
-	hero.play_action(&"holding-right-shoot", 1.0)
+	hero.play_action(&"cast", 1.0)
 
 func _sfx(id: String, pitch_var := 0.0) -> void:
 	if hero.feel():

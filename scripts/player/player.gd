@@ -20,9 +20,13 @@ const WORLD_MASK := 1
 const ENEMY_MASK := 4
 
 @export var model_scene: PackedScene
-@export var model_scale := 2.3
-@export var walk_anim := &"walk"
+@export var model_scale := 1.0
+@export var walk_anim := &"run"
 @export var idle_anim := &"idle"
+
+## The clips the hero's model must have (M3: assets/art/hero/leechwright.glb, made by tools/art/build_hero.py).
+const CLIPS: Array[StringName] = [&"idle", &"run", &"walk", &"cast", &"channel", &"attack", &"hit", &"death", &"interact"]
+const LOOPED: Array[StringName] = [&"idle", &"run", &"walk", &"channel"]
 
 var rig: ArpgCamera                  ## set by the world
 var crowd: Crowd
@@ -89,7 +93,7 @@ func _ready() -> void:
 		var players := _model.find_children("*", "AnimationPlayer")
 		if players.size() > 0:
 			_anim = players[0]
-			for a: StringName in [walk_anim, idle_anim]:
+			for a: StringName in LOOPED + [walk_anim, idle_anim]:
 				if _anim.has_animation(a):
 					_anim.get_animation(a).loop_mode = Animation.LOOP_LINEAR
 			_play(idle_anim)
@@ -105,8 +109,36 @@ func _ready() -> void:
 	dodge_charges = Tuning.dodge_charges
 	refill()
 
-## Grey-box Leechwright: a dark coat tint and a pale porcelain mask on the head (no face, plan 2026-11-28).
+## The M3 Leechwright (tools/art/build_hero.py) brings its own hood, mask (variant A, one rigid mesh on the head
+## bone), mantle and coat; the inner hood is made near-black and unlit here, so the mask reads under any light
+## (ART_DIRECTION, "Leechwright, masked"). A model without a mask (a stand-in) gets the M1 grey-box dressing.
 func _dress_model() -> void:
+	var meshes := _model.find_children("*", "MeshInstance3D")
+	var has_mask := false
+	for n in meshes:
+		if n.name == "Mask":
+			has_mask = true
+	if has_mask:
+		for n in meshes:
+			var mi := n as MeshInstance3D
+			for i in mi.mesh.get_surface_count():
+				var m := mi.mesh.surface_get_material(i)
+				if m and m.resource_name == "hood_inner":
+					mi.set_surface_override_material(i, hood_inner_material())
+		return
+	_dress_greybox()
+
+static var _hood_inner: StandardMaterial3D
+static func hood_inner_material() -> StandardMaterial3D:
+	if _hood_inner == null:
+		_hood_inner = StandardMaterial3D.new()
+		_hood_inner.resource_name = "hood_inner"
+		_hood_inner.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_hood_inner.albedo_color = Color(0.012, 0.01, 0.012)
+	return _hood_inner
+
+## M1's grey-box dressing for a stand-in model: a dark coat tint and a pale mask sphere on the head bone.
+func _dress_greybox() -> void:
 	var coat := StandardMaterial3D.new()
 	coat.albedo_color = Color(0.32, 0.1, 0.12)
 	coat.roughness = 0.85
@@ -144,6 +176,10 @@ func _dress_model() -> void:
 			return
 	add_child(mask)
 	mask.position = Vector3(0, 1.75, 0.2)
+
+## The model's AnimationPlayer (tests and the capture tools).
+func anim_player() -> AnimationPlayer:
+	return _anim
 
 func _play(anim: StringName, blend := 0.15, speed := 1.0) -> void:
 	if _anim and _anim.has_animation(anim) and _anim.current_animation != anim:
@@ -662,6 +698,8 @@ func take_enemy_hit(e: Enemy) -> void:
 	if life <= 0.0:
 		life = 0.0
 		die()
+	elif mode == Mode.NORMAL and velocity.length() < 0.3:
+		play_action(&"hit")         # a flinch clip when standing; moving or casting keeps its own clip
 
 func die() -> void:
 	if not alive:
@@ -676,7 +714,7 @@ func die() -> void:
 	if _model:
 		_model.visible = true
 		_model.rotation = Vector3(0.0, atan2(facing.x, facing.z), 0.0)
-	play_action(&"die")
+	play_action(&"death")
 	died.emit()
 
 func revive_at(pos: Vector3) -> void:

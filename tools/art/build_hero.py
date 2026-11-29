@@ -3,7 +3,7 @@
 the viewer's-right eye, a ragged mantle, a long coat), with hand and head sockets, material slots the game tints
 (coat, gloves, boots, belt), and clips retargeted from the Universal Animation Library by tools/art/bonemaps/.
 Output: assets/art/hero/leechwright.glb."""
-import bpy, bmesh, math, os, sys
+import bpy, bmesh, json, math, os, sys
 from mathutils import Vector, Matrix
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import artlib as A
@@ -392,6 +392,12 @@ def build(out_dir):
             bpy.data.actions.remove(act)
     out = os.path.join(out_dir, "hero", "leechwright.glb")
     A.export_glb(out, [arm] + parts)
+    # where the gear builder fits the helm (the head socket is at the crown)
+    crown = Vector((0.0, head_c.y, top_z + 0.01))
+    marks = {"crown": list(crown), "head_centre": [round(x, 5) for x in head_c], "head_radius": round(r_head, 5),
+             "neck_z": round(neck_b.z, 5), "head_bone_z": round(head_b.z, 5), "top_z": round(top_z, 5)}
+    with open(os.path.join(out_dir, "hero", "landmarks.json"), "w") as f:
+        json.dump({k: ([round(x, 5) for x in v] if isinstance(v, list) else v) for k, v in marks.items()}, f, indent=1, sort_keys=True)
     return out
 
 

@@ -1,22 +1,30 @@
 class_name HeroGear
 extends Node
-## Shows the hero's equipped weapon and off-hand on the model (GAME_PLAN.md §6 "On the body: attachment";
-## M1b: main-hand attachment, off-hand too since it was cheap). Grey-box shapes per base mesh_id, warm iron and
-## wood colours. The Kenney rig has no hand bones (root, legs, torso, two arms, head), so the items attach to
-## the arm bones at the hand end. A body armour tints the coat.
+## Gear on the hero (GAME_PLAN §6 "On the body", §9 "B + C first"; M3). Weapons and off-hands hang on the model's
+## hand sockets, helms on its head socket; body, gloves, boots and belt tint the model's coat, gloves, boots and
+## belt material slots by tier and quality (HeroTints). The sockets are bones the Blender pipeline adds
+## (tools/art/build_hero.py): a gear model is authored in its socket's frame (grip at the origin, blade +Y, the
+## back of the hand +Z; the helm: crown at the origin, up +Y, the face +Z), so it attaches with no offset.
+## Gear models are assets/art/gear/<base id>.glb; a base without one gets M1b's grey-box shape.
+## A worn helm replaces the hero's own hood (the mask stays visible; ART_DIRECTION, "Leechwright, masked").
 
-const MAIN_BONE := "arm-right"
-const OFF_BONE := "arm-left"
-## Where the hand sits on the arm bone (model units; the model is scaled 2.3).
-const HAND_OFFSET := Vector3(0.0, -0.15, 0.03)
+const MAIN_BONE := "socket_hand_r"
+const OFF_BONE := "socket_hand_l"
+const HEAD_BONE := "socket_head"
+const GEAR_DIR := "res://assets/art/gear/"
+const TINT_SLOTS := ["body", "gloves", "boots", "belt"]
+## M1b's grey-box shapes were made for the 2.3x Kenney rig, pointing along +Z; on a socket they point along +Y.
+const GREYBOX_SCALE := 2.3
 
 var hero: Player
 var main_node: Node3D        ## the attachment's mesh root for the main hand (null when empty)
 var off_node: Node3D
+var head_node: Node3D
 var main_attachment: BoneAttachment3D
 var off_attachment: BoneAttachment3D
+var head_attachment: BoneAttachment3D
 var _skeleton: Skeleton3D
-var _shown := {"main_hand": -1, "off_hand": -1, "body": -1}
+var _shown := {"main_hand": -1, "off_hand": -1, "helm": -1, "body": -1, "gloves": -1, "boots": -1, "belt": -1}
 
 func _ready() -> void:
 	refresh.call_deferred()
@@ -33,7 +41,7 @@ func _attachment(bone: String) -> BoneAttachment3D:
 	if sk == null or sk.find_bone(bone) < 0:
 		return null
 	var att := BoneAttachment3D.new()
-	att.name = "Hand_" + bone
+	att.name = "Socket_" + bone
 	att.bone_name = bone
 	sk.add_child(att)
 	return att
@@ -44,51 +52,95 @@ func refresh() -> void:
 	var eq: Dictionary = hero.state.equipment
 	var mh: Item = eq.get("main_hand", null)
 	var oh: Item = eq.get("off_hand", null)
-	var body: Item = eq.get("body", null)
-	if (mh.uid if mh else 0) != _shown.main_hand:
-		_shown.main_hand = mh.uid if mh else 0
+	var hm: Item = eq.get("helm", null)
+	if _uid(mh) != _shown.main_hand:
+		_shown.main_hand = _uid(mh)
 		if main_attachment == null:
 			main_attachment = _attachment(MAIN_BONE)
 		main_node = _replace(main_attachment, main_node, mh)
-	if (oh.uid if oh else 0) != _shown.off_hand:
-		_shown.off_hand = oh.uid if oh else 0
+	if _uid(oh) != _shown.off_hand:
+		_shown.off_hand = _uid(oh)
 		if off_attachment == null:
 			off_attachment = _attachment(OFF_BONE)
 		off_node = _replace(off_attachment, off_node, oh)
-	if (body.uid if body else 0) != _shown.body:
-		_shown.body = body.uid if body else 0
-		_tint_coat(body)
+	if _uid(hm) != _shown.helm:
+		_shown.helm = _uid(hm)
+		if head_attachment == null:
+			head_attachment = _attachment(HEAD_BONE)
+		head_node = _replace(head_attachment, head_node, hm, false)
+		_show_own_hood(head_node == null)
+	for slot: String in TINT_SLOTS:
+		var it: Item = eq.get(slot, null)
+		var key := _uid(it) * 16 + (_quality_index(it) if it else 0)
+		if key != _shown[slot]:
+			_shown[slot] = key
+			tint(slot, it)
 
-func _replace(att: BoneAttachment3D, old: Node3D, it: Item) -> Node3D:
+static func _uid(it: Item) -> int:
+	return it.uid if it else 0
+
+static func _quality_index(it: Item) -> int:
+	return ["worn", "plain", "fine", "magic", "rare", "set", "unique"].find(it.quality) + 1
+
+func _replace(att: BoneAttachment3D, old: Node3D, it: Item, greybox := true) -> Node3D:
 	if old and is_instance_valid(old):
+		old.get_parent().remove_child(old)
 		old.queue_free()
 	if att == null or it == null:
 		return null
-	var n := build_mesh(str(it.base().get("mesh_id", "")))
+	var n := gear_model(it.id)
+	if n == null and greybox:
+		n = Node3D.new()
+		var shape := build_mesh(str(it.base().get("mesh_id", "")))
+		shape.scale = Vector3.ONE * GREYBOX_SCALE
+		shape.rotation = Vector3(-PI / 2.0, 0.0, 0.0)
+		n.add_child(shape)
+	if n == null:
+		return null
 	n.name = "Item_" + it.id
-	n.position = HAND_OFFSET
 	att.add_child(n)
 	return n
 
-## The hero's coat: dark red; a worn body armour shifts it towards the armour's leather brown.
-func _tint_coat(body: Item) -> void:
+## The pipeline's model for a base (null if it has none).
+static func gear_model(base_id: String) -> Node3D:
+	var path := GEAR_DIR + base_id + ".glb"
+	if not ResourceLoader.exists(path):
+		return null
+	return (load(path) as PackedScene).instantiate()
+
+func _show_own_hood(on: bool) -> void:
+	for n in hero.find_children("Hood*", "MeshInstance3D", true, false):
+		if not _is_gear(n):
+			(n as MeshInstance3D).visible = on
+
+## The surfaces of the hero's own meshes whose material is `mat_name`: [[MeshInstance3D, surface], ...].
+func surfaces(mat_name: String) -> Array:
+	var out := []
 	if hero == null:
-		return
-	var col := Color(0.32, 0.1, 0.12)
-	if body:
-		col = col.lerp(Color(0.36, 0.26, 0.18), 0.55)
+		return out
 	for n in hero.find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
-		if mi.name == "Mask" or _is_gear(mi):
+		if _is_gear(mi) or mi.mesh == null:
 			continue
-		var m := mi.material_override as StandardMaterial3D
-		if m:
-			m.albedo_color = col
+		for i in mi.mesh.get_surface_count():
+			var m := mi.mesh.surface_get_material(i)
+			if m and m.resource_name == mat_name:
+				out.append([mi, i])
+	return out
+
+## Tints one equipment slot's material slot for `it` (null: the model's own colour back).
+func tint(equip_slot: String, it: Item) -> void:
+	var mat_name := HeroTints.material_slot(equip_slot)
+	var m: Material = null
+	if it:
+		m = HeroTints.material(equip_slot, int(it.base().get("tier", 0)), it.quality)
+	for s: Array in surfaces(mat_name):
+		(s[0] as MeshInstance3D).set_surface_override_material(int(s[1]), m)
 
 func _is_gear(n: Node) -> bool:
 	var p := n.get_parent()
 	while p:
-		if p is BoneAttachment3D and str(p.name).begins_with("Hand_"):
+		if p is BoneAttachment3D and str(p.name).begins_with("Socket_"):
 			return true
 		p = p.get_parent()
 	return false
@@ -126,7 +178,8 @@ static func _cyl(parent: Node3D, r: float, h: float, pos: Vector3, mat: Material
 	parent.add_child(mi)
 	return mi
 
-## A grey-box shape for a base's mesh_id, in model units, held pointing forward (+Z) from the hand.
+## M1b's grey-box shape for a base's mesh_id (bases without a pipeline model: the staff, vessel and shield), in the
+## Kenney rig's units, held pointing forward (+Z) from the hand.
 static func build_mesh(mesh_id: String) -> Node3D:
 	var root := Node3D.new()
 	var iron := _mat(Color(0.55, 0.52, 0.5), 0.45, 0.6)
