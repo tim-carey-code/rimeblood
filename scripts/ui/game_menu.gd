@@ -453,8 +453,8 @@ func _refresh() -> void:
 			ov[0], ov[1], int(ov[2]), GameData.text("resource_warmth"), ov[3]])
 	if st.rank("clot_shards") > 0:
 		var g := st.spell_gear("physical")
-		lines.append("%s: %.1f-%.1f physical per shard    gear x%.2f" % [GameData.skill_name("clot_shards"), Rules.spell_hit(float(cs.damage[0]), float(cs.per_rank), st.rank("clot_shards"), 0.0, g),
-			Rules.spell_hit(float(cs.damage[1]), float(cs.per_rank), st.rank("clot_shards"), 0.0, g), 1.0 + g])
+		lines.append("%s: %.1f-%.1f physical per shard    gear x%.2f" % [GameData.skill_name("clot_shards"), Rules.spell_hit(float(cs.damage[0]), float(cs.per_rank), st.rank("clot_shards"), st.synergy("clot_shards"), g),
+			Rules.spell_hit(float(cs.damage[1]), float(cs.per_rank), st.rank("clot_shards"), st.synergy("clot_shards"), g), 1.0 + g])
 	# M4b: the rest of the first-playable ten.
 	var hb := GameData.skill("heartburst")
 	if st.rank("heartburst") > 0:

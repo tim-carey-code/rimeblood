@@ -464,8 +464,9 @@ func _clot_shards() -> bool:
 	var fan := deg_to_rad(float(s.get("fan_deg", 30.0)))
 	var cid := _cast_id
 	var gear := hero.state.spell_gear(str(s.get("type", "physical")))
+	var syn := hero.state.synergy("clot_shards")            # M4b: +5% a placed Spine Wall point (§5)
 	var on_hit := func(shot: Projectiles.Shot, e: Enemy) -> void:
-		var killed := _deal(e, Rules.spell_hit(rng.randf_range(float(dmg[0]), float(dmg[1])), float(s.per_rank), r, 0.0, gear), cid, str(s.get("type", "physical")))
+		var killed := _deal(e, Rules.spell_hit(rng.randf_range(float(dmg[0]), float(dmg[1])), float(s.per_rank), r, syn, gear), cid, str(s.get("type", "physical")))
 		if hero.feel():
 			hero.feel().play("shards_hit", 0.1)
 			hero.feel().impact(e, shot.dir, killed, false)
