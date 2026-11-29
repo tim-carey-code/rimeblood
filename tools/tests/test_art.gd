@@ -8,6 +8,7 @@ extends "res://tools/tests/test_base_m2.gd"
 ## the hound viewer selects every clip by its key and the code-driven chain lash runs. Run:
 ##   godot --headless --audio-driver Dummy --fixed-fps 60 --path . res://tools/tests/test_art.tscn
 
+const L := preload("res://scripts/world/square_layout.gd")
 const HERO := "res://assets/art/hero/leechwright.glb"
 const HOUND := "res://assets/art/hound/sledge_hound.glb"
 const MANIFEST := "res://assets/art/manifest.json"
@@ -25,6 +26,7 @@ func run() -> void:
 	await _hero_model()
 	await _hound_model()
 	await _hero_in_game()
+	await _footsteps()
 	await _viewer()
 
 # --- Helpers ------------------------------------------------------------------------------------------------
@@ -355,6 +357,144 @@ func _right_click(view: InventoryView, local: Vector2) -> void:
 		Input.parse_input_event(b)
 		await frames(1)
 	await frames(1)
+
+# --- Footsteps from the clip's foot plants (owner's M3 defect: sound, prints and feet kept separate beats) ---
+
+## Foot plants found in Godot from the imported clip itself (independent of the pipeline's gait.json): the lower of
+## each foot's ankle and ball dropping into the lowest 15% of its travel. [[t, foot], ...] over one cycle.
+func _plants_in_clip(ap: AnimationPlayer, sk: Skeleton3D, clip: StringName) -> Array:
+	var anim := ap.get_animation(clip)
+	var n := 120
+	var low := {"l": [], "r": []}
+	ap.play(clip)
+	for i in n:
+		ap.seek(anim.length * i / n, true)
+		for f: String in ["l", "r"]:
+			var a := (sk.global_transform * sk.get_bone_global_pose(sk.find_bone("foot_" + f))).origin.y
+			var b := (sk.global_transform * sk.get_bone_global_pose(sk.find_bone("ball_" + f))).origin.y
+			low[f].append(minf(a, b))
+	var out := []
+	for f: String in ["l", "r"]:
+		var h: Array = low[f]
+		var lo: float = h.min()
+		var cut: float = lo + (float(h.max()) - lo) * 0.15
+		for i in n:
+			if float(h[i - 1]) > cut and float(h[i]) <= cut:
+				out.append([anim.length * i / n, f])
+	return out
+
+func _footsteps() -> void:
+	var sq := await make_square(false)
+	var hero := sq.player
+	var fp := sq.look.footprints
+	var feel := sq.feel
+	var sk: Skeleton3D = hero.find_children("*", "Skeleton3D", true, false)[0]
+	var ap := hero.anim_player()
+	check(hero.gait.has("run") and hero.gait.has("walk"), "the hero's gait (the pipeline's assets/art/hero/gait.json) is loaded: plants for run and walk")
+	# the clip's own contacts, found in Godot, agree with the pipeline's
+	for clip: StringName in [&"run", &"walk"]:
+		var mine := _plants_in_clip(ap, sk, clip)
+		var theirs: Array = hero.gait[String(clip)].plants
+		var agree := mine.size() == theirs.size()
+		if agree:
+			for p: Dictionary in theirs:
+				agree = agree and mine.any(func(m: Array) -> bool: return m[1] == p.foot and absf(float(m[0]) - float(p.t)) < 2.0 / 30.0)
+		check(agree and mine.size() == 2, "the %s clip plants each foot once a cycle, as the pipeline found (%s)" % [clip, str(mine)])
+	ap.play(&"idle")
+	await frames(5)
+	for setup: Array in [[&"run", Tuning.player_speed], [&"walk", 1.4]]:
+		var clip: StringName = setup[0]
+		var speed_was := Tuning.player_speed
+		var anim_was := hero.walk_anim
+		hero.walk_anim = clip
+		Tuning.player_speed = float(setup[1])
+		place_hero(sq, L.HERO_START + Vector3(0, 0, -3.0), Vector3(0, 0, -1))
+		await frames(10)
+		var events := []            # [frame, "sound" | "print", data]
+		var plants := []            # [frame, foot, foot position at the plant]
+		var on_plant := func(foot: String, at: Vector3, _d: Vector3) -> void:
+			var b := (sk.global_transform * sk.get_bone_global_pose(sk.find_bone("foot_" + foot))).origin
+			plants.append([Engine.get_process_frames(), foot, b, at])
+		hero.foot_planted.connect(on_plant)
+		var sounds0 := feel.sfx_log.count("footstep")
+		var prints0 := fp.placed
+		var clip_time := 0.0
+		var last_pos := -1.0
+		var dir := Vector3(0, 0, -1)
+		hero.scripted_stick = Vector2(dir.dot(sq.rig.ground_right()), -dir.dot(sq.rig.ground_forward())).normalized()
+		var frames_n := 150 if clip == &"run" else 240
+		for i in frames_n:
+			await frames(1)
+			var s_now := feel.sfx_log.count("footstep")
+			if s_now > sounds0 + events.filter(func(e: Array) -> bool: return e[1] == "sound").size():
+				events.append([Engine.get_process_frames(), "sound"])
+			if fp.placed > prints0 + events.filter(func(e: Array) -> bool: return e[1] == "print").size():
+				events.append([Engine.get_process_frames(), "print", (fp.get_child((fp._next - 1 + fp.pool_size()) % fp.pool_size()) as Decal).global_position])
+			if ap.current_animation == clip:
+				var pos := ap.current_animation_position
+				if last_pos >= 0.0:
+					clip_time += pos - last_pos if pos >= last_pos else pos + ap.get_animation(clip).length - last_pos
+				last_pos = pos
+			else:
+				last_pos = -1.0
+		hero.scripted_stick = Vector2.ZERO
+		hero.foot_planted.disconnect(on_plant)
+		var sounds := events.filter(func(e: Array) -> bool: return e[1] == "sound")
+		var prints := events.filter(func(e: Array) -> bool: return e[1] == "print")
+		var g: Dictionary = hero.gait[String(clip)]
+		var expected := clip_time / float(g.length) * (g.plants as Array).size()
+		check(absf(sounds.size() - expected) <= 1.0 and sounds.size() >= 3,
+			"a straight %s: %d footstep sounds for %.1f foot contacts in the clip played (±1)" % [clip, sounds.size(), expected])
+		var paired := sounds.size() == prints.size() and prints.size() == plants.size()
+		for k in mini(sounds.size(), prints.size()):
+			paired = paired and absi(int(sounds[k][0]) - int(prints[k][0])) <= 1
+		check(paired, "%s: each footprint goes down within a frame of its sound (%d sounds, %d prints)" % [clip, sounds.size(), prints.size()])
+		var under := plants.size() > 0
+		var alternate := true
+		for k in plants.size():
+			var foot_at: Vector3 = plants[k][2]
+			var print_at: Vector3 = prints[k][2] if k < prints.size() else Vector3.INF
+			under = under and Vector2(print_at.x - foot_at.x, print_at.z - foot_at.z).length() < 0.06
+			under = under and foot_at.y - hero.global_position.y < 0.25
+			if k > 0:
+				alternate = alternate and plants[k][1] != plants[k - 1][1]
+		check(under and alternate, "%s: each print lands under the foot that planted (that foot low, at the ground), left and right in turn" % clip)
+		hero.walk_anim = anim_was
+		Tuning.player_speed = speed_was
+	# --- no steps standing, casting in place or dodging ---
+	await frames(20)
+	var n0 := hero.steps
+	await frames(90)
+	check(hero.steps == n0, "no steps while standing")
+	for i in 4:
+		hero.skills.cast("leech_bolt")
+		await frames(20)
+	check(hero.steps == n0, "no steps while casting in place")
+	hero.scripted_stick = Vector2(0, -1)
+	await frames(1)
+	var before_dodge := hero.steps
+	hero.dodge()
+	var dodge_steps := 0
+	while hero.mode == Player.Mode.DODGING:
+		var s0 := hero.steps
+		await frames(1)
+		if hero.mode == Player.Mode.DODGING:
+			dodge_steps += hero.steps - s0
+	hero.scripted_stick = Vector2.ZERO
+	check(dodge_steps == 0, "no steps during the dodge roll (it has no clip that plants a foot)")
+	await frames(10)
+	var p_before := fp.placed
+	fp.plant(hero, "l", hero.global_position, Vector3.FORWARD)
+	check(fp.placed == p_before + 1, "a plant leaves a print")
+	hero.mode = Player.Mode.MISTING
+	fp.plant(hero, "r", hero.global_position, Vector3.FORWARD)
+	hero.mode = Player.Mode.NORMAL
+	hero.alive = false
+	fp.plant(hero, "r", hero.global_position, Vector3.FORWARD)
+	hero.alive = true
+	check(fp.placed == p_before + 1, "no print in Red Mist or when dead (M2's rules kept)")
+	sq.queue_free()
+	await frames(2)
 
 # --- The hound viewer ---------------------------------------------------------------------------------------
 

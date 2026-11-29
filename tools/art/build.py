@@ -14,6 +14,8 @@ def manifest(out_dir):
         for f in sorted(os.listdir(d)):
             if f.endswith(".glb"):
                 m["glb"][sub + "/" + f] = A.glb_manifest(os.path.join(d, f))
+    with open(os.path.join(out_dir, "hero", "gait.json")) as f:
+        m["gait"] = json.load(f)
     import struct
     d = os.path.join(out_dir, "icons")
     for f in sorted(os.listdir(d)):

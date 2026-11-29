@@ -35,7 +35,7 @@ under the Rare drop (the tests check this). Packs: **Impact** = Kenney Impact So
 | `dodge` | The dodge roll | `kenney_rpg/cloth1`-`4.ogg` (4 takes) | RPG | 0.38-0.66 s | -3 dB | ±6% | Chosen by name; takes differ in loudness (cloth4 is quiet) |
 | `enemy_death` | Any enemy dies (with `bolt_kill` on top when a bolt killed it) | `kenney_rpg/dropLeather.ogg` | RPG | 0.42 s (0.49 s pitched down) | -8 dB | x0.85, ±6% | Chosen by name: a body dropping |
 | `hero_hit` | An enemy's blow lands on you (not dodged, not blocked) | `kenney_impact/impactPunch_heavy_000`-`004.ogg` (5 takes) | Impact | 0.46-0.65 s | -6 dB | ±5% | Chosen by name |
-| `footstep` | Every 1.6 m you walk | `kenney_impact/footstep_snow_000`-`004.ogg` (5 takes) | Impact | 0.37 s | -11 dB | ±8% | Chosen by name |
+| `footstep` | Each foot plant of the run clip (M3) | `kenney_impact/footstep_snow_000`-`004.ogg` (5 takes) | Impact | 0.37 s | -11 dB | ±8% | Chosen by name |
 | `open_vein` | Open Vein's beam holds (a pulse about twice a second; M2) | `sfx_open_vein.wav` | Code | 0.34 s | -5 dB | ±7% | **Still needed**: a wet, throbbing pull, not a zap |
 
 ## Inventory and menus

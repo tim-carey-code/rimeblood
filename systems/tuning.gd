@@ -83,7 +83,7 @@ var flinch_distance := 0.18        ## m an enemy's model kicks along the bolt (t
 var flinch_time := 0.16
 var kill_slide := 0.6              ## m a body slides along the killing bolt while it falls
 var wisp_time := 0.3               ## s the red wisp takes from the enemy to the hero
-var footstep_every := 1.6          ## m walked between footstep sounds
+## Footsteps (M3) come from the hero's run and walk clips: one per foot plant (assets/art/hero/gait.json).
 
 # --- M2, the look test: Saltwick's fire square at night (GAME_PLAN.md §9, ART_DIRECTION.md). Visual and sound
 # only: no rule reads these. The square (scenes/main/square.tscn) turns the night look on; the strip and the
@@ -139,7 +139,7 @@ var outline_width := 0.035         ## m
 var outline_color := Color(0.03, 0.05, 0.09)
 var outline_tell_color := Color(0.373, 0.882, 1.0)
 # Footprints in the snow (night look; systems/look/footprints.gd). Visual only.
-var footprint_every := 0.62        ## m walked between prints (left, right, left...)
+## A print goes down under each foot as it plants, with its footstep sound (Player.foot_planted, M3).
 var footprint_life := 18.0         ## s a print lasts at night (it fades over the last two thirds)
 var whiteout_footprint_life := 6.0 ## s in the Whiteout: the storm fills them in
 var footprint_strength := 0.55     ## how dark a fresh print is (decal albedo mix)

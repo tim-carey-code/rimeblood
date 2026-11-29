@@ -2,38 +2,157 @@
  "_comment": "The Leechwright (M3). Sources are paths under the downloads folder (RIMEBLOOD_DOWNLOADS, default ~/.local/share/openclaw/rimeblood/downloads). Clips: game name <- source clip. Colours are linear RGB. Material slot names are what the game tints (coat, gloves, boots, belt) or leaves fixed.",
  "body_source": "quaternius_ubc/extracted/Universal Base Characters[Standard]/Base Characters/Godot - UE/Superhero_Male_FullBody.gltf",
  "body_mesh": "SuperHero_Male",
- "drop_objects": ["Eyes", "Eyebrows", "Icosphere"],
+ "drop_objects": [
+  "Eyes",
+  "Eyebrows",
+  "Icosphere"
+ ],
  "clip_source": "quaternius_ual/extracted/Universal Animation Library[Standard]/Unreal-Godot/UAL1_Standard.glb",
  "bonemap": "bonemaps/ual_to_ubc.json",
  "clips": [
-  {"name": "idle", "source": "Idle_Loop", "loop": true},
-  {"name": "run", "source": "Jog_Fwd_Loop", "loop": true},
-  {"name": "walk", "source": "Walk_Loop", "loop": true},
-  {"name": "cast", "source": "Spell_Simple_Shoot", "loop": false},
-  {"name": "channel", "source": "Spell_Simple_Idle_Loop", "loop": true},
-  {"name": "attack", "source": "Sword_Attack", "loop": false},
-  {"name": "hit", "source": "Hit_Chest", "loop": false},
-  {"name": "death", "source": "Death01", "loop": false},
-  {"name": "interact", "source": "Interact", "loop": false}
+  {
+   "name": "idle",
+   "source": "Idle_Loop",
+   "loop": true
+  },
+  {
+   "name": "run",
+   "source": "Jog_Fwd_Loop",
+   "loop": true
+  },
+  {
+   "name": "walk",
+   "source": "Walk_Loop",
+   "loop": true
+  },
+  {
+   "name": "cast",
+   "source": "Spell_Simple_Shoot",
+   "loop": false
+  },
+  {
+   "name": "channel",
+   "source": "Spell_Simple_Idle_Loop",
+   "loop": true
+  },
+  {
+   "name": "attack",
+   "source": "Sword_Attack",
+   "loop": false
+  },
+  {
+   "name": "hit",
+   "source": "Hit_Chest",
+   "loop": false
+  },
+  {
+   "name": "death",
+   "source": "Death01",
+   "loop": false
+  },
+  {
+   "name": "interact",
+   "source": "Interact",
+   "loop": false
+  }
  ],
  "sockets": {
-  "socket_hand_r": {"parent": "hand_r", "hand": "r"},
-  "socket_hand_l": {"parent": "hand_l", "hand": "l"},
-  "socket_head": {"parent": "Head"}
+  "socket_hand_r": {
+   "parent": "hand_r",
+   "hand": "r"
+  },
+  "socket_hand_l": {
+   "parent": "hand_l",
+   "hand": "l"
+  },
+  "socket_head": {
+   "parent": "Head"
+  }
  },
  "colors": {
-  "coat": [0.030, 0.026, 0.028],
-  "gloves": [0.045, 0.034, 0.028],
-  "boots": [0.040, 0.030, 0.024],
-  "belt": [0.090, 0.055, 0.035],
-  "skin_dark": [0.008, 0.007, 0.008],
-  "hood_outer": [0.022, 0.022, 0.026],
-  "hood_inner": [0.004, 0.003, 0.004],
-  "mantle": [0.040, 0.036, 0.034],
-  "pouch": [0.110, 0.070, 0.045],
-  "mask": [0.80, 0.78, 0.72],
-  "mask_eye": [0.035, 0.004, 0.004],
-  "mask_crack": [0.06, 0.03, 0.03],
-  "saw": [0.45, 0.43, 0.40]
+  "coat": [
+   0.03,
+   0.026,
+   0.028
+  ],
+  "gloves": [
+   0.045,
+   0.034,
+   0.028
+  ],
+  "boots": [
+   0.04,
+   0.03,
+   0.024
+  ],
+  "belt": [
+   0.09,
+   0.055,
+   0.035
+  ],
+  "skin_dark": [
+   0.008,
+   0.007,
+   0.008
+  ],
+  "hood_outer": [
+   0.022,
+   0.022,
+   0.026
+  ],
+  "hood_inner": [
+   0.004,
+   0.003,
+   0.004
+  ],
+  "mantle": [
+   0.04,
+   0.036,
+   0.034
+  ],
+  "pouch": [
+   0.11,
+   0.07,
+   0.045
+  ],
+  "mask": [
+   0.8,
+   0.78,
+   0.72
+  ],
+  "mask_eye": [
+   0.035,
+   0.004,
+   0.004
+  ],
+  "mask_crack": [
+   0.06,
+   0.03,
+   0.03
+  ],
+  "saw": [
+   0.45,
+   0.43,
+   0.4
+  ]
+ },
+ "gait": {
+  "_comment": "Foot plants for the clips the hero moves with (run, walk): found from the retargeted clip's foot heights (the lower of the ankle and the ball of the foot dropping into the lowest 15% of its travel), written to assets/art/hero/gait.json with each clip's natural ground speed, measured from the library's root-motion twin of the clip and scaled by hip height. The game plays a footstep and a footprint at each plant and sets the run clip's speed so the feet do not slide.",
+  "clips": [
+   "run",
+   "walk"
+  ],
+  "feet": {
+   "l": [
+    "foot_l",
+    "ball_l"
+   ],
+   "r": [
+    "foot_r",
+    "ball_r"
+   ]
+  },
+  "threshold": 0.15,
+  "root_motion_source": "quaternius_ual/extracted/Universal Animation Library[Standard]/Unreal-Godot/UAL1_Standard_RM.glb"
  }
 }

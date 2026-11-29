@@ -205,11 +205,12 @@ func _sounds() -> void:
 	hero.take_enemy_hit(foe)
 	check(feel.sfx_log.has("hero_hit"), "a blow on the hero plays hero_hit")
 	feel.sfx_log.clear()
+	var plants0 := hero.steps
 	hero.scripted_stick = Vector2(0.0, 1.0)
 	await frames(60)
 	hero.scripted_stick = Vector2.ZERO
 	var steps := feel.sfx_log.count("footstep")
-	check(steps >= 2 and steps <= 4, "walking 6.5 m plays a footstep every %.1f m (%d)" % [Tuning.footstep_every, steps])
+	check(steps >= 2 and steps <= 4 and steps == hero.steps - plants0, "walking 6.5 m plays a footstep at each foot plant of the run clip (%d steps, %d plants)" % [steps, hero.steps - plants0])
 	strip.crowd.clear_hostiles()
 	for a in strip.crowd.allies.duplicate():
 		strip.crowd.damage_enemy(a, 1.0e6)

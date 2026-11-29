@@ -74,6 +74,7 @@ func setup(w: GameWorld) -> void:
 	footprints = Footprints.new()
 	footprints.name = "Footprints"
 	add_child(footprints)
+	w.player.foot_planted.connect(func(foot: String, at: Vector3, dir: Vector3) -> void: footprints.plant(w.player, foot, at, dir))
 	ambience = Ambience.new()
 	ambience.name = "Ambience"
 	add_child(ambience)

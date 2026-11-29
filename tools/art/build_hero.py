@@ -273,6 +273,64 @@ def saw_bm():
     return bm
 
 
+def foot_plants(arm, clip, feet, threshold):
+    """[(seconds, "l" | "r")] for one cycle of a clip: the moment each foot's lowest point (ankle or ball) drops into
+    the lowest `threshold` of its travel, interpolated between frames."""
+    act = bpy.data.actions[clip]
+    arm.animation_data.action = act
+    if act.slots:
+        arm.animation_data.action_slot = act.slots[0]
+    f0, f1 = int(round(act.frame_range[0])), int(round(act.frame_range[1]))
+    low = {k: [] for k in feet}
+    for f in range(f0, f1 + 1):
+        bpy.context.scene.frame_set(f)
+        for k, names in feet.items():
+            low[k].append(min((arm.matrix_world @ arm.pose.bones[n].head).z for n in names))
+    out = []
+    n = f1 - f0                       # the last frame repeats the first in a loop
+    for k, h in low.items():
+        lo, hi = min(h[:n]), max(h[:n])
+        cut = lo + (hi - lo) * threshold
+        for i in range(n):
+            a, b = h[i - 1] if i > 0 else h[n - 1], h[i]
+            if a > cut >= b:
+                frac = (a - cut) / (a - b) if a != b else 1.0
+                t = ((i - 1 + frac) % n) / bpy.context.scene.render.fps
+                out.append((round(t, 4), k))
+    arm.animation_data.action = None
+    return sorted(out)
+
+
+def ground_speeds(clips, hip_scale):
+    """Each clip's natural ground speed (m/s) from the library's root-motion twin, scaled to the hero."""
+    g = CFG["gait"]
+    before = set(bpy.data.objects)
+    acts_before = set(bpy.data.actions)
+    objs = A.import_any(A.source_path(g["root_motion_source"]))
+    rm = A.armature_of(objs)
+    rm.animation_data_create()
+    out = {}
+    src_of = {c["name"]: c["source"] for c in CFG["clips"]}
+    new_acts = [a for a in bpy.data.actions if a not in acts_before]
+    for clip in clips:
+        act = next(a for a in new_acts if a.name.split(".")[0] == src_of[clip])
+        rm.animation_data.action = act
+        if act.slots:
+            rm.animation_data.action_slot = act.slots[0]
+        f0, f1 = act.frame_range
+        bpy.context.scene.frame_set(int(f0))
+        p0 = (rm.matrix_world @ rm.pose.bones["pelvis"].head).copy()
+        bpy.context.scene.frame_set(int(f1))
+        p1 = (rm.matrix_world @ rm.pose.bones["pelvis"].head).copy()
+        d = p1 - p0
+        d.z = 0.0
+        out[clip] = round(d.length / ((f1 - f0) / bpy.context.scene.render.fps) * hip_scale, 3)
+    A.drop_objects([o for o in bpy.data.objects if o not in before])
+    for a in new_acts:
+        bpy.data.actions.remove(a)
+    return out
+
+
 def build(out_dir):
     A.reset()
     body_objs = A.import_any(A.source_path(CFG["body_source"]))
@@ -389,13 +447,31 @@ def build(out_dir):
     lib = A.import_any(A.source_path(CFG["clip_source"]))
     src = A.armature_of(lib)
     bm = A.load_json(CFG["bonemap"])
+    hip_scale = bones["pelvis"].head_local.z / src.data.bones["pelvis"].head_local.z
     A.retarget(src, arm, bm["map"], CFG["clips"], root_bone=bm["root_bone"])
     A.drop_objects(lib)
     for act in list(bpy.data.actions):
         if act.name not in [c["name"] for c in CFG["clips"]]:
             bpy.data.actions.remove(act)
+    # the gait: foot plants and ground speeds for the moving clips
+    g = CFG["gait"]
+    for act in list(bpy.data.actions):
+        if act.name not in [c["name"] for c in CFG["clips"]]:
+            bpy.data.actions.remove(act)
+    gait = {}
+    speeds = ground_speeds(g["clips"], hip_scale)
+    for clip in g["clips"]:
+        act = bpy.data.actions[clip]
+        gait[clip] = {"length": round((act.frame_range[1] - act.frame_range[0]) / bpy.context.scene.render.fps, 4),
+                      "ground_speed": speeds[clip],
+                      "plants": [{"t": t, "foot": k} for t, k in foot_plants(arm, clip, g["feet"], g["threshold"])]}
+    for pb in arm.pose.bones:
+        pb.matrix_basis = Matrix.Identity(4)
     out = os.path.join(out_dir, "hero", "leechwright.glb")
     A.export_glb(out, [arm] + parts)
+    with open(os.path.join(out_dir, "hero", "gait.json"), "w") as f:
+        json.dump(gait, f, indent=1, sort_keys=True)
+        f.write("\n")
     # where the gear builder fits the helm (the head socket is at the crown)
     crown = Vector((0.0, head_c.y, top_z + 0.01))
     marks = {"crown": list(crown), "head_centre": [round(x, 5) for x in head_c], "head_radius": round(r_head, 5),

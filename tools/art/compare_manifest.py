@@ -60,6 +60,15 @@ def main():
         if same_clips:
             check(all(abs(n["animations"][k] - o["animations"][k]) < 0.002 for k in o["animations"]),
                   "%s: the same clip lengths" % name)
+    og, ng = old.get("gait", {}), new.get("gait", {})
+    check(json.load(open(os.path.join(old_dir, "hero", "gait.json"))) == og, "hero/gait.json: the committed file matches the committed manifest")
+    for clip, o in og.items():
+        n = ng.get(clip, {})
+        op = [(p["foot"], p["t"]) for p in o["plants"]]
+        np_ = [(p["foot"], p["t"]) for p in n.get("plants", [])]
+        same = len(op) == len(np_) and all(a[0] == b[0] and abs(a[1] - b[1]) < 1.0 / 30.0 for a, b in zip(op, np_))
+        check(same, "gait %s: the same foot plants within a frame (%s)" % (clip, ", ".join("%s %.3f s" % p for p in op)))
+        check(abs(n.get("ground_speed", 0) - o["ground_speed"]) < 0.01, "gait %s: the same ground speed (%.2f m/s)" % (clip, o["ground_speed"]))
     check(sorted(new["glb"]) == sorted(old["glb"]), "the rebuild wrote no extra or missing .glb (%d)" % len(old["glb"]))
     check(new["icons"] == old["icons"], "the same icons at the same pixel sizes (%s)" % ", ".join(
         "%s %dx%d" % (k, v[0], v[1]) for k, v in sorted(old["icons"].items())))

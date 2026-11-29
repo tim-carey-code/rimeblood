@@ -1,0 +1,30 @@
+{
+ "run": {
+  "ground_speed": 5.546,
+  "length": 0.9333,
+  "plants": [
+   {
+    "foot": "l",
+    "t": 0.0189
+   },
+   {
+    "foot": "r",
+    "t": 0.4844
+   }
+  ]
+ },
+ "walk": {
+  "ground_speed": 1.009,
+  "length": 1.3333,
+  "plants": [
+   {
+    "foot": "l",
+    "t": 0.0914
+   },
+   {
+    "foot": "r",
+    "t": 0.756
+   }
+  ]
+ }
+}

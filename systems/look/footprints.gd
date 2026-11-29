@@ -13,8 +13,6 @@ var _decals: Array[Decal] = []
 var _life: Array[float] = []                ## seconds left per decal
 var _full: Array[float] = []                ## the life each print started with
 var _next := 0
-var _walked := 0.0
-var _last := Vector3.INF
 var _left := false
 
 func _ready() -> void:
@@ -35,19 +33,17 @@ func _ready() -> void:
 		_life.append(0.0)
 		_full.append(1.0)
 
-## Called every frame by the night look with the hero.
-func update(hero: Player, delta: float) -> void:
-	var at := hero.global_position
-	var ok := hero.alive and hero.mode != Player.Mode.MISTING
-	if _last == Vector3.INF or not ok:
-		_last = at
-	var step := Vector3(at.x - _last.x, 0, at.z - _last.z)
-	if ok and step.length() > 0.0005:
-		_walked += step.length()
-		if _walked >= Tuning.footprint_every:
-			_walked = 0.0
-			place(at, step.normalized())
-	_last = at
+var placed_frame := -1                      ## the frame the newest print went down (tests)
+
+## A foot planted (Player.foot_planted, M3): a print right under it, toe the way he faces. None in Red Mist or dead.
+func plant(hero: Player, foot: String, at: Vector3, dir: Vector3) -> void:
+	if not hero.alive or hero.mode == Player.Mode.MISTING:
+		return
+	_left = foot != "l"                 # place() flips it back: the print takes this foot's side
+	put(at, dir)
+
+## Called every frame by the night look: the prints fade.
+func update(_hero: Player, delta: float) -> void:
 	for i in _decals.size():
 		if _life[i] <= 0.0:
 			continue
@@ -58,14 +54,18 @@ func update(hero: Player, delta: float) -> void:
 			continue
 		d.albedo_mix = Tuning.footprint_strength * clampf(_life[i] / maxf(_full[i], 0.01) * 1.5, 0.0, 1.0)
 
-## One print at `at`, heading `dir`, alternating left and right of the line walked.
+## One print at `at`, heading `dir`, alternating left and right of the line walked (a walk without a gait).
 func place(at: Vector3, dir: Vector3) -> void:
+	var side := Vector3(-dir.z, 0, dir.x) * (-0.13 if _left else 0.13)
+	put(at + side, dir)
+
+## One print exactly at `at`, toe along `dir`.
+func put(at: Vector3, dir: Vector3) -> void:
 	_left = not _left
-	var side := Vector3(-dir.z, 0, dir.x) * (0.13 if _left else -0.13)
 	var i := _next
 	_next = (_next + 1) % _decals.size()
 	var d := _decals[i]
-	d.global_position = Vector3(at.x, at.y + 0.2, at.z) + side
+	d.global_position = Vector3(at.x, at.y + 0.2, at.z)
 	d.rotation = Vector3(0, atan2(-dir.x, -dir.z), 0)   # the decal's -z (the toe) along dir
 	d.albedo_mix = Tuning.footprint_strength
 	d.visible = true
@@ -73,6 +73,7 @@ func place(at: Vector3, dir: Vector3) -> void:
 	_life[i] = life
 	_full[i] = life
 	placed += 1
+	placed_frame = Engine.get_process_frames()
 
 ## Prints on the snow now (tests).
 func showing() -> int:

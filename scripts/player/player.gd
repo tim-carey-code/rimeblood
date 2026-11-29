@@ -12,6 +12,9 @@ signal died
 signal leveled(level: int)
 signal message(text: String)
 signal interacted
+## A foot planted in the run or walk clip (M3): "l" or "r", where the foot is (on the ground), the way he faces.
+## The footstep sound plays and the night look's footprint goes down at that moment.
+signal foot_planted(foot: String, at: Vector3, dir: Vector3)
 
 enum Mode { NORMAL, CASTING, DODGING, MISTING, DEAD }
 enum Device { KBM, PAD }
@@ -80,7 +83,10 @@ var gear_view: HeroGear              ## the equipped weapon and off-hand on the 
 var blocks := 0
 var _combat_t := -100.0              ## game time of the last blow given or taken
 var _clock := 0.0
-var _stride := 0.0                   ## m walked since the last footstep sound
+var gait := {}                       ## M3: {clip: {length, ground_speed, plants: [{t, foot}]}} from the pipeline
+var steps := 0                       ## foot plants so far (tests)
+var _step_clip := &""                ## the moving clip watched for plants, and its position last frame
+var _step_pos := 0.0
 
 func _ready() -> void:
 	collision_layer = 2
@@ -97,6 +103,7 @@ func _ready() -> void:
 				if _anim.has_animation(a):
 					_anim.get_animation(a).loop_mode = Animation.LOOP_LINEAR
 			_play(idle_anim)
+	_load_gait()
 	skills = LeechwrightSkills.new()
 	skills.name = "Skills"
 	skills.hero = self
@@ -182,6 +189,61 @@ func _dress_greybox() -> void:
 			return
 	add_child(mask)
 	mask.position = Vector3(0, 1.75, 0.2)
+
+## The pipeline's gait for this model (assets/art/hero/gait.json, beside the model): foot plants per moving clip.
+func _load_gait() -> void:
+	gait = {}
+	if model_scene == null:
+		return
+	var path := model_scene.resource_path.get_base_dir().path_join("gait.json")
+	if FileAccess.file_exists(path):
+		var g = JSON.parse_string(FileAccess.get_file_as_string(path))
+		if g is Dictionary:
+			gait = g
+
+## Playback speed of a moving clip so the feet keep pace with the ground (1.0 without a gait entry).
+func clip_speed(clip: StringName, ground_speed: float) -> float:
+	var g: Dictionary = gait.get(String(clip), {})
+	var natural := float(g.get("ground_speed", 0.0))
+	return clampf(ground_speed / natural, 0.5, 2.0) if natural > 0.01 else 1.0
+
+## Footsteps from the animation (M3): each frame, any plant of the playing run or walk clip that the clip's position
+## passed since the last frame is a step. Only while moving normally (not standing, casting, dodging, in Red Mist, dead).
+func _watch_steps() -> void:
+	if _anim == null or gait.is_empty():
+		return
+	var clip := _anim.current_animation
+	var g: Dictionary = gait.get(String(clip), {})
+	if g.is_empty() or not alive or mode != Mode.NORMAL or velocity.length() < 0.3:
+		_step_clip = &""
+		return
+	var pos := _anim.current_animation_position
+	if clip != _step_clip:
+		_step_clip = clip
+		_step_pos = pos
+		return
+	var length := float(g.length)
+	for p: Dictionary in g.plants:
+		var t := float(p.t)
+		var crossed := (_step_pos < t and t <= pos) if pos >= _step_pos else (t > _step_pos or t <= pos)
+		if crossed and absf(pos - _step_pos) < length * 0.9:
+			_plant(str(p.foot))
+	_step_pos = pos
+
+func _plant(foot: String) -> void:
+	steps += 1
+	if feel():
+		feel().play("footstep")
+	var at := global_position
+	var sk: Skeleton3D = null
+	var found := _model.find_children("*", "Skeleton3D", true, false) if _model else []
+	if found.size() > 0:
+		sk = found[0]
+		var b := sk.find_bone("foot_" + foot)
+		if b >= 0:
+			var p := (sk.global_transform * sk.get_bone_global_pose(b)).origin
+			at = Vector3(p.x, global_position.y, p.z)
+	foot_planted.emit(foot, at, facing)
 
 ## The model's AnimationPlayer (tests and the capture tools).
 func anim_player() -> AnimationPlayer:
@@ -493,17 +555,12 @@ func _physics_process(delta: float) -> void:
 	velocity.y = 0.0
 	move_and_slide()
 	_after_move(move, delta)
+	_watch_steps()
 	skills.tick(delta)
 
 func _after_move(move: Vector3, delta: float) -> void:
 	if move.length() > 0.05 or mode == Mode.DODGING or mode == Mode.MISTING:
 		still_time = 0.0
-		if mode == Mode.NORMAL:
-			_stride += velocity.length() * delta
-			if _stride >= Tuning.footstep_every:
-				_stride = 0.0
-				if feel():
-					feel().play("footstep")
 	else:
 		still_time += delta
 	_wade = 0
@@ -515,7 +572,7 @@ func _after_move(move: Vector3, delta: float) -> void:
 		_update_facing(move, delta)
 	if mode == Mode.NORMAL:
 		if move.length() > 0.05:
-			_play(walk_anim)
+			_play(walk_anim, 0.15, clip_speed(walk_anim, Tuning.player_speed))
 		elif _anim and (_anim.current_animation == walk_anim or not _anim.is_playing()):
 			_play(idle_anim)
 

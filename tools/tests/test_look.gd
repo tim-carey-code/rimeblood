@@ -277,6 +277,7 @@ func run() -> void:
 	place_hero(sq, Vector3(0.5, 0, -14.0), Vector3(0, 0, -1))
 	await frames(3)
 	var p0 := fp.placed
+	var plants0 := hero.steps
 	var start := hero.global_position
 	var dir := Vector3(0, 0, -1)
 	hero.scripted_stick = Vector2(dir.dot(sq.rig.ground_right()), -dir.dot(sq.rig.ground_forward())).normalized()
@@ -284,7 +285,7 @@ func run() -> void:
 	hero.scripted_stick = Vector2.ZERO
 	var walked := Vector2(hero.global_position.x - start.x, hero.global_position.z - start.z).length()
 	var made := fp.placed - p0
-	check(made >= int(walked / Tuning.footprint_every) - 1 and made >= 4, "walking %.1f m leaves %d boot prints (one every %.2f m)" % [walked, made, Tuning.footprint_every])
+	check(made == hero.steps - plants0 and made >= 2, "walking %.1f m leaves %d boot prints, one per foot plant (%d plants)" % [walked, made, hero.steps - plants0])
 	var on_path := true
 	var sides: Array[float] = []
 	for d: Decal in fp.get_children():

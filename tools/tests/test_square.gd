@@ -136,7 +136,7 @@ func run() -> void:
 	check(vein_ticks >= 4, "Open Vein channelled from its button (%d ticks)" % vein_ticks)
 	check(feel_seen_off and Tuning.combat_feel, "F9 turned the feel off and on")
 	check(whiteout_seen and not Tuning.whiteout, "F10 turned the Whiteout on and off")
-	check(hero.dodges >= 1 and hero.skills.used.get("basic_attack", 0) >= 1, "the dodge and the basic attack worked")
+	check(hero.dodges >= 1 and hero.skills.used.get("basic_attack", 0) >= 1, "the dodge and the basic attack worked (%d dodges, %d attacks)" % [hero.dodges, hero.skills.used.get("basic_attack", 0)])
 	check(sq.crowd.kills > 0 and sq.loot_rolls == sq.crowd.kills, "the hero fought (%d kills), every kill rolled the drop table" % sq.crowd.kills)
 	check(sq.feedback.decals_placed > 0, "blood on the snow (%d decals)" % sq.feedback.decals_placed)
 	sq.queue_free()
