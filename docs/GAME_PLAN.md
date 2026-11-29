@@ -111,7 +111,7 @@ Fixed monster levels per world tier (Systems §6, structure A). *Reason: "item l
 | Hold LB + X / Y / B / RB / RT | Skills 6–10 |
 | LT (L2) | Dodge |
 | D-pad | Belt slots 1–4 |
-| View (tap / hold) | Toggle item labels / full map. A corner map is always shown |
+| View | Full map (open / close; M4a owner playtest). Item labels: Options tab, L on the keyboard. A corner map is always shown |
 | Start | Menu (LB/RB switch tabs) |
 
 **R3 lock rules (PROPOSED):**

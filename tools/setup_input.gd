@@ -71,13 +71,14 @@ func _actions() -> Dictionary:
 		"inventory": [_key(KEY_I)],
 		"character": [_key(KEY_C)],
 		"skills_menu": [_key(KEY_K)],
-		# Item labels (plan §3): View / Back toggles them; holding Alt shows them while they are off. Z cycles the
-		# loot-filter preset (on a gamepad: Options tab).
-		"toggle_labels": [_pad_button(JOY_BUTTON_BACK)],
+		# Item labels: L toggles them (on a gamepad: the Options tab; View / Back is the map since the M4a owner
+		# playtest); holding Alt shows them while they are off. Z cycles the loot-filter preset (on a gamepad: Options tab).
+		"toggle_labels": [_key(KEY_L)],
 		"show_labels": [_key(KEY_ALT)],
 		"cycle_filter": [_key(KEY_Z)],
-		# M4a: the full map (plan §3: Tab; on a gamepad, hold View, read in scripts/ui/world_map.gd).
-		"map": [_key(KEY_TAB)],
+		# M4a: the full map: View / Back on a gamepad (a tap opens and closes it; owner playtest 2026-11-29: the old
+		# 0.4 s hold read as "the map does not open"), Tab on the keyboard.
+		"map": [_pad_button(JOY_BUTTON_BACK), _key(KEY_TAB)],
 		# Menus (M1b): LB / RB switch tabs, LT / RT the inventory's side panel (Hearth-Pot, stash, shop). In the
 		# inventory the d-pad or left stick moves the cursor, A picks up and places, X is the quick move (equip,
 		# stash, sell), Y stokes the Hearth-Pot or drinks; the mouse clicks (right click = quick move). The arrow

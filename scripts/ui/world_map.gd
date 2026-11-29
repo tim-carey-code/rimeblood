@@ -4,14 +4,14 @@ extends CanvasLayer
 ## fixed camera (the screen's up is the world's -x -z), and both show only what the hero has explored: the ground
 ## within EXPLORE_M of where he has walked, per zone, kept in his save (CharacterState.explored, one bit per CELL
 ## square metres). Icons: the hero, the waypoint (lit when found), the zone's edges with the name beyond, cellar
-## doors, the event, and the town's people. Readable on the gamepad: big icons, a legend, and it opens by holding View
-## (Back) for 0.4 s (a tap still toggles item labels, plan §3) or with Tab; B, View, Tab or Escape close it.
+## doors, the event, and the town's people. Readable on the gamepad: big icons, a legend, and View (Back) or Tab opens
+## and closes it (M4a owner playtest: the old 0.4 s hold of View read as "no map on the pad"); B or Escape close it.
+## The corner map shows the button under it.
 
 const CELL := 4.0
 const EXPLORE_M := 18.0
 const MINI := Vector2(280, 280)
 const MINI_SPAN := 110.0               ## metres across the corner map
-const HOLD_S := 0.4
 const WALK_COLOR := Color(0.55, 0.62, 0.72, 0.85)
 
 var world: Overworld
@@ -23,7 +23,6 @@ var _img := {}                        ## zone id -> Image
 var _grid := {}                       ## zone id -> {origin: Vector2, size: Vector2i, walk: PackedByteArray}
 var _explore_t := 0.0
 var _dirty := {}
-var _back_t := -1.0
 
 func _ready() -> void:
 	layer = 6
@@ -174,20 +173,9 @@ func _process(delta: float) -> void:
 			if _tex.has(zid):
 				(_tex[zid] as ImageTexture).update(_img[zid])
 		_dirty.clear()
-	# View held 0.4 s opens the full map (the tap already toggled labels: undo it); Tab toggles.
-	if Input.is_action_just_pressed("toggle_labels"):
-		_back_t = 0.0
-	if _back_t >= 0.0:
-		if Input.is_action_pressed("toggle_labels"):
-			_back_t += delta
-			if _back_t >= HOLD_S:
-				_back_t = -1.0
-				if world.menu:
-					world.menu.toggle_labels()
-				set_full(not full)
-		else:
-			_back_t = -1.0
-	if Input.is_action_just_pressed("map"):
+	# View (Back) on a gamepad or Tab opens and closes it; B or Escape closes it. Not over another screen.
+	var other := (world.menu and world.menu.is_open()) or (world.waypoint_menu and world.waypoint_menu.is_open)
+	if Input.is_action_just_pressed("map") and (full or not other):
 		set_full(not full)
 	elif full and Input.is_action_just_pressed("ui_cancel"):
 		set_full(false)
@@ -262,6 +250,12 @@ func _draw_mini() -> void:
 	_icons(_mini, world.current, centre, scale_f, clip, false)
 	_mini.draw_rect(clip, Color(0.6, 0.5, 0.35, 0.8), false, 2.0)
 	_mini.draw_string(ThemeDB.fallback_font, Vector2(8, MINI.y - 8), GameData.text(str(world.current.data.name)), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.9, 0.88, 0.8))
+	_mini.draw_string(ThemeDB.fallback_font, Vector2(0, MINI.y + 20), hint(), HORIZONTAL_ALIGNMENT_RIGHT, MINI.x, 15, Color(0.85, 0.82, 0.75))
+
+## The button hint under the corner map ("Back: map" on a gamepad, "Tab: map" on keyboard and mouse).
+func hint() -> String:
+	var pad := world.player.device == Player.Device.PAD
+	return GameData.text("map_hint") % Bindings.label("map", pad)
 
 func _draw_full() -> void:
 	var z := world.current
@@ -289,5 +283,6 @@ func _draw_full() -> void:
 			HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Color(1, 0.88, 0.6))
 	var legend := GameData.text("map_legend")
 	_full.draw_string(font, Vector2(80, vp.y - 60), legend, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(0.8, 0.78, 0.72))
-	var help := GameData.text("map_help_pad") if world.player.device == Player.Device.PAD else GameData.text("map_help_kbm")
+	var pad := world.player.device == Player.Device.PAD
+	var help := (GameData.text("map_help_pad") if pad else GameData.text("map_help_kbm")) % Bindings.label("map", pad)
 	_full.draw_string(font, Vector2(80, vp.y - 30), help, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.6, 0.6, 0.62))

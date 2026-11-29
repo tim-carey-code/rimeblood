@@ -23,8 +23,8 @@ Saltwick Hold; after that it loads him where he last touched a waypoint. To star
 |---|---|---|
 | Use a waypoint (travel menu) | A next to its fire | F, or click it |
 | In the menu: choose, travel, close | d-pad or stick, A, B | arrows and Enter, or click a row; Esc or click outside |
-| Full map | **hold View** (a tap still toggles labels) | **Tab** |
-| Close the map | B or View | Tab, Esc or a click |
+| Full map | **View** (Back): a tap opens and closes it; the corner map shows "Back: map" | **Tab** |
+| Close the map | View or B | Tab, Esc or a click |
 | Go down a cellar / climb out | A at the door / at the stair | F, or click |
 | Start an event | A at the cairn / at the frozen villagers' clearing | F, or click |
 | Stash tabs (at the stash) | LT / RT | click the tab names |
@@ -44,7 +44,7 @@ Saltwick Hold; after that it loads him where he last touched a waypoint. To star
 4. **Use the stash and the material tab.** At the stash in the market: put gear in the personal tab, Cinders, gems and
    Tinder in the material tab (they stack to 999), and something in a shared tab. Talk to **Tova** (free healing,
    draughts, a free respec below level 15) and **Old Hessa** (gambling: an unknown item for 300 + 150 x your level).
-5. **Read the map on the gamepad.** Hold View for the full map, and glance at the corner map while you walk. Can you
+5. **Read the map on the gamepad.** Press View for the full map, and glance at the corner map while you walk. Can you
    find the next zone, the waypoint and the cellar doors?
 6. **Quit and reload.** Quit anywhere (the menu's Save and quit, or close the window), start `tools/play.sh road` again:
    you should be at the last waypoint you touched, with everything you carried.
@@ -257,7 +257,7 @@ Everything from M1a stays. New:
 | Inventory (paper doll, backpack, Hearth-Pot) | Start (opens on the inventory; LB / RB to the other tabs) | I (or Esc) |
 | Pick up an item, open the chest, talk to Brannoc, open the stash | A next to it (the item's label grows when A will take it) | Left-click the item, its label, the chest, Brannoc or the stash |
 | Gold and potions | Walk over them | Walk over them |
-| Item labels on / off | Back (View) | Hold Alt to show them while they are off |
+| Item labels on / off | Options tab (View is the full map since M4a) | L; hold Alt to show them while they are off |
 | Loot filter: Show all, Default, Strict, Very strict | Options tab | Z |
 | Skill slots | Start, then RB to Skills (top row) | K (top row) |
 | Debug drops | | F7: The Last Wick (the unique); F8: a Tallow and a Soot |

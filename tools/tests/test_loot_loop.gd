@@ -146,9 +146,10 @@ func run() -> void:
 	check(made.rare_sound == "rare" and made.magic_sound == "magic" and made.plain_sound == "plain" and made.socketed_sound == "socketed",
 		"check 1: each quality plays its own drop sound (rare: %s, magic: %s, plain: %s)" % [made.rare_sound, made.magic_sound, made.plain_sound])
 	check(made.rare.beam != null and made.magic.beam == null, "check 1: a Rare gets a beam, a Magic item does not")
-	await pad("Back")
+	# View / Back is the full map since the M4a owner playtest: labels are L (and the Options tab on a pad).
+	await key_action("toggle_labels")
 	await frames(2)
-	check(not st.labels and not lr.visible, "View / Back turns item labels off")
+	check(not st.labels and not lr.visible, "L turns item labels off")
 	var alt := InputEventAction.new()
 	alt.action = "show_labels"
 	alt.pressed = true
@@ -159,9 +160,9 @@ func run() -> void:
 	alt.action = "show_labels"
 	alt.pressed = false
 	Input.parse_input_event(alt)
-	await pad("Back")
+	await key_action("toggle_labels")
 	await frames(2)
-	check(st.labels and lr.visible, "View / Back turns them on again")
+	check(st.labels and lr.visible, "L turns them on again")
 
 	# --- Check 2: the Default filter ---
 	check(st.filter == "default" and not (made.worn.node as Node3D).visible and made.worn_sound == "", "check 2: the Default filter hides Worn junk (no label, no sound)")

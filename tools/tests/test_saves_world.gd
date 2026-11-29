@@ -5,7 +5,7 @@ extends "res://tools/tests/test_base_m4a.gd"
 ##   keeping 3 backups; every save fixture loads and migrates (character v1, v2, v3; shared stash v1).
 ## - Saves: in each zone, quit and load: the hero wakes at the last waypoint touched (or the town), inventory intact.
 ## - Waypoints: found by touching; the travel menu on the gamepad (real joypad events) and with the mouse.
-## - The map: the corner map is always there, the full map opens with Tab and by holding View on the pad, and it shows
+## - The map: the corner map is always there, the full map opens and closes with Tab and with View (Back) on the pad, and it shows
 ##   the ground walked, not the rest; explored ground is saved.
 ## Only user://test_* files are written, and deleted. Run:
 ##   godot --headless --audio-driver Dummy --fixed-fps 60 --path . res://tools/tests/test_saves_world.tscn
@@ -251,21 +251,43 @@ func _map() -> void:
 	check(m.full and m._full.visible and not m._mini.visible and w.player.input_locked, "Tab opens the full map (play waits)")
 	await press("map", 2)
 	check(not m.full and not w.player.input_locked, "Tab closes it")
-	# The pad: hold View 0.4 s.
-	var ev := InputEventJoypadButton.new()
-	ev.device = PAD
-	ev.button_index = JOY_BUTTON_BACK
-	InputMap.action_add_event("toggle_labels", ev)
-	var labels_before := st.labels
-	_joy(JOY_BUTTON_BACK, true)
-	await frames(36)
-	_joy(JOY_BUTTON_BACK, false)
+	# The pad (M4a owner playtest: the map would not open on his Xbox pad). The shipped binding, read back from
+	# project.godot (tools/setup_input.gd wrote it; test_base stripped it), on the real button, through the normal input
+	# path: one InputEventJoypadButton, never the action name.
+	var shipped: Array = []
+	for e: InputEvent in (ProjectSettings.get_setting("input/map") as Dictionary).events:
+		if e is InputEventJoypadButton:
+			shipped.append((e as InputEventJoypadButton).button_index)
+			InputMap.action_add_event("map", e)
+	check(shipped == [JOY_BUTTON_BACK], "the map is bound to View / Back on the pad in project.godot (%s)" % str(shipped))
+	var cancel := InputEventJoypadButton.new()
+	cancel.button_index = JOY_BUTTON_B
+	InputMap.action_add_event("ui_cancel", cancel)
+	_joy(JOY_BUTTON_A, true)            # any pad press: the hero switches to pad mode, as when the owner picks up the pad
 	await frames(2)
-	check(m.full and st.labels == labels_before, "holding View opens the full map (and the labels stay as they were)")
-	await pad(JOY_BUTTON_B)
-	check(not m.full, "B closes it")
+	_joy(JOY_BUTTON_A, false)
+	await frames(2)
+	check(w.player.device == Player.Device.PAD and m.hint() == "Back: map", "the corner map's hint shows the pad button (%s)" % m.hint())
+	var labels_before := st.labels
+	for where: String in ["drift_road", "saltwick", "cellar"]:
+		if where == "cellar":
+			await w.travel_to("drift_road")
+			check(await w.enter_cellar("cellar_drift_1"), "into a cellar")
+			await frames(40)
+		elif w.current.zone_id != where:
+			await w.travel_to(where)
+			await frames(20)
+		await pad(JOY_BUTTON_BACK)
+		check(m.full and m._full.visible and w.player.input_locked, "View opens the full map in %s" % w.current.zone_id)
+		await pad(JOY_BUTTON_BACK)
+		check(not m.full and not w.player.input_locked, "View closes it in %s" % w.current.zone_id)
 	await pad(JOY_BUTTON_BACK)
-	check(not m.full and st.labels != labels_before, "a tap of View still toggles the item labels")
+	await pad(JOY_BUTTON_B)
+	check(not m.full and not w.player.input_locked, "B closes it")
+	check(st.labels == labels_before, "View no longer toggles the item labels (Options and L do)")
+	if w.in_cellar():
+		await w.leave_cellar()
+		await frames(40)
 	# The explored ground is saved.
 	w.save_game()
 	var back := CharacterState.new()
