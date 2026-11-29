@@ -259,7 +259,7 @@ func _run_move(dt: float, map: RID) -> int:
 			if move_t >= ChainLash.length():
 				_end()
 		"sledge_drag":
-			if move_t >= tell and move_t < tell + 2.0 and not _hit_done.has("end"):
+			if move_t >= tell and not _hit_done.has("end"):
 				if not _hit_done.has("go"):
 					_hit_done.append("go")
 					_sfx("hound_drag")
@@ -267,7 +267,7 @@ func _run_move(dt: float, map: RID) -> int:
 					body._set_anim(body.def.walk_anim, 1.6)
 					_charging(true)
 				var before := body.global_position
-				var left := _flat(_to - body.global_position).length()
+				var left := maxf(0.0, _flat(_to - before).dot(_dir))
 				var spd := float(m.speed)
 				body.desired_velocity = _dir * spd
 				if not _charge_hit and _near_segment(h.global_position, before, before + _dir * minf(spd * dt * 1.5, left + 0.5), float(m.width) * 0.5 + 0.4):
@@ -281,7 +281,7 @@ func _run_move(dt: float, map: RID) -> int:
 				var total := _flat(_to - _from).length()
 				while _spilled < int(m.corpses) and travelled >= total * (_spilled + 1) / (int(m.corpses) + 1.0):
 					_spill_corpse()
-				if left < 0.8 or _stuck(spd, dt):
+				if _charge_finished(left, spd, dt, move_t - tell):
 					_hit_done.append("end")
 					if not _charge_hit:
 						_strike(float(m.damage[0]), false)       # the charge passed you by: logged as a miss
@@ -353,13 +353,13 @@ func _run_move(dt: float, map: RID) -> int:
 					body._set_anim(body.def.walk_anim, 1.8)
 					_charging(true)
 				var before := body.global_position
-				var left := _flat(_to - body.global_position).length()
+				var left := maxf(0.0, _flat(_to - before).dot(_dir))
 				var spd := float(m.speed)
 				body.desired_velocity = _dir * spd
 				if not _charge_hit and _near_segment(h.global_position, before, before + _dir * minf(spd * dt * 1.5, left + 0.5), float(m.width) * 0.5 + 0.4):
 					_charge_hit = true
 					_strike(float(m.damage[0]), true)
-				if left < 0.8 or _stuck(spd, dt):
+				if _charge_finished(left, spd, dt, move_t - circle - tell):
 					_hit_done.append("end")
 					if not _charge_hit:
 						_strike(float(m.damage[0]), false)
@@ -378,12 +378,17 @@ func _run_move(dt: float, map: RID) -> int:
 	body._push_velocity()
 	return 0
 
+## A glancing wall can keep the body sliding without ever reaching the endpoint.
+## Always enter recovery, even if neither the endpoint nor the stall check fires.
+func _charge_finished(left: float, speed: float, dt: float, elapsed: float) -> bool:
+	return left < 0.8 or elapsed >= 2.0 or _stuck(speed, dt)
+
 ## A charge that has not moved for 0.2 s (a wall, the sledge, a Spine Wall) ends where it is.
 var _stuck_t := 0.0
 var _last_pos := Vector3.INF
 func _stuck(spd: float, dt: float) -> bool:
 	var p := body.global_position
-	if _last_pos != Vector3.INF and _flat(p - _last_pos).length() < spd * dt * 0.2:
+	if _last_pos != Vector3.INF and _flat(p - _last_pos).dot(_dir) < spd * dt * 0.2:
 		_stuck_t += dt
 	else:
 		_stuck_t = 0.0
@@ -502,6 +507,7 @@ func reset() -> void:
 	idle_t = 0.0
 	phase = 1
 	harnessed = true
+	_recover_t.clear()
 	howls_done.clear()
 	history.clear()
 	uses.clear()

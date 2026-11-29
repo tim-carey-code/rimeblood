@@ -50,6 +50,35 @@ static func to_mill(t: Node, w: Overworld) -> void:
 	for i in 3:
 		await t.get_tree().physics_frame
 
+func _charge_edge_regression(brain: SledgeHound) -> void:
+	var map := brain.body.get_world_3d().navigation_map
+	for id: String in ["sledge_drag", "circle_rush"]:
+		brain._begin(id)
+		var m: Dictionary = brain.data.moves[id]
+		var windup := float(m.tell)
+		if id == "circle_rush":
+			windup += float(m.circle_time)
+			brain._hit_done.append("tell")
+		brain._hit_done.append("go")
+		brain._charging(true)
+		brain._from = brain.body.global_position
+		brain._dir = Vector3.FORWARD
+		brain._to = brain._from + brain._dir * float(m.length)
+		brain._last_pos = brain.body.global_position + Vector3.RIGHT
+		brain.move_t = windup + 2.01
+		brain._run_move(1.0 / 60.0, map)
+		check(brain._hit_done.has("end") and not brain.body.drive and brain.body.desired_velocity == Vector3.ZERO,
+			"%s enters recovery when it slides at the edge and never reaches the end" % id)
+		for i in 60:
+			if brain.move == "":
+				break
+			brain._run_move(1.0 / 60.0, map)
+		check(brain.move == "", "%s can choose a new move after recovering" % id)
+	brain.reset()
+	brain.log.clear()
+	brain.spilled_total = 0
+	brain.crowd.corpses.clear()
+
 func run() -> void:
 	var w := await make_world()
 	w.loot_enabled = true
@@ -59,6 +88,7 @@ func run() -> void:
 	await to_mill(self, w)
 	var boss := w.boss
 	var brain := w.boss_brain
+	_charge_edge_regression(brain)
 	check(boss != null and boss.variant == "boss" and boss.level == 7 and near(boss.max_health, 35.0 * Rules.trash_life(7), 0.5),
 		"the hound stands in the yard: level 7, 35 x T(7) = %.0f life (§7: 1,658)" % (boss.max_health if boss else 0.0))
 	check(near(Rules.ref_life(7), 144.0) and hero.state.level == 8 and int(hero.max_life()) >= 150, "R(7) = 144; the hero is level 8 with %d life" % int(hero.max_life()))
@@ -85,6 +115,21 @@ func run() -> void:
 	var hud_col: Color = w.hud.target_name.get_theme_color("font_color") if w.hud else Color.BLACK
 	check(w.hud != null and w.hud.target_box.visible and w.hud.target_name.text.begins_with(boss.display_name) and hud_col.is_equal_approx(Color(1.0, 0.45, 0.35)),
 		"the HUD shows the hunting boss's name and bar without a lock, in the boss colour (%s)" % (w.hud.target_name.text if w.hud else "no HUD"))
+	check(not w.hud.lock_marker.visible, "the nearby boss bar does not show a lock marker")
+	var original_camera := get_viewport().get_camera_3d()
+	var test_camera := Camera3D.new()
+	add_child(test_camera)
+	test_camera.global_position = boss.global_position + Vector3(0, 7, 10)
+	test_camera.look_at(boss.global_position + Vector3.UP * 2.0)
+	test_camera.make_current()
+	hero.lock_target = boss
+	w.hud._update_target(hero)
+	check(w.hud.lock_marker.visible and w.hud.target_name.text.ends_with("[locked]"), "locking puts a marker over the Hound")
+	hero.lock_target = null
+	w.hud._update_target(hero)
+	check(not w.hud.lock_marker.visible, "unlocking hides the marker")
+	original_camera.make_current()
+	test_camera.queue_free()
 	hero.path = PackedVector3Array()
 	var fight_t := 0.0
 	var escaping := false

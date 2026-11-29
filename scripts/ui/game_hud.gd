@@ -24,6 +24,7 @@ var info_text: Label
 var target_box: Control
 var target_name: Label
 var target_bar: ProgressBar
+var lock_marker: Label
 var message_label: Label
 var overlay: Label
 var points_badge: Label
@@ -92,6 +93,10 @@ func _ready() -> void:
 	target_name.size = Vector2(520, 30)
 	target_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	target_bar = _bar(target_box, RED, Vector2(0, 32), Vector2(520, 16), Control.PRESET_TOP_LEFT)
+	lock_marker = _label(root, "▼", 26, Vector2.ZERO)
+	lock_marker.add_theme_color_override("font_color", GOLD)
+	lock_marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lock_marker.hide()
 	# Messages (centre) and the F3 overlay (top right).
 	message_label = _label(root, "", 30, Vector2(-500, -260))
 	message_label.set_anchors_preset(Control.PRESET_CENTER)
@@ -234,7 +239,8 @@ func _process(delta: float) -> void:
 
 ## The locked target, else the nearest elite within 25 m that is hunting (the unique's bar).
 func _update_target(p: Player) -> void:
-	var t: Enemy = p.lock_target if p.lock_target and is_instance_valid(p.lock_target) else null
+	var t: Enemy = p.lock_target if is_instance_valid(p.lock_target) and p.lock_target.alive else null
+	_update_lock_marker(t)
 	if t == null:
 		var best_d := 25.0 * 25.0
 		for e in world.crowd.enemies:
@@ -259,3 +265,18 @@ func _update_target(p: Player) -> void:
 	target_name.add_theme_color_override("font_color", col)
 	target_bar.max_value = t.max_health
 	target_bar.value = t.health
+
+## Project the actual locked enemy, not the nearby elite shown as a fallback in the health bar.
+func _update_lock_marker(target: Enemy) -> void:
+	lock_marker.hide()
+	var camera := get_viewport().get_camera_3d()
+	if target == null or camera == null:
+		return
+	var at := target.get_global_transform_interpolated().origin + Vector3.UP * (maxf(1.7, target.radius() * 2.0 + 0.2) + 0.45)
+	if camera.is_position_behind(at):
+		return
+	var screen := camera.unproject_position(at)
+	if not get_viewport().get_visible_rect().grow(-16.0).has_point(screen):
+		return
+	lock_marker.position = screen - Vector2(lock_marker.size.x * 0.5, lock_marker.size.y)
+	lock_marker.show()
