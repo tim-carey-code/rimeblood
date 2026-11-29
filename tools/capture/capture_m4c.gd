@@ -117,6 +117,8 @@ func _moves() -> void:
 		b.call_t = 999.0
 		_put(boss.global_position + Vector3(0, 0, 4.5 if id in ["swipe", "grab", "belly_roar", "triple_slam"] else 8.0))
 		await _wait(5)
+		if b.move != "":
+			b._end()                    # he may have started a move of his own in those frames
 		b._begin(id)
 		var tell := float(b.data.moves[id].tell)
 		var t := 0.0
