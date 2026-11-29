@@ -7,7 +7,7 @@ extends RefCounted
 ## then renamed, keeping 3 backups. One slot. Life and Warmth are not saved (you load at the fire, full).
 ## The shared stash and the material tab are a separate file (systems/items/shared_stash.gd).
 
-const SAVE_VERSION := 3
+const SAVE_VERSION := 4
 const TOWN := "saltwick"                      ## M4a: where a new hero starts and where every old save wakes
 const DEFAULT_PATH := "user://saves/character.json"
 const BACKUPS := 3
@@ -48,6 +48,7 @@ var next_uid := 1
 var location := TOWN                          ## M4a: the zone of the last waypoint touched (or the town); a load puts you there
 var waypoints: Array[String] = [TOWN]         ## M4a: waypoints found (by zone id), in the order found
 var explored := {}                            ## M4a: zone id -> PackedByteArray, one bit per map cell (WorldMap.CELL m)
+var quests := {}                              ## M4b: quest id -> true when done (sledge_hound_slain, frostgate_relit)
 ## Ranks a scene lends the hero without saving them (M2's look test makes Open Vein usable at any level).
 ## They count as a rank, like item "+skills", never as placed points, so they add no synergy.
 var granted := {}
@@ -77,6 +78,7 @@ func reset_new(start_gold: int) -> void:
 	location = TOWN
 	waypoints = [TOWN]
 	explored = {}
+	quests = {}
 	# The starting kit (M1a's stub weapon, now an item): a Plain Gutting Lancet, no sockets.
 	equipment["main_hand"] = new_item(Item.make_equip("gutting_lancet", "plain", 1, 0))
 	gear_changed()
@@ -414,6 +416,7 @@ func to_dict() -> Dictionary:
 		"slots": slots.duplicate(), "chest_opened": chest_opened, "filter": filter, "labels": labels,
 		"forgings_known": forgings_known.duplicate(), "next_uid": next_uid,
 		"location": location, "waypoints": waypoints.duplicate(), "explored": _explored_out(),
+		"quests": quests.duplicate(),
 	}
 
 func _explored_out() -> Dictionary:
@@ -485,6 +488,12 @@ func from_dict(d: Dictionary) -> String:
 		waypoints.push_front(TOWN)
 	if not waypoints.has(location):
 		location = TOWN
+	quests = {}
+	var qd: Variant = data.get("quests", {})
+	if qd is Dictionary:
+		for q: String in (qd as Dictionary):
+			if bool(qd[q]):
+				quests[q] = true
 	explored = {}
 	var ex: Variant = data.get("explored", {})
 	if ex is Dictionary:
@@ -526,7 +535,16 @@ static func migrate(d: Dictionary) -> Dictionary:
 	if v == 2:
 		out = _migrate_from_2(out)
 		v = 3
+	if v == 3:
+		out = _migrate_from_3(out)
+		v = 4
 	return out
+
+## Version 3 (M4a) -> 4 (M4b): no quests done yet (the Sledge-Hound alive, Frostgate Mill's fire cold).
+static func _migrate_from_3(d: Dictionary) -> Dictionary:
+	d["quests"] = {}
+	d["save_version"] = 4
+	return d
 
 ## Version 2 (M1b-M3) -> 3 (M4a): the hero wakes in Saltwick Hold, its waypoint already found, no map explored.
 ## Nothing else changes: Cinders, gems and Tinder in the personal stash stay there (the material tab is in the

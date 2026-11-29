@@ -110,12 +110,13 @@ func run() -> void:
 	check(w.fade_alpha() < 0.01 and w.zones["blackpine"].edge_open("drift_bridge"), "the fade lifts once the zone is in and the edge is open")
 	var to := await walk_to(w, Vector3(-40, 0, -505), 1.5, 15.0)
 	check(to and w.current.zone_id == "blackpine", "and he walks on into it")
-	# The closed pass towards Frostgate Mill stays shut (M4b).
+	# The pass towards Frostgate Mill (open since M4b) is shut while the mill is not loaded, like every edge; test_mill
+	# walks over it once the mill is in.
 	var map := w.get_world_3d().navigation_map
 	var past := w.current.layout.edge("frostgate_pass")
 	var beyond: Vector2 = (past.at as Vector2) + (past.out as Vector2) * 6.0
 	var q := NavigationServer3D.map_get_closest_point(map, Vector3(beyond.x, 0, beyond.y))
-	check(w.current.layout.past_edge(past, Vector2(q.x, q.z)) < 0.5, "the pass to Frostgate Mill is closed (nothing walkable beyond it until M4b)")
+	check(w.current.layout.past_edge(past, Vector2(q.x, q.z)) < 0.5, "the pass to Frostgate Mill is shut while the mill is not loaded (nothing walkable beyond it; test_mill crosses it)")
 
 func _nearest(w: Overworld, r: float) -> Enemy:
 	var best: Enemy = null

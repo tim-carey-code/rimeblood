@@ -1,0 +1,22 @@
+{
+	"_comment": "The Sledge-Hound (GAME_PLAN.md §7: Frostgate Mill yard, level 7, 35 x T(7) = 1,658 life). Damage is a share of R(L) (the boss's level). tell: seconds of wind-up (§7 telegraph rules: 15%+ needs 0.6 s, 25%+ 0.9 s; speed buffs never shorten a tell). Numbers are §7's; ranges, speeds and recoveries are test values. phase 1 = harnessed (100-50%), phase 2 = loose.",
+	"level": 7,
+	"speed": 5.2,
+	"loose_speed_mult": 1.25,
+	"snap_at": 0.5,
+	"howl_at": [0.4, 0.2],
+	"howl_count": 4,
+	"howl_family": "frostjaw_hound",
+	"wake_radius": 22.0,
+	"leash": 40.0,
+	"idle_max": 2.5,
+	"moves": {
+		"bite_pair": {"phase": [1, 2], "tell": 0.6, "damage": [0.16, 0.16], "gap": 0.4, "reach": 2.4, "arc_deg": 100.0, "range": [0.0, 4.5], "recover": 0.5},
+		"chain_lash": {"phase": [1], "tell": 0.9, "damage": [0.24], "reach": 6.5, "arc_deg": 120.0, "range": [0.0, 6.0], "recover": 0.75},
+		"sledge_drag": {"phase": [1], "tell": 1.0, "damage": [0.24], "width": 3.2, "length": 16.0, "speed": 16.0, "knockback": 4.0, "corpses": 3, "range": [6.0, 30.0], "recover": 0.8},
+		"pounce": {"phase": [2], "tell": 1.0, "damage": [0.30], "radius": 2.8, "range": [4.0, 16.0], "recover": 0.9},
+		"howl": {"phase": [2], "tell": 1.2, "damage": [], "recover": 0.6},
+		"circle_rush": {"phase": [2], "tell": 0.9, "damage": [0.24], "circle_time": 1.4, "circle_radius": 9.0, "width": 3.0, "length": 18.0, "speed": 18.0, "range": [0.0, 30.0], "recover": 0.8},
+		"harness_snap": {"phase": [1], "tell": 0.0, "damage": [], "time": 1.4}
+	}
+}

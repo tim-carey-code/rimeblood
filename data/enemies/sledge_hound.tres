@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="EnemyDef" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_def.gd" id="1_def"]
+[ext_resource type="PackedScene" path="res://assets/art/hound/sledge_hound.glb" id="2_model"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"sledge_hound"
+name_id = "enemy_sledge_hound"
+model_scene = ExtResource("2_model")
+model_scale = 1.0
+walk_anim = &"run"
+walk_anim_speed = 1.0
+attack_anim = &"bite"
+attack_impact = 0.45
+idle_anim = &"idle"
+death_anim = &"death"
+life_mult = 1.0
+hit_share = 0.16
+attack_interval = 1.0
+tell = 0.6
+attack_range = 2.6
+speed = 5.2
+radius = 1.3
+xp_mult = 1.0

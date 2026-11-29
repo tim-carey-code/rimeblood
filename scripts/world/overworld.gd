@@ -74,7 +74,11 @@ func _ready() -> void:
 			save_path = a.trim_prefix("save_path=")
 		elif a == "fresh":
 			fresh = true
-	if fresh and save_path.begins_with("user://saves/m4a/"):
+		elif a == "hound_fight":
+			hound_fight = true
+	if hound_fight:
+		new_hero = true                                  # `tools/play.sh hound_fight`: a level 8 hero at the mill, never saved
+	if fresh and (save_path.begins_with("user://saves/m4a/") or save_path.begins_with("user://saves/m4b/")):
 		CharacterState.delete_save(save_path)          # `tools/play.sh road -- fresh`: start the M4a slot over
 		SharedStash.delete_save(SharedStash.path_for(save_path))
 	if new_hero:
@@ -87,8 +91,10 @@ func _ready() -> void:
 		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(save_path))
 		if d is Dictionary:
 			var m := CharacterState.migrate(d)
-			if not m.is_empty() and GameData.zone(str(m.get("location", ""))).get("kind", "") in ["town", "outdoor"]:
+			if not m.is_empty() and GameData.zone(str(m.get("location", ""))).get("kind", "") in ["town", "outdoor", "stronghold"]:
 				start = str(m.location)
+	if hound_fight:
+		start = "frostgate_mill"
 	_load_now(start)
 	_set_current(zones[start])
 	auto_spawn = false
@@ -102,6 +108,8 @@ func _ready() -> void:
 	events.name = "ZoneEvents"
 	events.world = self
 	add_child(events)
+	if hound_fight:
+		_setup_hound_fight()
 	player.revive_at(respawn_point())
 	rig.snap()
 	_open_neighbours_now()
@@ -109,6 +117,7 @@ func _ready() -> void:
 	_light_waypoints()
 	ready_done = true
 
+var hound_fight := false              ## M4b `tools/play.sh hound_fight`: practise the Sledge-Hound (a level 8 hero, unsaved)
 var ready_done := false               ## set once the start zone is in and the hero stands in it (tests wait on it)
 
 func _make_ui() -> void:
@@ -158,11 +167,13 @@ func _add_zone(z: Zone) -> void:
 	if not memory.has(z.zone_id):
 		memory[z.zone_id] = {"dead": {}, "spawned": {}, "chest": false}
 	memory[z.zone_id].spawned = {}
-	var order := ["saltwick", "drift_road", "blackpine"].find(z.zone_id)
+	var order := ["saltwick", "drift_road", "blackpine", "frostgate_mill"].find(z.zone_id)
 	z.begin_dressing(self, -0.03 * maxi(0, order))
 	for f: String in z.data.get("families", []):
 		z.add_step(warm_family.bind(f))
 	if z.is_town():
+		_make_npcs(z)
+	elif z.is_stronghold() and mill_relit():
 		_make_npcs(z)
 
 func _after_dressed(z: Zone) -> void:
@@ -172,6 +183,8 @@ func _after_dressed(z: Zone) -> void:
 		look.apply()
 	if z.dressing:
 		z.dressing.set_waypoint_lit(player != null and player.state.waypoints.has(z.zone_id))
+		if z.is_stronghold():
+			z.dressing.set_fire_lit(mill_relit())
 	zone_loaded.emit(z.zone_id)
 
 func _free_zone(id: String) -> void:
@@ -179,6 +192,8 @@ func _free_zone(id: String) -> void:
 	if z == null:
 		return
 	_despawn_zone(id)
+	if z.is_stronghold():
+		npcs.erase("edda")
 	for e in z.edge_markers():
 		var other: Zone = zones.get(str(e.get_meta("to")))
 		if other:
@@ -354,6 +369,7 @@ func _tick_spawns() -> void:
 			if zones.has(spec[0]) and memory[spec[0]].spawned.has(spec[1]):
 				_spawn_member(spec)
 		spawned_one = true
+	_tick_boss()
 	for z: Zone in zones.values():
 		if not z.dressed or z.is_cellar() != current.is_cellar():
 			continue
@@ -451,6 +467,8 @@ func _spawn_member(spec: Array) -> Enemy:
 	return e
 
 func _despawn_zone(id: String) -> void:
+	if boss_brain and boss_zone == id:
+		_drop_boss()
 	_spawn_queue = _spawn_queue.filter(func(spec: Array) -> bool: return spec[0] != id)
 	for list: Array in [crowd.enemies, crowd.dying]:
 		for e: Enemy in list.duplicate():
@@ -471,6 +489,8 @@ func _on_enemy_died(e: Enemy, killer: Node) -> void:
 	super._on_enemy_died(e, killer)
 	if events:
 		events.on_enemy_died(e)
+	if e == boss:
+		_on_boss_died()
 
 ## How many members a zone's packs have, alive or dead (tests: density).
 func pack_total(z: Zone, variant := "") -> int:
@@ -491,6 +511,8 @@ func _tick_waypoint() -> void:
 	var wp := current.waypoint_point()
 	if wp == Vector3.INF:
 		return
+	if current.is_stronghold() and not mill_relit():
+		return                          # M4b: a stronghold's waypoint wakes only when its fire is relit
 	var near := _flat_dist(wp, player.global_position) <= WAYPOINT_TOUCH
 	if near and not _wp_was_near:
 		touch_waypoint(current.zone_id)
@@ -511,6 +533,12 @@ func _light_waypoints() -> void:
 	for z: Zone in zones.values():
 		if z.dressing:
 			z.dressing.set_waypoint_lit(player.state.waypoints.has(z.zone_id))
+		# M4b: the start zone dressed before the save was read: a relit stronghold's fire and people come now.
+		if z.is_stronghold():
+			if z.dressing:
+				z.dressing.set_fire_lit(mill_relit())
+			if mill_relit():
+				_make_npcs(z)
 
 ## Travel to a found waypoint (the menu's choice): a fade, the zone in, the hero beside its fire.
 func travel_to(id: String) -> bool:
@@ -529,6 +557,7 @@ func travel_to(id: String) -> bool:
 	var z := _load_now(id)
 	current = null
 	_set_current(z)
+	_drop_boss()
 	crowd.clear_hostiles()
 	_spawn_queue.clear()
 	for zz: String in memory:
@@ -633,9 +662,14 @@ func open_cellar_chest() -> void:
 # --- The town's people ----------------------------------------------------------------------------------
 
 func _make_npcs(z: Zone) -> void:
-	npcs = {}
+	if z.is_town():
+		npcs = {}
 	var looks := {"brannoc": Color(0.36, 0.27, 0.2), "tova": Color(0.42, 0.18, 0.2), "hessa": Color(0.3, 0.36, 0.44)}
+	if z.is_stronghold():
+		looks = {"edda": Color(0.4, 0.33, 0.24)}
 	for kind: String in looks:
+		if npcs.has(kind) and is_instance_valid(npcs[kind]):
+			continue
 		var m := z.place(kind.capitalize())
 		if m == null:
 			continue
@@ -682,6 +716,12 @@ func open_keeper(kind: String) -> void:
 		"hessa":
 			_shop_vendor = gambler
 			shop_title = "panel_hessa"
+		"edda":
+			_shop_vendor = healer
+			shop_title = "panel_edda"
+			player.refill()
+			if hud:
+				hud.show_message(GameData.text("msg_tova_heal"))
 	_shop_vendor.on_open(player.state.level, _clock)
 	shop_open = true
 	if menu:
@@ -709,6 +749,22 @@ func _places() -> Array:
 		if m.name == "Waypoint":
 			kind = "waypoint"
 			reach = 3.0
+			if current.is_stronghold() and not mill_relit():
+				continue
+		elif kind == "mill_fire":
+			# M4b: cold until relit (after the hound); then it is a resting fire like the town's.
+			if mill_relit():
+				kind = "fire"
+				reach = FIRE_REACH
+			elif boss_slain():
+				kind = "relight"
+				reach = FIRE_REACH
+			else:
+				continue
+		elif kind == "boss":
+			continue
+		elif (kind == "stash" or kind == "edda") and current.is_stronghold() and not mill_relit():
+			continue
 		elif m.name.begins_with("Door_"):
 			kind = "cellar_door"
 			reach = 3.2
@@ -736,7 +792,8 @@ func use(what: Dictionary) -> bool:
 		"stash": open_stash()
 		"chest": open_chest()
 		"cellar_chest": open_cellar_chest()
-		"brannoc", "tova", "hessa": open_keeper(str(what.kind))
+		"brannoc", "tova", "hessa", "edda": open_keeper(str(what.kind))
+		"relight": relight_mill()
 		"waypoint":
 			touch_waypoint(current.zone_id)
 			if waypoint_menu:
@@ -771,7 +828,8 @@ func interact_point(_p: Vector3) -> bool:
 
 const HINTS := {"fire": "msg_rest_hint", "chest": "hint_chest", "stash": "hint_stash", "brannoc": "hint_brannoc",
 	"item": "hint_pickup", "tova": "hint_tova", "hessa": "hint_hessa", "waypoint": "hint_waypoint",
-	"cellar_door": "hint_cellar", "cellar_exit": "hint_cellar_exit", "cellar_chest": "hint_chest", "event": "hint_event"}
+	"cellar_door": "hint_cellar", "cellar_exit": "hint_cellar_exit", "cellar_chest": "hint_chest", "event": "hint_event",
+	"relight": "hint_relight", "edda": "hint_edda"}
 
 func _hint_for(kind: String) -> String:
 	return GameData.text(HINTS.get(kind, "hint_pickup"))
@@ -793,6 +851,7 @@ func rest() -> void:
 
 ## The area reset (§8): every zone's dead come back, cellar chests fill, events can be run again.
 func reset_area() -> void:
+	_drop_boss()
 	crowd.clear_hostiles()
 	crowd.corpses.clear()
 	projectiles.clear()
@@ -805,6 +864,10 @@ func reset_area() -> void:
 func respawn_point() -> Vector3:
 	if current == null:
 		return Vector3.ZERO
+	if current.is_stronghold() and not mill_relit() and not current.layout.edges.is_empty():
+		# M4b: a stronghold not yet relit has no fire to wake by: the foot of its climb (only `hound_fight` wakes here).
+		var a: Vector2 = current.layout.arrival(current.layout.edges[0].id)
+		return Vector3(a.x, 0.0, a.y)
 	return current.start_point()
 
 func nav_probe_point() -> Vector3:
@@ -822,7 +885,7 @@ func is_navigation_ready() -> bool:
 func respawn_hero() -> void:
 	var id := player.state.location
 	if current and current.zone_id == id and not in_cellar():
-		player.revive_at(current.start_point())
+		player.revive_at(respawn_point())
 	else:
 		player.state.find_waypoint(id)
 		await travel_to(id)
@@ -838,3 +901,109 @@ func save_game() -> void:
 
 static func _xz(p: Vector3) -> Vector2:
 	return Vector2(p.x, p.z)
+
+# --- M4b: the Sledge-Hound and the mill's fire ------------------------------------------------------------------
+
+var boss: Enemy                       ## the Sledge-Hound while spawned
+var boss_brain: SledgeHound
+var boss_zone := ""
+const BOSS_SPAWN_M := 60.0            ## the hound is put in its yard when the hero comes this near
+
+func boss_slain() -> bool:
+	return bool(player.state.quests.get("sledge_hound_slain", false))
+
+func mill_relit() -> bool:
+	return player != null and bool(player.state.quests.get("frostgate_relit", false))
+
+## The hound waits in the yard (once it is slain it stays dead: the yard becomes the second town when its fire is relit).
+func _tick_boss() -> void:
+	if boss and not is_instance_valid(boss):
+		boss = null                     # dead and gone; its brain stays until the zone goes (it owns the sledge prop)
+	if boss or boss_slain():
+		return
+	for z: Zone in zones.values():
+		var bid := str(z.data.get("boss", ""))
+		if bid == "" or not z.dressed or z.is_cellar() != current.is_cellar():
+			continue
+		var m := z.place("Boss")
+		if m and _flat_dist(m.global_position, player.global_position) < BOSS_SPAWN_M:
+			spawn_boss(z)
+
+func spawn_boss(z: Zone) -> Enemy:
+	var m := z.place("Boss")
+	var map := get_world_3d().navigation_map
+	var at := crowd.ground(NavigationServer3D.map_get_closest_point(map, m.global_position))
+	var def := GameData.enemy_def(str(z.data.boss))
+	var lvl := z.monster_level(1.0, Tuning.world_tier + 1)
+	boss = crowd.spawn_enemy(def, at, {"level": lvl, "variant": "boss", "aggro": false, "name": GameData.text(def.name_id)})
+	boss.set_meta("zone", z.zone_id)
+	boss_zone = z.zone_id
+	if boss_brain:
+		boss_brain.cleanup()
+	boss.facing = Vector3(0, 0, 1)
+	boss_brain = SledgeHound.new(boss, self, at)
+	return boss
+
+func _drop_boss() -> void:
+	if boss_brain:
+		if boss and is_instance_valid(boss):
+			boss_brain.reset()
+		boss_brain.cleanup()
+	if boss and is_instance_valid(boss):
+		crowd.enemies.erase(boss)
+		crowd.dying.erase(boss)
+		boss.queue_free()
+	boss = null
+	boss_brain = null
+
+func _on_boss_died() -> void:
+	player.state.quests["sledge_hound_slain"] = true
+	if boss_brain:
+		boss_brain._clear_decals()
+	if hud:
+		hud.show_message(GameData.text("msg_boss_slain"), 4.0)
+	save_game()
+
+## Relighting the mill's fire (§2: a stronghold relit becomes a waypoint or a town): the waypoint wakes (found, and where
+## you wake), Edda and the stash come, and the hero gets the first quest skill point (§4.1). Once only.
+func relight_mill() -> bool:
+	var st := player.state
+	if not boss_slain():
+		if hud:
+			hud.show_message(GameData.text("msg_relight_first"))
+		return false
+	if mill_relit():
+		return false
+	var rl: Dictionary = current.data.get("relight", {})
+	st.quests["frostgate_relit"] = true
+	st.skill_points += int(rl.get("skill_points", 1))
+	st.changed.emit()
+	if current.dressing:
+		current.dressing.set_fire_lit(true)
+	_make_npcs(current)
+	ui_sound("fire_relit")
+	touch_waypoint(current.zone_id)
+	player.refill()
+	if hud:
+		hud.show_message(GameData.text("msg_relit"), 4.0)
+	save_game()
+	return true
+
+## `tools/play.sh hound_fight` (M4b owner check: "beat the Hound at level 8 and see every move"): a new level 8 hero
+## with his stat points placed the reference way (3 Vitality, 2 Spirit a level) and his 7 skill points to place
+## (pick a path: C / K opens the skill screen), every waypoint to Blackpine Wood found, a full belt, at the foot of the
+## mill's climb with its packs left out, so only the hound is there. He wakes here after a death; nothing is saved.
+func _setup_hound_fight() -> void:
+	var st := player.state
+	st.add_xp(Rules.xp_for_level(8) - st.xp)
+	st.stats["vitality"] = int(Rules.BASE_STATS.vitality) + 3 * 7
+	st.stats["spirit"] = int(Rules.BASE_STATS.spirit) + 2 * 7
+	st.stat_points = 0
+	for id: String in ["saltwick", "drift_road", "blackpine"]:
+		st.find_waypoint(id)
+	st.location = "frostgate_mill"
+	st.belt = ["blood", "blood", "warmth", "warmth"]
+	st.gear_changed()
+	for m in current.spawn_markers():
+		memory[current.zone_id].spawned[m.name] = true
+	player.refill()

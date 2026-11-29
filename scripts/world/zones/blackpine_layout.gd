@@ -1,6 +1,6 @@
 extends ZoneLayout
 ## Blackpine Wood (GAME_PLAN.md §2, levels 4-7): black pines close on both sides, frozen streams across the road
-## and woodcutter huts, about 450 m from the bridge out of Drift Road to the pass towards Frostgate Mill (closed until
+## and woodcutter huts, about 450 m from the bridge out of Drift Road to the pass up to Frostgate Mill (open since
 ## M4b). Two cellars, the Free the Frozen clearing, the waypoint. It becomes the Whiteout zone in M4d: the road is
 ## wide enough for the Whiteout's +30% packs, and nothing here builds that rule.
 
@@ -21,7 +21,7 @@ func _init() -> void:
 	shoulder = S.corridor(centre, 26.0)
 	edges = [
 		{"id": "drift_bridge", "to": "drift_road", "at": Vector2(-34, -480), "out": Vector2(1, 8).normalized(), "half": 4.5, "kind": "bridge"},
-		{"id": "frostgate_pass", "to": "frostgate_mill", "at": Vector2(-99, -915), "out": Vector2(-0.5, -8).normalized(), "half": 4.0, "kind": "pass", "closed": "m4b"},
+		{"id": "frostgate_pass", "to": "frostgate_mill", "at": Vector2(-99, -915), "out": Vector2(-0.5, -8).normalized(), "half": 4.0, "kind": "pass"},
 	]
 	waypoint = Vector2(-62.0, -676.0)
 	hero_start = Vector2(-60.0, -672.0)

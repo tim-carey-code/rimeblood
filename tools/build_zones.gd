@@ -84,6 +84,20 @@ func _build_zone(zid: String, z: Dictionary, lay: ZoneLayout) -> void:
 		_block(region, String(h[0]), Vector3(r.get_center().x, height * 0.5, r.get_center().y), Vector3(r.size.x, height, r.size.y), null)
 	if zid == "saltwick":
 		_town_colliders(region, lay)
+	# M4b: a stronghold's great fire has a stone ring you walk round (as Saltwick's).
+	for p: Dictionary in lay.places:
+		if p.kind == "mill_fire":
+			var ring := StaticBody3D.new()
+			ring.name = "FireRing"
+			var rs := CollisionShape3D.new()
+			rs.name = "Shape"
+			var cyl := CylinderShape3D.new()
+			cyl.radius = 1.2
+			cyl.height = 0.8
+			rs.shape = cyl
+			rs.position = Vector3((p.at as Vector2).x, 0.4, (p.at as Vector2).y)
+			ring.add_child(rs)
+			region.add_child(ring)
 	if lay.kind == "outdoor" or lay.kind == "town":
 		pass
 	# Colliders carry no mesh: the dressing draws everything (the occluder fade skips bodies without a "Mesh").

@@ -19,6 +19,7 @@ const VARIANTS := {
 	"champion": {"life": 3.0, "damage": 1.7, "xp": 3.0},
 	"unique": {"life": 6.0, "damage": 2.0, "xp": 6.0},
 	"minion": {"life": 1.0, "damage": 1.0, "xp": 1.0},   ## a unique's pack: normal numbers plus its shared affix
+	"boss": {"life": 35.0, "damage": 1.0, "xp": 25.0},     ## M4b: §7's mini-boss (the Sledge-Hound): 35 x T(L), its own hit table, XP x25
 }
 
 # --- Hero ---

@@ -74,6 +74,8 @@ var cast_at := Vector3.INF            ## M4a: where a caster's shard is aimed (f
 var shards := 0                       ## shards thrown (tests)
 var shields_given := 0                ## shields put on allies (tests)
 var _shield_cd := 0.0
+var brain: RefCounted                 ## M4b: a boss's fight (SledgeHound); its ai_tick runs the brain instead
+var drive := false                    ## M4b: move at desired_velocity as set (a boss's charge), not the avoidance result
 var _mats: Array = []                 ## [base, tell, hit] shared materials for this family and variant (+ dying, at night)
 var _mat_state := 0
 
@@ -97,7 +99,7 @@ func setup(enemy_def: EnemyDef, owner_crowd: Node, use_tree: bool, merge: bool, 
 	shape.name = "Shape"
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = def.get_radius() * (1.1 if variant == "champion" else 1.0)
-	capsule.height = 1.7
+	capsule.height = maxf(1.7, capsule.radius * 2.0 + 0.2)
 	shape.shape = capsule
 	shape.position.y = 0.85
 	add_child(shape)
@@ -139,6 +141,8 @@ func setup(enemy_def: EnemyDef, owner_crowd: Node, use_tree: bool, merge: bool, 
 		state = State.IDLE
 
 func _size_mult() -> float:
+	if variant == "boss":
+		return 1.0
 	match variant:
 		"champion": return 1.1
 		"unique": return 1.3
@@ -191,7 +195,7 @@ func is_attacking() -> bool:
 	return state == State.WINDUP or state == State.RECOVER
 
 func is_elite() -> bool:
-	return variant == "champion" or variant == "unique"
+	return variant == "champion" or variant == "unique" or variant == "boss"
 
 func radius() -> float:
 	return def.get_radius() * _size_mult()
@@ -255,6 +259,8 @@ func ai_tick(dt: float, map: RID) -> int:
 		return 0
 	if team == Team.ALLY:
 		return _ally_tick(dt, map)
+	if brain:
+		return brain.tick(dt, map)
 	return _hostile_tick(dt, map)
 
 func _hostile_tick(dt: float, map: RID) -> int:
@@ -503,7 +509,7 @@ func _steer() -> Vector3:
 func move_tick(dt: float, physics: bool) -> void:
 	if state == State.DYING or state == State.RISING:
 		return
-	var v := safe_velocity if state == State.CHASE else Vector3.ZERO
+	var v := (desired_velocity if drive else safe_velocity) if state == State.CHASE else Vector3.ZERO
 	v.y = 0.0
 	# A body standing still needs the physics step only to be shoved aside (by the hero wading through, or
 	# a pack-mate); far from the hero and still, it skips it.

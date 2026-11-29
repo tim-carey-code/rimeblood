@@ -70,6 +70,8 @@ func steps(w: Node3D, layout: ZoneLayout) -> Array[Callable]:
 		out.append(_streams)
 		if zl.sea_side != 0:
 			out.append(_sea)
+	if zl.kind == "stronghold":
+		out.append(_mill)
 	out.append(_edges)
 	out.append(_waypoint)
 	out.append(_cellar_doors)
@@ -458,13 +460,21 @@ func _edges() -> void:
 			"pass":
 				var rng := RandomNumberGenerator.new()
 				rng.seed = 31
-				for k in 7:
-					var p := at + side * rng.randf_range(-half, half) + outv * rng.randf_range(4.0, 9.0)
-					place(ROCK_MODELS[rng.randi() % 4], Vector3(p.x, 0, p.y), rng.randf() * TAU, rng.randf_range(1.8, 2.8), holder)
-				for k in 3:
-					var p := at + outv * (5.0 + k * 1.5)
-					var log_node := place("nature/log", Vector3(p.x, 0.3 + k * 0.4, p.y), rot + PI * 0.5 + rng.randf_range(-0.3, 0.3), 3.6, holder)
-					log_node.rotation.z = rng.randf_range(-0.2, 0.2)
+				if str(e.get("closed", "")) != "":
+					# Closed (a later stage's): choked with rocks and logs.
+					for k in 7:
+						var p := at + side * rng.randf_range(-half, half) + outv * rng.randf_range(4.0, 9.0)
+						place(ROCK_MODELS[rng.randi() % 4], Vector3(p.x, 0, p.y), rng.randf() * TAU, rng.randf_range(1.8, 2.8), holder)
+					for k in 3:
+						var p := at + outv * (5.0 + k * 1.5)
+						var log_node := place("nature/log", Vector3(p.x, 0.3 + k * 0.4, p.y), rot + PI * 0.5 + rng.randf_range(-0.3, 0.3), 3.6, holder)
+						log_node.rotation.z = rng.randf_range(-0.2, 0.2)
+				elif zl.id == "blackpine":
+					# M4b: open. The rocks stand either side of the gap (one side builds them), the road runs between.
+					for k in 8:
+						var s := -1.0 if k % 2 == 0 else 1.0
+						var p := at + side * s * (half + rng.randf_range(0.8, 2.6)) + outv * rng.randf_range(-6.0, 6.0)
+						place(ROCK_MODELS[rng.randi() % 4], Vector3(p.x, 0, p.y), rng.randf() * TAU, rng.randf_range(1.8, 2.8), holder)
 
 ## The waypoint: a ward flame, cold blue-white, on a carved stone in a ring of standing stones (dark until found). Its
 ## own look (M4a owner playtest: the old small orange fire read as the town's fire): no campfire, no orange; the
@@ -614,3 +624,95 @@ func _event_props() -> void:
 				ice.position = Vector3(0, 1.2, 0)
 				v.add_child(ice)
 				event_nodes.append(v)
+
+# --- M4b: Frostgate Mill -------------------------------------------------------------------------------------
+
+var mill_fire: Node3D                 ## the mill's great fire: cold stones and logs until relit
+var mill_light: OmniLight3D
+var fire_lit := false
+
+## The mill's great fire (cold until the hero relights it after the hound), its frozen water wheel against the mill
+## house, a few sacks and a broken cart in the yard's edges (looks only: nothing in the fight's ground).
+func _mill() -> void:
+	var consts: Dictionary = (zl.get_script() as Script).get_script_constant_map()
+	var at: Vector2 = consts.FIRE
+	mill_fire = Node3D.new()
+	mill_fire.name = "MillFire"
+	mill_fire.position = Vector3(at.x, 0, at.y)
+	add_child(mill_fire)
+	place("nature/campfire_stones", Vector3.ZERO, 0.4, 4.4, mill_fire)
+	place("nature/campfire_logs", Vector3(0, 0.05, 0), 1.1, 4.0, mill_fire)
+	var frost := MeshInstance3D.new()
+	frost.name = "Frost"
+	var cm := CylinderMesh.new()
+	cm.top_radius = 1.3
+	cm.bottom_radius = 1.4
+	cm.height = 0.12
+	frost.mesh = cm
+	var fm := StandardMaterial3D.new()
+	fm.albedo_color = Color(0.72, 0.82, 0.92, 0.7)
+	fm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	fm.roughness = 0.2
+	frost.material_override = fm
+	frost.position.y = 0.35
+	mill_fire.add_child(frost)
+	# The water wheel: a big iron-bound wheel, frozen still, against the mill house.
+	var w: Vector2 = consts.WHEEL
+	var wheel := Node3D.new()
+	wheel.name = "WaterWheel"
+	wheel.position = Vector3(w.x, 3.2, w.y)
+	add_child(wheel)
+	var wood := _prop_material(Color(0.24, 0.18, 0.13), 1.0, 0.6, 0.7)
+	var rim := MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = 2.7
+	tm.outer_radius = 3.2
+	tm.rings = 24
+	tm.ring_segments = 6
+	rim.mesh = tm
+	rim.material_override = wood
+	rim.rotation.z = PI * 0.5
+	wheel.add_child(rim)
+	for k in 8:
+		var paddle := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.9, 0.2, 6.0)
+		paddle.mesh = bm
+		paddle.material_override = wood
+		paddle.rotation.x = PI * k / 8.0
+		wheel.add_child(paddle)
+	var ice := MeshInstance3D.new()
+	var im := BoxMesh.new()
+	im.size = Vector3(1.6, 1.8, 3.6)
+	ice.mesh = im
+	var icem := StandardMaterial3D.new()
+	icem.albedo_color = Color(0.55, 0.72, 0.88, 0.8)
+	icem.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	icem.roughness = 0.1
+	ice.material_override = icem
+	ice.position = Vector3(0, -2.6, 0)
+	wheel.add_child(ice)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1077
+	for k in 5:
+		var p := Vector2(-115.0 + rng.randf_range(-2, 2), -1030.0 - k * 9.0)
+		place("town/cart" if k == 2 else "nature/log_stack", Vector3(p.x, 0, p.y), rng.randf() * TAU, 2.4, self)
+
+## The mill's fire relit (after the hound): warm flames and light, as Saltwick's great fire.
+func set_fire_lit(lit: bool) -> void:
+	if mill_fire == null or lit == fire_lit:
+		return
+	fire_lit = lit
+	var frost := mill_fire.get_node_or_null("Frost") as Node3D
+	if frost:
+		frost.visible = not lit
+	if lit:
+		_fire(mill_fire)
+		mill_light = OmniLight3D.new()
+		mill_light.name = "FireLight"
+		mill_light.light_color = Color(1.0, 0.54, 0.16)
+		mill_light.light_energy = 4.0
+		mill_light.omni_range = 14.0
+		mill_light.shadow_enabled = true
+		mill_light.position = Vector3(0, 1.4, 0)
+		mill_fire.add_child(mill_light)

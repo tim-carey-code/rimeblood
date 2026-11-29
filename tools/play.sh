@@ -9,6 +9,11 @@
 #                                  #   (user://saves/m4a/; your M1-M3 hero is not touched). `tools/play.sh road -- fresh`
 #                                  #   starts that slot over with a new hero.
 #   tools/play.sh world            # M4a with your main save (migrated to the new format: it wakes in Saltwick Hold)
+#   tools/play.sh mill             # M4b: the whole road to Frostgate Mill and the Sledge-Hound in its own save slot
+#                                  #   (user://saves/m4b/; your other heroes are not touched). `tools/play.sh mill -- fresh`
+#                                  #   starts that slot over with a new hero.
+#   tools/play.sh hound_fight      # M4b: practise the Sledge-Hound: a new level 8 hero (7 skill points to place: C / K),
+#                                  #   at the foot of the mill's climb with only the hound there; never saved
 # Extra arguments go to Godot, e.g. `tools/play.sh -- save=off` to play without touching your save.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -22,6 +27,14 @@ case "${1:-}" in
 		if [ "${1:-}" = "--" ]; then shift; extra+=("$@"); fi
 		set -- -- "${extra[@]}" ;;
 	world) scene=(res://scenes/main/world.tscn); shift ;;
+	mill) scene=(res://scenes/main/world.tscn); shift
+		extra=(save_path=user://saves/m4b/character.json)
+		if [ "${1:-}" = "--" ]; then shift; extra+=("$@"); fi
+		set -- -- "${extra[@]}" ;;
+	hound_fight) scene=(res://scenes/main/world.tscn); shift
+		extra=(hound_fight save=off)
+		if [ "${1:-}" = "--" ]; then shift; extra+=("$@"); fi
+		set -- -- "${extra[@]}" ;;
 esac
 godot --headless --path . --import >/dev/null 2>&1 || { echo "import failed: run 'godot --headless --path . --import' to see why"; exit 1; }
 exec godot --path . "${scene[@]}" "$@"

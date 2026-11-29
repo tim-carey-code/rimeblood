@@ -43,8 +43,8 @@ func _data() -> void:
 	check(ok, "every zone has a scene, a layout and monster levels per world tier")
 	check(_band("drift_road") == [1, 3] and _band("blackpine") == [4, 7] and GameData.zone("saltwick").families.is_empty(),
 		"Tier I levels are §2's: Drift Road 1-3, Blackpine Wood 4-7, the town has no monsters")
-	check(GameData.zone("drift_road").edges.size() == 2 and GameData.zone("blackpine").edges[1].get("closed", "") == "m4b",
-		"edges: the town gate and the bridge on Drift Road; the bridge and the pass (closed until M4b) in Blackpine Wood")
+	check(GameData.zone("drift_road").edges.size() == 2 and GameData.zone("blackpine").edges[1].get("closed", "") == "" and GameData.zone("blackpine").edges[1].to == "frostgate_mill",
+		"edges: the town gate and the bridge on Drift Road; the bridge and the pass (open to Frostgate Mill since M4b) in Blackpine Wood")
 	check(GameData.zone("drift_road").cellars.size() == 2 and GameData.zone("blackpine").cellars.size() == 2 and GameData.zone("drift_road").event != "" and GameData.zone("blackpine").event != "",
 		"2 cellars and 1 event per outdoor zone (§2, §8)")
 	check(GameData.zone("blackpine").families.has("rime_caller") and GameData.zone("drift_road").families == ["hollowed", "frostjaw_hound"],

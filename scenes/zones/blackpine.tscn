@@ -1266,6 +1266,21 @@ enabled = false
 start_position = Vector3(-36.406273, 0, -481.1101)
 end_position = Vector3(-36.058975, 0, -478.33173)
 
+[node name="Link_frostgate_pass_0" type="NavigationLink3D" parent="Links" unique_id=327052279]
+enabled = false
+start_position = Vector3(-100.90878, 0, -913.47797)
+end_position = Vector3(-101.083435, 0, -916.2725)
+
+[node name="Link_frostgate_pass_1" type="NavigationLink3D" parent="Links" unique_id=327052281]
+enabled = false
+start_position = Vector3(-98.912674, 0, -913.6027)
+end_position = Vector3(-99.087326, 0, -916.3973)
+
+[node name="Link_frostgate_pass_2" type="NavigationLink3D" parent="Links" unique_id=327052283]
+enabled = false
+start_position = Vector3(-96.916565, 0, -913.7275)
+end_position = Vector3(-97.09122, 0, -916.52203)
+
 [node name="Edges" type="Node3D" parent="." unique_id=1265775083]
 
 [node name="drift_bridge" type="Marker3D" parent="Edges" unique_id=208698753]
@@ -1282,7 +1297,7 @@ metadata/to = "frostgate_mill"
 metadata/out = Vector2(-0.062378287, -0.9980526)
 metadata/half = 4.0
 metadata/kind = "pass"
-metadata/closed = "m4b"
+metadata/closed = ""
 
 [node name="Places" type="Node3D" parent="." unique_id=1408146939]
 

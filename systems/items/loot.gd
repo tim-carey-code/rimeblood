@@ -57,6 +57,7 @@ static func tc_for_variant(variant: String) -> String:
 	match variant:
 		"champion": return "champion"
 		"unique": return "unique"
+		"boss": return "mini_boss"
 	return "trash"
 
 ## Gold per pile: 4 x monster level (±50%); champions x2, unique monsters x3.

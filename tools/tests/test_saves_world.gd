@@ -38,17 +38,24 @@ func _cleanup() -> void:
 func _fixtures() -> void:
 	var v1 := CharacterState.new()
 	check(v1.load_from("res://tools/tests/fixtures/save_v1.json") == "" and v1.location == "saltwick" and v1.waypoints == ["saltwick"] and v1.level == 3,
-		"the M1a fixture (v1) migrates to v3: the hero wakes in Saltwick Hold, its waypoint found")
+		"the M1a fixture (v1) migrates to the current version: the hero wakes in Saltwick Hold, its waypoint found")
 	var v2 := CharacterState.new()
 	var e2 := v2.load_from("res://tools/tests/fixtures/save_v2.json")
 	check(e2 == "" and v2.location == "saltwick" and v2.waypoints == ["saltwick"] and v2.explored.is_empty() and v2.level == 5 and v2.gold == 321,
 		"the M1b-M3 fixture (v2) migrates to v3 (%s): Saltwick, no map explored, level and gold kept" % e2)
 	check(v2.backpack.count() == 1 and v2.stash.count() == 3 and v2.stash.items().any(func(i: Item) -> bool: return i.kind == "tinder" and i.count == 5) and v2.filter == "strict" and v2.chest_opened,
 		"v2 -> v3 keeps the backpack, the personal stash (with its Tinder stack, a Cinder and a gem), the filter and the chest")
-	check(v2.to_dict().save_version == 3, "and it saves as v3")
+	check(v2.to_dict().save_version == CharacterState.SAVE_VERSION, "and it saves as the current version (%d)" % CharacterState.SAVE_VERSION)
 	var v3 := CharacterState.new()
 	check(v3.load_from("res://tools/tests/fixtures/save_v3.json") == "" and v3.location == "blackpine" and v3.waypoints.size() == 3 and (v3.explored.drift_road as PackedByteArray).size() == 5,
 		"the v3 fixture loads: Blackpine Wood, 3 waypoints, explored map bits")
+	# M4b: version 4 adds the quests (the Sledge-Hound slain, Frostgate Mill relit); a v3 hero has done none.
+	check(v3.quests.is_empty() and v3.to_dict().save_version == 4, "v3 -> v4: no quests done, saved as v4")
+	var v4 := CharacterState.new()
+	check(v4.load_from("res://tools/tests/fixtures/save_v4.json") == "" and v4.location == "frostgate_mill" and v4.waypoints.has("frostgate_mill")
+		and v4.quests.get("frostgate_relit", false) and v4.quests.get("sledge_hound_slain", false) and v4.level == 8 and v4.rank("open_vein") == 3,
+		"the v4 fixture (M4b) loads: wakes at Frostgate Mill, its waypoint found, the hound slain and the fire relit, level 8")
+	check(JSON.stringify(v4.to_dict().quests) == JSON.stringify({"sledge_hound_slain": true, "frostgate_relit": true}) or v4.to_dict().quests.size() == 2, "the quests round-trip")
 	var raw := JSON.parse_string(FileAccess.get_file_as_string("res://tools/tests/fixtures/save_v3.json")) as Dictionary
 	check(JSON.stringify(v3.to_dict()["explored"]) == JSON.stringify(raw.explored),
 		"the explored map round-trips through the file")

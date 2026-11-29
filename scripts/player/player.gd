@@ -969,6 +969,7 @@ func toggle_lock() -> Enemy:
 
 static func _priority(e: Enemy) -> int:
 	match e.variant:
+		"boss": return 4
 		"unique": return 3
 		"champion": return 2
 	return 1

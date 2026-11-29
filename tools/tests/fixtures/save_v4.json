@@ -1,0 +1,124 @@
+{
+	"backpack": [
+		{
+			"item": {
+				"affixes": [
+					{
+						"id": "ruddy",
+						"rank": 0,
+						"value": 7
+					}
+				],
+				"fine": 0,
+				"id": "quilted_coat",
+				"ilvl": 4,
+				"kind": "equip",
+				"quality": "magic",
+				"socketed": [],
+				"sockets": 1,
+				"uid": 2
+			},
+			"x": 0,
+			"y": 0
+		}
+	],
+	"belt": [
+		"blood",
+		"blood",
+		"warmth",
+		"warmth"
+	],
+	"chest_opened": true,
+	"class": "leechwright",
+	"equipment": {
+		"main_hand": {
+			"affixes": [],
+			"fine": 0,
+			"id": "gutting_lancet",
+			"ilvl": 1,
+			"kind": "equip",
+			"quality": "plain",
+			"socketed": [],
+			"sockets": 0,
+			"uid": 1
+		}
+	},
+	"explored": {
+		"drift_road": "//8PAAc="
+	},
+	"filter": "strict",
+	"forgings_known": [],
+	"gold": 321,
+	"kills": 0,
+	"labels": true,
+	"level": 8,
+	"location": "frostgate_mill",
+	"next_uid": 6,
+	"pot": [],
+	"quests": {
+		"frostgate_relit": true,
+		"sledge_hound_slain": true
+	},
+	"ranks": {
+		"clot_shards": 1,
+		"heartburst": 1,
+		"leech_bolt": 2,
+		"open_vein": 3,
+		"raise_thrall": 1,
+		"red_mist": 1
+	},
+	"save_version": 4,
+	"skill_points": 1,
+	"slots": [
+		"basic_attack",
+		"leech_bolt",
+		"open_vein",
+		"heartburst",
+		"red_mist",
+		"clot_shards"
+	],
+	"stash": [
+		{
+			"item": {
+				"count": 5,
+				"id": "tinder",
+				"kind": "tinder",
+				"uid": 3
+			},
+			"x": 0,
+			"y": 0
+		},
+		{
+			"item": {
+				"id": "tallow",
+				"kind": "cinder",
+				"uid": 4
+			},
+			"x": 0,
+			"y": 1
+		},
+		{
+			"item": {
+				"id": "amber_rough",
+				"kind": "gem",
+				"uid": 5
+			},
+			"x": 0,
+			"y": 2
+		}
+	],
+	"stat_points": 0,
+	"stats": {
+		"agility": 15,
+		"spirit": 25,
+		"strength": 12,
+		"vitality": 18
+	},
+	"waypoints": [
+		"saltwick",
+		"drift_road",
+		"blackpine",
+		"frostgate_mill"
+	],
+	"xp": 7300
+}

@@ -1,5 +1,5 @@
 {
-	"_comment": "M4a zones (GAME_PLAN.md §2 'Region 1, trimmed to the first playable', §7 'Density', §8, §10 data/world/zones). levels: the monster level per world tier as [first, last]; packs rise from first to last along the road (by their place on it), so item level = monster level holds per pack. Only Tier I is in play (Tuning.world_tier); Tiers II and III are §2's region 1 bands (38-44, 60-63) split along the road, placeholders until M5. edges: the narrow joins (kind gate, bridge or pass); 'closed' means it is a hook for a later stage. families: the trash families §7 places outdoors (the Barrow-Kin and Rimelice are the Barrows', M4c); which zone gets the Rime-Callers is our call (§8's Free the Frozen puts them in Blackpine Wood). density: §7's table. night_look: §9's night (M2), per zone.",
+	"_comment": "M4a zones (M4b adds Frostgate Mill, a stronghold: §2 level 7, §7 density 60 trash and the Sledge-Hound; the pass from Blackpine Wood is open; relighting its fire after the boss gives the waypoint, the second town and a quest skill point) (GAME_PLAN.md §2 'Region 1, trimmed to the first playable', §7 'Density', §8, §10 data/world/zones). levels: the monster level per world tier as [first, last]; packs rise from first to last along the road (by their place on it), so item level = monster level holds per pack. Only Tier I is in play (Tuning.world_tier); Tiers II and III are §2's region 1 bands (38-44, 60-63) split along the road, placeholders until M5. edges: the narrow joins (kind gate, bridge or pass); 'closed' means it is a hook for a later stage. families: the trash families §7 places outdoors (the Barrow-Kin and Rimelice are the Barrows', M4c); which zone gets the Rime-Callers is our call (§8's Free the Frozen puts them in Blackpine Wood). density: §7's table. night_look: §9's night (M2), per zone.",
 	"tiers": ["dusk", "long_night", "black_rime"],
 	"zones": {
 		"saltwick": {
@@ -20,11 +20,20 @@
 		"blackpine": {
 			"kind": "outdoor", "name": "zone_blackpine", "scene": "res://scenes/zones/blackpine.tscn", "layout": "res://scripts/world/zones/blackpine_layout.gd",
 			"levels": {"1": [4, 7], "2": [41, 44], "3": [62, 63]},
-			"edges": [{"id": "drift_bridge", "to": "drift_road", "kind": "bridge"}, {"id": "frostgate_pass", "to": "frostgate_mill", "kind": "pass", "closed": "m4b"}],
+			"edges": [{"id": "drift_bridge", "to": "drift_road", "kind": "bridge"}, {"id": "frostgate_pass", "to": "frostgate_mill", "kind": "pass"}],
 			"waypoint": "blackpine", "families": ["hollowed", "frostjaw_hound", "rime_caller"],
 			"density": {"trash": 250, "champion_packs": 5, "uniques": 2},
 			"cellars": ["cellar_blackpine_1", "cellar_blackpine_2"], "event": "free_the_frozen", "night_look": true,
 			"whiteout": "M4d: the Whiteout rule runs here (20 minutes on, 10 off); the zone leaves room for it and does not build it"
+		},
+		"frostgate_mill": {
+			"kind": "stronghold", "name": "zone_frostgate_mill", "scene": "res://scenes/zones/frostgate_mill.tscn", "layout": "res://scripts/world/zones/frostgate_mill_layout.gd",
+			"levels": {"1": [7, 7], "2": [44, 44], "3": [63, 63]},
+			"edges": [{"id": "frostgate_pass", "to": "blackpine", "kind": "pass"}],
+			"waypoint": "frostgate_mill", "families": ["hollowed", "frostjaw_hound", "rime_caller"],
+			"density": {"trash": 60, "champion_packs": 0, "uniques": 0},
+			"cellars": [], "event": "", "night_look": true,
+			"boss": "sledge_hound", "relight": {"quest": "frostgate_relit", "skill_points": 1, "boss_quest": "sledge_hound_slain"}
 		},
 		"cellar_drift_1": {"kind": "cellar", "name": "zone_cellar_drift_1", "scene": "res://scenes/zones/cellar_drift_1.tscn", "layout": "res://scripts/world/zones/cellar_layout.gd", "parent": "drift_road", "levels": {"1": [2, 2], "2": [39, 39], "3": [60, 60]}, "families": ["hollowed"], "night_look": true},
 		"cellar_drift_2": {"kind": "cellar", "name": "zone_cellar_drift_2", "scene": "res://scenes/zones/cellar_drift_2.tscn", "layout": "res://scripts/world/zones/cellar_layout.gd", "parent": "drift_road", "levels": {"1": [3, 3], "2": [40, 40], "3": [61, 61]}, "families": ["frostjaw_hound", "hollowed"], "night_look": true},

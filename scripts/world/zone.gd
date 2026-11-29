@@ -54,6 +54,9 @@ func finish_dressing() -> void:
 func is_town() -> bool:
 	return data.kind == "town"
 
+func is_stronghold() -> bool:
+	return data.kind == "stronghold"
+
 func is_cellar() -> bool:
 	return data.kind == "cellar"
 

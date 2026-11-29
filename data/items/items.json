@@ -94,7 +94,7 @@
 		"chest":    {"picks": 1, "nodrop": 40, "gold": 30, "potion": 10, "equipment": 18, "cinder": 1, "gem": 1},
 		"cellar":   {"picks": 2, "nodrop": 0,  "gold": 30, "potion": 10, "equipment": 55, "cinder": 3, "gem": 2}
 	},
-	"gold": {"per_level": 4, "spread": 0.5, "mult": {"normal": 1, "minion": 1, "champion": 2, "unique": 3}},
+	"gold": {"per_level": 4, "spread": 0.5, "mult": {"normal": 1, "minion": 1, "champion": 2, "unique": 3, "boss": 5}},
 	"potions": {"fireside_plain": 0.03, "fireside_full": 0.005, "blood_share": 0.5},
 	"frozen": {"_comment": "§6 Frozen rule. In M1b the in-game chance is 0 (Tuning.frozen_chance): thawing (the Hearth-Pot's Thaw) is M4.", "normal": 0.04, "whiteout": 0.08, "boss": 0.10, "ilvl_bonus": 3},
 	"tinder": {"price_base": 40, "price_per_level": 30, "stack": 20},

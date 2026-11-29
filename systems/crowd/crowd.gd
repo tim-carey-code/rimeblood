@@ -516,6 +516,8 @@ func _process(delta: float) -> void:
 				every = 2
 			if every < Tuning.lod_offscreen_every and not in_view(e.global_position):
 				every = Tuning.lod_offscreen_every
+			if e.brain:
+				every = 1                 # M4b: a boss's fight runs every frame (its tells and charges are timed)
 			e.lod_every = every
 		if e.tier == 1:
 			vat_count += 1
@@ -583,7 +585,7 @@ func _physics_process(delta: float) -> void:
 	var t1 := Time.get_ticks_usec()
 	ai_us = t1 - t0 - nav_query_us
 	for e in enemies:
-		e.move_tick(delta, not lod or e.lod_every == 1)
+		e.move_tick(delta, not lod or e.lod_every == 1 or e.brain != null)
 	for a in allies:
 		a.move_tick(delta, true)
 	move_us = Time.get_ticks_usec() - t1
