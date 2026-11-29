@@ -383,6 +383,6 @@ func _every_skill_casts(strip: Strip) -> void:
 		sk.end_channel()
 		if int(sk.used.get(id, 0)) > before:
 			ok.append(id)
-		e.queue_free()
+		# (the next clear() frees the dummy and takes it out of the crowd's lists; freeing it here left a stale entry)
 	check(ok.size() == 10, "each of the ten casts from a skill button (%s)" % ", ".join(ok))
 	hero.state.slots = CharacterState.DEFAULT_SLOTS.duplicate()
