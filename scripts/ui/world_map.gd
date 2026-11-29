@@ -19,6 +19,8 @@ const FIRE_COLOR := Color(1.0, 0.55, 0.16)        ## the town fire's icon: a war
 var world: Overworld
 var full := false
 var _mini: Control
+var _mini_content: Control
+var _mini_overlay: Control
 var _full: Control
 var _tex := {}                        ## zone id -> ImageTexture
 var _img := {}                        ## zone id -> Image
@@ -34,8 +36,22 @@ func _ready() -> void:
 	_mini.position = Vector2(-MINI.x - 20, 20)
 	_mini.size = MINI
 	_mini.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_mini.draw.connect(_draw_mini)
+	# Clip only the map content; the button hint deliberately sits below the frame.
+	_mini.clip_contents = true
 	add_child(_mini)
+	_mini_content = Control.new()
+	_mini_content.name = "MapContent"
+	_mini_content.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_mini_content.draw.connect(_draw_mini)
+	_mini.add_child(_mini_content)
+	_mini_overlay = Control.new()
+	_mini_overlay.name = "MapOverlay"
+	_mini_overlay.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_mini_overlay.position = Vector2(-MINI.x - 20, 20)
+	_mini_overlay.size = MINI
+	_mini_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_mini_overlay.draw.connect(_draw_mini_overlay)
+	add_child(_mini_overlay)
 	_full = Control.new()
 	_full.name = "FullMap"
 	_full.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -182,7 +198,9 @@ func _process(delta: float) -> void:
 	elif full and Input.is_action_just_pressed("ui_cancel"):
 		set_full(false)
 	_mini.visible = not full and not (world.menu and world.menu.is_open())
-	_mini.queue_redraw()
+	_mini_overlay.visible = _mini.visible
+	_mini_content.queue_redraw()
+	_mini_overlay.queue_redraw()
 	if full:
 		_full.queue_redraw()
 
@@ -264,14 +282,19 @@ func _draw_mini() -> void:
 	if world.current == null:
 		return
 	var clip := Rect2(Vector2.ZERO, MINI)
-	_mini.draw_rect(clip, Color(0.03, 0.04, 0.06, 0.6))
+	_mini_content.draw_rect(clip, Color(0.03, 0.04, 0.06, 0.6))
 	var centre := Vector2(world.player.global_position.x, world.player.global_position.z)
 	var scale_f := MINI.x / MINI_SPAN
-	_draw_zone(_mini, world.current.zone_id, centre, scale_f, clip)
-	_icons(_mini, world.current, centre, scale_f, clip, false)
-	_mini.draw_rect(clip, Color(0.6, 0.5, 0.35, 0.8), false, 2.0)
-	_mini.draw_string(ThemeDB.fallback_font, Vector2(8, MINI.y - 8), GameData.text(str(world.current.data.name)), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.9, 0.88, 0.8))
-	_mini.draw_string(ThemeDB.fallback_font, Vector2(0, MINI.y + 20), hint(), HORIZONTAL_ALIGNMENT_RIGHT, MINI.x, 15, Color(0.85, 0.82, 0.75))
+	_draw_zone(_mini_content, world.current.zone_id, centre, scale_f, clip)
+	_icons(_mini_content, world.current, centre, scale_f, clip, false)
+
+func _draw_mini_overlay() -> void:
+	if world.current == null:
+		return
+	var clip := Rect2(Vector2.ZERO, MINI)
+	_mini_overlay.draw_rect(clip, Color(0.6, 0.5, 0.35, 0.8), false, 2.0)
+	_mini_overlay.draw_string(ThemeDB.fallback_font, Vector2(8, MINI.y - 8), GameData.text(str(world.current.data.name)), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.9, 0.88, 0.8))
+	_mini_overlay.draw_string(ThemeDB.fallback_font, Vector2(0, MINI.y + 20), hint(), HORIZONTAL_ALIGNMENT_RIGHT, MINI.x, 15, Color(0.85, 0.82, 0.75))
 
 ## The button hint under the corner map ("Back: map" on a gamepad, "Tab: map" on keyboard and mouse).
 func hint() -> String:

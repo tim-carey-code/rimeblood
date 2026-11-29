@@ -271,8 +271,12 @@ func _map() -> void:
 	check(share1 > share0 and m.shows("drift_road", w.player.global_position) and m.shows("drift_road", here),
 		"walking explores more of it (%.0f%% -> %.0f%%), and what was seen stays shown" % [share0 * 100.0, share1 * 100.0])
 	check(m._mini.visible and not m.full, "the corner map is always shown")
+	check(m._mini.clip_contents and m._mini_content.get_parent() == m._mini
+			and m._mini.size == WorldMap.MINI, "the scrolling corner map content is clipped at the frame")
+	check(m._mini_overlay.visible and m._mini_overlay.get_parent() == m
+			and m._mini_overlay.get_rect() == m._mini.get_rect(), "the frame and hint align with the minimap without clipping the hint")
 	await press("map", 2)
-	check(m.full and m._full.visible and not m._mini.visible and w.player.input_locked, "Tab opens the full map (play waits)")
+	check(m.full and m._full.visible and not m._mini.visible and not m._mini_overlay.visible and w.player.input_locked, "Tab opens the full map (play waits)")
 	await press("map", 2)
 	check(not m.full and not w.player.input_locked, "Tab closes it")
 	# The pad (M4a owner playtest: the map would not open on his Xbox pad). The shipped binding, read back from
