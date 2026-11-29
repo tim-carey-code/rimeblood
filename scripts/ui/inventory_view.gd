@@ -5,7 +5,8 @@ extends Control
 ## stick, with repeat), jumping between the doll, the backpack and the side panel at their edges; A picks up,
 ## places, equips, sockets, buys or sells; X is the quick move (equip, unequip, stash, sell, buy); Y stokes the
 ## Hearth-Pot or drinks a potion; B puts a held item back (then closes); LT / RT switch the side panel. With a
-## held item, X drops it on the ground. The mouse does the same: hover moves the cursor, left click = A, right
+## held item, X drops it on the ground; R3 (pressed twice: the first asks) drops the held or focused item at the hero's
+## feet (M4a owner playtest). The mouse does the same: hover moves the cursor, left click = A, right
 ## click = X, a click outside the panel with a held item drops it. Everything is drawn here in one Control; the
 ## logic is public so tests can drive it through the real input actions.
 
@@ -34,6 +35,8 @@ var sides: Array[String] = ["pot"]
 var cursor := {"area": "pack", "key": Vector2i.ZERO}
 var held: Item
 var held_from := {}
+var drop_armed: Item                ## R3 pressed once on this item: a second R3 drops it
+var _drop_armed_t := 0.0
 var last_message := ""
 var active := false                 ## the menu shows this tab
 var rng := RandomNumberGenerator.new()
@@ -163,6 +166,7 @@ func open(panel := "pot") -> void:
 	side = panel if sides.has(panel) else "pot"
 	cursor = {"area": "pack", "key": Vector2i.ZERO}
 	_armed = false
+	drop_armed = null
 	_build_nodes()
 	queue_redraw()
 
@@ -196,6 +200,10 @@ func _process(delta: float) -> void:
 		return
 	if _msg_t > 0.0:
 		_msg_t -= delta
+	if drop_armed:
+		_drop_armed_t -= delta
+		if _drop_armed_t <= 0.0:
+			drop_armed = null
 	for a: String in DIRS:
 		if Input.is_action_just_pressed(a):
 			_mouse_mode = false
@@ -211,7 +219,7 @@ func _process(delta: float) -> void:
 		else:
 			_repeat_action = ""
 	if not _armed:
-		_armed = not (Input.is_action_pressed("inv_select") or Input.is_action_pressed("inv_quick") or Input.is_action_pressed("inv_use"))
+		_armed = not (Input.is_action_pressed("inv_select") or Input.is_action_pressed("inv_quick") or Input.is_action_pressed("inv_use") or Input.is_action_pressed("inv_drop"))
 		queue_redraw()
 		return
 	if Input.is_action_just_pressed("inv_select"):
@@ -222,6 +230,9 @@ func _process(delta: float) -> void:
 		quick()
 	if Input.is_action_just_pressed("inv_use"):
 		use_action()
+	if Input.is_action_just_pressed("inv_drop"):
+		_mouse_mode = false
+		drop_action()
 	if Input.is_action_just_pressed("inv_prev_panel"):
 		cycle_side(-1)
 	if Input.is_action_just_pressed("inv_next_panel"):
@@ -287,6 +298,7 @@ func node_at(p: Vector2) -> Dictionary:
 ## One step of the cursor: cell by cell inside a grid (past the whole item under it), then to the nearest
 ## spot on the doll, the backpack or the side panel that way.
 func move(dir: Vector2i) -> void:
+	drop_armed = null
 	var area: String = cursor.area
 	if area == "pack" or area == "side":
 		var g := grid(area)
@@ -603,6 +615,38 @@ func sell_held() -> void:
 	held_from = {}
 	say("msg_sold", [price])
 	sound("ui_gold")
+
+## R3: drop the held item, or the one under the cursor (backpack, paper doll, stash tabs; not the shop's stock or the
+## material tab), at the hero's feet. The first press asks ("R3 again: drop ..."), the second within DROP_CONFIRM_S on
+## the same item drops it; moving the cursor or anything else cancels. Returns true if it dropped.
+const DROP_CONFIRM_S := 3.0
+
+func drop_action() -> bool:
+	var it := held if held else droppable_at_cursor()
+	if it == null:
+		drop_armed = null
+		return false
+	if drop_armed != it:
+		drop_armed = it
+		_drop_armed_t = DROP_CONFIRM_S
+		say("msg_drop_confirm", [Bindings.label("inv_drop", world.player.device == Player.Device.PAD), it.display_name()])
+		return false
+	drop_armed = null
+	if it != held:
+		if cursor.area == "doll":
+			state().unequip(cursor.key)
+		elif not grid(cursor.area).remove(it):
+			return false
+		held = it
+		held_from = {}
+	say("msg_dropped", [it.display_name()])
+	drop_held()
+	return true
+
+func droppable_at_cursor() -> Item:
+	if cursor.area == "stoke" or (cursor.area == "side" and (side == "shop" or side == "materials")):
+		return null
+	return cursor_item()
 
 func drop_held() -> void:
 	if held == null:

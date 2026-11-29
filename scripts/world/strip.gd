@@ -345,9 +345,19 @@ func place_belt_spill() -> void:
 			ground.drop(it, 0, player.global_position, false)
 
 ## Drops an item from the cursor onto the ground at the hero's feet.
-func drop_from_hand(it: Item) -> void:
+## The inventory's drop (the mouse outside the panel, X with an item held, R3): at the hero's feet, on the navmesh so A
+## can reach it, kept past the ground's cap and shown whatever the loot filter says (a drop by hand is never lost).
+func drop_from_hand(it: Item) -> Dictionary:
 	ground.hero_level = player.state.level
-	ground.drop(it, 0, player.global_position + player.facing * 0.8, false)
+	var p := player.global_position + player.facing * 0.5
+	var map := get_world_3d().navigation_map
+	if NavigationServer3D.map_get_iteration_id(map) > 0:
+		var q := NavigationServer3D.map_get_closest_point(map, p)
+		if Vector2(q.x - p.x, q.z - p.z).length() < 3.0:
+			p = q
+		else:
+			p = player.global_position
+	return ground.drop(it, 0, p, false, true)
 
 static func _flat_dist(a: Vector3, b: Vector3) -> float:
 	return Vector2(a.x - b.x, a.z - b.z).length()

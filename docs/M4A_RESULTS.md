@@ -153,6 +153,26 @@ icon, then the drawn shape); the mask's texture, UVs, unlit eyes and the dark in
 the coat tint still working; **both banners stand on the navmesh, walkable all round, with no collider**, and the hero
 walks past one. `tools/art/test_pipeline.sh` passes (the manifest gains the banner); `test_art` unchanged (101).
 
+## The owner's playtest fixes (2026-11-29)
+
+The owner played M4a on his GPU with an Xbox pad. Fine: the bridge (no pause), cellars, stash and material tab, saves,
+respawn at the last waypoint or town, levelling, waypoints, the minimap. Four fixes, one commit each on `m4a/world`:
+
+1. **The full map on the pad.** Cause: it opened only on a 0.4 s *hold* of View; a tap toggled item labels (with a
+   message), and no hint said "hold", so on the pad it read as no map. View / Back is now the map's own binding: a tap
+   opens and closes it, in town, zones and cellars, never over another screen; the corner map shows "Back: map" (or
+   "Tab: map"). Item labels moved to the Options tab (pad) and L (keyboard). `test_saves_world` presses the shipped
+   binding, read back from `project.godot`, as one real joypad button in Saltwick, Drift Road and a cellar.
+2. **Dropping on the pad.** R3 in the inventory (free there: A, X, Y, B, the d-pad, LB / RB, LT / RT, Start and View are
+   taken; R3 is the lock only in play, and menus own the buttons while open). The first press asks ("R3 again: drop
+   ..."), the second within 3 s on the same item drops it; moving the cursor cancels. It drops the held item or the one
+   under the cursor (backpack, paper doll, stash tabs; never the shop's stock or the material tab) at the hero's feet,
+   on the navmesh. G twice on the keyboard. A drop by hand can no longer be lost: the ground's cap (150) fades the
+   oldest *other* drop, and the loot filter never hides it. `test_inventory`: R3 with the menu closed does nothing, the
+   question, the cancel, the drop from the backpack and from the hand, on the navmesh at the feet, shown under Very
+   strict, kept past 200 more drops, picked up again with A. Known: like all loot, items on the ground are not saved
+   when you quit.
+
 ## Verification (all by agent)
 
 - **`tools/run_tests.sh`, twice on the world work (commit `432eb61`): the import check and 24 test scenes, 1,031 checks,

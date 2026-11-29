@@ -69,12 +69,17 @@ func shown_count() -> int:
 	return n
 
 ## Drops an item (or a pile of gold: item null, gold > 0) at `pos`. Returns the entry.
-func drop(it: Item, gold: int, pos: Vector3, with_sound := true) -> Dictionary:
+## `by_hand`: the hero dropped it (the inventory): never faded by the cap, always shown (M4a owner playtest).
+func drop(it: Item, gold: int, pos: Vector3, with_sound := true, by_hand := false) -> Dictionary:
 	drops += 1
 	if _entries.size() >= CAP:
-		_free_entry(_entries[0])
-		_entries.remove_at(0)
-	var e := {"item": it, "gold": gold, "pos": pos, "node": null, "label": null, "beam": null, "decision": {}}
+		# The oldest drop fades, never one the hero put down himself (he may have more than CAP of those: kept).
+		for i in _entries.size():
+			if not _entries[i].get("by_hand", false):
+				_free_entry(_entries[i])
+				_entries.remove_at(i)
+				break
+	var e := {"item": it, "gold": gold, "pos": pos, "node": null, "label": null, "beam": null, "decision": {}, "by_hand": by_hand}
 	var n := Node3D.new()
 	n.name = "Drop"
 	add_child(n)
@@ -117,6 +122,9 @@ static func label_text(it: Item, gold: int) -> String:
 
 func _apply(e: Dictionary) -> void:
 	e.decision = LootFilter.decide(preset, e.item, hero_level, int(e.gold))
+	if e.get("by_hand", false) and not e.decision.show:
+		e.decision = e.decision.duplicate()
+		e.decision.show = true
 	var show: bool = e.decision.show
 	(e.node as Node3D).visible = show
 	var l: Label3D = e.label

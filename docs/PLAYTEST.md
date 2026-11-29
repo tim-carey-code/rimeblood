@@ -25,6 +25,8 @@ Saltwick Hold; after that it loads him where he last touched a waypoint. To star
 | In the menu: choose, travel, close | d-pad or stick, A, B | arrows and Enter, or click a row; Esc or click outside |
 | Full map | **View** (Back): a tap opens and closes it; the corner map shows "Back: map" | **Tab** |
 | Close the map | View or B | Tab, Esc or a click |
+| Drop an item at your feet (inventory) | **R3 twice** on the held or focused item (the first press asks) | click outside the panel with it held, or G twice |
+| Item labels on / off | Options tab (View is now the map) | L |
 | Go down a cellar / climb out | A at the door / at the stair | F, or click |
 | Start an event | A at the cairn / at the frozen villagers' clearing | F, or click |
 | Stash tabs (at the stash) | LT / RT | click the tab names |
@@ -272,7 +274,7 @@ Everything from M1a stays. New:
 | Quick move: equip or take off, to and from the stash or the Hearth-Pot, sell at Brannoc, buy from him | X | Right click |
 | Stoke the Hearth-Pot, or drink a potion under the cursor | Y | The Stoke button / right click on a potion |
 | Put a held item back (then close) | B | Esc |
-| Drop the held item on the ground | X while holding it | Click outside the panel |
+| Drop an item at your feet | **R3 twice** on the held or focused item (the first press asks; M4a), or X while holding it | Click outside the panel with it held, or G twice |
 | Side panel (Hearth-Pot / stash / Brannoc) | LT / RT | Click its name |
 
 ### Try these (the seven M1b checks)

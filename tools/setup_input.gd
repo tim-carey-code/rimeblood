@@ -94,6 +94,10 @@ func _actions() -> Dictionary:
 		"inv_select": [_pad_button(JOY_BUTTON_A), _key(KEY_ENTER)],
 		"inv_quick": [_pad_button(JOY_BUTTON_X), _key(KEY_BACKSPACE)],
 		"inv_use": [_pad_button(JOY_BUTTON_Y), _key(KEY_DELETE)],
+		# M4a owner playtest: drop the held or focused item at the hero's feet. R3 (the lock in play; menus own the
+		# buttons while open), pressed twice to confirm so it is never done by accident. The mouse drops by a click
+		# outside the panel with an item held; G does the same as R3 on the keyboard.
+		"inv_drop": [_pad_button(JOY_BUTTON_RIGHT_STICK), _key(KEY_G)],
 		# Debug: cycle the crowd mode (Back now toggles item labels, as plan §3 says), the perf overlay, the minion
 		# spike (Thrall cap 16), damage numbers, and two M1b debug drops (The Last Wick; a Tallow and a Soot).
 		"debug_crowd_mode": [_key(KEY_F2)],

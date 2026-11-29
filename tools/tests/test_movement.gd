@@ -17,14 +17,15 @@ func run() -> void:
 			continue
 		var action := pname.trim_prefix("input/")
 		for e: InputEvent in ProjectSettings.get_setting(pname).events:
-			if e is InputEventJoypadButton and e.button_index == JOY_BUTTON_RIGHT_STICK:
+			# In play R3 is the lock alone; the inventory's drop (inv_drop, menus own the buttons while open) shares it.
+			if e is InputEventJoypadButton and e.button_index == JOY_BUTTON_RIGHT_STICK and not action.begins_with("inv_"):
 				r3 += 1
 				r3_lock = action == "lock"
 			if action == "ui_cancel" and e is InputEventJoypadButton and e.button_index == JOY_BUTTON_B:
 				b_cancels = true
 			if e is InputEventKey and [KEY_W, KEY_A, KEY_S, KEY_D].has(e.physical_keycode):
 				wasd += 1
-	check(r3 == 1 and r3_lock, "R3 is bound once, to target lock")
+	check(r3 == 1 and r3_lock, "R3 is bound once in play, to target lock (the inventory's drop shares it)")
 	check(b_cancels, "gamepad B is a ui_cancel button")
 	check(wasd == 0, "no action uses W, A, S or D (click-to-move replaced WASD)")
 	var expect := {"skill_1": [JOY_BUTTON_X, MOUSE_BUTTON_RIGHT], "skill_2": [JOY_BUTTON_Y, KEY_1], "skill_3": [JOY_BUTTON_RIGHT_SHOULDER, KEY_2],

@@ -13,7 +13,7 @@ const SAVE := "user://test_inventory_save.json"
 ## into this PC still cannot steer the test). One press is one event, exactly as a controller sends it.
 const DEVICE := 7
 const BUTTONS := {"A": JOY_BUTTON_A, "B": JOY_BUTTON_B, "X": JOY_BUTTON_X, "Y": JOY_BUTTON_Y, "LB": JOY_BUTTON_LEFT_SHOULDER,
-	"RB": JOY_BUTTON_RIGHT_SHOULDER, "Start": JOY_BUTTON_START, "Back": JOY_BUTTON_BACK,
+	"RB": JOY_BUTTON_RIGHT_SHOULDER, "Start": JOY_BUTTON_START, "Back": JOY_BUTTON_BACK, "R3": JOY_BUTTON_RIGHT_STICK,
 	"up": JOY_BUTTON_DPAD_UP, "down": JOY_BUTTON_DPAD_DOWN, "left": JOY_BUTTON_DPAD_LEFT, "right": JOY_BUTTON_DPAD_RIGHT}
 const AXES := {"LT": JOY_AXIS_TRIGGER_LEFT, "RT": JOY_AXIS_TRIGGER_RIGHT}
 
@@ -240,8 +240,71 @@ func run() -> void:
 	await pad("B")
 	check(not strip.shop_open and not strip.menu.is_open(), "closing the menu leaves the shop")
 
+	await _pad_drop()
 	await _mouse()
 	CharacterState.delete_save(SAVE)
+
+## M4a owner playtest: no pad button dropped an item. R3 (twice: the first asks) drops the held or focused item at the
+## hero's feet; it lands on the navmesh, is never faded by the ground's cap or hidden by the filter, and A picks it up.
+func _pad_drop() -> void:
+	var st := hero.state
+	var junk := st.new_item(Item.make_equip("wool_hood", "plain", 1))
+	st.backpack.clear()
+	st.backpack.place(junk, Vector2i(6, 1))
+	st.filter = "very_strict"
+	strip.ground.preset = st.filter
+	check(not LootFilter.decide(st.filter, junk, st.level).show, "(setup) the Very strict filter would hide this plain hood on the ground")
+	var n0 := strip.ground.count()
+	await pad("R3", 2)
+	check(st.backpack.has(junk) and strip.ground.count() == n0, "R3 with the inventory closed drops nothing")
+	await pad("Start")
+	await _walk_to_pack(Vector2i(6, 1))
+	check(view.cursor_item() == junk, "(setup) the cursor is on the hood")
+	await pad("R3")
+	check(st.backpack.has(junk) and strip.ground.count() == n0 and view.drop_armed == junk and view.last_message.begins_with("R3 again"),
+		"the first R3 only asks (%s)" % view.last_message)
+	await pad("right")
+	await pad("left")
+	check(view.drop_armed == null, "moving the cursor cancels the question")
+	await pad("R3")
+	await pad("R3")
+	check(not st.backpack.has(junk) and view.held == null and strip.ground.count() == n0 + 1, "R3 twice drops the focused item from the backpack")
+	var e: Dictionary = {}
+	for x: Dictionary in strip.ground._entries:
+		if x.item == junk:
+			e = x
+	var nav := strip.get_world_3d().navigation_map
+	var on_nav := NavigationServer3D.map_get_closest_point(nav, e.pos) if not e.is_empty() else Vector3.INF
+	check(not e.is_empty() and Strip._flat_dist(e.pos, hero.global_position) < 1.2 and Strip._flat_dist(on_nav, e.pos) < 0.05,
+		"it lands at the hero's feet, on the navmesh")
+	check(not e.is_empty() and (e.node as Node3D).visible, "a drop by hand shows even where the filter hides that item")
+	# Held: A picks up, R3 R3 drops.
+	var held_it := st.new_item(Item.make_equip("gutting_lancet", "plain", 1, 0))
+	st.backpack.place(held_it, Vector2i(0, 0))
+	await _walk_to_pack(Vector2i(0, 0))
+	await pad("A")
+	await pad("R3", 2)
+	check(view.held == null and not st.backpack.has(held_it) and strip.ground.count() == n0 + 2, "R3 twice drops a held item too")
+	# The cap: 200 more drops fade the oldest, never the ones put down by hand.
+	for i in 200:
+		strip.ground.drop(null, 1, hero.global_position + Vector3(30, 0, 30), false)
+	var kept := 0
+	for x: Dictionary in strip.ground._entries:
+		if x.item == junk or x.item == held_it:
+			kept += 1
+	check(kept == 2, "past the ground's cap the hand drops are kept (%d of 2)" % kept)
+	await pad("B")
+	check(not strip.menu.is_open(), "(setup) the menu closed")
+	for x: Dictionary in strip.ground._entries.duplicate():
+		if x.item != junk:
+			strip.ground.remove_entry(x)
+	await frames(10)
+	await pad("A")
+	await frames(5)
+	check(st.backpack.has(junk), "A picks the dropped hood up again")
+	st.filter = "default"
+	strip.ground.preset = st.filter
+	strip.ground.refilter()
 
 ## Rows on the doll above the backpack (for walking the cursor up to the helm).
 const DOLL_ROW := {"gloves": 1, "boots": 1, "ring_l": 1, "ring_r": 1, "belt": 1, "main_hand": 1, "off_hand": 1, "body": 1, "amulet": 0, "helm": 0}
