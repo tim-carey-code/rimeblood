@@ -32,7 +32,9 @@ touched). He wears a plain Quilted Coat and holds the Gutting Lancet; the rest i
   goes back to his own near-black.
 - the icons: the M3 items now show rendered icons instead of drawn shapes.
 
-Then close the menu and walk round the square and up the road (the Hollowed are there as in M2). **Does he read as the
+Then close the menu and walk round the square and up the road. **Listen to the footsteps** (fixed after your first
+playtest): one per foot as it lands, with a boot print going down under that foot at the same moment; none while he
+stands, casts or rolls. Walk in a straight line and in curves. (the Hollowed are there as in M2). **Does he read as the
 masked Leechwright at game distance, at night**, walking down the screen towards you (the mask shows) and away (the hood
 and mantle carry it)? `tools/play.sh square` shows your own hero with the new model, read-only as before.
 
@@ -57,6 +59,8 @@ M2's bench, now with the new hero (68 bones, about 27k triangles instead of Kenn
 block between the "copy" lines back. The pass rule: 95% of frames under 16.6 ms and none over 33 ms at 1080p.
 
 ### Questions
+0. **Footsteps:** does each sound land with a foot now, and does each print appear under it? Do his feet still slide
+   on the snow at a run?
 1. Does each weapon, the helm and each armour tint **change the hero the way you expect, and change back**?
 2. **Does the hero read as the masked Leechwright at game distance, at night?** Is the mask too bright, too dim, or
    right? (Its faint self-light is one value: `hero_mask_glow` in `systems/tuning.gd`.)

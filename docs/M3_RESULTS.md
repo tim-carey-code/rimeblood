@@ -121,6 +121,30 @@ clip, its length and how it was made. No AI, no fight (M4).
 - Expected cost: the hero went from Kenney's 7-bone mini character to 68 bones and about 27k triangles (one character
   on screen; the crowd is unchanged). The hound is 53 bones and 2.6k triangles.
 
+### 6. Fix after the owner's playtest: footsteps follow the feet
+
+The owner found the footstep sounds did not match the hero's steps. The cause: the sound played every 1.6 m walked
+and the footprints every 0.62 m, each on its own distance counter, neither tied to the new run clip (and the clip
+itself ran slower than the ground moved, so the feet slid).
+
+**Approach: foot plants baked by the pipeline, watched at run time.** `tools/art/build_hero.py` samples the
+retargeted `run` and `walk` clips and finds each foot's plant (the lower of the ankle and the ball of the foot dropping
+into the lowest 15% of its travel, interpolated between frames). It also measures each clip's natural ground speed
+from the library's root-motion twin (`UAL1_Standard_RM.glb`), scaled by hip height. Both go to
+`assets/art/hero/gait.json` and into the manifest, so `tools/art/build.sh` regenerates them and the pipeline test
+compares them (now 53 checks; plants within a frame). In the game, `Player` watches the playing clip's position each
+physics frame: when it passes a plant, it plays `footstep` and emits `foot_planted` (the foot, its bone position on the
+ground, the facing); the night look's `Footprints.plant()` puts the print under that foot in the same frame. The run
+clip plays at `player_speed / ground_speed` (6.5 / 5.55 = 1.17x), so the feet keep pace with the ground: about 2.5
+steps a second at a run.
+*Why this way:* glTF cannot carry Godot method tracks, so baking call tracks in Blender was not possible; a pure
+run-time detector on `foot_l`/`foot_r` heights works too (the test uses one as an independent check) but is
+sensitive to blends between clips. Times computed once from the clip are exact, cheap and reproducible, and blends
+cannot double a step.
+Kept: footprint life (18 s, 6 s in the Whiteout), none in Red Mist or when dead, the pool of 64, the footstep slot's
+volume and pitch variation (`SoundBank`). No steps standing, casting in place or dodging (the dodge is a code roll with
+no clip, so it plants no foot). `Tuning.footstep_every` and `Tuning.footprint_every` are gone.
+
 ## What was cut or stubbed
 
 - **Cut by decision:** the paid pack (plan question #27; $0 budget).
@@ -135,17 +159,28 @@ clip, its length and how it was made. No AI, no fight (M4).
 
 ## Verification (all by agent)
 
-- `tools/run_tests.sh`, twice on the final code: **the import check and 19 test scenes, 835 checks, 0 failures, 0
-  script errors, no engine ERROR lines**, the two runs line for line the same. **Every M1 and M2 test passes with the
+- `tools/run_tests.sh`, twice on the final code (after the footstep fix): **the import check and 19 test scenes,
+  849 checks, 0 failures, 0 script errors, no engine ERROR lines**, the two runs line for line the same. **Every M1 and M2 test passes with the
   same check counts as on `main`** (748 checks): `test_bench` 25, `test_combat` 70, `test_crowd_modes` 24,
   `test_enemies` 12, `test_feel` 65, `test_inventory` 57, `test_items` 125, `test_look` 70, `test_loot_loop` 53,
   `test_loot_stats` 14, `test_m2_bench` 15, `test_movement` 27, `test_navmesh` 10, `test_open_vein` 38,
   `test_playthrough` 37, `test_rules` 60, `test_smoke` 18, `test_square` 27, plus the import check.
+- **Changed checks in the footstep fix** (they tested the distance counters the owner's defect replaced; counts
+  unchanged): `test_feel` "walking 6.5 m plays a footstep every 1.6 m" is now "... plays a footstep at each foot plant
+  of the run clip" (2-4 steps, and exactly one per plant); `test_look` "walking leaves N boot prints (one every
+  0.62 m)" is now "... one per foot plant". Two test-script fixes: `test_playthrough`'s bot now stops when Red Mist kills
+  its target (it wrote a freed enemy to `lock_target`: one SCRIPT ERROR in one of four full runs), and `test_square`'s
+  dodge-and-attack check now prints its counts (it failed once in about 20 runs, never again in 16 isolated runs and
+  four full runs; reported, not changed).
 - **Changed checks** (they tested the old placeholder hero itself): `test_loot_loop` check 3, "the main hand is a
   BoneAttachment3D on the rig's right arm bone 'arm-right' (the Kenney rig has no hand bone)", now reads "... on the
   rig's right-hand socket 'socket_hand_r' (M3: a real hand)" (the same code: `HeroGear.MAIN_BONE` changed), and its
   swing plays the `attack` clip instead of Kenney's `attack-melee-right`. Same count. No other check changed.
-- **New: `tools/tests/test_art.tscn` (87 checks):** Godot imports exactly what the manifest says (bones in order,
+- **New: `tools/tests/test_art.tscn` (101 checks; 14 for footsteps):** the run and walk clips' plants found in Godot
+  from the foot bones agree with the pipeline's (one per foot a cycle, within two frames); over a straight 2.5 s run
+  and 4 s walk the footstep sounds equal the clip's foot contacts ±1 (7 for 6.2, 9 for 8.3); each print goes down
+  within a frame of its sound, under the foot that planted (within 6 cm, that foot at the ground), left and right in
+  turn; no steps standing, casting in place or in the dodge roll; no print in Red Mist or when dead. Also: Godot imports exactly what the manifest says (bones in order,
   meshes and material slots, clips and lengths) for the hero and the hound; the three sockets exist on the right
   bones and sit in the palm and at the crown; a blade on the right socket points forward from the fist; the hero has
   every clip the game plays and idle, run, cast, attack, hit and death each move the skeleton; the mask is one mesh,
@@ -160,7 +195,7 @@ clip, its length and how it was made. No AI, no fight (M4).
   chain lash runs tell, sweep and recovery, sweeps 120°, glows in the tell, whips the bite clip, reaches over 5 m, and
   its arc is in front.
 - **The pipeline script test** (`tools/art/test_pipeline.sh`; needs Blender and the sources, so it is not in
-  `run_tests.sh`): rebuilds everything into a scratch folder and compares: **48 checks pass** (each .glb's bones and
+  `run_tests.sh`): rebuilds everything into a scratch folder and compares: **53 checks pass** (each .glb's bones and
   sockets in order, meshes and material slots, clip names and lengths; no extra or missing outputs; the icons at the
   same sizes; the committed files match the committed manifest).
 - **1,200 frames headless, clean** (exit 0, no errors or warnings): the strip
@@ -206,6 +241,20 @@ gap for the hero and for Skarrow's 12 humanoid clips at 2.5x. A paid stylised ki
 style-matched modular outfits** (real coat and armour pieces rather than tints over a body suit) and nicer weapons;
 for the hound, no paid source would change much, because its missing clips (lash, drag, snap, howl, circle) are
 bespoke in any pack. Neither is needed to keep building.
+
+## Mixamo (owner's decision, 2026-11-29: plan question #1 is yes; work starts with M4, with his Adobe login)
+
+Clips wanted, by Mixamo name (names as listed on mixamo.com; to be confirmed when downloading, "In Place" where offered):
+- **The hero:** Standing Melee Attack Downward, Standing Melee Attack Horizontal, Stabbing (the lancet), Standing 1H
+  Magic Attack 01 (Leech Bolt), Standing 2H Magic Area Attack 01 (Clot Shards), Standing 2H Cast Spell 01 (Raise
+  Thrall), Standing 1H Cast Spell 01 (a held channel: Open Vein), Sprinting Forward Roll (the dodge), Running Slide or
+  Fast Run (Red Mist's dash), Drinking (potions), Standing React Large From Front (a heavy hit), Dying Backwards, Injured
+  Idle (low life), Pick Up (loot).
+- **Skarrow** (humanoid at 2.5x, §7's 12): Zombie Idle, Mutant Walking, Mutant Swiping (swipe), Mutant Jump Attack or
+  Zombie Punching x2 → a two-fist slam (Standing Melee Attack 360 as fallback), Throw (ice hurl), Mutant Roaring (roar),
+  Zombie Biting / Kneeling (the feast loop), Zombie Reaction Hit (stagger), Zombie Hit (hit), Zombie Dying (death),
+  Mutant Grabbing or Zombie Scratch Idle → grab, Mutant Run (frenzy run).
+The pipeline needs one bone map (Mixamo's `mixamorig:*` names onto the UBC rig) in `tools/art/bonemaps/`.
 
 ## For M4
 

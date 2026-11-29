@@ -91,6 +91,8 @@ func fight(e: Enemy) -> bool:
 		await tick(1)
 		hero.skills.cast("red_mist")
 		await tick(20)
+		if not is_instance_valid(e) or not e.alive:
+			return true             # Red Mist killed it (and it may be freed already)
 	hero.lock_target = null
 	if hero.toggle_lock() != e:
 		hero.lock_target = e
