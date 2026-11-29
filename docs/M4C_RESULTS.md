@@ -174,7 +174,19 @@ Rules he follows:
 ## Verification (all by agent)
 
 **Full suite, run twice on the final commit** (`tools/run_tests.sh`: the import check plus every test scene, headless,
-`--audio-driver Dummy`): see the table in the final report. Both runs had 0 failures.
+`--audio-driver Dummy`):
+
+| Run | Steps | Checks | Failures |
+|---|---|---|---|
+| 1 | 37 | 1,521 | 0 |
+| 2 | 37 | 1,521 | 0 |
+
+M4b ended with 1,306 checks in 32 steps (1,313 on `5e76510`, the baseline run here).
+
+**A flake found and fixed.** One earlier double run failed once in M2's `test_square` ("the dodge and the basic attack
+worked", 0 attacks). The cause: A picks up a drop within reach before it swings (§3, by design), and the kills' drops land
+round the hero at random, so a pick-up could use up the whole press. The test now clears the drops before that press
+(`3ee3069`). It then passed 6 runs out of 6, and the M4c code was not involved.
 
 New M4c tests:
 
