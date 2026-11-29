@@ -174,6 +174,16 @@ def mask_bm(c, w, h, d):
                     f.material_index = 1
             if f.material_index == 0 and (on_line(p, crack, 0.022 * w) or on_line(p, branch, 0.018 * w)):
                 f.material_index = 2
+    # M4a: a front projection (UVMap) so the game can lay the AI face texture (assets/art/ai/mask_face.png, AI_ASSETS.md)
+    # on the porcelain: the oval fills the image's width, its crown at the top edge, the eyes on the image's eyes.
+    # Unused (and harmless) when the game keeps M3's plain porcelain.
+    uv = bm.loops.layers.uv.new("UVMap")
+    for f in bm.faces:
+        for lp in f.loops:
+            co = lp.vert.co
+            u = 0.5 + 0.475 * (co.x - c.x) / w
+            v_img = 0.549 * (1.0 - (co.z - c.z) / h)
+            lp[uv].uv = (u, 1.0 - v_img)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     return bm
 
@@ -199,6 +209,15 @@ def mantle_bm(neck_c, neck_r, hem_z, out_x, out_y, top_z, rng_seed=7):
     for j in range(rings):
         for i in range(seg):
             bm.faces.new((grid[j][i], grid[j][(i + 1) % seg], grid[j + 1][(i + 1) % seg], grid[j + 1][i]))
+    # M4a: a wrapped UVMap (4 repeats round, 2.5 per metre down) for the wool detail texture (assets/art/ai/).
+    uv = bm.loops.layers.uv.new("UVMap")
+    for f in bm.faces:
+        ang = [math.atan2(lp.vert.co.x - neck_c.x, -(lp.vert.co.y - neck_c.y)) % (2 * math.pi) for lp in f.loops]
+        wrap = max(ang) - min(ang) > math.pi          # the face across the seam: keep its corners together
+        for lp, a in zip(f.loops, ang):
+            if wrap and a < math.pi:
+                a += 2 * math.pi
+            lp[uv].uv = (a / (2 * math.pi) * 4.0, lp.vert.co.z * 2.5)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     return bm
 

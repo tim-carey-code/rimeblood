@@ -1,0 +1,142 @@
+extends "res://tools/tests/test_base_m4a.gd"
+## M4a's AI-made files (the owner's Gemini images, assets/art/ai/, every one logged in assets/AI_ASSETS.md and
+## assets/CREDITS.md): each loads at the size the game uses; the icon switch (Tuning.ai_icons, Options) works both ways
+## and falls back to the pipeline's icon; the mask carries its face texture with the eyes still unlit and the near-black
+## inner hood still dark; the wool detail on the mantle leaves the tint slots working; the ward banner prop stands on the
+## navmesh in Saltwick Hold without blocking it. Run:
+##   godot --headless --audio-driver Dummy --fixed-fps 60 --path . res://tools/tests/test_ai_assets.tscn
+
+const ICONS := {"gutting_lancet": Vector2i(48, 96), "skinning_knife": Vector2i(48, 96), "hatchet": Vector2i(48, 144),
+	"wool_hood": Vector2i(96, 96), "quilted_coat": Vector2i(96, 144), "mittens": Vector2i(96, 96), "fur_boots": Vector2i(96, 96),
+	"rope_belt": Vector2i(96, 48)}
+
+func run() -> void:
+	Tuning.hero_mask_ai = true      # the default is off (M3's mask read better at the game camera); test it on
+	_files()
+	_icons()
+	var w := await make_world()
+	_hero(w)
+	await _banner(w)
+	Tuning.ai_icons = true
+	Tuning.hero_mask_ai = false
+	Tuning.hero_cloth_ai = true
+
+func _files() -> void:
+	var ok := true
+	var bad: Array[String] = []
+	for id: String in ICONS:
+		var t: Texture2D = load("res://assets/art/ai/icons/%s.png" % id)
+		var pipe: Texture2D = load("res://assets/art/icons/%s.png" % id)
+		if t == null or Vector2i(t.get_width(), t.get_height()) != ICONS[id] or pipe == null or Vector2i(pipe.get_width(), pipe.get_height()) != ICONS[id]:
+			ok = false
+			bad.append(id)
+	check(ok, "the 8 AI icons load at their inventory sizes, the same as the pipeline's (%s)" % ", ".join(bad))
+	var keyed := true
+	for id: String in ICONS:
+		var img := (load("res://assets/art/ai/icons/%s.png" % id) as Texture2D).get_image()
+		keyed = keyed and img.get_pixel(0, 0).a < 0.05 and img.get_pixel(img.get_width() - 1, img.get_height() - 1).a < 0.05
+	check(keyed, "their white backgrounds are keyed out (corners transparent)")
+	var mask: Texture2D = load("res://assets/art/ai/mask_face.png")
+	var wool: Texture2D = load("res://assets/art/ai/cloth_wool.png")
+	var banner: Texture2D = load("res://assets/art/ai/ward_banner.png")
+	check(mask and mask.get_width() == 512 and mask.get_height() == 512, "the mask face texture loads (512 x 512)")
+	check(wool and wool.get_width() == 256 and wool.get_height() == 256, "the wool detail loads (256 x 256)")
+	var wi := wool.get_image()
+	var edge_diff := 0.0
+	for y in 256:
+		edge_diff = maxf(edge_diff, absf(wi.get_pixel(0, y).r - wi.get_pixel(255, y).r))
+	check(edge_diff < 0.35, "the wool tiles: its left and right edges meet (largest step %.2f)" % edge_diff)
+	check(banner and banner.get_width() == 512, "the ward banner's canvas loads (512 wide)")
+	var bi := banner.get_image()
+	var hem_open := 0
+	for x in range(0, bi.get_width(), 8):
+		if bi.get_pixel(x, bi.get_height() - 4).a < 0.1:
+			hem_open += 1
+	check(hem_open > 10 and bi.get_pixel(bi.get_width() / 2, bi.get_height() / 3).a > 0.9, "the banner's torn hem is cut out (alpha) and its middle is solid")
+	check(not FileAccess.file_exists("res://assets/art/ai/cloth_leather.png"), "the leather swatch (made, not used: its repeat shows) is not in the repo")
+
+func _icons() -> void:
+	var it := Item.make_equip("hatchet")
+	Tuning.ai_icons = true
+	var a := ItemIcons.texture(it)
+	Tuning.ai_icons = false
+	var b := ItemIcons.texture(it)
+	Tuning.ai_icons = true
+	var c := ItemIcons.texture(it)
+	check(a and a.resource_path.ends_with("ai/icons/hatchet.png") and b and b.resource_path == "res://assets/art/icons/hatchet.png" and c == a,
+		"the icon switch works both ways: the AI set on, the pipeline's set off, and back")
+	var staff := Item.make_equip("driftwood_staff")
+	check(ItemIcons.texture(staff) == null, "a base with no icon in either set keeps the drawn shape")
+
+func _hero(w: Overworld) -> void:
+	var hero := w.player
+	var mask: MeshInstance3D = hero.find_children("Mask", "MeshInstance3D", true, false)[0]
+	var face := mask.get_surface_override_material(0) as StandardMaterial3D
+	check(face and face.albedo_texture and face.albedo_texture.resource_path.ends_with("mask_face.png"), "the mask wears the AI face texture")
+	check(mask.mesh.surface_get_format(0) & Mesh.ARRAY_FORMAT_TEX_UV, "the pipeline gives the mask a UVMap")
+	check(face.emission_texture == face.albedo_texture, "its faint self-light follows the texture, so the painted eye holes stay dark")
+	var eye_src := mask.mesh.surface_get_material(1) as StandardMaterial3D
+	check(eye_src and not eye_src.emission_enabled, "the mask's own eye material still has no glow")
+	var inner_dark := false
+	for mi: MeshInstance3D in hero.find_children("*", "MeshInstance3D", true, false):
+		for k in mi.mesh.get_surface_count():
+			var m := mi.mesh.surface_get_material(k)
+			if m and m.resource_name == "hood_inner":
+				var o := mi.get_surface_override_material(k) as StandardMaterial3D
+				inner_dark = o != null and o.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED and o.albedo_color.get_luminance() < 0.05
+	check(inner_dark, "the inner hood stays near-black and unlit")
+	var mantle_ok := false
+	for mi: MeshInstance3D in hero.find_children("*", "MeshInstance3D", true, false):
+		for k in mi.mesh.get_surface_count():
+			var m := mi.mesh.surface_get_material(k)
+			if m and m.resource_name == "mantle":
+				var o := mi.get_surface_override_material(k) as StandardMaterial3D
+				mantle_ok = o != null and o.albedo_texture != null and o.albedo_texture.resource_path.ends_with("cloth_wool.png")
+	check(mantle_ok, "the mantle carries the wool detail")
+	# Tints still change only their own slot with the textures on.
+	var st := hero.state
+	var coat := st.new_item(Item.make_equip("quilted_coat", "rare", 5))
+	st.equip(coat, "body")
+	st.gear_changed()
+	var coat_tinted := false
+	for mi: MeshInstance3D in hero.find_children("*", "MeshInstance3D", true, false):
+		for k in mi.mesh.get_surface_count():
+			var m := mi.mesh.surface_get_material(k)
+			if m and m.resource_name == "coat" and mi.get_surface_override_material(k) != null:
+				coat_tinted = true
+	check(coat_tinted and (mask.get_surface_override_material(0) as StandardMaterial3D).albedo_texture != null, "a Rare coat still tints the coat slot, and the mask keeps its face")
+	# Off: M3's plain porcelain.
+	Tuning.hero_mask_ai = false
+	var plain := Player.mask_material(mask.mesh.surface_get_material(0) as StandardMaterial3D)
+	check(plain.albedo_texture == null and plain.emission_enabled, "with the switch off (the default) the mask is M3's plain porcelain")
+	Tuning.hero_mask_ai = true
+
+func _banner(w: Overworld) -> void:
+	var d: ZoneDressing = w.current.dressing
+	check(d.banners.size() == 2, "two ward banners stand in Saltwick Hold")
+	var map := w.get_world_3d().navigation_map
+	var all_ok := true
+	for b in d.banners:
+		var q := NavigationServer3D.map_get_closest_point(map, b.global_position)
+		var on := Vector2(q.x - b.global_position.x, q.z - b.global_position.z).length() < 0.6
+		var around := true
+		for k in 4:
+			var a := TAU * k / 4.0
+			var p := b.global_position + Vector3(cos(a), 0, sin(a)) * 1.5
+			around = around and reachable(w, w.current.start_point(), p)
+		var cloth := false
+		for mi: MeshInstance3D in b.find_children("*", "MeshInstance3D", true, false):
+			for k in mi.mesh.get_surface_count():
+				var o := mi.get_surface_override_material(k) as StandardMaterial3D
+				if o and o.albedo_texture and o.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR:
+					cloth = true
+		var blocks := b.find_children("*", "CollisionObject3D", true, false).size() > 0
+		all_ok = all_ok and on and around and cloth and not blocks
+		if not (on and around and cloth and not blocks):
+			print("banner %s: on %s around %s cloth %s blocks %s" % [b.global_position, on, around, cloth, blocks])
+	check(all_ok, "each stands on the navmesh, walkable all round (no collider), its cloth the AI canvas alpha-cut")
+	# The hero walks right past one.
+	var b0 := d.banners[0]
+	w.put_hero(b0.global_position + Vector3(-3, 0, 0))
+	var past := await walk_to(w, b0.global_position + Vector3(3, 0, 0.3), 1.0, 6.0)
+	check(past, "the hero walks past a banner without being stopped")

@@ -17,16 +17,21 @@ const EMBER := Color(0.85, 0.42, 0.16)
 const GEMS := {"amber": Color(0.78, 0.5, 0.2), "rimequartz": Color(0.9, 0.88, 0.82), "garnet": Color(0.6, 0.08, 0.1), "jet": Color(0.16, 0.15, 0.15)}
 
 const ICON_DIR := "res://assets/art/icons/"   ## M3: icons rendered by the Blender pipeline (tools/art/render_icons.py)
+const AI_ICON_DIR := "res://assets/art/ai/icons/"   ## M4a: the owner's AI icons (assets/AI_ASSETS.md); Tuning.ai_icons
 static var _textures := {}
 
-## The pipeline's icon for an equipment base (null if it has none; then the code-drawn shape is used).
+## The icon for an equipment base: the AI set when Tuning.ai_icons is on and it has one, else the pipeline's, else null
+## (then the code-drawn shape is used).
 static func texture(it: Item) -> Texture2D:
 	if it.kind != "equip":
 		return null
-	if not _textures.has(it.id):
-		var path := ICON_DIR + it.id + ".png"
-		_textures[it.id] = load(path) if ResourceLoader.exists(path) else null
-	return _textures[it.id]
+	var key := ("ai:" if Tuning.ai_icons else "") + it.id
+	if not _textures.has(key):
+		var path := (AI_ICON_DIR if Tuning.ai_icons else ICON_DIR) + it.id + ".png"
+		if not ResourceLoader.exists(path):
+			path = ICON_DIR + it.id + ".png"
+		_textures[key] = load(path) if ResourceLoader.exists(path) else null
+	return _textures[key]
 
 ## Draws `it` filling `r` (the caller draws the rarity frame).
 static func draw(ci: CanvasItem, it: Item, r: Rect2) -> void:

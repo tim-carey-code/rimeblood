@@ -118,6 +118,10 @@ var hero_rim_color := Color(0.62, 0.8, 1.0)
 ## M3: the mask's porcelain gives off a faint cold light of its own so the pale oval stays the brightest thing on the
 ## hero under any light, at the game camera's height (ART_DIRECTION "Leechwright, masked"). The eye holes never glow.
 var hero_mask_glow := 0.45
+## M4a, the owner's AI images (assets/art/ai/, logged in assets/AI_ASSETS.md): each use has its own switch.
+var ai_icons := true                  ## inventory icons: the AI set (true) or M3's pipeline renders (false); Options
+var hero_mask_ai := false             ## the AI face texture on the mask (off: M3's plain porcelain read better at 40 px; see M4A_RESULTS)
+var hero_cloth_ai := true             ## the AI wool as a low-contrast detail on the mantle
 var hero_mask_glow_color := Color(0.86, 0.9, 1.0)
 var eye_color := Color(0.373, 0.882, 1.0)   ## #5fe1ff: the Hollowed's glowing eyes (§9)
 var eye_glow := 9.0                ## eye emission (above the bloom threshold: they bloom)

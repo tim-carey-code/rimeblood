@@ -272,6 +272,18 @@
      "hound_bone_plate"
     ]
    }
+  },
+  "props/ward_banner.glb": {
+   "animations": {},
+   "joints": [],
+   "meshes": {
+    "BannerCloth": [
+     "banner_cloth"
+    ],
+    "BannerPole": [
+     "banner_wood"
+    ]
+   }
   }
  },
  "icons": {

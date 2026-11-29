@@ -61,5 +61,6 @@
 	"event_frozen_freed": "A villager is free (%d of 3)",
 	"event_frozen_refrozen": "The ice takes a villager back (%d of 3 free)",
 	"event_done": "%s: done",
-	"event_failed": "%s: failed (try again)"
+	"event_failed": "%s: failed (try again)",
+	"opt_ai_icons": "Painted item icons (off: the rendered set)"
 }

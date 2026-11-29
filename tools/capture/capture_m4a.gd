@@ -5,13 +5,16 @@ extends Node
 ##   env -u WAYLAND_DISPLAY VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json \
 ##     xvfb-run -a -s "-screen 0 1920x1080x24" godot --display-driver x11 --audio-driver Dummy --resolution 1920x1080 \
 ##     --fixed-fps 60 --path . res://tools/capture/capture_m4a.tscn -- out=<absolute dir outside the repo> [shots=a,b]
-## Shots: saltwick, drift_road, blackpine, edge, waypoint_menu, stash, map, cellar, minimap.
+## Shots: saltwick, drift_road, blackpine, edge, waypoint_menu, stash, map, cellar; and for the AI files (M4a's AI
+## commit): mask (the hero at night from the game camera, with a 3x crop of the face), banner (a ward banner by the fire
+## among the Kenney pieces), inventory (the icons). `noai` takes the same shots with M3's look ("_noai" in the names).
 
 const ALL := ["saltwick", "drift_road", "blackpine", "edge", "waypoint_menu", "stash", "map", "cellar"]
 
 var out_dir := ""
 var shots: Array = ALL
 var w: Overworld
+var tag := ""
 
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
@@ -19,6 +22,12 @@ func _ready() -> void:
 			out_dir = a.trim_prefix("out=")
 		elif a.begins_with("shots="):
 			shots = a.trim_prefix("shots=").split(",")
+		elif a == "noai":
+			# M3's look, for before/after: the pipeline's icons, the plain porcelain mask, no wool on the mantle
+			Tuning.ai_icons = false
+			Tuning.hero_mask_ai = false
+			Tuning.hero_cloth_ai = false
+			tag = "_noai"
 	if out_dir == "" or out_dir.begins_with("res://"):
 		push_error("capture_m4a: give out=<absolute dir outside the repo>")
 		get_tree().quit(1)
@@ -47,7 +56,7 @@ func _ready() -> void:
 func _shot(name: String) -> void:
 	await RenderingServer.frame_post_draw
 	var img := get_viewport().get_texture().get_image()
-	var path := out_dir.path_join("m4a_" + name + ".png")
+	var path := out_dir.path_join("m4a_" + name + tag + ".png")
 	img.save_png(path)
 	print("capture_m4a: ", path)
 
@@ -156,3 +165,31 @@ func _cellar() -> void:
 	await _fight(120)
 	await _shot("8_cellar")
 	await w.leave_cellar()
+
+func _mask() -> void:
+	await _go("saltwick", Vector3(3.2, 0, 2.6), Vector3(1, 0, 1))
+	w.player.face_toward(Vector3(1, 0, 1))
+	await _wait(30)
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	img.save_png(out_dir.path_join("m4a_9_mask%s.png" % tag))
+	var sp := w.rig.camera.unproject_position(w.player.global_position + Vector3(0, 1.7, 0))
+	var crop := img.get_region(Rect2i(int(sp.x) - 60, int(sp.y) - 60, 120, 120))
+	crop.resize(360, 360, Image.INTERPOLATE_NEAREST)
+	crop.save_png(out_dir.path_join("m4a_9b_mask_crop%s.png" % tag))
+	print("capture_m4a: mask", tag)
+
+func _banner() -> void:
+	await _go("saltwick", Vector3(8.0, 0, 3.0), Vector3(1, 0, 1))
+	await _wait(30)
+	await _shot("10_ward_banner")
+
+func _inventory() -> void:
+	await _go("saltwick", Vector3(3, 0, 3))
+	var st := w.player.state
+	for id in ["skinning_knife", "hatchet", "wool_hood", "quilted_coat", "mittens", "fur_boots", "rope_belt"]:
+		st.backpack.add(st.new_item(Item.make_equip(id, "magic" if id == "quilted_coat" else "plain", 3)))
+	w.menu.open_inventory("pot")
+	await _wait(20)
+	await _shot("11_inventory_icons")
+	w.menu.close()

@@ -133,13 +133,42 @@ func _dress_model() -> void:
 				if m and m.resource_name == "hood_inner":
 					mi.set_surface_override_material(i, hood_inner_material())
 				elif m and m.resource_name == "mask" and m is StandardMaterial3D:
-					var porcelain := (m as StandardMaterial3D).duplicate() as StandardMaterial3D
-					porcelain.emission_enabled = true
-					porcelain.emission = Tuning.hero_mask_glow_color
-					porcelain.emission_energy_multiplier = Tuning.hero_mask_glow
+					var porcelain := mask_material(m as StandardMaterial3D)
 					mi.set_surface_override_material(i, porcelain)
+					# M4a: with the AI face the painted eyes and crack are in the texture: one material for the face
+					if Tuning.hero_mask_ai and porcelain.albedo_texture:
+						for k in mi.mesh.get_surface_count():
+							mi.set_surface_override_material(k, porcelain)
+				elif m and m.resource_name == "mantle" and m is StandardMaterial3D and Tuning.hero_cloth_ai:
+					mi.set_surface_override_material(i, mantle_material(m as StandardMaterial3D))
 		return
 	_dress_greybox()
+
+const AI_MASK := "res://assets/art/ai/mask_face.png"
+const AI_WOOL := "res://assets/art/ai/cloth_wool.png"
+
+## The mask's porcelain (M3: a faint cold self-light so it reads at 40 px). M4a: with Tuning.hero_mask_ai the owner's AI
+## face texture lies on it (the mesh's UVMap is a front projection from the pipeline); the self-light then follows the
+## texture, so the dark eye holes stay dark.
+static func mask_material(src: StandardMaterial3D) -> StandardMaterial3D:
+	var porcelain := src.duplicate() as StandardMaterial3D
+	porcelain.emission_enabled = true
+	porcelain.emission = Tuning.hero_mask_glow_color
+	porcelain.emission_energy_multiplier = Tuning.hero_mask_glow
+	if Tuning.hero_mask_ai and ResourceLoader.exists(AI_MASK):
+		var tex: Texture2D = load(AI_MASK)
+		porcelain.albedo_texture = tex
+		porcelain.albedo_color = Color(1, 1, 1)
+		porcelain.emission_texture = tex
+	return porcelain
+
+## M4a: the mantle with the owner's AI wool as a low-contrast detail (the texture's mean is 0.86, its spread small).
+static func mantle_material(src: StandardMaterial3D) -> StandardMaterial3D:
+	var m := src.duplicate() as StandardMaterial3D
+	if ResourceLoader.exists(AI_WOOL):
+		m.albedo_texture = load(AI_WOOL)
+		m.albedo_color = src.albedo_color * (1.0 / 0.86)
+	return m
 
 static var _hood_inner: StandardMaterial3D
 static func hood_inner_material() -> StandardMaterial3D:

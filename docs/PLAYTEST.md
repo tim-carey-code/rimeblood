@@ -59,6 +59,11 @@ cd ~/Projects/rimeblood && git fetch && git checkout --detach origin/m4a/world &
 A hero who cannot die walks Saltwick -> Drift Road -> over the bridge -> Blackpine Wood's waypoint. Please paste the
 block between the "copy" lines back.
 
+**Your AI images are in** (a separate commit): the painted icons in the inventory (Options -> "Painted item icons" to
+compare with the rendered set), two ward banners in Saltwick (one by the fire), and the wool as a faint detail on the
+mantle. The textured mask is built but **off**: it read worse than the plain one at the game camera (see
+[M4A_RESULTS.md](M4A_RESULTS.md)); to see it, set `hero_mask_ai = true` in `systems/tuning.gd`.
+
 ### Questions
 1. **Does levelling 1 -> 6 feel right?** The plan expects about level 5 leaving Drift Road and 6 early in Blackpine Wood
    (our bot: level 5 after 5 minutes on Drift Road, 6 at Blackpine's waypoint).
@@ -68,6 +73,7 @@ block between the "copy" lines back.
    1 second) and their ice shields on other monsters?
 5. The map and the waypoint menu on the pad: easy to read and use?
 6. The night look is on in every zone: does it hold up on the roads, and the bench's last line: PASS or FAIL?
+7. Your images: keep the painted icons as the default? Does the banner hold up next to the kit pieces? Mask on or off?
 
 ## M3: the art route trial (about 20 minutes)
 

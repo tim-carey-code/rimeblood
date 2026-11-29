@@ -63,6 +63,9 @@ combiner is the **Hearth-Pot**.
   tint the model's material slots of those names (`data/items/tints.json`, `systems/items/hero_tints.gd`). Pipeline
   icons are `assets/art/icons/<base id>.png`; other items keep the drawn icons. Every AI-made file needs a row in
   `assets/AI_ASSETS.md` and a CREDITS row marked "AI-generated" (allowed only for textures, icons and one test prop).
+  M4a: the owner's Gemini images are in `assets/art/ai/` (icons, the mask face, the wool detail, the ward banner's cloth),
+  each behind a `Tuning` switch (`ai_icons`, `hero_mask_ai`, `hero_cloth_ai`); the banner prop is
+  `assets/art/props/ward_banner.glb` (`tools/art/build_banner.py`).
 
 ## Layout
 - `scenes/` scenes: `main/world.tscn` (M4a: the hero, camera and crowd; zones load into it), `zones/*.tscn` (M4a: one per
@@ -132,6 +135,7 @@ Test scenes (each runs headless: `godot --headless --audio-driver Dummy --fixed-
 - `tools/tests/test_saves_world.tscn` (M4a): the stash tabs, stacks to 999, separate character and shared-stash files with backups, every save fixture (character v1, v2, v3; shared v1), quit and reload in each zone, the waypoint menu on the pad and the mouse, the map's explored ground (shown and saved), the stash screen
 - `tools/tests/test_town_events.tscn` (M4a): Brannoc, Tova (healing, draughts, respec) and Old Hessa (gamble odds over a seeded sample, item level, prices); Keep the Cairn Lit and Free the Frozen
 - `tools/tests/test_road_bot.tscn` (M4a, about 1 minute): a new hero walks Saltwick -> Drift Road (both cellars, the cairn) -> Blackpine Wood's waypoint -> home, fighting; prints level and time per zone against §7
+- `tools/tests/test_ai_assets.tscn` (M4a): the owner's AI files (assets/art/ai/) load and are keyed, the icon switch both ways, the mask texture and its switch, the wool on the mantle, the ward banner on the navmesh without blocking it
 - `tools/tests/test_art.tscn` (M3): the pipeline's hero and hound as Godot imports them against `assets/art/manifest.json`, sockets, every clip moving the skeleton, the 3 weapons and the helm on and off through the inventory, tints on their slots only, the icons, the hound viewer's keys and the chain lash
 
 Test rules: tests extend `tools/tests/test_base.gd`, print `PASS`/`FAIL` lines and exit with the failure count.

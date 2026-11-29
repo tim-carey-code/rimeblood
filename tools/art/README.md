@@ -15,6 +15,7 @@ tools/art/test_pipeline.sh         # the pipeline script test: rebuild into scra
 | Gear models (in socket space) | `build_gear.py` | `gear.json` | `assets/art/gear/<base id>.glb` |
 | The Sledge-Hound | `build_hound.py` | `hound.json`, `bonemaps/wolf_to_hound.json` | `assets/art/hound/sledge_hound.glb` |
 | Item icons | `render_icons.py` | `gear.json` (`icons`) | `assets/art/icons/<base id>.png` |
+| The ward banner prop (M4a) | `build_banner.py` | (none; the cloth texture is the AI canvas in `assets/art/ai/`, laid on by the game) | `assets/art/props/ward_banner.glb` |
 | All of it, plus the manifest | `build.py` (`build.sh`) | | `assets/art/manifest.json` |
 | Evidence renders (not shipped) | `render_views.py`, `render_hound.py` | | wherever you point them |
 

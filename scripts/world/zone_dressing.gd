@@ -46,6 +46,7 @@ func steps(w: Node3D, layout: ZoneLayout) -> Array[Callable]:
 				_fire(fire))
 		out.append(_backdrop)
 		out.append(_town_extras)
+		out.append(_banners)
 	elif zl.kind == "cellar":
 		out.append(_make_materials)
 		out.append(_cellar)
@@ -258,6 +259,39 @@ func _sea() -> void:
 	_multimesh("nature/cliff_block_rock", list, "SeaLip")
 
 # --- Town extras, cellars, edges, waypoints, doors, events -------------------------------------------
+
+## M4a: the one AI test prop (assets/AI_ASSETS.md): the ward banner, a pipeline mesh (tools/art/build_banner.py) with the
+## owner's AI canvas laid on its cloth, alpha-cut so the torn hem stays torn. No collider: you walk round its pole.
+const BANNERS := [Vector3(4.2, 0.0, 3.6), Vector3(25.5, 0.0, -6.0)]
+const BANNER_GLB := "res://assets/art/props/ward_banner.glb"
+const BANNER_TEX := "res://assets/art/ai/ward_banner.png"
+var banners: Array[Node3D] = []
+
+func _banners() -> void:
+	if not ResourceLoader.exists(BANNER_GLB) or not ResourceLoader.exists(BANNER_TEX):
+		return
+	var cloth := StandardMaterial3D.new()
+	cloth.albedo_texture = load(BANNER_TEX)
+	cloth.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	cloth.alpha_scissor_threshold = 0.5
+	cloth.cull_mode = BaseMaterial3D.CULL_DISABLED
+	cloth.roughness = 0.95
+	cloth.albedo_color = Color(0.82, 0.8, 0.78)      # a little under the kit's night tint, so it sits with the houses
+	for i in BANNERS.size():
+		var b: Node3D = (load(BANNER_GLB) as PackedScene).instantiate()
+		b.name = "WardBanner%d" % i
+		b.position = BANNERS[i]
+		b.rotation.y = PI * 0.25                      # its face towards the fixed camera
+		add_child(b)
+		for n in b.find_children("*", "MeshInstance3D"):
+			var mi := n as MeshInstance3D
+			for k in mi.mesh.get_surface_count():
+				var m := mi.mesh.surface_get_material(k)
+				if m and m.resource_name == "banner_cloth":
+					mi.set_surface_override_material(k, cloth)
+				elif m and m.resource_name == "banner_wood":
+					mi.set_surface_override_material(k, _prop_material(Color(0.24, 0.17, 0.12), 0.8, 0.6, 0.7))
+		banners.append(b)
 
 ## The market: the stash's chest, Tova's and Hessa's signs of trade (a herb rack, an ice block), the forge's glow.
 func _town_extras() -> void:

@@ -131,9 +131,33 @@ waypoint touched with the inventory intact.
 - **`tools/play.sh road`**: M4a in its own save slot (`user://saves/m4a/`, so your M1-M3 hero is untouched); `-- fresh`
   starts the slot over. `tools/play.sh world` uses your main save (migrated).
 
+## The owner's AI images (added during the run; a separate commit)
+
+The owner made the five images the M3 run asked for, in Google Gemini (Hydrogen max, as he reports), and allowed them
+in (plan question #28: textures, icons and one test prop). The originals were JPEGs named .png in `~/Downloads/rimeblood-ai/`,
+copied out and never modified; they stay out of the repo. Every processed file is in `assets/art/ai/`, logged in
+[assets/AI_ASSETS.md](../assets/AI_ASSETS.md) (tool, prompt, date, every edit) and in [assets/CREDITS.md](../assets/CREDITS.md)
+as AI-generated.
+
+| Image | Verdict | What was done |
+|---|---|---|
+| **Icons** (weapons and helm; armour) | **Used, on by default** | White keyed to alpha, each object cut out, its edge eroded so no white fringe shows on the dark grid, the blades stood upright, each fitted to its inventory cell (the pipeline's sizes). **One switch** between the sets: `Tuning.ai_icons`, also in Options ("Painted item icons"). The pipeline's icons stay as the fallback. They read clearly better at inventory size: `ai_icons_side_by_side.png`, `m4a_11_inventory_icons.png` and `..._noai.png` |
+| **Mask** | **Wired, off by default** | The pipeline now gives the mask mesh a front-projected UVMap (`tools/art/build_hero.py`) and the game lays the face on the porcelain (its faint self-light follows the texture, so the eye holes stay dark). At the game camera (`m4a_9b_mask_crop.png` against `..._noai.png`, 3x) **the textured mask reads worse**: from the high camera the oval is mostly brow, and the painted eyes and crack blur into a uniform bright blob, where M3's mesh eyes and crack stay as distinct dark marks. So M3's look stays (`Tuning.hero_mask_ai = false`). One switch turns it on |
+| **Cloth** (second generation: leather left, wool right, one seam) | **Wool used; leather made, not used** | Two 512 px swatches cropped well away from the seam, high-passed (the light and shade made the repeat show) and made to tile by offset-and-blend, checked over a 3 x 3 repeat. The **wool** tiles without an obvious repeat and is on the **mantle** as a low-contrast detail (mean 0.86, tiny spread; `Tuning.hero_cloth_ai`); at the game camera it is barely visible, and it changes nothing else (tints and the near-black inner hood tested). The **leather**'s creases repeat visibly over 3 x 3, so it is out (it would have gone on the coat and hood). The first cloth image (a checkerboard of panels) was superseded |
+| **Ward banner** (the one AI test prop) | **Used** | A pipeline mesh (`tools/art/build_banner.py`: a pole, a cross-bar, a gently waved cloth sheet; `assets/art/props/ward_banner.glb`) with the AI canvas laid on, alpha-cut so the torn hem stays torn. Two stand in Saltwick Hold: one by the fire, one at the gate lane. **Does it hold up next to the Kenney pieces under the night look?** Mostly: by the fire it reads as a ragged banner with the red eye ward (`m4a_10_ward_banner.png`); from the high camera it is foreshortened and small, and away from the fire it goes dark like everything else. It is more detailed than the flat-coloured kit pieces round it, which shows when you look for it |
+
+Tests: `tools/tests/test_ai_assets.tscn` (21 checks): every AI file loads at the size the game uses and is keyed;
+the wool tiles; the leather is not in the repo; **the icon switch works both ways** (and falls back to the pipeline's
+icon, then the drawn shape); the mask's texture, UVs, unlit eyes and the dark inner hood; the wool on the mantle with
+the coat tint still working; **both banners stand on the navmesh, walkable all round, with no collider**, and the hero
+walks past one. `tools/art/test_pipeline.sh` passes (the manifest gains the banner); `test_art` unchanged (101).
+
 ## Verification (all by agent)
 
-- `tools/run_tests.sh`, twice: see "Test runs" below.
+- **`tools/run_tests.sh`, twice on the world work (commit `432eb61`): the import check and 24 test scenes, 1,031 checks,
+  0 failures, 0 script errors, both runs the same; twice on the final commit (with the AI files): 25 scenes, 1,052
+  checks, 0 failures, 0 script errors.** Every existing test keeps its count (849 on `main`; 182 new in the world work,
+  21 for the AI files).
 - **New tests (5 scenes):**
 
 | Test | Checks | What it proves |
@@ -182,7 +206,11 @@ Software-rendered on a virtual display (lavapipe): fine for looking, useless for
 | `m4a_6_stash_material_tab.png`, `m4a_6b_stash_shared_tab.png` | The stash: the material tab, a shared tab |
 | `m4a_7_full_map.png`, `m4a_7b_corner_map.png` | The full map and the corner map after walking part of Drift Road |
 | `m4a_8_cellar.png` | A cellar |
-| `tests_run1.txt`, `tests_run2.txt` | The two full test runs |
+| `m4a_9_mask.png`, `m4a_9b_mask_crop.png` (and `_noai`) | The hero by the fire with the AI mask texture on, and M3's plain mask (`_noai`); 3x crops of the face |
+| `m4a_10_ward_banner.png` (and `_noai`) | The AI ward banner by Saltwick's fire under the night look |
+| `m4a_11_inventory_icons.png` (and `_noai`) | The inventory with the AI icons, and with the pipeline's |
+| `ai_icons_side_by_side.png` | The two icon sets side by side at inventory size (2x) |
+| `tests_run1.txt`, `tests_run2.txt` | The two full test runs on the world work; `tests_ai_run1.txt`, `tests_ai_run2.txt` on the final commit |
 | `bench_m4a_headless_check.txt` | The benchmark's logic run headless (`--headless --quick`; numbers meaningless) |
 
 Re-make them: `tools/capture/capture_m4a.tscn` (command in its header).
