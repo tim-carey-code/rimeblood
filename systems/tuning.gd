@@ -115,6 +115,10 @@ var hero_warm_range := 3.0
 var hero_rim_energy := 2.2         ## §9: a cold rim light behind the hero (screen-up of it)
 var hero_rim_range := 4.5
 var hero_rim_color := Color(0.62, 0.8, 1.0)
+## M3: the mask's porcelain gives off a faint cold light of its own so the pale oval stays the brightest thing on the
+## hero under any light, at the game camera's height (ART_DIRECTION "Leechwright, masked"). The eye holes never glow.
+var hero_mask_glow := 0.45
+var hero_mask_glow_color := Color(0.86, 0.9, 1.0)
 var eye_color := Color(0.373, 0.882, 1.0)   ## #5fe1ff: the Hollowed's glowing eyes (§9)
 var eye_glow := 9.0                ## eye emission (above the bloom threshold: they bloom)
 var enemy_rim := 0.6               ## the cold rim on enemies (a fresnel edge in their material)

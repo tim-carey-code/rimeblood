@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/capture/capture_m3.gd" id="1"]
+
+[node name="CaptureM3" type="Node"]
+script = ExtResource("1")

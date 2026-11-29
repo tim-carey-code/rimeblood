@@ -109,8 +109,8 @@ def hood_bm(head_c, opening_z, peak_z, cowl_z, r_head, r_cowl):
             a = 2 * math.pi * (i + 0.5) / seg
             z = cowl_z + (peak_z - cowl_z) * (j + 0.5) / rings
             # the face opening: an oval in (angle, height) facing -Y
-            dz = (z - opening_z) / 0.115
-            amax = 0.78 * math.sqrt(max(0.0, 1.0 - dz * dz))
+            dz = (z - opening_z) / 0.13
+            amax = 0.88 * math.sqrt(max(0.0, 1.0 - dz * dz))
             ang = a if a <= math.pi else a - 2 * math.pi
             if abs(ang) < amax:
                 continue
@@ -314,9 +314,11 @@ def build(out_dir):
                              thickness=0.014, inner_offset=1)
     parts.append(hood)
     # the mask: one rigid mesh on the head bone
-    mh = (top_z - head_b.z) * 0.50
-    mc = Vector((0.0, front_y + 0.032, head_c.z - 0.012))
-    mask = A.new_mesh_object("Mask", mask_bm(mc, r_head * 0.60, mh, 0.055),
+    # a little larger than a face and set forward in the opening: from the high game camera the hood's brim
+    # would otherwise hide it (the 40 px read is the whole point)
+    mh = (top_z - head_b.z) * 0.56
+    mc = Vector((0.0, front_y + 0.020, head_c.z - 0.010))
+    mask = A.new_mesh_object("Mask", mask_bm(mc, r_head * 0.68, mh, 0.060),
                              [mats["mask"], mats["mask_eye"], mats["mask_crack"]], arm, weights="Head", thickness=0.006)
     parts.append(mask)
     # the mantle: one rigid sheet on the upper spine (clavicles carry its sides a little)

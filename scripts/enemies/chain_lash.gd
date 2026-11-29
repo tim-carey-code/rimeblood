@@ -12,7 +12,7 @@ const TELL := 0.9
 const SWEEP := 0.45
 const RECOVER := 0.75
 const ARC_DEG := 120.0
-const LINKS := 18
+const LINKS := 34
 const REACH := 6.5          ## m from the ring to the chain's end at full swing
 const REST_LEN := 2.6       ## the chain's length lying slack behind the hound
 
@@ -42,8 +42,8 @@ func setup(model: Node3D, ap: AnimationPlayer) -> void:
 	_mat.emission = Color(0.55, 0.85, 1.0)
 	_mat.emission_energy_multiplier = 0.0
 	var link := TorusMesh.new()
-	link.inner_radius = 0.05
-	link.outer_radius = 0.11
+	link.inner_radius = 0.07
+	link.outer_radius = 0.15
 	link.rings = 8
 	link.ring_segments = 6
 	for i in LINKS:

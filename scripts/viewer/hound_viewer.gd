@@ -31,10 +31,14 @@ var camera: Camera3D
 var label: Label
 var current := 0
 var plays := 0               ## how many times the current clip has started (tests)
+var orbit_speed := 0.12      ## rad/s round the hound (the capture sets 0 and a fixed angle)
+var orbit := 0.0
+var tour := false            ## `-- tour`: step through every clip by itself (the review clip is recorded this way)
+var _tour_t := 0.0
 var _wait := -1.0
-var _orbit := 0.0
 
 func _ready() -> void:
+	tour = "tour" in OS.get_cmdline_user_args()
 	_build_stage()
 	hound = (load(HOUND) as PackedScene).instantiate()
 	hound.name = "SledgeHound"
@@ -51,8 +55,8 @@ func _ready() -> void:
 	lash.finished.connect(_on_finished.bind(&"chain_lash"))
 	hero = (load(HERO) as PackedScene).instantiate()
 	hero.name = "HeroForScale"
-	hero.position = Vector3(3.2, 0, 1.0)
-	hero.rotation.y = deg_to_rad(-120)
+	hero.position = Vector3(-3.0, 0, -2.2)
+	hero.rotation.y = deg_to_rad(60)
 	add_child(hero)
 	var hap: AnimationPlayer = hero.find_children("*", "AnimationPlayer", true, false)[0]
 	hap.get_animation(&"idle").loop_mode = Animation.LOOP_LINEAR
@@ -98,8 +102,18 @@ func _process(delta: float) -> void:
 		_wait -= delta
 		if _wait < 0.0:
 			_start()
-	_orbit += delta * 0.12
-	var d := Vector3(sin(_orbit) * 9.5, 4.2, cos(_orbit) * 9.5)
+	if tour:
+		_tour_t += delta
+		var c: StringName = CLIPS[current][0]
+		var span := 5.0 if c in LOOPED else (ChainLash.length() if c == &"chain_lash" else anim.get_animation(c).length) * 2.0 + PAUSE * 2.0
+		if _tour_t > span:
+			_tour_t = 0.0
+			if current == CLIPS.size() - 1:
+				get_tree().quit()
+				return
+			select(current + 1)
+	orbit += delta * orbit_speed
+	var d := Vector3(sin(orbit) * 9.5, 4.2, cos(orbit) * 9.5)
 	camera.position = d + Vector3(0, 0, 0.6)
 	camera.look_at(Vector3(0, 1.2, 0.6), Vector3.UP)
 

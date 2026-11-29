@@ -125,6 +125,12 @@ func _dress_model() -> void:
 				var m := mi.mesh.surface_get_material(i)
 				if m and m.resource_name == "hood_inner":
 					mi.set_surface_override_material(i, hood_inner_material())
+				elif m and m.resource_name == "mask" and m is StandardMaterial3D:
+					var porcelain := (m as StandardMaterial3D).duplicate() as StandardMaterial3D
+					porcelain.emission_enabled = true
+					porcelain.emission = Tuning.hero_mask_glow_color
+					porcelain.emission_energy_multiplier = Tuning.hero_mask_glow
+					mi.set_surface_override_material(i, porcelain)
 		return
 	_dress_greybox()
 
