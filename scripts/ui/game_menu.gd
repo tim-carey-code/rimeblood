@@ -274,6 +274,8 @@ func switch_tab(step: int) -> void:
 
 func _save_quit() -> void:
 	close()
+	if world:
+		world.save_game()        # M4a: quitting from the menu keeps where you are (it used to rely on the last autosave)
 	get_tree().quit()
 
 func _focus_first() -> void:
