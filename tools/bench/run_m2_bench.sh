@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+# Rimeblood M2 bench: the pass rule with full lighting (GAME_PLAN.md §10). For the owner: run this on your own
+# desktop and paste the summary back.
+#
+#   tools/bench/run_m2_bench.sh                  # 1920x1080, about 2 minutes, one window, no sound
+#
+# It imports assets first, then opens ONE game window (V-Sync off, audio muted: dummy audio driver) on the
+# look-test square at night with everything on (volumetric fog, snow, the shadowed fire light, bloom, the grade,
+# SSAO, the vignette) and its 20 Hollowed. A scripted hero walks the road fighting with Leech Bolt and Open Vein,
+# then turns the Whiteout on and walks back. It closes itself and prints the frame times and the pass rule
+# (95th-percentile frame under 16.6 ms, no frame over 33 ms). Your save is never read or written. The summary is
+# saved as user://bench_m2.txt and .json (path printed at the end). Leave the window alone while it runs.
+#
+# Agent checks only (numbers meaningless): --quick (short legs), --headless (no window, dummy renderer). Both
+# write user://bench_m2_check.* and never the owner's bench_m2.* files.
+# Anything after "--" is passed to Godot as extra engine arguments.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+GODOT=${GODOT:-godot}
+res=1920x1080
+user_args=()
+engine_args=()
+headless=0
+while [ $# -gt 0 ]; do
+	case "$1" in
+		--1440) res=2560x1440 ;;
+		--quick) user_args+=(quick=1) ;;
+		--headless) headless=1 ;;
+		--leg=*) user_args+=("leg=${1#*=}") ;;
+		--out=*) user_args+=("out=${1#*=}") ;;
+		--) shift; engine_args+=("$@"); break ;;
+		*) echo "unknown option: $1 (see the top of $0)" >&2; exit 2 ;;
+	esac
+	shift
+done
+if ! command -v "$GODOT" >/dev/null; then
+	echo "Godot not found (expected '$GODOT' on PATH; set GODOT=/path/to/godot)." >&2
+	exit 1
+fi
+logdir="${XDG_CACHE_HOME:-$HOME/.cache}/rimeblood"
+mkdir -p "$logdir"
+echo "Importing assets (silent, no window)..."
+import_log="$logdir/import.log"
+if ! timeout 600 "$GODOT" --headless --audio-driver Dummy --path . --import >"$import_log" 2>&1; then
+	echo "Asset import failed; the bench would run on stale or missing assets. Last lines of $import_log:" >&2
+	tail -20 "$import_log" >&2
+	exit 1
+fi
+if [ "$headless" -eq 1 ]; then
+	mode_args=(--headless)
+	echo "Starting the M2 bench headless (agent check: no window, no real GPU numbers)."
+else
+	mode_args=(--resolution "$res")
+	echo "Starting the M2 bench ($res). A window opens; please don't touch it until it closes."
+fi
+log=$(mktemp "$logdir/m2_bench.XXXXXX.log")
+set +e
+timeout 900 "$GODOT" --path . --audio-driver Dummy --disable-vsync "${mode_args[@]}" "${engine_args[@]}" \
+	res://tools/bench/m2_bench.tscn -- "${user_args[@]}" >"$log" 2>&1
+rc=$?
+set -e
+txt=$(grep '^M2_BENCH_TXT ' "$log" | tail -1 | cut -d' ' -f2-)
+if [ "$rc" -ne 0 ] || [ -z "$txt" ] || [ ! -f "$txt" ]; then
+	echo "The bench did not finish (exit $rc). Last lines of its log ($log):" >&2
+	tail -20 "$log" >&2
+	exit 1
+fi
+errors=$(grep -c 'SCRIPT ERROR' "$log" || true)
+echo
+echo "===== copy from here ====="
+cat "$txt"
+echo "script errors: $errors"
+echo "===== to here ====="
+echo
+echo "Saved: $txt (and $(grep '^M2_BENCH_JSON ' "$log" | tail -1 | cut -d' ' -f2-)); full log: $log"

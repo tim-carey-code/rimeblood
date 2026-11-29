@@ -94,6 +94,7 @@ Test scenes (each runs headless: `godot --headless --audio-driver Dummy --fixed-
 - `tools/tests/test_square.tscn` (M2): the look-test square as `tools/play.sh square` starts it: 20 Hollowed, every one and the road's end reachable, no walking off the cliff, the dressing, 900 frames of play (walk, Leech Bolt, Open Vein, attack, dodge, F9, F10)
 - `tools/tests/test_look.tscn` (M2): the night look and the §9 readability rules (eyes, rims, hero lights, the 6 m clearing, Whiteout outlines within 12 m, labels and beams above fog, blood fresh, steaming, gone at 30 s, the grade, the Whiteout and F9 switches)
 - `tools/tests/test_open_vein.tscn` (M2): Open Vein's numbers, range, heal, cost, synergies and channel on the M1 strip
+- `tools/tests/test_m2_bench.tscn` (M2): the M2 bench's logic headless (both legs walked and fought, the pass rule, its output file never the owner's)
 
 Test rules: tests extend `tools/tests/test_base.gd`, print `PASS`/`FAIL` lines and exit with the failure count.
 They strip joypad events first (a controller on this PC would steer the test player) and write only
@@ -109,6 +110,8 @@ tools/bench/run_cpu_bench.sh                                      # every count 
 tools/bench/run_m1a_bench.sh                                      # M1a rows: ring, dense, summoner (about 2 min)
 tools/bench/run_m1b_bench.sh                                      # M1b: the same rows with and without drops (about 2 min)
 tools/bench/run_gpu_bench.sh                                      # OWNER ONLY: opens a window on his desktop
+tools/bench/run_m2_bench.sh                                       # OWNER ONLY: M2's pass rule with full lighting (the square, about 2 min)
+tools/bench/run_m2_bench.sh --headless --quick                    # agent check of its logic (writes user://bench_m2_check.*)
 ```
 Presets: `a` AnimationPlayer per enemy, `a_tree` AnimationTree per enemy, `b` = a + LOD (**the game's
 default**), `c` = b + VAT far tier (in reserve), `c_only` = a + VAT, `off` no animation. Agents never run
