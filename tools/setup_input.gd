@@ -104,6 +104,19 @@ func _actions() -> Dictionary:
 		# M2's look test: the Whiteout's look on / off (heavier snow and fog, sight -40%, enemy outlines within 12 m).
 		# Also in Options (for the gamepad).
 		"debug_whiteout": [_key(KEY_F10)],
+		# M3's hound viewer (tools/play.sh hound): one key per clip, and the d-pad / arrows step through them; A or
+		# Enter replays the clip. Only the viewer reads these.
+		"viewer_next": [_pad_button(JOY_BUTTON_DPAD_RIGHT), _key(KEY_RIGHT)],
+		"viewer_prev": [_pad_button(JOY_BUTTON_DPAD_LEFT), _key(KEY_LEFT)],
+		"viewer_replay": [_pad_button(JOY_BUTTON_A), _key(KEY_ENTER)],
+		"viewer_clip_1": [_key(KEY_1)],
+		"viewer_clip_2": [_key(KEY_2)],
+		"viewer_clip_3": [_key(KEY_3)],
+		"viewer_clip_4": [_key(KEY_4)],
+		"viewer_clip_5": [_key(KEY_5)],
+		"viewer_clip_6": [_key(KEY_6)],
+		"viewer_clip_7": [_key(KEY_7)],
+		"viewer_clip_8": [_key(KEY_8)],
 		# Menus: B (or Escape) cancels. In play B dodges; menus pause play, so they never collide.
 		"ui_cancel": [_key(KEY_ESCAPE), _pad_button(JOY_BUTTON_B)],
 	}
