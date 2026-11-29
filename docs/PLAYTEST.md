@@ -67,6 +67,18 @@ compare with the rendered set), two ward banners in Saltwick (one by the fire), 
 mantle. The textured mask is built but **off**: it read worse than the plain one at the game camera (see
 [M4A_RESULTS.md](M4A_RESULTS.md)); to see it, set `hero_mask_ai = true` in `systems/tuning.gd`.
 
+### Please re-check after the playtest fixes (2026-11-29)
+
+1. **The full map on the pad:** press **View** (Back) in town, on the road and in a cellar: it opens; View or B closes
+   it. The corner map shows "Back: map". Item labels are now in the Options tab (L on the keyboard).
+2. **Dropping on the pad:** in the inventory, put the cursor on an item (or hold one) and press **R3**: it asks; press
+   R3 again to drop it at your feet. Then walk onto it and pick it up with A. Moving the cursor cancels the question.
+3. **The waypoint vs the town fire:** in Saltwick, the waypoint is now a cold blue-white flame on a carved stone; the
+   great fire stays orange. On both maps the waypoint is a blue flame on a stone, the fire an orange disc.
+4. **Fuller zones:** pines now stand at the road's edges in Drift Road and Blackpine, with a faint cold edge so they
+   read at night. Does it feel less empty, and do the trees get in the way? **Please rerun the bench**
+   (`tools/bench/run_m4a_bench.sh`) and paste its table: there are more trees to draw.
+
 ### Questions
 1. **Does levelling 1 -> 6 feel right?** The plan expects about level 5 leaving Drift Road and 6 early in Blackpine Wood
    (our bot: level 5 after 5 minutes on Drift Road, 6 at Blackpine's waypoint).
