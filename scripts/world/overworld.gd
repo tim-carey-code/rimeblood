@@ -349,7 +349,7 @@ func _tick_spawns() -> void:
 	# Put away far, sleeping packs.
 	var groups := {}
 	for e in crowd.enemies:
-		if e.has_meta("zone") and e.team == Enemy.Team.HOSTILE:
+		if e.has_meta("pack_name") and e.team == Enemy.Team.HOSTILE:
 			var key := "%s/%s" % [e.get_meta("zone"), e.get_meta("pack_name")]
 			if not groups.has(key):
 				groups[key] = []
@@ -432,7 +432,7 @@ func _despawn_zone(id: String) -> void:
 		memory[id].spawned = {}
 
 func _on_enemy_died(e: Enemy, killer: Node) -> void:
-	if e.has_meta("zone") and e.team == Enemy.Team.HOSTILE:
+	if e.has_meta("pack_name") and e.team == Enemy.Team.HOSTILE:
 		var mem: Dictionary = memory.get(str(e.get_meta("zone")), {})
 		if not mem.is_empty():
 			var key := str(e.get_meta("pack_name"))

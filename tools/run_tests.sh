@@ -7,6 +7,7 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 TIMEOUT=${TIMEOUT:-120}
+BASE_TIMEOUT=$TIMEOUT
 # A script that fails to parse leaves its test scene running forever; stop it as soon as Godot reports it.
 outdir=$(mktemp -d "${XDG_CACHE_HOME:-$HOME/.cache}/rimeblood-tests.XXXXXX")
 trap 'rm -rf "$outdir"' EXIT
@@ -50,6 +51,10 @@ else
 fi
 for t in "${scenes[@]}"; do
 	ran=$((ran + 1))
+	# A test may ask for a longer timeout with a "## timeout: N" line in its script (the M4a road bot).
+	TIMEOUT=$BASE_TIMEOUT
+	own=$(grep -m1 -oE '^## timeout: [0-9]+' "${t%.tscn}.gd" 2>/dev/null | grep -oE '[0-9]+$')
+	[ -n "$own" ] && [ "$own" -gt "$TIMEOUT" ] && TIMEOUT=$own
 	run_godot "$outdir/out.txt" --headless --audio-driver Dummy --fixed-fps 60 --path . "res://$t"
 	out=$(cat "$outdir/out.txt")
 	script_errors=$(grep -c "SCRIPT ERROR" <<<"$out")
