@@ -75,14 +75,16 @@ worked. No download stayed blocked. No paid kit, no AI asset. The Hollowed (KayK
 
 ## Verification (all by agent, headless or on a virtual display)
 
-`tools/run_tests.sh`, run twice on the final commit: {{TEST_SUMMARY}}
+`tools/run_tests.sh`, run twice on the final commit: **the import check and 18 test scenes, 748 checks, 0
+failures, 0 script errors, no engine ERROR lines**, the two runs line for line the same (about 4 minutes each).
+New in M2 (four scenes, 150 checks):
 
 | Test | What it proves |
 |---|---|
-| `tools/tests/test_square.tscn` ({{N_SQUARE}} checks) | The square as `tools/play.sh square` starts it: 20 Hollowed spawn by themselves, every one and the end of the road reachable on the navmesh, the road at least 50 m, nothing walkable near the backdrop or below the cliff, the hero stops at the cliff edge, the dressing (5 houses, lit windows, pines, the fire, the backdrop), Open Vein lent and not saved, **no save written**, then **900 frames through the real input actions** (walk the road, Leech Bolt, Open Vein held on its slot, the basic attack, a dodge, F9 and F10 twice each) |
-| `tools/tests/test_look.tscn` ({{N_LOOK}} checks) | Every §9 rule above: the eye colour and that only the eyes glow, the rim, the tell material, the hero's two lights (warm and cold, only on him, placed right), the 6 m clearing in fog and snow that follows him, screen labels above fog, grade and bloom with exact rarity colour, beams without fog, the Whiteout (sight -40%, everything it changes and back exactly, outlines at 7 m on and 15 m off, walking in and out of 12 m, the Options switch and F10), the night Leech Bolt and F9 turning all of it off and on, fresh blood bright, glowing and steaming, `#8e0f14` later, gone at 30 s, the grade keeping fire and blood, `#0b0f17`, the fire the only warm light, the ambience looping, **footprints** (one every 0.62 m, along the line walked, toe forward, pooled, 18 s and 6 s, gone) |
-| `tools/tests/test_open_vein.tscn` ({{N_VEIN}} checks) | Open Vein on the M1 strip: §5's numbers in the data, gate 6 and its need, 24 a second at rank 1, +16% a rank, both synergies (placed points only; free and lent ranks give none), the gear bracket, 4 ticks a second, the 10% heal, 4 Warmth a second, rooted while channelling, the 12 m reach, the lock picks the target, the next enemy when the target dies, a dodge breaks it, it stops when Warmth runs out, slot 4's button holds it, no hit-stop from ticks, its sound slot, F9 off leaves it working |
-| `tools/tests/test_m2_bench.tscn` ({{N_BENCH}} checks) | The M2 bench's logic headless: the pass rule's arithmetic, both legs walked and fought with the full look on, the summary written, never to the owner's file |
+| `tools/tests/test_square.tscn` (27 checks) | The square as `tools/play.sh square` starts it: 20 Hollowed spawn by themselves, every one and the end of the road reachable on the navmesh, the road at least 50 m, nothing walkable near the backdrop or below the cliff, the hero stops at the cliff edge, the dressing (5 houses, lit windows, pines, the fire, the backdrop), Open Vein lent and not saved, **no save written**, then **900 frames through the real input actions** (walk the road, Leech Bolt, Open Vein held on its slot, the basic attack, a dodge, F9 and F10 twice each) |
+| `tools/tests/test_look.tscn` (70 checks) | Every §9 rule above: the eye colour and that only the eyes glow, the rim, the tell material, the hero's two lights (warm and cold, only on him, placed right), the 6 m clearing in fog and snow that follows him, screen labels above fog, grade and bloom with exact rarity colour, beams without fog, the Whiteout (sight -40%, everything it changes and back exactly, outlines at 7 m on and 15 m off, walking in and out of 12 m, the Options switch and F10), the night Leech Bolt and F9 turning all of it off and on, fresh blood bright, glowing and steaming, `#8e0f14` later, gone at 30 s, the grade keeping fire and blood, `#0b0f17`, the fire the only warm light, the ambience looping, **footprints** (one every 0.62 m, along the line walked, toe forward, pooled, 18 s and 6 s, gone) |
+| `tools/tests/test_open_vein.tscn` (38 checks) | Open Vein on the M1 strip: §5's numbers in the data, gate 6 and its need, 24 a second at rank 1, +16% a rank, both synergies (placed points only; free and lent ranks give none), the gear bracket, 4 ticks a second, the 10% heal, 4 Warmth a second, rooted while channelling, the 12 m reach, the lock picks the target, the next enemy when the target dies, a dodge breaks it, it stops when Warmth runs out, slot 4's button holds it, no hit-stop from ticks, its sound slot, F9 off leaves it working |
+| `tools/tests/test_m2_bench.tscn` (15 checks) | The M2 bench's logic headless: the pass rule's arithmetic, both legs walked and fought with the full look on, the summary written, never to the owner's file |
 
 **Every M1 test passes with the same check counts as on `main` (70d3234):** `test_bench` 25, `test_combat` 70,
 `test_crowd_modes` 24, `test_enemies` 12, `test_feel` 65, `test_inventory` 57, `test_items` 125, `test_loot_loop` 53,
@@ -122,8 +124,9 @@ One window, about 2 minutes, no sound, the save untouched. The square at night w
 Hollowed; a scripted hero walks the road fighting (Leech Bolt, Open Vein), then turns the Whiteout on and walks
 back (the road refills for the Whiteout leg). It prints a table per leg (frames, average fps, p50 / p95 / p99 / worst frame, frames over 16.6 and 33 ms,
 draw calls, GPU ms) and PASS or FAIL, and saves `user://bench_m2.txt`. The agent ran it only headless
-(`--headless --quick` and full length): both legs walked to the end (route points 9 / 9 and 10 / 10), 13 kills,
-27 blood decals, no script errors; its numbers are meaningless there.
+(`--headless --quick` and full length): both legs walked to the end (route points 9 / 9 and 10 / 10), 9 kills,
+22 blood decals, no script errors; its numbers are meaningless there (and the clip's software-rendered run, which
+printed FAIL, means nothing either: lavapipe draws a frame in about a quarter of a second).
 
 **Expected costs to watch** in the owner's numbers: volumetric fog (64 m, temporal reprojection), the fire's
 shadowed omni light, 4-split moon shadows over 70 m, SSAO, about 3,400 snow particles at night (all 8,600 in the
