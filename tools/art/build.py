@@ -1,16 +1,17 @@
 """Runs the whole art pipeline in one Blender process and writes the manifest the tests compare against.
   blender -b --factory-startup --python tools/art/build.py -- [out_dir]      (tools/art/build.sh does this)
-Steps: the hero (import, retarget, sockets, tint slots), the gear, the hound, the M4a ward banner prop, the icons,
+Steps: the hero (import, retarget, sockets, tint slots), the gear, the hound, the M4a ward banner prop, M4c's Skarrow,
+the icons,
 then manifest.json."""
 import json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import artlib as A
-import build_hero, build_gear, build_hound, build_banner, render_icons
+import build_hero, build_gear, build_hound, build_banner, build_skarrow, render_icons
 
 
 def manifest(out_dir):
     m = {"glb": {}, "icons": {}}
-    for sub in ("hero", "gear", "hound", "props"):
+    for sub in ("hero", "gear", "hound", "props", "skarrow"):
         d = os.path.join(out_dir, sub)
         if not os.path.isdir(d):
             continue
@@ -38,6 +39,7 @@ if __name__ == "__main__":
         print("pipeline: gear ->", o)
     print("pipeline: hound ->", build_hound.build(out_dir))
     print("pipeline: prop ->", build_banner.build(out_dir))
+    print("pipeline: skarrow ->", build_skarrow.build(out_dir))
     for o in render_icons.build(out_dir):
         print("pipeline: icon ->", o)
     with open(os.path.join(out_dir, "manifest.json"), "w") as f:
