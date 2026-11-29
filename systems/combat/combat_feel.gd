@@ -30,7 +30,9 @@ const FLINCH_SLOTS := 24
 const FALL_SLOTS := 12
 const SFX_PLAYERS := 8
 const SFX_IDS := ["bolt_cast", "bolt_hit", "bolt_kill", "wisp", "basic_swing", "basic_hit", "shards_cast", "shards_hit",
-	"raise_thrall", "red_mist", "dodge", "enemy_death", "hero_hit", "footstep", "open_vein"]
+	"raise_thrall", "red_mist", "dodge", "enemy_death", "hero_hit", "footstep", "open_vein",
+	"heartburst", "clot_shell", "spine_wall", "red_thaw", "raise_wailer",
+	"hound_bite", "hound_lash", "hound_drag", "hound_snap", "hound_howl", "hound_pounce", "boss_tell", "fire_relit"]
 const SFX_MIN_GAP := 0.04          ## s: the same sound no closer than this (a shard fan through a pack)
 const RED := Color(1.0, 0.12, 0.08)
 

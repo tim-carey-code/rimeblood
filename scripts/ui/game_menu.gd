@@ -455,6 +455,20 @@ func _refresh() -> void:
 		var g := st.spell_gear("physical")
 		lines.append("%s: %.1f-%.1f physical per shard    gear x%.2f" % [GameData.skill_name("clot_shards"), Rules.spell_hit(float(cs.damage[0]), float(cs.per_rank), st.rank("clot_shards"), 0.0, g),
 			Rules.spell_hit(float(cs.damage[1]), float(cs.per_rank), st.rank("clot_shards"), 0.0, g), 1.0 + g])
+	# M4b: the rest of the first-playable ten.
+	var hb := GameData.skill("heartburst")
+	if st.rank("heartburst") > 0:
+		lines.append("%s: %.1f-%.1f Blood to each within 6 m" % [GameData.skill_name("heartburst"), p.skills.heartburst_hit(float(hb.damage[0])), p.skills.heartburst_hit(float(hb.damage[1]))])
+	if st.rank("spine_wall") > 0:
+		var sw := GameData.skill("spine_wall")
+		lines.append("%s: %.1f m, %.1f-%.1f physical every 0.5 s" % [GameData.skill_name("spine_wall"), p.skills.spine_wall_length(), p.skills.spine_wall_hit(float(sw.damage[0])), p.skills.spine_wall_hit(float(sw.damage[1]))])
+	if st.rank("clot_shell") > 0:
+		lines.append("%s: absorbs %d for 20 s" % [GameData.skill_name("clot_shell"), int(p.skills.clot_shell_absorb())])
+	if st.rank("red_thaw") > 0:
+		lines.append("%s: %d%% of the corpse's life in 4 m" % [GameData.skill_name("red_thaw"), int(round(100.0 * p.skills.red_thaw_share()))])
+	if st.rank("raise_wailer") > 0 or st.rank("raise_thrall") > 0:
+		lines.append("Minions: Thralls %d of %d, Wailers %d of %d (16 at most)" % [p.skills.minion_count("raise_thrall"), p.skills.minion_limit("raise_thrall"),
+			p.skills.minion_count("raise_wailer"), p.skills.minion_limit("raise_wailer")])
 	var res: Array[String] = []
 	for r: String in ["fire", "cold", "blood", "rot"]:
 		res.append("%s %d%%" % [r.capitalize(), int(st.mod(r + "_resist") + st.mod("all_resist"))])

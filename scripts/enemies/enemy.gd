@@ -14,6 +14,7 @@ const LAYER_WORLD := 1
 const LAYER_PLAYER := 2
 const LAYER_HOSTILE := 4
 const LAYER_ALLY := 8
+const LAYER_WALL := 16                ## M4b: Spine Wall stops hostiles only
 
 var def: EnemyDef
 var crowd: Node                       ## the Crowd that owns this body
@@ -157,7 +158,7 @@ func _apply_layers() -> void:
 		collision_layer = LAYER_HOSTILE
 		# The hero is in the mask so a crowd steps aside when the hero pushes through (the hero's own mask
 		# leaves enemies out, so the crowd never fully blocks it).
-		collision_mask = LAYER_WORLD | LAYER_PLAYER | ((LAYER_HOSTILE | LAYER_ALLY) if collide_crowd else 0)
+		collision_mask = LAYER_WORLD | LAYER_PLAYER | LAYER_WALL | ((LAYER_HOSTILE | LAYER_ALLY) if collide_crowd else 0)
 	else:
 		collision_layer = LAYER_ALLY
 		collision_mask = LAYER_WORLD | ((LAYER_HOSTILE | LAYER_ALLY) if collide_crowd else 0)
@@ -306,6 +307,8 @@ func _foe_ok(f: Node3D) -> bool:
 func _fight(dt: float, map: RID) -> int:
 	if def.ranged and team == Team.HOSTILE:
 		return _cast_fight(dt, map)
+	if def.ranged:
+		return _ally_cast_fight(dt, map)
 	var to := foe.global_position - global_position
 	to.y = 0.0
 	var dist := to.length()
@@ -396,6 +399,45 @@ func _cast_fight(dt: float, map: RID) -> int:
 		# Back off from a foe that came close.
 		var away := global_position - to / dist * 4.0
 		return _walk_to(away, 0.3, dt, map, false)
+	if dist <= def.cast_range:
+		_stand()
+		return 0
+	return _walk_to(foe.global_position, def.cast_range * 0.8, dt, map, false)
+
+## M4b: a Wailer (§5): walks in until its foe is within 12 m, winds up (a short tell, the cast clip), throws a Blood bolt
+## every 1.8 s, and steps back from a foe that comes within 4 m. Never further than the leash from the hero (_ally_tick).
+func _ally_cast_fight(dt: float, map: RID) -> int:
+	var to := foe.global_position - global_position
+	to.y = 0.0
+	var dist := to.length()
+	if dist > 0.01:
+		facing = to / dist
+	if state == State.WINDUP:
+		desired_velocity = Vector3.ZERO
+		if state_t >= def.tell:
+			shards += 1
+			strikes += 1
+			if foe is Enemy and crowd.has_method("ally_bolt"):
+				crowd.ally_bolt(self, foe as Enemy)
+			_set_state(State.RECOVER)
+		_push_velocity()
+		return 0
+	if state == State.RECOVER:
+		desired_velocity = Vector3.ZERO
+		if state_t >= 0.3:
+			_set_state(State.CHASE)
+			_set_anim(def.walk_anim)
+		_push_velocity()
+		return 0
+	if dist <= def.cast_range and attack_cd <= 0.0:
+		_set_state(State.WINDUP)
+		attack_cd = def.attack_interval
+		_set_anim(def.attack_anim, clampf(def.attack_impact / maxf(def.tell, 0.05), 0.3, 3.0), 0.08)
+		desired_velocity = Vector3.ZERO
+		_push_velocity()
+		return 0
+	if dist < def.keep_away and dist > 0.01:
+		return _walk_to(global_position - to / dist * 3.0, 0.3, dt, map, false)
 	if dist <= def.cast_range:
 		_stand()
 		return 0

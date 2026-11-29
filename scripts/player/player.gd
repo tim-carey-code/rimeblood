@@ -587,6 +587,9 @@ func _physics_process(delta: float) -> void:
 			move = skills.approach_move(move)
 	var speed := Tuning.player_speed * (Tuning.crowd_wade_slow if _wade >= 3 else 1.0)
 	velocity = move * speed
+	if _knock_t > 0.0:
+		_knock_t -= delta
+		velocity = _knock
 	velocity.y = 0.0
 	move_and_slide()
 	_after_move(move, delta)
@@ -662,6 +665,10 @@ func face_toward(dir: Vector3, delta := -1.0) -> void:
 
 func _tick_resources(delta: float) -> void:
 	_clock += delta
+	if shell_t > 0.0:
+		shell_t -= delta
+		if shell_t <= 0.0:
+			_end_shell()
 	if not alive:
 		return
 	warmth = minf(max_warmth(), warmth + max_warmth() * 0.02 * delta)
@@ -766,23 +773,36 @@ func mist_segment() -> Array:
 
 ## An enemy's blow landed (the Crowd calls this at the end of its tell).
 func take_enemy_hit(e: Enemy) -> void:
+	take_blow(e, e.hit_damage)
+
+## M4b: a blow of `amount` (before Clot Shell and Defence) from `e`; a boss move gives its own amount. `blockable`:
+## attacks and projectiles (a shield's block); ground effects are not. Returns the life lost (-1: dodged or blocked).
+func take_blow(e: Enemy, amount: float, blockable := true) -> float:
 	if not alive:
-		return
+		return -1.0
 	if is_invulnerable():
 		hits_dodged += 1
 		if feedback:
 			feedback.number(global_position, 0.0, Color(1.0, 0.95, 0.6), "dodged")
-		return
+		return -1.0
 	in_combat()
 	# A shield blocks attacks and projectiles (10% on a Hide Shield, cap 50%).
 	var block := minf(50.0, state.mod("block"))
-	if block > 0.0 and randf() * 100.0 < block:
+	if blockable and block > 0.0 and randf() * 100.0 < block:
 		blocks += 1
 		if feedback:
 			feedback.number(global_position, 0.0, Color(0.85, 0.85, 0.8), "blocked")
-		return
-	var dmg := Rules.damage_taken(e.hit_damage, true, state.defence(), maxi(e.level, 1))
+		return -1.0
+	# §4.2: Clot Shell absorbs first, then Defence.
+	amount = absorb(amount)
+	var lvl := maxi(e.level, 1) if is_instance_valid(e) else maxi(state.level, 1)
+	var dmg := Rules.damage_taken(amount, true, state.defence(), lvl) if amount > 0.0 else 0.0
 	hits_taken += 1
+	last_blow = dmg
+	if dmg <= 0.0:
+		if feedback:
+			feedback.number(global_position, 0.0, Color(0.9, 0.3, 0.35), "absorbed")
+		return 0.0
 	if feel():
 		feel().play("hero_hit", 0.05)
 	var thorns := state.mod("thorns")
@@ -791,19 +811,93 @@ func take_enemy_hit(e: Enemy) -> void:
 	if feedback:
 		feedback.number(global_position, dmg, Color(1.0, 0.35, 0.3))
 	if god:
-		return
+		return dmg
 	life -= dmg
 	if life <= 0.0:
 		life = 0.0
 		die()
 	elif mode == Mode.NORMAL and velocity.length() < 0.3:
 		play_action(&"hit")         # a flinch clip when standing; moving or casting keeps its own clip
+	return dmg
+
+# --- M4b: Clot Shell and knockback ----------------------------------------------------------------
+
+var shell := 0.0                      ## Clot Shell's absorb left
+var shell_t := 0.0                    ## its time left
+var shell_absorbed := 0.0             ## absorbed in all (tests)
+var last_blow := 0.0                  ## life the last blow took (tests)
+var _shell_node: MeshInstance3D
+var _knock := Vector3.ZERO
+var _knock_t := 0.0
+
+func set_shell(amount: float, time: float) -> void:
+	shell = amount
+	shell_t = time
+	if _shell_node == null:
+		_shell_node = MeshInstance3D.new()
+		_shell_node.name = "ClotShell"
+		var sm := SphereMesh.new()
+		sm.radius = 0.85
+		sm.height = 2.1
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(0.6, 0.04, 0.07, 0.28)
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.emission_enabled = true
+		m.emission = Color(0.7, 0.05, 0.08)
+		m.emission_energy_multiplier = 0.5
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		sm.material = m
+		_shell_node.mesh = sm
+		_shell_node.position.y = 1.0
+		_shell_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(_shell_node)
+	_shell_node.visible = shell > 0.0
+
+## Takes what Clot Shell can from a blow; returns what is left of it. A broken shell disappears.
+func absorb(amount: float) -> float:
+	if shell <= 0.0 or shell_t <= 0.0:
+		return amount
+	var soak := minf(shell, amount)
+	shell -= soak
+	shell_absorbed += soak
+	if shell <= 0.001:
+		_end_shell()
+	return amount - soak
+
+func has_shell() -> bool:
+	return shell > 0.0 and shell_t > 0.0
+
+func _end_shell() -> void:
+	shell = 0.0
+	shell_t = 0.0
+	if _shell_node:
+		_shell_node.visible = false
+
+## A slow on the hero (none of M4b's enemies slow him yet); Clot Shell refuses every slow while it holds (§5).
+func apply_slow(_amount: float, _time: float) -> bool:
+	return not has_shell()
+
+## A shove (the Sledge Drag's knockback): `dist` metres along `dir` over 0.25 s; walls stop it. Not while dodging.
+func knock_back(dir: Vector3, dist: float) -> void:
+	if not alive or mode == Mode.DODGING or mode == Mode.MISTING:
+		return
+	dir.y = 0.0
+	if dir.length() < 0.01:
+		return
+	_knock = dir.normalized() * dist / 0.25
+	_knock_t = 0.25
+	path = PackedVector3Array()
+	knockbacks += 1
+
+var knockbacks := 0
 
 func die() -> void:
 	if not alive:
 		return
 	alive = false
 	skills.end_channel("died")
+	_end_shell()
+	_knock_t = 0.0
 	mode = Mode.DEAD
 	path = PackedVector3Array()
 	lock_target = null

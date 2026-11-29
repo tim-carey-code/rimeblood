@@ -262,8 +262,14 @@ func spawn_enemy(d: EnemyDef, pos: Vector3, opts := {}) -> Enemy:
 
 ## A Thrall at `pos` for a hero of `hero_level` with Raise Thrall at `rank` (plan §5 numbers).
 func spawn_thrall(d: EnemyDef, pos: Vector3, hero_level: int, rank: int, rising_clip := true) -> Enemy:
-	var s := GameData.skill("raise_thrall")
+	return spawn_minion(d, pos, hero_level, rank, "raise_thrall", rising_clip)
+
+## M4b: any minion skill's minion (Raise Thrall, Raise Wailer): life = life_share x R(L) x rank, blows = the skill's
+## damage x rank (§5's numbers in data/skills/leechwright.json).
+func spawn_minion(d: EnemyDef, pos: Vector3, hero_level: int, rank: int, skill_id := "raise_thrall", rising_clip := true) -> Enemy:
+	var s := GameData.skill(skill_id)
 	var e := spawn_enemy(d, pos, {"team": Enemy.Team.ALLY, "level": hero_level, "aggro": true})
+	e.set_meta("skill", skill_id)
 	var life := float(s.get("life_share", 0.4)) * Rules.ref_life(hero_level) * Rules.rank_mult(float(s.get("life_per_rank", 0.12)), rank)
 	e.max_health = life
 	e.health = life
@@ -845,7 +851,56 @@ func shield_ally(e: Enemy) -> bool:
 		_shielded.append(best)
 	return true
 
+# --- M4b: the Wailers' Blood bolts -------------------------------------------------------------------------
+
+var _ally_bolts: Array = []           ## {node, pos, target, speed, dmg, src}
+var ally_bolts_hit := 0               ## tests
+static var _ally_bolt_mesh: SphereMesh
+
+## A Wailer's bolt: flies at its target (it follows it; a minion's bolt does not miss) and lands its blow as Blood.
+func ally_bolt(src: Enemy, target: Enemy) -> void:
+	if _ally_bolt_mesh == null:
+		_ally_bolt_mesh = SphereMesh.new()
+		_ally_bolt_mesh.radius = 0.16
+		_ally_bolt_mesh.height = 0.32
+		_ally_bolt_mesh.radial_segments = 8
+		_ally_bolt_mesh.rings = 4
+		_ally_bolt_mesh.material = Projectiles._glow(Color(0.7, 0.04, 0.05), Color(1.0, 0.12, 0.1), 2.0)
+	var mi := MeshInstance3D.new()
+	mi.mesh = _ally_bolt_mesh
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	var pos := src.global_position + Vector3(0, 1.2, 0) + src.facing * 0.5
+	mi.global_position = pos
+	var dmg := src.hit_damage
+	if src.hit_roll.y > 0.0:
+		dmg = _rng.randf_range(src.hit_roll.x, src.hit_roll.y)
+	_ally_bolts.append({"node": mi, "pos": pos, "target": target, "speed": src.def.shard_speed, "dmg": dmg, "src": src, "left": 30.0})
+
+func _tick_ally_bolts(delta: float) -> void:
+	for i in range(_ally_bolts.size() - 1, -1, -1):
+		var b: Dictionary = _ally_bolts[i]
+		var t: Enemy = b.target if is_instance_valid(b.target) else null
+		var done := t == null or not t.alive or float(b.left) <= 0.0
+		if not done:
+			var goal := t.global_position + Vector3(0, 1.0, 0)
+			var to := goal - (b.pos as Vector3)
+			var step := float(b.speed) * delta
+			b.left = float(b.left) - step
+			if to.length() <= step + 0.4:
+				ally_bolts_hit += 1
+				damage_enemy(t, float(b.dmg), b.src if is_instance_valid(b.src) else null, "blood")
+				done = true
+			else:
+				b.pos = (b.pos as Vector3) + to.normalized() * step
+				(b.node as Node3D).global_position = b.pos
+		if done:
+			(b.node as Node).queue_free()
+			_ally_bolts.remove_at(i)
+
 func _tick_casters(delta: float) -> void:
+	if not _ally_bolts.is_empty():
+		_tick_ally_bolts(delta)
 	for i in range(_tells.size() - 1, -1, -1):
 		_tells[i].t -= delta
 		if _tells[i].t <= 0.0:
@@ -879,7 +934,7 @@ func _tick_casters(delta: float) -> void:
 			_shielded.remove_at(i)
 
 func clear_casters() -> void:
-	for list: Array in [_shards, _tells]:
+	for list: Array in [_shards, _tells, _ally_bolts]:
 		for s: Dictionary in list:
 			if is_instance_valid(s.node):
 				(s.node as Node).queue_free()

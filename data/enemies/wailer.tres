@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="EnemyDef" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_def.gd" id="1_def"]
+[ext_resource type="PackedScene" path="res://assets/characters/kaykit_skeletons/Skeleton_Mage.glb" id="2_model"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"wailer"
+name_id = "enemy_wailer"
+model_scene = ExtResource("2_model")
+model_scale = 0.85
+tint = Color(0.9, 0.25, 0.25, 1)
+walk_anim = &"Walking_A"
+walk_anim_speed = 1.6
+attack_anim = &"Spellcast_Shoot"
+attack_impact = 0.6
+idle_anim = &"Idle"
+death_anim = &"Death_A"
+rise_anim = &"Spawn_Ground"
+attack_interval = 1.8
+tell = 0.45
+attack_range = 12.0
+speed = 5.0
+radius = 0.45
+ranged = true
+cast_range = 12.0
+keep_away = 4.0
+shard_speed = 18.0

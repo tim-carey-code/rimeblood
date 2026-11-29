@@ -24,6 +24,11 @@ var _held_block_t := 0.0              ## after a menu closes, held buttons wait 
 var _cast_id := 0
 var _aim_target: Enemy                ## a clicked enemy the cast goes to (the basic slot on the mouse)
 var _thrall_def: EnemyDef = preload("res://data/enemies/thrall.tres")
+var _wailer_def: EnemyDef = preload("res://data/enemies/wailer.tres")   ## M4b: Raise Wailer (the Rime-Caller's rig, tinted red)
+# M4b: Spine Wall's walls standing ({body, left, tick_acc, a, b, half_t, cast, rank}); tests read them.
+var walls: Array[Dictionary] = []
+var last_hits := 0                    ## enemies the last area skill hit (Heartburst, Red Thaw; tests)
+var wall_hits := 0                    ## Spine Wall ticks that landed (tests)
 # Open Vein (M2): a channel. It runs while its button is held (or hold_channel, for tests and captures).
 var channel := ""                     ## the skill being channelled ("" = none)
 var channel_target: Enemy
@@ -50,6 +55,8 @@ func can_use(id: String) -> bool:
 
 func cost(id: String) -> float:
 	var s := GameData.skill(id)
+	if s.is_empty():
+		return 0.0
 	if id == "red_mist":
 		return Rules.scaled(float(s.cost), float(s.get("cost_per_rank", 0.0)), rank(id), float(s.get("cost_min", 0.0)))
 	return float(s.get("cost", 0.0))
@@ -85,6 +92,7 @@ func slot_skill(action: String) -> String:
 ## Called by the hero every physics tick.
 func tick(delta: float) -> void:
 	_time += delta
+	_tick_walls(delta)
 	if channel != "":
 		_tick_channel(delta)
 		return
@@ -163,6 +171,11 @@ func cast(id: String, target: Enemy = null) -> bool:
 		"raise_thrall": ok = _raise_thrall()
 		"red_mist": ok = _red_mist()
 		"open_vein": ok = _open_vein()
+		"heartburst": ok = _heartburst()
+		"clot_shell": ok = _clot_shell()
+		"spine_wall": ok = _spine_wall()
+		"red_thaw": ok = _red_thaw()
+		"raise_wailer": ok = _raise_minion("raise_wailer", _wailer_def)
 	if ok:
 		var rate := float(GameData.basic_attack().rate) if id == "basic_attack" else float(GameData.skill(id).get("rate", 2.0)) * (1.0 + hero.state.cast_speed())
 		_ready_at[id] = _time + 1.0 / rate
@@ -466,18 +479,36 @@ func _clot_shards() -> bool:
 ## Raise Thrall: wakes a corpse within 10 m (the nearest to where you aim) as a Thrall. Count by rank
 ## (2 at rank 1); the debug minion spike raises every corpse in reach up to the hard cap of 16.
 func _raise_thrall() -> bool:
-	var s := GameData.skill("raise_thrall")
+	return _raise_minion("raise_thrall", _thrall_def)
+
+## How many minions of a skill the hero may have at its rank (§5's count tables), and how many he has.
+func minion_limit(skill_id: String) -> int:
+	var s := GameData.skill(skill_id)
+	var limit := Rules.thrall_count(rank(skill_id), s.get("count_by_rank", []))
+	if Tuning.thrall_debug_full and skill_id == "raise_thrall":
+		limit = Tuning.thrall_cap
+	return mini(limit, Tuning.thrall_cap)
+
+func minion_count(skill_id: String) -> int:
+	var want := _thrall_def.id if skill_id == "raise_thrall" else _wailer_def.id
+	var n := 0
+	if hero.crowd:
+		for a in hero.crowd.allies:
+			if a.def.id == want:
+				n += 1
+	return n
+
+## Raise Thrall and Raise Wailer (§5): a corpse within 10 m of the hero (the nearest to where you aim) rises as the
+## skill's minion. Each skill keeps its own count by rank; all minions together never pass the hard cap of 16.
+func _raise_minion(skill_id: String, d: EnemyDef) -> bool:
 	var crowd := hero.crowd
 	if crowd == null or crowd.corpses == null:
 		return false
-	var r := rank("raise_thrall")
-	var limit := Rules.thrall_count(r, s.get("count_by_rank", []))
-	if Tuning.thrall_debug_full:
-		limit = Tuning.thrall_cap
-	limit = mini(limit, Tuning.thrall_cap)
-	if crowd.allies.size() >= limit:
+	var r := rank(skill_id)
+	var limit := minion_limit(skill_id)
+	if minion_count(skill_id) >= limit or crowd.allies.size() >= Tuning.thrall_cap:
 		last_fail = "max"
-		hero.message.emit("Thralls: %d of %d" % [crowd.allies.size(), limit])
+		hero.message.emit(GameData.text("msg_minions") % [GameData.text(d.name_id), minion_count(skill_id), limit])
 		return false
 	var a := aim(Tuning.raise_radius)
 	var aim_point: Vector3 = hero.global_position + (a[0] as Vector3) * 4.0
@@ -486,17 +517,17 @@ func _raise_thrall() -> bool:
 		last_fail = "corpse"
 		hero.message.emit(GameData.text("msg_no_corpse"))
 		return false
-	if not hero.spend_warmth(cost("raise_thrall")):
+	if not hero.spend_warmth(cost(skill_id)):
 		last_fail = "warmth"
 		return false
 	hero.face_toward(a[0])
 	hero.begin_cast(Tuning.cast_root_time * 1.5)
-	hero.play_action(&"cast", 0.8)
+	_pose(skill_id, 0.8)
 	var raised := 0
-	_sfx("raise_thrall", 0.05)
-	while idx >= 0 and crowd.allies.size() < limit:
+	_sfx("raise_thrall" if skill_id == "raise_thrall" else "raise_wailer", 0.05)
+	while idx >= 0 and minion_count(skill_id) < limit and crowd.allies.size() < Tuning.thrall_cap:
 		var c := crowd.corpses.take(idx)
-		var t := crowd.spawn_thrall(_thrall_def, c.pos, hero.state.level, r)
+		var t := crowd.spawn_minion(d, c.pos, hero.state.level, r, skill_id)
 		var md := hero.state.mod("minion_damage") / 100.0      # "+% minion damage" (§4.2: your "+% damage" does not reach them)
 		if md != 0.0:
 			t.hit_roll *= 1.0 + md
@@ -572,6 +603,250 @@ func mist_sweep(hits: Dictionary) -> void:
 			hits[e] = true
 			e.apply_slow(float(s.get("slow", 0.2)), Tuning.red_mist_slow_time)
 			_deal(e, Rules.spell_hit(rng.randf_range(float(dmg[0]), float(dmg[1])), float(s.get("per_rank", 0.0)), rank("red_mist"), 0.0, hero.state.spell_gear("blood")))
+
+# --- M4b: the rest of the first-playable ten ------------------------------------------------------------
+
+## Plays the hero clip a skill names (§5's C1-C7, data "anim": burst, ground, raise, buff), else the cast clip.
+func _pose(skill_id: String, speed := 1.0) -> void:
+	var clip := StringName(str(GameData.skill(skill_id).get("anim", "cast")))
+	var ap := hero.anim_player()
+	if ap and ap.has_animation(clip):
+		hero.play_action(clip, speed)
+	else:
+		hero.play_action(&"cast", speed)
+
+## Heartburst (§5): a 6 m blast round the hero, 12-18 Blood each (+15% a rank, +6% a placed Leech Bolt point), +2 Warmth
+## for each enemy hit (up to 20).
+func heartburst_hit(roll: float) -> float:
+	var s := GameData.skill("heartburst")
+	return Rules.spell_hit(roll, float(s.per_rank), rank("heartburst"), hero.state.synergy("heartburst"), hero.state.spell_gear("blood"))
+
+func _heartburst() -> bool:
+	var s := GameData.skill("heartburst")
+	if not hero.spend_warmth(cost("heartburst")):
+		last_fail = "warmth"
+		return false
+	hero.begin_cast(Tuning.cast_root_time * 1.3)
+	_pose("heartburst", 1.0)
+	_sfx("heartburst", 0.06)
+	var radius := float(s.radius)
+	if hero.feedback:
+		hero.feedback.ring(hero.global_position, radius, 0.35, Color(0.85, 0.08, 0.1, 0.7))
+		hero.feedback.burst(hero.global_position)
+	var dmg: Array = s.damage
+	var cid := _cast_id
+	var n := 0
+	for e: Enemy in hero.crowd.hostiles_near(hero.global_position, radius + 0.5):
+		if _flat_dist(e.global_position, hero.global_position) - e.radius() > radius:
+			continue
+		n += 1
+		var killed := _deal(e, heartburst_hit(rng.randf_range(float(dmg[0]), float(dmg[1]))), cid, "blood")
+		if hero.feel():
+			hero.feel().impact(e, _flat(e.global_position - hero.global_position), killed, false)
+	last_hits = n
+	hero.gain_warmth(minf(float(s.warmth_max), float(s.warmth_per_hit) * n))
+	return true
+
+## Clot Shell (§5): absorbs 20 damage (+12 a rank) for 20 s; no slows while it holds. A new cast replaces the shell.
+func clot_shell_absorb() -> float:
+	var s := GameData.skill("clot_shell")
+	return (float(s.absorb) + float(s.absorb_per_rank) * maxi(0, rank("clot_shell") - 1)) * (1.0 + hero.state.synergy("clot_shell"))
+
+func _clot_shell() -> bool:
+	var s := GameData.skill("clot_shell")
+	if not hero.spend_warmth(cost("clot_shell")):
+		last_fail = "warmth"
+		return false
+	hero.begin_cast(Tuning.cast_root_time)
+	_pose("clot_shell", 1.2)
+	_sfx("clot_shell", 0.05)
+	hero.set_shell(clot_shell_absorb(), float(s.time))
+	return true
+
+## Spine Wall (§5): a 6 m wall of red spikes (+0.25 m a rank) for 5 s, across the aim 5 m ahead (or at the locked
+## target's feet, a ground skill, within 12 m). It blocks hostiles (their own collision layer, so the hero and his
+## minions pass; an avoidance obstacle so they steer round it) and deals 14-20 physical (+14% a rank, +5% a placed
+## Clot Shards point) every 0.5 s to each one touching it. The zone navmesh is not re-baked (a big zone's bake costs
+## too much mid-fight): paths still cross the wall's line, the body stops them and they slide round its ends.
+const LAYER_WALL := 16
+
+func spine_wall_hit(roll: float) -> float:
+	var s := GameData.skill("spine_wall")
+	return Rules.spell_hit(roll, float(s.per_rank), rank("spine_wall"), hero.state.synergy("spine_wall"), hero.state.spell_gear("physical"))
+
+func spine_wall_length() -> float:
+	var s := GameData.skill("spine_wall")
+	return float(s.length) + float(s.length_per_rank) * maxi(0, rank("spine_wall") - 1)
+
+func _spine_wall() -> bool:
+	var s := GameData.skill("spine_wall")
+	var a := aim(float(s.range))
+	var dir: Vector3 = a[0]
+	var at: Vector3 = hero.global_position + dir * float(s.place)
+	if a[1] and is_instance_valid(a[1]) and _flat_dist((a[1] as Enemy).global_position, hero.global_position) <= float(s.range):
+		at = (a[1] as Enemy).global_position
+	elif hero.uses_cursor() and hero.cursor_point() != Vector3.INF and a[1] == null:
+		var c := hero.cursor_point()
+		if _flat_dist(c, hero.global_position) <= float(s.range):
+			at = c
+	var map := hero.get_world_3d().navigation_map
+	var on := NavigationServer3D.map_get_closest_point(map, at)
+	if Vector2(on.x - at.x, on.z - at.z).length() > 2.0:
+		last_fail = "ground"
+		return false
+	if not hero.spend_warmth(cost("spine_wall")):
+		last_fail = "warmth"
+		return false
+	at = Vector3(on.x, hero.global_position.y, on.z)
+	hero.face_toward(dir)
+	hero.begin_cast(Tuning.cast_root_time * 1.3)
+	_pose("spine_wall", 1.0)
+	_sfx("spine_wall", 0.05)
+	var across := Vector3(-dir.z, 0.0, dir.x)
+	var half := spine_wall_length() * 0.5
+	var thick := float(s.thickness)
+	var body := StaticBody3D.new()
+	body.name = "SpineWall%d" % _cast_id
+	body.collision_layer = LAYER_WALL
+	body.collision_mask = 0
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(half * 2.0, 2.0, thick)
+	shape.shape = box
+	shape.position.y = 1.0
+	body.add_child(shape)
+	var obstacle := NavigationObstacle3D.new()
+	obstacle.name = "Obstacle"
+	obstacle.height = 2.0
+	obstacle.vertices = PackedVector3Array([Vector3(-half, 0, -thick * 0.5), Vector3(half, 0, -thick * 0.5), Vector3(half, 0, thick * 0.5), Vector3(-half, 0, thick * 0.5)])
+	obstacle.avoidance_enabled = true
+	body.add_child(obstacle)
+	body.add_child(_wall_spikes(half * 2.0, thick))
+	hero.get_parent().add_child(body)
+	body.global_position = at
+	body.rotation.y = atan2(across.x, across.z) - PI * 0.5
+	walls.append({"body": body, "left": float(s.time), "acc": 0.0, "a": at - across * half, "b": at + across * half,
+			"half_t": thick * 0.5, "cast": _cast_id, "ticks": 0})
+	if hero.feedback:
+		hero.feedback.burst(at)
+	return true
+
+static var _spike_mesh: PrismMesh
+
+## The wall's look: instanced red-ice spikes along it (one MultiMesh), leaning a little either way.
+func _wall_spikes(length: float, thick: float) -> MultiMeshInstance3D:
+	if _spike_mesh == null:
+		_spike_mesh = PrismMesh.new()
+		_spike_mesh.size = Vector3(0.35, 1.6, 0.35)
+		_spike_mesh.material = Projectiles._glow(Color(0.42, 0.03, 0.05), Color(0.75, 0.06, 0.08), 0.9)
+	var n := int(length / 0.35)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = _spike_mesh
+	mm.instance_count = n * 2
+	var r := RandomNumberGenerator.new()
+	r.seed = n
+	for i in n * 2:
+		var x := -length * 0.5 + (float(i / 2) + 0.5) * length / n
+		var z := (r.randf() - 0.5) * thick
+		var h := r.randf_range(0.7, 1.3)
+		var b := Basis(Vector3.RIGHT, r.randf_range(-0.35, 0.35)).rotated(Vector3.FORWARD, r.randf_range(-0.25, 0.25)).scaled(Vector3(1, h, 1))
+		mm.set_instance_transform(i, Transform3D(b, Vector3(x, 0.8 * h, z)))
+	var mmi := MultiMeshInstance3D.new()
+	mmi.name = "Spikes"
+	mmi.multimesh = mm
+	return mmi
+
+## Each wall: every 0.5 s, each hostile touching it takes a tick; any hostile inside it (the far LOD moves without
+## collision) is put back on the near side. Gone after 5 s.
+func _tick_walls(delta: float) -> void:
+	if walls.is_empty():
+		return
+	var s := GameData.skill("spine_wall")
+	var dmg: Array = s.damage
+	for i in range(walls.size() - 1, -1, -1):
+		var w: Dictionary = walls[i]
+		w.left = float(w.left) - delta
+		w.acc = float(w.acc) + delta
+		var body: StaticBody3D = w.body
+		if float(w.left) <= 0.0 or not is_instance_valid(body):
+			if is_instance_valid(body):
+				body.queue_free()
+			walls.remove_at(i)
+			continue
+		var a: Vector3 = w.a
+		var b: Vector3 = w.b
+		var ab := Vector2(b.x - a.x, b.z - a.z)
+		var nrm := Vector2(-ab.y, ab.x).normalized()
+		var tick: bool = float(w.acc) >= float(s.tick)
+		if tick:
+			w.acc = float(w.acc) - float(s.tick)
+		if hero.crowd == null:
+			continue
+		for e: Enemy in hero.crowd.hostiles_near((a + b) * 0.5, ab.length() * 0.5 + 3.0):
+			var p := Vector2(e.global_position.x, e.global_position.z)
+			var c := Geometry2D.get_closest_point_to_segment(p, Vector2(a.x, a.z), Vector2(b.x, b.z))
+			var d := p.distance_to(c)
+			var side := signf((p - Vector2(a.x, a.z)).dot(nrm))
+			if d < float(w.half_t) + e.radius() * 0.6:
+				var out := c + nrm * (side if side != 0.0 else 1.0) * (float(w.half_t) + e.radius() + 0.05)
+				e.global_position = Vector3(out.x, e.global_position.y, out.y)
+			if tick and d <= float(w.half_t) + e.radius() + 0.35:
+				wall_hits += 1
+				_deal(e, spine_wall_hit(rng.randf_range(float(dmg[0]), float(dmg[1]))), -1, "physical")
+
+func clear_walls() -> void:
+	for w: Dictionary in walls:
+		if is_instance_valid(w.body):
+			(w.body as Node).queue_free()
+	walls.clear()
+
+## Red Thaw (§5): the corpse nearest where you aim (within 10 m of the hero) bursts in 4 m for 30% of its max life (+2% a
+## rank) as Blood damage, and is used up.
+func red_thaw_share() -> float:
+	var s := GameData.skill("red_thaw")
+	return (float(s.life_share) + float(s.share_per_rank) * maxi(0, rank("red_thaw") - 1)) * (1.0 + hero.state.synergy("red_thaw"))
+
+func _red_thaw() -> bool:
+	var s := GameData.skill("red_thaw")
+	var crowd := hero.crowd
+	if crowd == null or crowd.corpses == null:
+		return false
+	var a := aim(Tuning.raise_radius)
+	var aim_point: Vector3 = hero.global_position + (a[0] as Vector3) * 4.0
+	if a[1] and is_instance_valid(a[1]):
+		aim_point = (a[1] as Enemy).global_position
+	var idx := _corpse_near(aim_point)
+	if idx < 0:
+		last_fail = "corpse"
+		hero.message.emit(GameData.text("msg_no_target_corpse"))
+		return false
+	if not hero.spend_warmth(cost("red_thaw")):
+		last_fail = "warmth"
+		return false
+	var c := crowd.corpses.take(idx)
+	var d: EnemyDef = c.def
+	var dmg := d.life_at(maxi(1, int(c.level)), str(c.variant)) * red_thaw_share()
+	hero.face_toward(_flat(c.pos - hero.global_position))
+	hero.begin_cast(Tuning.cast_root_time)
+	_pose("red_thaw", 1.6)
+	_sfx("red_thaw", 0.06)
+	if hero.feedback:
+		hero.feedback.ring(c.pos, float(s.radius), 0.3, Color(0.8, 0.05, 0.08, 0.7))
+		hero.feedback.burst(c.pos)
+		hero.feedback.blood(c.pos, 2.4)
+	var n := 0
+	var cid := _cast_id
+	for e: Enemy in crowd.hostiles_near(c.pos, float(s.radius) + 0.5):
+		if _flat_dist(e.global_position, c.pos) - e.radius() > float(s.radius):
+			continue
+		n += 1
+		_deal(e, Rules.spell_hit(dmg, 0.0, 1, 0.0, hero.state.spell_gear("blood")), cid, "blood")
+	last_hits = n
+	last_thaw_damage = dmg
+	return true
+
+var last_thaw_damage := 0.0           ## the last Red Thaw's damage before gear (tests)
 
 func _shoot_pose(dir: Vector3) -> void:
 	hero.face_toward(dir)

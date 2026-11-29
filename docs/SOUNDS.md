@@ -37,6 +37,19 @@ under the Rare drop (the tests check this). Packs: **Impact** = Kenney Impact So
 | `hero_hit` | An enemy's blow lands on you (not dodged, not blocked) | `kenney_impact/impactPunch_heavy_000`-`004.ogg` (5 takes) | Impact | 0.46-0.65 s | -6 dB | ±5% | Chosen by name |
 | `footstep` | Each foot plant of the run clip (M3) | `kenney_impact/footstep_snow_000`-`004.ogg` (5 takes) | Impact | 0.37 s | -11 dB | ±8% | Chosen by name |
 | `open_vein` | Open Vein's beam holds (a pulse about twice a second; M2) | `sfx_open_vein.wav` | Code | 0.34 s | -5 dB | ±7% | **Still needed**: a wet, throbbing pull, not a zap |
+| `heartburst` | Heartburst (the 6 m blast round you; M4b) | `kenney_impact/impactSoft_heavy_000`, `002.ogg` | Impact | 0.50-0.57 s | -6 dB | x0.7, ±5% | **Still needed**: a deep wet thump with a hiss of steam |
+| `clot_shell` | Clot Shell forms round you (M4b) | `sfx_shards_cast.wav` (shared stand-in) | Code | 0.18 s | -4 dB | x0.75, ±5% | **Still needed**: ice setting, a low creak |
+| `spine_wall` | Spine Wall rises (M4b) | `kenney_impact/impactGlass_light_001`, `003.ogg` | Impact | 0.21 s | -6 dB | x0.6, ±6% | **Still needed**: spikes of red ice cracking up out of the ground |
+| `red_thaw` | Red Thaw bursts a corpse (M4b) | `kenney_impact/impactSoft_heavy_001`, `003.ogg` | Impact | 0.50-0.57 s | -6 dB | x0.85, ±6% | **Still needed**: a wet burst |
+| `raise_wailer` | Raise Wailer wakes a corpse (M4b) | `sfx_raise_thrall.wav` (shared stand-in) | Code | 0.60 s | -4 dB | x1.25, ±5% | **Still needed**: a thin keening wail |
+| `hound_bite` | The Sledge-Hound's bite lands (M4b) | `kenney_impact/impactPunch_heavy_000`, `002.ogg` | Impact | 0.46-0.65 s | -6 dB | x0.7, ±5% | **Still needed**: jaws snapping, heavy |
+| `hound_lash` | The Chain Lash sweeps (M4b) | `kenney_rpg/metalLatch.ogg` | RPG | 0.3 s | -7 dB | x0.6, ±5% | **Still needed**: a chain whipping through air |
+| `hound_drag` | The Sledge Drag charge (M4b) | `kenney_rpg/dropLeather.ogg` | RPG | 0.42 s | -8 dB | x0.55, ±5% | **Still needed**: iron runners grinding on ice |
+| `hound_snap` | The harness snaps at half life (M4b) | `kenney_rpg/metalPot1`, `2.ogg` | RPG | 0.3-0.5 s | -8 dB | x0.7 | **Still needed**: iron and leather tearing |
+| `hound_howl` | Howl of the Pack, the tell before 4 hounds come (M4b) | `sfx_amb_wind.wav` (shared stand-in) | Code | loop file, played once | 0 dB | x1.6 | **Still needed**: a long cold howl |
+| `hound_pounce` | The Pounce lands (M4b) | `kenney_impact/impactPunch_heavy_001`, `003.ogg` | Impact | 0.46-0.65 s | -6 dB | x0.6, ±5% | **Still needed**: a heavy landing on snow |
+| `boss_tell` | A boss move's tell begins (the decal appears; §7 rule 2: every tell has a sound) | `kenney_rpg/clothBelt.ogg` | RPG | 0.4 s | -6 dB | x0.5, ±4% | **Still needed**: a short low growl |
+| `fire_relit` | The Frostgate Mill's great fire is relit (M4b) | `sfx_amb_fire.wav` (shared stand-in) | Code | loop file, played once | 0 dB | x1.2 | **Still needed**: a roar of catching flame |
 
 ## Inventory and menus
 

@@ -49,6 +49,21 @@ const SLOTS := {
 	"red_mist": {"stand_in": "sfx_red_mist.wav", "volume_db": -4.0, "pitch_var": 0.06, "peak_db": -9.4},
 	# --- M2: Open Vein (a pulse about twice a second while the beam holds) and the square's ambience (loops) ---
 	"open_vein": {"stand_in": "sfx_open_vein.wav", "volume_db": -5.0, "pitch_var": 0.07, "peak_db": -10.5},
+	# --- M4b: the rest of the first-playable ten (stand-ins reuse M1b's files until the owner picks; docs/SOUNDS.md) ---
+	"heartburst": {"files": ["kenney_impact/impactSoft_heavy_000.ogg", "kenney_impact/impactSoft_heavy_002.ogg"], "volume_db": -6.0, "pitch": 0.7, "pitch_var": 0.05, "peak_db": -0.9},
+	"clot_shell": {"stand_in": "sfx_shards_cast.wav", "volume_db": -4.0, "pitch": 0.75, "pitch_var": 0.05, "peak_db": -10.5},
+	"spine_wall": {"files": ["kenney_impact/impactGlass_light_001.ogg", "kenney_impact/impactGlass_light_003.ogg"], "volume_db": -6.0, "pitch": 0.6, "pitch_var": 0.06, "peak_db": -0.8},
+	"red_thaw": {"files": ["kenney_impact/impactSoft_heavy_001.ogg", "kenney_impact/impactSoft_heavy_003.ogg"], "volume_db": -6.0, "pitch": 0.85, "pitch_var": 0.06, "peak_db": -0.9},
+	"raise_wailer": {"stand_in": "sfx_raise_thrall.wav", "volume_db": -4.0, "pitch": 1.25, "pitch_var": 0.05, "peak_db": -8.9},
+	# --- M4b: the Sledge-Hound and Frostgate Mill ---
+	"hound_bite": {"files": ["kenney_impact/impactPunch_heavy_000.ogg", "kenney_impact/impactPunch_heavy_002.ogg"], "volume_db": -6.0, "pitch": 0.7, "pitch_var": 0.05, "peak_db": -0.9},
+	"hound_lash": {"files": ["kenney_rpg/metalLatch.ogg"], "volume_db": -7.0, "pitch": 0.6, "pitch_var": 0.05, "peak_db": 0.0},
+	"hound_drag": {"files": ["kenney_rpg/dropLeather.ogg"], "volume_db": -8.0, "pitch": 0.55, "pitch_var": 0.05, "peak_db": -0.1},
+	"hound_snap": {"files": ["kenney_rpg/metalPot1.ogg", "kenney_rpg/metalPot2.ogg"], "volume_db": -8.0, "pitch": 0.7, "peak_db": 0.0},
+	"hound_howl": {"stand_in": "sfx_amb_wind.wav", "volume_db": 0.0, "pitch": 1.6, "peak_db": -13.2},
+	"hound_pounce": {"files": ["kenney_impact/impactPunch_heavy_001.ogg", "kenney_impact/impactPunch_heavy_003.ogg"], "volume_db": -6.0, "pitch": 0.6, "pitch_var": 0.05, "peak_db": -0.9},
+	"boss_tell": {"files": ["kenney_rpg/clothBelt.ogg"], "volume_db": -6.0, "pitch": 0.5, "pitch_var": 0.04, "peak_db": -4.3},
+	"fire_relit": {"stand_in": "sfx_amb_fire.wav", "volume_db": 0.0, "pitch": 1.2, "peak_db": -12.0},
 	"amb_fire": {"stand_in": "sfx_amb_fire.wav", "volume_db": -2.0, "loop": true, "peak_db": -12.0},
 	"amb_wind": {"stand_in": "sfx_amb_wind.wav", "volume_db": -4.0, "loop": true, "peak_db": -13.2},
 	"dodge": {"files": ["kenney_rpg/cloth1.ogg", "kenney_rpg/cloth2.ogg", "kenney_rpg/cloth3.ogg", "kenney_rpg/cloth4.ogg"],
