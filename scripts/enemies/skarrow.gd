@@ -71,6 +71,7 @@ var _landed := 0.0                    ## share of R(L) this move has taken (the 
 var _targets: Array = []              ## Vector3: a move's marked spots
 var _from := Vector3.ZERO
 var _to := Vector3.ZERO
+var _land := Vector3.ZERO
 var _corpse_id := -1
 var _stage := ""
 var _stage_t := 0.0
@@ -159,6 +160,11 @@ func tick(dt: float, map: RID) -> int:
 	if move == "":
 		idle_t += dt
 		max_idle = maxf(max_idle, idle_t)
+		_try_flinch()
+		if _flinch_t > 0.0:
+			body.desired_velocity = Vector3.ZERO     # the light hit: a short flinch between moves
+			body._push_velocity()
+			return 0
 		var pick := choose()
 		if pick != "":
 			_begin(pick)
@@ -197,6 +203,14 @@ func _update_phase() -> void:
 ## The next move: the Hollow Call when its timer is up; else the eligible moves for this phase and range (the Feast only
 ## with a corpse to eat), never a third in a row, the least used first, ties by the seeded generator.
 func choose() -> String:
+	var pick := _choose(false)
+	# §7 rule 5 (no idle gap over 2.5 s): if nothing is in range for a while (the hero far off after two hurls), any move
+	# of the phase goes (the slam's leap, a hurl) rather than none.
+	if pick == "" and idle_t >= float(data.idle_max) * 0.5:
+		pick = _choose(true)
+	return pick
+
+func _choose(any_range: bool) -> String:
 	var h := hero()
 	var dist := _flat(h.global_position - body.global_position).length() - body.radius()
 	if phase >= 2 and call_t <= 0.0 and not _twice("hollow_call"):
@@ -212,7 +226,7 @@ func choose() -> String:
 		if id == "feast":
 			if _feast_corpse() < 0:
 				continue
-		else:
+		elif not any_range:
 			var r: Array = m.range
 			if dist < float(r[0]) or dist > float(r[1]):
 				continue
@@ -241,7 +255,8 @@ func _approach(dt: float, map: RID) -> int:
 	body.drive = false
 	if body.state != Enemy.State.CHASE:
 		body._set_state(Enemy.State.CHASE)
-	_anim(&"run" if phase == 3 else &"walk")
+	if _flinch_t <= 0.0:
+		_anim(&"run" if phase == 3 else &"walk")
 	return body._walk_to(hero().global_position, 2.5, dt, map, false)
 
 func _begin(id: String) -> void:
@@ -275,7 +290,12 @@ func _begin(id: String) -> void:
 			body.set_glow(1)
 			_cone(body.global_position, body.facing, body.radius() + float(m.reach), float(m.arc_deg), DEEP_RED)
 		"two_fist_slam":
-			_to = body.global_position + body.facing * float(m.ahead)
+			# Close, he slams where he stands; further off he leaps at you (the jump attack clip) onto the marked circle.
+			var reach := _flat(h.global_position - body.global_position).length()
+			var go := clampf(reach - float(m.ahead), 0.0, float(m.leap))
+			_from = body.global_position
+			_land = _ground(_from + body.facing * go)
+			_to = _land + body.facing * float(m.ahead)
 			_timed(&"slam", tell)
 			body.set_glow(1)
 			_ring(_to, float(m.radius), DEEP_RED)
@@ -348,7 +368,13 @@ func _run_move(dt: float, map: RID) -> int:
 			if move_t >= tell + float(m.recover):
 				_end()
 		"two_fist_slam":
+			var lt := float(m.leap_time)
+			if move_t >= tell - lt and move_t < tell:
+				var f := clampf((move_t - (tell - lt)) / lt, 0.0, 1.0)
+				var p := _from.lerp(_land, f)
+				body.global_position = Vector3(p.x, _from.y + sin(f * PI) * 1.5, p.z)
 			if move_t >= tell and _hit_done.is_empty():
+				body.global_position = Vector3(_land.x, _from.y, _land.z)
 				_hit_done.append(0)
 				body.set_glow(0)
 				_sfx("skarrow_slam")
@@ -447,6 +473,7 @@ func _run_move(dt: float, map: RID) -> int:
 					_hit_done.append("done")
 			if holding:
 				h.held_at = _hand()
+				h.global_position = h.held_at          # pinned to the hand bone this frame (the hero's own step keeps it there)
 			if holding and move_t >= tell + float(m.hold) and not _hit_done.has("done"):
 				_hit_done.append("done")
 				_sfx("skarrow_slam")
@@ -631,13 +658,19 @@ func _place_meals() -> void:
 
 # --- Light hits, the belly, the ice ---------------------------------------------------------------------------
 
-## A light hit (a blow of 0.4% of his life or more while he walks or waits) plays the first part of the hit clip; within a
-## move nothing interrupts him (only a denied feast staggers him).
+## A light hit: once he has taken `share` of his life since the last one, the first part of the hit clip plays as he next
+## walks between moves (at most every `cooldown` s). Within a move nothing interrupts him (only a denied feast staggers
+## him: the whole clip).
+var _taken := 0.0
 func _on_damaged(e: Enemy, amount: float, _source: Node) -> void:
-	if e != body or not body.alive or move != "" or not awake:
+	if e != body or not body.alive or not awake:
 		return
+	_taken += amount
+
+func _try_flinch() -> void:
 	var lh: Dictionary = data.light_hit
-	if amount >= float(lh.share) * body.max_health and _light_cd <= 0.0:
+	if _taken >= float(lh.share) * body.max_health and _light_cd <= 0.0 and _flinch_t <= 0.0:
+		_taken = 0.0
 		_light_cd = float(lh.cooldown)
 		light_hits += 1
 		_anim(&"hit", true, 1.4)
@@ -741,6 +774,7 @@ func reset() -> void:
 	_swell_target = 0.0
 	belly = 0.0
 	_flinch_t = 0.0
+	_taken = 0.0
 	_clear_decals()
 	for p: Dictionary in ice:
 		if is_instance_valid(p.node):
