@@ -321,7 +321,13 @@ func gain_xp(amount: float) -> void:
 
 # --- Input ----------------------------------------------------------------------------------------
 
+## Tests only: >= 0 makes the hero ignore every joypad but this device id (tools/tests/test_base.gd sets the tests'
+## private pad, 7), so a real controller on the PC cannot switch him to pad mode mid-test. -1 (the game): any pad.
+static var only_pad_device := -1
+
 func _input(event: InputEvent) -> void:
+	if (event is InputEventJoypadButton or event is InputEventJoypadMotion) and only_pad_device >= 0 and event.device != only_pad_device:
+		return
 	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.4):
 		device = Device.PAD
 	elif event is InputEventMouseMotion or event is InputEventMouseButton:

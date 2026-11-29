@@ -240,8 +240,13 @@ func _cellar(w: Overworld, cid: String) -> void:
 		w.crowd.damage_enemy(e, 99999.0, w.player)
 	w.put_hero(c.place("Chest").global_position + Vector3(0, 0, 1.0))
 	await frames(2)
+	# The pack's own drops (loot is on from _levels) can land by the chest, and A takes the nearest thing, an item
+	# before the chest (the game's rule): clear them, so this check is about the chest alone.
+	w.ground.clear()
+	var cu := w.nearest_use(w.player)
+	check(cu.get("kind", "") == "cellar_chest", "%s: A next to the chest opens it (nearest: %s)" % [cid, cu.get("kind", "none")])
 	var n0 := w.ground.count()
-	w.use(w.nearest_use(w.player))
+	w.use(cu)
 	var n1 := w.ground.count()
 	w.open_cellar_chest()
 	check(n1 > n0 and w.ground.count() == n1, "%s: the chest gives its hoard once (%d drops)" % [cid, n1 - n0])

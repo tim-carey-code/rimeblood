@@ -154,6 +154,7 @@ func run() -> void:
 			"after 3 s of walking the hero still faces the cursor (dot %.2f)" % p.facing.dot(to_cursor.normalized()))
 	# A gamepad touch hands facing back to the sticks: with no aim, the hero faces where it walks.
 	var pad := InputEventJoypadButton.new()
+	pad.device = TEST_PAD                 # the tests' private pad (the hero ignores every other one in tests)
 	pad.button_index = JOY_BUTTON_LEFT_SHOULDER
 	pad.pressed = true
 	Input.parse_input_event(pad)

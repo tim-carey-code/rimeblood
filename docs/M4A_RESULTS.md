@@ -158,6 +158,20 @@ walks past one. `tools/art/test_pipeline.sh` passes (the manifest gains the bann
   0 failures, 0 script errors, both runs the same; twice on the final commit (with the AI files): 25 scenes, 1,052
   checks, 0 failures, 0 script errors.** Every existing test keeps its count (849 on `main`; 182 new in the world work,
   21 for the AI files).
+- **After review: an intermittent failure, found and fixed.** The suite was run in a loop (logs in scratch) until it
+  failed: `test_world`, "cellar_blackpine_1: the chest gives its hoard once (-1 drops)". **Cause (the test, not the
+  game):** loot was still on from the level checks, so the cellar pack's drops scattered round the room; when one landed
+  within 1.8 m of the hero standing at the chest, A picked up that item first (the game's rule: the nearest thing) and the
+  test counted it as the chest's drops. Unseeded, so it happened about one run in five. **Fix (test-only):** the pack's
+  drops are cleared before the chest check, and a new check per cellar asserts that A next to the chest opens the chest
+  (+4 checks: `test_world` 74). **A second cause found in the same loop:** an Xbox controller was switched on on this PC
+  during the runs; the tests strip pad bindings but the hero still reads raw pad events to know which device you use, so
+  a stray stick or button turned him to pad mode and failed `test_movement`'s cursor-facing check (3 of 12 runs).
+  **Fix (harness):** `Player.only_pad_device` (default -1: the game is unchanged) makes the hero ignore every pad but the
+  tests' private one, set to 7 in `tools/tests/test_base.gd`; `test_movement`'s own pad event now uses that id (a setup
+  line; the check is unchanged). `test_playthrough`'s "Leech Bolt kills trash in about 3-4 hits" failed once in that
+  loop (it had only 2 samples, it needs 3); not reproduced since. **Result: 12 full runs in a row, 1,056 checks each,
+  0 failures, 0 script errors, with the controller still connected.**
 - **New tests (5 scenes):**
 
 | Test | Checks | What it proves |

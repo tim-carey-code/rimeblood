@@ -1,8 +1,8 @@
 extends Node
 ## Shared helpers for the test scenes in tools/tests/. A test extends this file, overrides run() (a
 ## coroutine) and calls check() for each rule. Output lines start with PASS or FAIL; the exit code is the
-## number of failures (0 = pass). Tests strip joypad events first: a controller plugged into this PC would
-## otherwise steer the test player. A watchdog fails the test if run() never returns.
+## number of failures (0 = pass). Tests strip joypad events first, and the hero ignores every pad but the tests'
+## private one (TEST_PAD): a controller plugged into this PC would otherwise steer or re-mode the test player. A watchdog fails the test if run() never returns.
 
 const WATCHDOG_S := 150.0
 
@@ -17,12 +17,18 @@ func check(ok: bool, what: String) -> void:
 	else:
 		fails += 1
 
+const TEST_PAD := 7             ## the private joypad device id tests send real pad events on
+
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	for action in InputMap.get_actions():
 		for e in InputMap.action_get_events(action):
 			if e is InputEventJoypadButton or e is InputEventJoypadMotion:
 				InputMap.action_erase_event(action, e)
+	# The bindings above are gone, but the hero still sees raw pad events (to know which device you use): a controller
+	# switched on mid-run (it happened: an Xbox pad at 11:36 on 2026-11-29) turned him to pad mode and failed
+	# test_movement's cursor-facing check. Only the tests' private pad counts.
+	Player.only_pad_device = TEST_PAD
 	get_window().size = Vector2i(1920, 1080)   # headless windows are 64x64; tests see the game's 16:9 view
 	get_tree().create_timer(watchdog_s, true, false, true).timeout.connect(_on_watchdog)
 	await run()

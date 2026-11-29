@@ -139,7 +139,8 @@ Test scenes (each runs headless: `godot --headless --audio-driver Dummy --fixed-
 - `tools/tests/test_art.tscn` (M3): the pipeline's hero and hound as Godot imports them against `assets/art/manifest.json`, sockets, every clip moving the skeleton, the 3 weapons and the helm on and off through the inventory, tints on their slots only, the icons, the hound viewer's keys and the chain lash
 
 Test rules: tests extend `tools/tests/test_base.gd`, print `PASS`/`FAIL` lines and exit with the failure count.
-They strip joypad events first (a controller on this PC would steer the test player) and write only
+They strip joypad events first (a controller on this PC would steer the test player), and the hero ignores every pad but
+the tests' private one (`TEST_PAD`, 7; `Player.only_pad_device`): send test pad events on that device and write only
 `user://test_*` files, which they delete. To press a button in a test use `Input.parse_input_event` with an
 `InputEventAction` (`Input.action_press` does not reach `_unhandled_input`). A test that fails to parse never quits by itself: `run_tests.sh`
 stops it as soon as Godot prints a parse or compile error, has a per-scene timeout (`TIMEOUT`, default 120 s; a test may raise its own with a `## timeout: N` line)
