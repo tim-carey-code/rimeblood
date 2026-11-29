@@ -1,0 +1,47 @@
+{
+	"kind": "shared_stash",
+	"materials": {
+		"cinder:soot": 999,
+		"cinder:tallow": 3,
+		"gem:garnet_cut": 2,
+		"tinder": 40
+	},
+	"save_version": 1,
+	"tabs": [
+		[
+			{
+				"item": {
+					"affixes": [],
+					"fine": 0,
+					"id": "gutting_lancet",
+					"ilvl": 6,
+					"kind": "equip",
+					"quality": "rare",
+					"socketed": [],
+					"sockets": 2,
+					"uid": 500
+				},
+				"x": 0,
+				"y": 0
+			}
+		],
+		[],
+		[
+			{
+				"item": {
+					"affixes": [],
+					"fine": 0,
+					"id": "fur_boots",
+					"ilvl": 3,
+					"kind": "equip",
+					"quality": "plain",
+					"socketed": [],
+					"sockets": 0,
+					"uid": 501
+				},
+				"x": 8,
+				"y": 8
+			}
+		]
+	]
+}

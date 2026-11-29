@@ -319,6 +319,9 @@ var _warm := {}
 func warm_family(f: String) -> void:
 	if _warm.has(f):
 		return
+	if crowd == null or not crowd.is_node_ready():
+		warm_family.call_deferred(f)       # the start zone dresses before the crowd is wired
+		return
 	_warm[f] = true
 	var def := GameData.enemy_def(f)
 	var model := def.model_scene.instantiate()
