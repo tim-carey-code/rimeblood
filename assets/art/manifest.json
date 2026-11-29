@@ -79,12 +79,20 @@
   "hero/leechwright.glb": {
    "animations": {
     "attack": 1.533,
+    "buff": 2.167,
+    "burst": 2.967,
     "cast": 0.5,
     "channel": 2.1,
     "death": 2.4,
+    "dodge": 1.167,
+    "drink": 8.867,
+    "ground": 2.267,
     "hit": 0.333,
+    "hit_heavy": 1,
     "idle": 2.5,
+    "idle_hurt": 9.333,
     "interact": 2,
+    "raise": 2.267,
     "run": 0.933,
     "walk": 1.333
    },

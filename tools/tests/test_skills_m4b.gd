@@ -58,6 +58,32 @@ func run() -> void:
 	await _red_thaw(strip)
 	await _raise_wailer(strip)
 	await _every_skill_casts(strip)
+	await _clips(strip)
+
+## M4b: the owner's Mixamo clips are on the hero and each skill plays its own (§5's C3-C6), the dodge rolls, a potion drinks.
+func _clips(strip: Strip) -> void:
+	var hero := strip.player
+	var sk := hero.skills
+	var ap := hero.anim_player()
+	var have := Player.CLIPS.all(func(c: StringName) -> bool: return ap.has_animation(c))
+	check(have, "the hero has every clip, the 8 Mixamo ones too (burst, ground, raise, buff, dodge, drink, hit_heavy, idle_hurt)")
+	var want := {"heartburst": &"burst", "spine_wall": &"ground", "red_thaw": &"raise", "clot_shell": &"buff"}
+	var played := []
+	for id: String in want:
+		await clear(strip)
+		hero.refill()
+		strip.crowd.corpses.add(HOL, "normal", 6, hero.global_position + Vector3(0, 0, -3), 0.0, 1.0)
+		sk._ready_at.clear()
+		await frames(10)
+		if sk.cast(id) and ap.current_animation == want[id]:
+			played.append(id)
+	check(played.size() == 4, "each skill plays its clip: %s" % ", ".join(played))
+	await frames(40)
+	hero.dodge()
+	check(ap.current_animation == &"dodge", "the dodge plays the roll clip (%s)" % ap.current_animation)
+	await frames(40)
+	hero.drink_kind("blood")
+	check(ap.current_animation == &"drink", "a draught plays the drinking clip (%s)" % ap.current_animation)
 
 func _data() -> void:
 	var hb := GameData.skill("heartburst")

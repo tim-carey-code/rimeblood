@@ -141,7 +141,11 @@ def retarget(src_arm, dst_arm, bonemap, clips, root_bone=None, scale=None):
                 delta = s_pose.to_quaternion() @ src_rest[s].to_quaternion().inverted()
                 rot = delta @ dst_rest[d].to_quaternion()
                 if root_bone and s == root_bone:
-                    loc = dst_rest[d].translation + (s_pose.translation - src_rest[s].translation) * scale
+                    move = (s_pose.translation - src_rest[s].translation) * scale
+                    if clip.get("in_place"):
+                        move.x = 0.0          # M4b: Mixamo clips walk off; the game moves the hero, so keep the hips over
+                        move.y = 0.0          # the feet (height kept: a roll still dips)
+                    loc = dst_rest[d].translation + move
                 else:
                     dpb = dst_arm.data.bones[d]
                     if dpb.parent and dpb.parent.name in world:

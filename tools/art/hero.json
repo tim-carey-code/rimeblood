@@ -1,5 +1,5 @@
 {
- "_comment": "The Leechwright (M3). Sources are paths under the downloads folder (RIMEBLOOD_DOWNLOADS, default ~/.local/share/openclaw/rimeblood/downloads). Clips: game name <- source clip. Colours are linear RGB. Material slot names are what the game tints (coat, gloves, boots, belt) or leaves fixed.",
+ "_comment": "The Leechwright (M3). Sources are paths under the downloads folder (RIMEBLOOD_DOWNLOADS, default ~/.local/share/openclaw/rimeblood/downloads). Clips: game name <- source clip. Colours are linear RGB. Material slot names are what the game tints (coat, gloves, boots, belt) or leaves fixed. M4b: mixamo_clips come from the owner's Mixamo downloads (mixamo_dir, or RIMEBLOOD_MIXAMO), retargeted through mixamo_bonemap; in_place keeps the hips over the feet (the game moves the hero); they are never committed raw.",
  "body_source": "quaternius_ubc/extracted/Universal Base Characters[Standard]/Base Characters/Godot - UE/Superhero_Male_FullBody.gltf",
  "body_mesh": "SuperHero_Male",
  "drop_objects": [
@@ -154,5 +154,57 @@
   },
   "threshold": 0.15,
   "root_motion_source": "quaternius_ual/extracted/Universal Animation Library[Standard]/Unreal-Godot/UAL1_Standard_RM.glb"
- }
+ },
+ "mixamo_dir": "~/Downloads/mixamo/hero",
+ "mixamo_bonemap": "bonemaps/mixamo_to_ubc.json",
+ "mixamo_clips": [
+  {
+   "name": "burst",
+   "file": "Standing 2H Magic Area Attack 01.fbx",
+   "loop": false,
+   "in_place": true
+  },
+  {
+   "name": "ground",
+   "file": "Standing Melee Attack Downward.fbx",
+   "loop": false,
+   "in_place": true
+  },
+  {
+   "name": "raise",
+   "file": "Standing 1H Cast Spell 01.fbx",
+   "loop": false,
+   "in_place": true
+  },
+  {
+   "name": "buff",
+   "file": "Standing 2H Cast Spell 01.fbx",
+   "loop": false,
+   "in_place": true
+  },
+  {
+   "name": "dodge",
+   "file": "Sprinting Forward Roll.fbx",
+   "loop": false,
+   "in_place": true
+  },
+  {
+   "name": "drink",
+   "file": "Drinking.fbx",
+   "loop": false,
+   "in_place": true
+  },
+  {
+   "name": "hit_heavy",
+   "file": "Standing React Large From Front.fbx",
+   "loop": false,
+   "in_place": true
+  },
+  {
+   "name": "idle_hurt",
+   "file": "Injured Idle.fbx",
+   "loop": true,
+   "in_place": true
+  }
+ ]
 }

@@ -610,10 +610,7 @@ func mist_sweep(hits: Dictionary) -> void:
 ## Plays the hero clip a skill names (§5's C1-C7, data "anim": burst, ground, raise, buff), else the cast clip.
 func _pose(skill_id: String, speed := 1.0) -> void:
 	var clip := StringName(str(GameData.skill(skill_id).get("anim", "cast")))
-	var ap := hero.anim_player()
-	if ap and ap.has_animation(clip):
-		hero.play_action(clip, speed)
-	else:
+	if not hero.play_clip_in(clip, Player.ONE_SHOT / maxf(0.25, speed)):
 		hero.play_action(&"cast", speed)
 
 ## Heartburst (§5): a 6 m blast round the hero, 12-18 Blood each (+15% a rank, +6% a placed Leech Bolt point), +2 Warmth

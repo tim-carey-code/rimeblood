@@ -28,8 +28,25 @@ const ENEMY_MASK := 4
 @export var idle_anim := &"idle"
 
 ## The clips the hero's model must have (M3: assets/art/hero/leechwright.glb, made by tools/art/build_hero.py).
-const CLIPS: Array[StringName] = [&"idle", &"run", &"walk", &"cast", &"channel", &"attack", &"hit", &"death", &"interact"]
-const LOOPED: Array[StringName] = [&"idle", &"run", &"walk", &"channel"]
+const CLIPS: Array[StringName] = [&"idle", &"run", &"walk", &"cast", &"channel", &"attack", &"hit", &"death", &"interact",
+	&"burst", &"ground", &"raise", &"buff", &"dodge", &"drink", &"hit_heavy", &"idle_hurt"]
+const LOOPED: Array[StringName] = [&"idle", &"run", &"walk", &"channel", &"idle_hurt"]
+## M4b: the owner's Mixamo clips (tools/art/hero.json "mixamo_clips"): Heartburst (burst, §5's C3), Spine Wall (ground,
+## C4), the raises and Red Thaw (raise, C5), Clot Shell (buff, C6), the dodge roll, drinking, a heavy blow, and a
+## hurt idle below 30% life. They are long library takes: a skill plays its clip in about ONE_SHOT seconds.
+const ONE_SHOT := 0.9
+
+## Plays a clip so it lasts about `seconds` (long library takes are sped up, never slowed below 1x).
+func play_clip_in(anim: StringName, seconds: float) -> bool:
+	if _anim == null or not _anim.has_animation(anim):
+		return false
+	play_action(anim, maxf(1.0, _anim.get_animation(anim).length / maxf(0.05, seconds)))
+	return true
+
+func _idle_clip() -> StringName:
+	if alive and life < max_life() * 0.3 and _anim and _anim.has_animation(&"idle_hurt"):
+		return &"idle_hurt"
+	return idle_anim
 
 var rig: ArpgCamera                  ## set by the world
 var crowd: Crowd
@@ -537,9 +554,11 @@ func _physics_process(delta: float) -> void:
 			_mode_t -= delta
 			velocity = _dodge_dir * (Tuning.dodge_distance / Tuning.dodge_time)
 			move_and_slide()
-			if _model:
+			if _model and not (_anim and _anim.current_animation == &"dodge"):
 				var t := 1.0 - clampf(_mode_t / Tuning.dodge_time, 0.0, 1.0)
-				_model.rotation = Vector3(t * TAU, atan2(_dodge_dir.x, _dodge_dir.z), 0.0)
+				_model.rotation = Vector3(t * TAU, atan2(_dodge_dir.x, _dodge_dir.z), 0.0)   # no clip: M1a's code roll
+			elif _model:
+				_model.rotation = Vector3(0.0, atan2(_dodge_dir.x, _dodge_dir.z), 0.0)
 			if _mode_t <= 0.0:
 				_end_special()
 			_after_move(Vector3.ZERO, delta)
@@ -611,8 +630,9 @@ func _after_move(move: Vector3, delta: float) -> void:
 	if mode == Mode.NORMAL:
 		if move.length() > 0.05:
 			_play(walk_anim, 0.15, clip_speed(walk_anim, Tuning.player_speed))
-		elif _anim and (_anim.current_animation == walk_anim or not _anim.is_playing()):
-			_play(idle_anim)
+		elif _anim and (_anim.current_animation == walk_anim or not _anim.is_playing()
+				or (_anim.current_animation in [idle_anim, &"idle_hurt"] and _anim.current_animation != _idle_clip())):
+			_play(_idle_clip())
 
 func _follow_path() -> Vector3:
 	while path_index < path.size():
@@ -730,6 +750,7 @@ func dodge() -> bool:
 	_invuln_t = Tuning.dodge_invuln
 	path = PackedVector3Array()
 	dodges += 1
+	play_clip_in(&"dodge", Tuning.dodge_time + 0.15)
 	if feel():
 		feel().play("dodge", 0.06)
 	return true
@@ -817,7 +838,10 @@ func take_blow(e: Enemy, amount: float, blockable := true) -> float:
 		life = 0.0
 		die()
 	elif mode == Mode.NORMAL and velocity.length() < 0.3:
-		play_action(&"hit")         # a flinch clip when standing; moving or casting keeps its own clip
+		# a flinch clip when standing; moving or casting keeps its own clip. M4b: a blow of a fifth of his life or more
+		# (the bosses) plays the heavy reaction.
+		if not (dmg >= max_life() * 0.2 and play_clip_in(&"hit_heavy", 0.7)):
+			play_action(&"hit")
 	return dmg
 
 # --- M4b: Clot Shell and knockback ----------------------------------------------------------------
@@ -943,6 +967,8 @@ func drink_kind(kind: String) -> bool:
 	if not alive:
 		return false
 	var pe := 1.0 + state.mod("potion_effect") / 100.0
+	if mode == Mode.NORMAL and velocity.length() < 0.3 and kind in ["blood", "warmth", "fireside_plain", "fireside_full"]:
+		play_clip_in(&"drink", 1.2)
 	match kind:
 		"blood":
 			_blood_pool += Tuning.small_blood * pe

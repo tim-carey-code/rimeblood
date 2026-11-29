@@ -51,3 +51,17 @@ never from the repo. Rows with checksums are in [assets/CREDITS.md](../../assets
   in world space, so rigs with different rest poses and bone rolls retarget correctly (UAL's and UBC's rests differ
   by up to 13°: 11° at the upper spine, 13° at the thumbs). The hip bone also takes the source's translation, scaled by the ratio of hip heights.
 - To retarget onto another rig, write a bone map (`{"root_bone": ..., "map": {source: target}}`) and point a config at it.
+
+## M4b: the owner's Mixamo clips
+
+`hero.json` `mixamo_clips` lists eight clips the owner downloaded from Mixamo with his Adobe ID (FBX Binary, without
+skin, Y Bot) into `~/Downloads/mixamo/hero` (`mixamo_dir`; `RIMEBLOOD_MIXAMO` overrides it). They are read in place and
+**never committed raw**: only the retargeted clips inside `assets/art/hero/leechwright.glb` are. Each FBX is imported,
+its action retargeted through `bonemaps/mixamo_to_ubc.json` (Mixamo and UBC both rest in a T-pose facing -Y, so the
+rest-aware retarget carries it bone for bone) and kept "in place" (no horizontal hip travel). Game names: `burst`
+(Standing 2H Magic Area Attack 01), `ground` (Standing Melee Attack Downward), `raise` (Standing 1H Cast Spell 01),
+`buff` (Standing 2H Cast Spell 01), `dodge` (Sprinting Forward Roll), `drink` (Drinking), `hit_heavy` (Standing React
+Large From Front), `idle_hurt` (Injured Idle). Unused for now: Dying Backwards, Picking Up, Running Slide, Stabbing,
+Standing 1H Magic Attack 01, Standing Melee Attack Horizontal. Review frames:
+`blender -b --factory-startup --python "$PWD/tools/art/render_hero_clips.py" -- <out_dir>`.
+Mixamo's terms allow using its animations in games; the raw files stay out of the repo (plan question #1).

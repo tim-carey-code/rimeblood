@@ -469,14 +469,27 @@ def build(out_dir):
     hip_scale = bones["pelvis"].head_local.z / src.data.bones["pelvis"].head_local.z
     A.retarget(src, arm, bm["map"], CFG["clips"], root_bone=bm["root_bone"])
     A.drop_objects(lib)
+    # M4b: the owner's Mixamo clips (one FBX per clip, each with its own armature), through the Mixamo bone map
+    mx_dir = os.path.expanduser(os.environ.get("RIMEBLOOD_MIXAMO", CFG.get("mixamo_dir", "")))
+    if CFG.get("mixamo_clips"):
+        mbm = A.load_json(CFG["mixamo_bonemap"])
+        for c in CFG["mixamo_clips"]:
+            path = os.path.join(mx_dir, c["file"])
+            if not os.path.exists(path):
+                raise SystemExit("pipeline: missing Mixamo clip %s (the owner's downloads; see tools/art/README.md)" % path)
+            acts0 = set(bpy.data.actions)
+            objs = A.import_any(path)
+            msrc = A.armature_of(objs)
+            new = [a for a in bpy.data.actions if a not in acts0]
+            new[0].name = "mx_" + c["name"]
+            A.retarget(msrc, arm, mbm["map"], [dict(c, source="mx_" + c["name"])], root_bone=mbm["root_bone"])
+            A.drop_objects(objs)
+    keep = [c["name"] for c in CFG["clips"]] + [c["name"] for c in CFG.get("mixamo_clips", [])]
     for act in list(bpy.data.actions):
-        if act.name not in [c["name"] for c in CFG["clips"]]:
+        if act.name not in keep:
             bpy.data.actions.remove(act)
     # the gait: foot plants and ground speeds for the moving clips
     g = CFG["gait"]
-    for act in list(bpy.data.actions):
-        if act.name not in [c["name"] for c in CFG["clips"]]:
-            bpy.data.actions.remove(act)
     gait = {}
     speeds = ground_speeds(g["clips"], hip_scale)
     for clip in g["clips"]:
