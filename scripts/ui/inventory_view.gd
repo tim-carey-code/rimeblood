@@ -43,6 +43,8 @@ var _repeat_t := 0.0
 var _mouse_mode := false
 var _mouse_pos := Vector2.ZERO
 var _msg_t := 0.0
+const MAT_COLS := 8                 ## the material tab: one slot per material, 8 a row (M4a)
+var _mat_grid := InventoryGrid.new(MAT_COLS, 3)   ## empty: the cursor walks it; the counts live in the shared stash
 var _armed := false                 ## A / X / Y act only after being released once since opening (the A that
                                     ## opened the smith or the stash must not also pick something up)
 
@@ -59,6 +61,22 @@ func state() -> CharacterState:
 func strip() -> Strip:
 	return world as Strip
 
+## The shared stash (M4a's world has one; the M1 strip does not).
+func shared() -> SharedStash:
+	return world.get("shared") as SharedStash if world else null
+
+## The material key under a cell of the material tab, or "".
+func material_key(cell: Vector2i) -> String:
+	var keys := SharedStash.material_keys()
+	var i := cell.y * MAT_COLS + cell.x
+	return keys[i] if i >= 0 and i < keys.size() else ""
+
+## A side panel's shown name.
+func panel_name(sd: String) -> String:
+	if sd == "shop" and strip():
+		return GameData.text(strip().shop_title)
+	return GameData.text("panel_" + sd)
+
 # --- Layout -------------------------------------------------------------------------------------
 
 func grid(area: String) -> InventoryGrid:
@@ -68,7 +86,11 @@ func grid(area: String) -> InventoryGrid:
 		match side:
 			"pot": return state().pot
 			"stash": return state().stash
-			"shop": return strip().vendor.stock if strip() else null
+			"shop": return strip().shop_vendor().stock if strip() else null
+			"materials": return _mat_grid
+			"shared_1", "shared_2", "shared_3":
+				var sh := shared()
+				return sh.tabs[int(side.right(1)) - 1] if sh else null
 	return null
 
 func _origin(area: String) -> Vector2:
@@ -117,6 +139,15 @@ func cursor_item() -> Item:
 	match cursor.area:
 		"doll": return state().equipment.get(cursor.key, null)
 		"stoke": return null
+	if cursor.area == "side" and side == "materials":
+		var k := material_key(cursor.key)
+		var sh := shared()
+		if k == "" or sh == null or sh.count(k) == 0:
+			return null
+		var it := SharedStash.item_for(k)
+		if it:
+			it.count = sh.count(k)
+		return it
 	var g := grid(cursor.area)
 	return g.item_at(cursor.key) if g else null
 
@@ -125,7 +156,9 @@ func cursor_item() -> Item:
 ## Opens with `panel` beside the backpack: "pot" (always there), "stash" or "shop".
 func open(panel := "pot") -> void:
 	sides = ["pot"]
-	if panel == "stash" or panel == "shop":
+	if panel == "stash" and shared():
+		sides = ["stash", "materials", "shared_1", "shared_2", "shared_3", "pot"]
+	elif panel == "stash" or panel == "shop":
 		sides.append(panel)
 	side = panel if sides.has(panel) else "pot"
 	cursor = {"area": "pack", "key": Vector2i.ZERO}
@@ -136,7 +169,7 @@ func open(panel := "pot") -> void:
 ## Puts a held item back and leaves the shop. Called when the menu closes.
 func close() -> void:
 	cancel()
-	if active and side == "stash":
+	if active and (side == "stash" or side == "materials" or side.begins_with("shared_")):
 		sound("ui_chest_close")
 	if strip():
 		strip().close_shop()
@@ -239,7 +272,7 @@ func side_tab_at(p: Vector2) -> String:
 func side_tab_rect(sd: String) -> Rect2:
 	var x := SIDE_ORIGIN.x
 	for other: String in sides:
-		var w := 9.5 * GameData.text("panel_" + other).length()
+		var w := 9.5 * panel_name(other).length()
 		if other == sd:
 			return Rect2(Vector2(x, SIDE_ORIGIN.y - 36), Vector2(w, 28))
 		x += 14 + w
@@ -296,7 +329,7 @@ func move(dir: Vector2i) -> void:
 
 # --- Actions ------------------------------------------------------------------------------------
 
-const REFUSALS := ["msg_no_room", "msg_no_gold", "msg_need_level", "msg_wrong_slot", "msg_no_socket", "msg_stoke_nothing"]
+const REFUSALS := ["msg_no_room", "msg_not_material", "msg_no_gold", "msg_need_level", "msg_wrong_slot", "msg_no_socket", "msg_stoke_nothing"]
 
 func sound(slot: String) -> void:
 	if world:
@@ -323,6 +356,9 @@ func select() -> void:
 func _select_grid(area: String, cell: Vector2i) -> void:
 	var g := grid(area)
 	if g == null:
+		return
+	if area == "side" and side == "materials":
+		_select_material(cell)
 		return
 	if area == "side" and side == "shop":
 		if held:
@@ -402,6 +438,30 @@ func _insert(host: Item) -> void:
 		say("msg_forged", [GameData.text("forging_" + r)])
 	state().gear_changed()
 
+## A on the material tab: put the held material in its slot, or take one out (Tinder: a stack of up to 20).
+func _select_material(cell: Vector2i) -> void:
+	var sh := shared()
+	if sh == null:
+		return
+	if held:
+		if SharedStash.key_for(held) == "":
+			say("msg_not_material")
+		elif sh.deposit(held):
+			held = null
+			held_from = {}
+			sound("ui_place")
+			state().changed.emit()
+		else:
+			say("msg_no_room")
+		return
+	var k := material_key(cell)
+	var it := sh.withdraw(k) if k != "" else null
+	if it:
+		state().new_item(it)
+		held = it
+		held_from = {}
+		sound("ui_pickup")
+
 ## X: the quick move. With an item held, X drops it on the ground.
 func quick() -> void:
 	if held:
@@ -419,12 +479,27 @@ func quick() -> void:
 			elif eq:
 				say("msg_no_room")
 		"side":
+			if side == "materials":
+				var sh := shared()
+				var k := material_key(cursor.key)
+				var got := sh.withdraw(k) if sh and k != "" else null
+				if got:
+					st.new_item(got)
+					if not st.backpack.add(got):
+						sh.deposit(got)
+						say("msg_no_room")
+					else:
+						sound("ui_place")
+					st.changed.emit()
+				return
 			var g := grid("side")
 			var it := g.item_at(cursor.key) if g else null
 			if it == null:
 				return
 			if side == "shop":
 				buy(it)
+			elif side == "materials":
+				pass
 			else:
 				g.remove(it)
 				if not st.backpack.add(it):
@@ -437,10 +512,21 @@ func quick() -> void:
 				return
 			if side == "shop":
 				st.backpack.remove(it)
-				say("msg_sold", [strip().vendor.sell(it, st)])
+				say("msg_sold", [strip().shop_vendor().sell(it, st)])
 				sound("ui_gold")
 			elif side == "stash":
 				_move(it, st.backpack, st.stash)
+			elif side == "materials":
+				if SharedStash.key_for(it) == "":
+					say("msg_not_material")
+				elif shared().deposit(it):
+					st.backpack.remove(it)
+					sound("ui_place")
+					st.changed.emit()
+				else:
+					say("msg_no_room")
+			elif side.begins_with("shared_"):
+				_move(it, st.backpack, grid("side"))
 			elif it.is_equipment():
 				var slot := st.best_slot(it)
 				var why := st.can_equip(it, slot)
@@ -500,7 +586,7 @@ func stoke() -> void:
 func buy(it: Item) -> void:
 	if it == null or strip() == null:
 		return
-	var why := strip().vendor.buy(it, state())
+	var why := strip().shop_vendor().buy(it, state())
 	match why:
 		"":
 			say("msg_bought", [it.display_name()])
@@ -512,7 +598,7 @@ func buy(it: Item) -> void:
 func sell_held() -> void:
 	if held == null or strip() == null:
 		return
-	var price := strip().vendor.sell(held, state())
+	var price := strip().shop_vendor().sell(held, state())
 	held = null
 	held_from = {}
 	say("msg_sold", [price])
@@ -585,7 +671,7 @@ func _draw() -> void:
 	_text(PACK_ORIGIN + Vector2(0, -10), "%s    %s %d" % [GameData.text("panel_backpack"), "Gold", st.gold], Color(0.95, 0.9, 0.8), 18)
 	_draw_grid("pack")
 	for sd in sides:
-		_text(side_tab_rect(sd).position + Vector2(0, 20), GameData.text("panel_" + sd), Color(1, 0.9, 0.6) if sd == side else Color(0.5, 0.5, 0.52), 18)
+		_text(side_tab_rect(sd).position + Vector2(0, 20), panel_name(sd), Color(1, 0.9, 0.6) if sd == side else Color(0.5, 0.5, 0.52), 18)
 	_draw_grid("side")
 	if side == "pot":
 		var sr := stoke_rect()
@@ -624,6 +710,9 @@ func _draw_grid(area: String) -> void:
 	var g := grid(area)
 	if g == null:
 		return
+	if area == "side" and side == "materials":
+		_draw_materials()
+		return
 	var o := _origin(area)
 	for y in g.height:
 		for x in g.width:
@@ -631,6 +720,27 @@ func _draw_grid(area: String) -> void:
 	for e: Dictionary in g.entries():
 		var it: Item = e.item
 		_frame(Rect2(o + Vector2(e.pos) * C, Vector2(it.size()) * C), it)
+
+## The material tab: each material's slot with its icon and count (empty slots dim).
+func _draw_materials() -> void:
+	var sh := shared()
+	var keys := SharedStash.material_keys()
+	for i in keys.size():
+		var cell := Vector2i(i % MAT_COLS, i / MAT_COLS)
+		var r := Rect2(SIDE_ORIGIN + Vector2(cell) * C, Vector2(C, C))
+		var n := sh.count(keys[i]) if sh else 0
+		draw_rect(r.grow(-1), Color(0.1, 0.1, 0.12, 0.9))
+		var it := SharedStash.item_for(keys[i])
+		if it:
+			ItemIcons.draw(self, it, r.grow(-8))
+		else:
+			draw_rect(Rect2(r.position + Vector2(14, 8), Vector2(20, 32)), Color(0.55, 0.75, 0.95, 0.8))
+		if n == 0:
+			draw_rect(r.grow(-2), Color(0.04, 0.04, 0.05, 0.72))
+		draw_rect(r.grow(-2), Color(0.35, 0.35, 0.4) if n > 0 else Color(0.2, 0.2, 0.22), false, 1.0)
+		if n > 0:
+			_text(r.position + Vector2(3, C - 5), str(n), Color(1, 0.95, 0.8), 13)
+	_text(SIDE_ORIGIN + Vector2(0, 3 * C + 22), GameData.text("materials_help"), Color(0.6, 0.6, 0.62), 13)
 
 func _draw_tooltip() -> void:
 	var it := held if held else cursor_item()
@@ -642,7 +752,7 @@ func _draw_tooltip() -> void:
 			y += 26 if i == 0 else 20
 		if strip() and side == "shop":
 			var in_shop: bool = cursor.area == "side" and held == null
-			var price := strip().vendor.buy_price(it, state().level) if in_shop else Vendor.sell_price(it)
+			var price := strip().shop_vendor().buy_price(it, state().level) if in_shop else Vendor.sell_price(it)
 			_text(Vector2(TIP_ORIGIN.x, y + 6), (GameData.text("tip_price_buy") if in_shop else GameData.text("tip_price_sell")) % price, Color(0.95, 0.85, 0.55), 16)
 	var st := state()
 	var sy := 560.0

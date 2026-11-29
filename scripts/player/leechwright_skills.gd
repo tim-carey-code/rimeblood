@@ -243,7 +243,7 @@ func _basic_attack(target: Enemy) -> bool:
 		var enh := (st.weapon().enhanced_damage() / 100.0) if st.weapon() else 0.0
 		var flat := rng.randf_range(st.mod("adds_fire_min"), st.mod("adds_fire_max"))
 		var dmg := Rules.attack_hit(rng.randf_range(w.x, w.y), st.stat("strength"), enh, flat, 0.0, st.attack_gear())
-		_deal(victim, dmg)
+		_deal(victim, dmg, -1, "physical")
 		hero.gain_warmth(float(ba.get("warmth_on_hit", 1)))
 	return true
 
@@ -262,7 +262,7 @@ func _leech_bolt() -> bool:
 	var share := float(GameData.items().uniques.the_last_wick.split_share) if split else 1.0
 	var on_hit := func(shot: Projectiles.Shot, e: Enemy) -> void:
 		var d := Rules.spell_hit(rng.randf_range(float(dmg[0]), float(dmg[1])), float(s.per_rank), r, syn, gear) * share
-		var killed := _deal(e, d, cid)
+		var killed := _deal(e, d, cid, "blood")
 		hero.gain_warmth(float(s.get("warmth_on_hit", 2)))       # Warmth at the hit; the wisp only shows it
 		if hero.feel():
 			hero.feel().impact(e, shot.dir, killed, true)
@@ -403,7 +403,7 @@ func _channel_step(delta: float) -> void:
 		var killed := hero.crowd.damage_enemy(t, dmg, hero)      # a beam tick is not a hit: no hit-stop
 		channel_ticks += 1
 		channel_damage += dmg
-		var heal := dmg * float(s.heal_share)
+		var heal := 0.0 if t.affixes.has("heatless") else dmg * float(s.heal_share)   # M4a: Heatless cannot be drained
 		hero.life = minf(hero.max_life(), hero.life + heal)
 		channel_healed += heal
 		if hero.beam():
@@ -452,7 +452,7 @@ func _clot_shards() -> bool:
 	var cid := _cast_id
 	var gear := hero.state.spell_gear(str(s.get("type", "physical")))
 	var on_hit := func(shot: Projectiles.Shot, e: Enemy) -> void:
-		var killed := _deal(e, Rules.spell_hit(rng.randf_range(float(dmg[0]), float(dmg[1])), float(s.per_rank), r, 0.0, gear), cid)
+		var killed := _deal(e, Rules.spell_hit(rng.randf_range(float(dmg[0]), float(dmg[1])), float(s.per_rank), r, 0.0, gear), cid, str(s.get("type", "physical")))
 		if hero.feel():
 			hero.feel().play("shards_hit", 0.1)
 			hero.feel().impact(e, shot.dir, killed, false)
@@ -583,13 +583,13 @@ func _sfx(id: String, pitch_var := 0.0) -> void:
 		hero.feel().play(id, pitch_var)
 
 ## Damage from the hero: numbers and hit-stop come from here and the world's listeners. True if it killed.
-func _deal(e: Enemy, amount: float, cast_id := -1) -> bool:
+func _deal(e: Enemy, amount: float, cast_id := -1, kind := "") -> bool:
 	if not is_instance_valid(e) or not e.alive:
 		return false
 	var share := amount / maxf(e.max_health, 1.0)
 	var elite := e.is_elite()
 	hero.in_combat()
-	var killed := hero.crowd.damage_enemy(e, amount, hero)
+	var killed := hero.crowd.damage_enemy(e, amount, hero, kind)
 	var loh := hero.state.mod("life_on_hit")
 	if loh > 0.0:
 		hero.life = minf(hero.max_life(), hero.life + amount * loh / 100.0)

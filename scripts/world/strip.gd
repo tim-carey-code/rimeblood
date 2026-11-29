@@ -29,6 +29,8 @@ var rests := 0
 var _pickups: Array[Dictionary] = []  ## {pos, kind, node}
 var _pack_id := 0
 var vendor := Vendor.new()
+var _shop_vendor: Vendor              ## the open shop's keeper (M4a: Brannoc, Tova or Hessa)
+var shop_title := "panel_shop"        ## the shop panel's name (M4a: whose shop it is)
 var chest: Node3D
 var stash_box: Node3D
 var brannoc: Node3D
@@ -39,9 +41,9 @@ var _hollowed: EnemyDef = preload("res://data/enemies/hollowed.tres")
 var _hound: EnemyDef = preload("res://data/enemies/frostjaw_hound.tres")
 
 func _ready() -> void:
-	fire = $Fire
-	spawns = $Spawns
-	nav_region = $NavRegion
+	fire = get_node_or_null("Fire")
+	spawns = get_node_or_null("Spawns")          # M4a's world has none: its zones hold the packs
+	nav_region = get_node_or_null("NavRegion")
 	# Command-line switches after "--": save=off (agent and smoke runs never touch the owner's save),
 	# save_path=user://other.json.
 	for a in OS.get_cmdline_user_args():
@@ -311,7 +313,7 @@ func open_chest() -> void:
 	for row: Array in GameData.items().start_chest:
 		for i in int(row[2]):
 			drops.append({"kind": "item", "item": Item.make(str(row[0]), str(row[1]))})
-	scatter(drops, chest.global_position + Vector3(0, 0, -1.4))
+	scatter(drops, _chest_point() + Vector3(0, 0, -1.4))
 	_update_chest_look()
 	save_game()
 	if hud:
@@ -319,6 +321,7 @@ func open_chest() -> void:
 
 func open_shop() -> void:
 	vendor.on_open(player.state.level, _clock)
+	_shop_vendor = vendor
 	shop_open = true
 	if menu:
 		menu.open_inventory("shop")
@@ -326,7 +329,7 @@ func open_shop() -> void:
 func close_shop() -> void:
 	if shop_open:
 		shop_open = false
-		vendor.on_close(_clock)
+		(_shop_vendor if _shop_vendor else vendor).on_close(_clock)
 
 func open_stash() -> void:
 	ui_sound("ui_chest_open")
@@ -381,8 +384,15 @@ func _process(delta: float) -> void:
 	if hud and hud._msg_t <= 0.0:
 		var u := nearest_use(player)
 		if not u.is_empty():
-			var hint: String = {"fire": "msg_rest_hint", "chest": "hint_chest", "stash": "hint_stash", "brannoc": "hint_brannoc", "item": "hint_pickup"}[u.kind]
-			hud.show_message(GameData.text(hint), 0.6)
+			hud.show_message(_hint_for(str(u.kind)), 0.6)
+
+## The hint shown next to something A would use.
+func _hint_for(kind: String) -> String:
+	return GameData.text({"fire": "msg_rest_hint", "chest": "hint_chest", "stash": "hint_stash", "brannoc": "hint_brannoc", "item": "hint_pickup"}.get(kind, "hint_pickup"))
+
+## Where the start chest's drops land (M4a's town has its chest at a marker).
+func _chest_point() -> Vector3:
+	return chest.global_position
 
 ## Walk-over pickup of gold and potions, the clicked target, the highlighted item and the labels.
 func _tick_loot() -> void:
@@ -411,3 +421,7 @@ func _tick_loot() -> void:
 				use(w)
 	var u := nearest_use(player)
 	ground.set_highlight(u.entry if u.get("kind", "") == "item" else {})
+
+## The shop open now (Brannoc on the strip; M4a's town has three keepers).
+func shop_vendor() -> Vendor:
+	return _shop_vendor if _shop_vendor else vendor

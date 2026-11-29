@@ -1,0 +1,153 @@
+extends ZoneLayout
+## Saltwick Hold (GAME_PLAN.md §2, the town, no monsters): M2's fire square and its road to the overlook, grown east
+## into a market with the waypoint, the stash, Brannoc's forge, Tova the healer's house and Old Hessa the
+## ice-cutter's shed, and a lane south to the town gate onto Drift Road. M2's square (scripts/world/square_layout.gd)
+## is kept as it is; this table reuses its rows and adds the new ones, and M2's dressing builds it (SquareDressing
+## reads these constants the way it reads the square's).
+
+const SQ := preload("res://scripts/world/square_layout.gd")
+const FIRE := SQ.FIRE
+const HERO_START := SQ.HERO_START
+const GATE := [[23.0, -28.0, 4.0], [23.0, -36.0, 4.0], [23.0, -44.0, 4.0]]
+
+## The square's walkable ground with its east side opened into the market (x 9-31) and the gate lane (x 19-27).
+## The first 13 points keep the square's order (the cliff fence is drawn along points 4-12, as in M2).
+const WALK := [
+	Vector2(31.0, 9.0), Vector2(-9.0, 9.0), Vector2(-9.0, -9.0), Vector2(-3.6, -9.0),
+	Vector2(-3.8, -18.0), Vector2(-2.8, -28.0), Vector2(-4.0, -38.0), Vector2(-2.9, -48.0),
+	Vector2(-6.0, -53.0), Vector2(-7.0, -59.0), Vector2(-5.0, -63.5), Vector2(-0.5, -64.5), Vector2(3.2, -62.5),
+	Vector2(3.6, -56.0), Vector2(3.8, -48.0), Vector2(4.4, -38.0), Vector2(3.6, -28.0), Vector2(4.0, -18.0),
+	Vector2(3.6, -9.0), Vector2(19.0, -9.0), Vector2(19.0, -44.0), Vector2(27.0, -44.0), Vector2(27.0, -9.0), Vector2(31.0, -9.0),
+]
+const SHELF := SQ.SHELF
+const EDGE_FROM := SQ.EDGE_FROM
+const EDGE_TO := SQ.EDGE_TO
+const FENCE_FROM := 4
+const FENCE_TO := 12
+const ROAD := SQ.ROAD
+## The market's trodden paths: fire to the waypoint, on to the gate (segments ax, az, bx, bz).
+const ROAD_EXTRA := [Vector4(0.0, 0.0, 12.0, 0.0), Vector4(12.0, 0.0, 23.0, -4.0), Vector4(23.0, -4.0, 23.0, -44.0)]
+## M2's five houses, then Tova's house, Hessa's shed and Brannoc's forge round the market.
+const HOUSES := [
+	["House1", -15.4, -6.6, 2, 3, 2, "+x", "plaster"],
+	["House2", -14.6, 3.4, 2, 2, 1, "+x", "wood"],
+	["House3", 4.0, -16.4, 3, 2, 2, "+z", "wood"],
+	["House4", -10.4, -17.0, 2, 2, 1, "+z", "plaster"],
+	["House5", -7.8, 10.6, 2, 2, 1, "-z", "wood"],
+	["Tova", 11.5, 11.0, 2, 2, 2, "-z", "plaster"],
+	["Hessa", 21.5, 11.0, 2, 2, 1, "-z", "wood"],
+	["Forge", 33.0, -6.5, 2, 3, 1, "-x", "plaster"],
+]
+## M2's props without the rock that now stands in the market, plus the market's own.
+const PROPS := [
+	["town/stall-bench", 3.1, 0.6, 90.0, 2.4, Vector3(0.9, 0.9, 2.4)],
+	["town/stall-bench", -1.9, 2.6, 215.0, 2.4, Vector3(0.9, 0.9, 2.4)],
+	["town/stall-bench", -2.0, -2.5, 325.0, 2.4, Vector3(0.9, 0.9, 2.4)],
+	["town/cart", 7.2, -6.8, 30.0, 2.6, Vector3(1.8, 1.4, 3.6)],
+	["nature/log_stack", -7.2, 6.2, 0.0, 3.2, Vector3(1.5, 1.2, 2.3)],
+	["nature/log_stack", 6.8, 6.4, 90.0, 3.2, Vector3(2.3, 1.2, 1.5)],
+	["town/wheel", -10.0, -0.4, 0.0, 2.6, Vector3.ZERO],
+	["nature/rock_tallA", 6.2, -24.0, 20.0, 3.0, Vector3.ZERO],
+	["nature/rock_tallB", 6.8, -35.0, 70.0, 3.4, Vector3.ZERO],
+	["nature/rock_tallC", 6.0, -46.0, 140.0, 3.0, Vector3.ZERO],
+	["nature/rock_largeA", 5.6, -58.0, 10.0, 4.0, Vector3.ZERO],
+	["nature/rock_tallA", 7.0, -63.0, 200.0, 4.2, Vector3.ZERO],
+	["nature/stone_tallA", -1.2, -34.0, 0.0, 1.6, Vector3(1.0, 1.4, 1.0)],
+	["nature/log_stack", 29.0, 4.0, 0.0, 3.0, Vector3(1.4, 1.1, 2.2)],
+	["town/stall-bench", 14.0, -7.0, 0.0, 2.4, Vector3(2.4, 0.9, 0.9)],
+	["town/fence", 17.8, -30.0, 90.0, 3.0, Vector3.ZERO],
+	["town/fence", 28.2, -30.0, 90.0, 3.0, Vector3.ZERO],
+]
+const PACKS := []
+const VALLEY_Y := SQ.VALLEY_Y
+const GLACIER_CENTRE := SQ.GLACIER_CENTRE
+const GLACIER_LENGTH := SQ.GLACIER_LENGTH
+const GLACIER_HEIGHT := SQ.GLACIER_HEIGHT
+const WOUND_U := SQ.WOUND_U
+## The square's groves, the east one cut back so the market and the gate lane stay open (the pines keep clear of
+## WALK anyway).
+const GROVES := [
+	[Rect2(34.0, -40.0, 20.0, 72.0), 40],
+	[Rect2(-18.0, 13.0, 50.0, 22.0), 36],
+	[Rect2(7.5, -72.0, 11.0, 62.0), 22],
+	[Rect2(28.0, -72.0, 20.0, 30.0), 16],
+	[Rect2(-18.6, -14.0, 3.6, 34.0), 7],
+]
+
+func _init() -> void:
+	id = "saltwick"
+	kind = "town"
+	mood = "town"
+	seed_value = 2026
+	centre = [[0.0, 0.0, 9.0], [20.0, 0.0, 9.0], [23.0, -9.0, 4.0]] + GATE.duplicate(true)
+	walk = vec2_array(WALK)
+	shoulder = vec2_array(SHELF)
+	edges = [{"id": "saltwick_gate", "to": "drift_road", "at": Vector2(23, -36), "out": Vector2(0, -1), "half": 4.0, "kind": "gate"}]
+	waypoint = Vector2(20.0, 1.0)
+	hero_start = Vector2(HERO_START.x, HERO_START.z)
+	places = [
+		{"kind": "fire", "at": Vector2(FIRE.x, FIRE.z)},
+		{"kind": "stash", "at": Vector2(14.0, -4.4)},
+		{"kind": "chest", "at": Vector2(-5.5, 5.2)},
+		{"kind": "brannoc", "at": Vector2(29.0, -2.4)},
+		{"kind": "tova", "at": Vector2(14.1, 7.6)},
+		{"kind": "hessa", "at": Vector2(24.1, 7.6)},
+	]
+
+# --- What M2's dressing calls on its layout (the same as square_layout.gd's) --------------------------
+
+static func vec2_array(a: Array) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for p: Vector2 in a:
+		out.append(p)
+	return out
+
+static func in_walk_static(p: Vector2) -> bool:
+	return Geometry2D.is_point_in_polygon(p, vec2_array(WALK))
+
+static func on_shelf(p: Vector2) -> bool:
+	return Geometry2D.is_point_in_polygon(p, vec2_array(SHELF))
+
+static func edge_distance(p: Vector2, poly: Array) -> float:
+	var best := INF
+	for i in poly.size():
+		var a: Vector2 = poly[i]
+		var b: Vector2 = poly[(i + 1) % poly.size()]
+		best = minf(best, p.distance_to(Geometry2D.get_closest_point_to_segment(p, a, b)))
+	return best
+
+static func house_rect(h: Array) -> Rect2:
+	return Rect2(float(h[1]), float(h[2]), float(h[3]) * CELL, float(h[4]) * CELL)
+
+## Every pine (as square_layout.pines(), over these groves, houses and walkable ground).
+static func pines() -> Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 20261129
+	var out := []
+	var walk_poly := vec2_array(WALK)
+	for g: Array in GROVES:
+		var r: Rect2 = g[0]
+		var want: int = g[1]
+		var tries := 0
+		var placed := 0
+		while placed < want and tries < want * 40:
+			tries += 1
+			var p := Vector2(rng.randf_range(r.position.x, r.end.x), rng.randf_range(r.position.y, r.end.y))
+			if not on_shelf(p) or edge_distance(p, SHELF) < 1.2:
+				continue
+			if Geometry2D.is_point_in_polygon(p, walk_poly) or edge_distance(p, WALK) < 3.0:
+				continue
+			var clear := true
+			for h: Array in HOUSES:
+				if house_rect(h).grow(1.8).has_point(p):
+					clear = false
+					break
+			for o: Array in out:
+				if Vector2(o[0], o[1]).distance_to(p) < 2.4:
+					clear = false
+					break
+			if not clear:
+				continue
+			out.append([p.x, p.y, rng.randi_range(0, 5), rng.randf_range(3.8, 6.0), rng.randf_range(0.0, TAU)])
+			placed += 1
+	return out

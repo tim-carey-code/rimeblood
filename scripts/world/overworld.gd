@@ -1,0 +1,798 @@
+class_name Overworld
+extends Strip
+## M4a, "the road out" (GAME_PLAN.md §2 "How the world joins", §11 M4): the first-playable world. Saltwick Hold (the
+## town), Drift Road (levels 1-3) and Blackpine Wood (4-7) are hand-built zone scenes (scenes/zones/, from
+## tools/build_zones.gd), each with its own navmesh, laid out where they meet. This node keeps the hero, camera,
+## crowd, HUD and menus, and loads zones into $Zones:
+## - **Edges.** Within PRELOAD_M of an edge the next zone loads on a background thread
+##   (ResourceLoader.load_threaded_request), is added, and dresses itself a few milliseconds a frame; when it is in,
+##   both zones open their caps and navigation links, so you walk across without a pause. If you reach the edge
+##   before it is ready, a short fade covers the wait (`fades` counts them). A zone you leave by more than UNLOAD_M
+##   is freed (its pack memory stays, below).
+## - **Packs** spawn when you come within SPAWN_M (one pack a frame) and are put away when you are far and they are
+##   asleep; the zone memory keeps who is dead until the area resets (resting at the town fire, a reload, §8).
+## - **Waypoints** (one per zone) are found by touching them; A at a waypoint opens the travel menu.
+## - **Cellars** (2 per outdoor zone) are instances: their door fades you into a room far from the road; its stair
+##   fades you back.
+## - **Saves:** the character (with the zone of the last waypoint touched) and the shared stash, separate files.
+##   Quitting anywhere and loading puts you at that waypoint (or the town) with everything you carry.
+## - Events (Keep the Cairn Lit, Free the Frozen) run in ZoneEvents.
+## Started by `tools/play.sh world` (the owner's save) or `tools/play.sh world -- new` (a new, unsaved hero).
+
+const PRELOAD_M := 70.0               ## start loading the next zone this far before its edge
+const UNLOAD_M := 90.0                ## free a zone once you are this far back from the edge it shares (beyond PRELOAD_M)
+const SPAWN_M := 55.0                 ## packs spawn within this distance
+const DESPAWN_M := 95.0               ## sleeping packs beyond this are put away (their dead are remembered)
+const WAYPOINT_TOUCH := 2.6
+const DRESS_BUDGET_US := 4000         ## dressing a loading zone: at most about 4 ms a frame
+const FADE_TIME := 0.25
+const AUTOSAVE_S := 30.0
+
+signal zone_entered(zone_id: String)
+signal zone_loaded(zone_id: String)
+
+var zones := {}                       ## id -> Zone (in the tree)
+var current: Zone
+var shared := SharedStash.new()
+var shared_path := SharedStash.DEFAULT_PATH
+var memory := {}                      ## zone id -> {"dead": {pack: [idx]}, "spawned": {pack: true}, "chest": bool}
+var fades := 0                        ## times a fade had to cover an edge that was not ready (tests: 0)
+var travels := 0
+var zone_log: Array[String] = []      ## zones entered, in order (tests, the bot)
+var events: ZoneEvents
+var world_map: WorldMap
+var waypoint_menu: WaypointMenu
+var healer := Healer.new()
+var gambler := Gambler.new()
+var npcs := {}                        ## kind -> Node3D (Brannoc, Tova, Hessa)
+var new_hero := false                 ## `-- new`: a fresh hero, never saved
+var load_log: Array = []             ## [zone id, step, microseconds] for every step of a background load (tests, bench)
+var _loading := {}                    ## zone id -> path (threaded loads in flight)
+var _pending_open := {}               ## zone id -> true: loaded and dressing, edges not yet open
+var _fade: ColorRect
+var _fade_layer: CanvasLayer
+var _busy := false                    ## a travel or cellar move is under way
+var _cellar_return := {}              ## {"zone", "pos"} while in a cellar
+var _pack_counter := 1000
+var _spawn_queue: Array = []
+var _autosave_t := AUTOSAVE_S
+var _wp_was_near := false
+
+func _init() -> void:
+	night_look = true
+
+func _ready() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a == "new":
+			new_hero = true
+		elif a == "save=off":
+			save_enabled = false
+		elif a.begins_with("save_path="):
+			save_path = a.trim_prefix("save_path=")
+	if new_hero:
+		load_on_start = false
+		save_enabled = false
+	shared_path = SharedStash.path_for(save_path)
+	# Where the hero wakes: the save's last waypoint, else the town. The zone is in before the world starts.
+	var start := CharacterState.TOWN
+	if save_enabled and load_on_start and FileAccess.file_exists(save_path):
+		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(save_path))
+		if d is Dictionary:
+			var m := CharacterState.migrate(d)
+			if not m.is_empty() and GameData.zone(str(m.get("location", ""))).get("kind", "") in ["town", "outdoor"]:
+				start = str(m.location)
+	_load_now(start)
+	_set_current(zones[start])
+	auto_spawn = false
+	super._ready()
+	if save_enabled and load_on_start:
+		var err := shared.load_from(shared_path)
+		if err != "" and err != "no save":
+			push_warning("Overworld: shared stash not loaded (%s)" % err)
+	_make_ui()
+	events = ZoneEvents.new()
+	events.name = "ZoneEvents"
+	events.world = self
+	add_child(events)
+	player.revive_at(respawn_point())
+	rig.snap()
+	_open_neighbours_now()
+	await navigation_ready()
+	_light_waypoints()
+	ready_done = true
+
+var ready_done := false               ## set once the start zone is in and the hero stands in it (tests wait on it)
+
+func _make_ui() -> void:
+	_fade_layer = CanvasLayer.new()
+	_fade_layer.layer = 20
+	add_child(_fade_layer)
+	_fade = ColorRect.new()
+	_fade.color = Color(0, 0, 0, 0)
+	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fade_layer.add_child(_fade)
+	if with_ui:
+		world_map = WorldMap.new()
+		world_map.name = "WorldMap"
+		world_map.world = self
+		add_child(world_map)
+		waypoint_menu = WaypointMenu.new()
+		waypoint_menu.name = "WaypointMenu"
+		waypoint_menu.world = self
+		add_child(waypoint_menu)
+
+# --- Zones: loading, edges, unloading -------------------------------------------------------------------
+
+func zone_path(id: String) -> String:
+	return str(GameData.zone(id).scene)
+
+## Loads a zone at once (a start, a travel or a cellar: a fade covers it) and dresses it completely.
+func _load_now(id: String) -> Zone:
+	if zones.has(id):
+		return zones[id]
+	var path := zone_path(id)
+	var packed: PackedScene
+	if _loading.has(id):
+		packed = ResourceLoader.load_threaded_get(path)
+		_loading.erase(id)
+	else:
+		packed = load(path)
+	var z: Zone = packed.instantiate()
+	_add_zone(z)
+	z.finish_dressing()
+	_after_dressed(z)
+	return z
+
+func _add_zone(z: Zone) -> void:
+	$Zones.add_child(z)
+	zones[z.zone_id] = z
+	if not memory.has(z.zone_id):
+		memory[z.zone_id] = {"dead": {}, "spawned": {}, "chest": false}
+	memory[z.zone_id].spawned = {}
+	var order := ["saltwick", "drift_road", "blackpine"].find(z.zone_id)
+	z.begin_dressing(self, -0.03 * maxi(0, order))
+	for f: String in z.data.get("families", []):
+		z.add_step(warm_family.bind(f))
+	if z.is_town():
+		_make_npcs(z)
+
+func _after_dressed(z: Zone) -> void:
+	if look and z.dressing:
+		for m: ShaderMaterial in z.dressing.backdrop_materials():
+			look.add_backdrop(m)
+		look.apply()
+	if z.dressing:
+		z.dressing.set_waypoint_lit(player != null and player.state.waypoints.has(z.zone_id))
+	zone_loaded.emit(z.zone_id)
+
+func _free_zone(id: String) -> void:
+	var z: Zone = zones.get(id)
+	if z == null:
+		return
+	_despawn_zone(id)
+	for e in z.edge_markers():
+		var other: Zone = zones.get(str(e.get_meta("to")))
+		if other:
+			other.set_edge_open(e.name, false)
+	if look and z.dressing:
+		for m: ShaderMaterial in z.dressing.backdrop_materials():
+			look.backdrop.erase(m)
+	zones.erase(id)
+	_pending_open.erase(id)
+	z.queue_free()
+
+func _set_current(z: Zone) -> void:
+	if current == z:
+		return
+	current = z
+	zone_log.append(z.zone_id)
+	zone_entered.emit(z.zone_id)
+	if hud and is_inside_tree() and player:
+		hud.show_message(GameData.text(str(z.data.name)), 2.0)
+
+## The neighbours of the start zone, in at once when the hero starts next to an edge (never in normal play).
+func _open_neighbours_now() -> void:
+	for e in current.edge_markers():
+		if str(e.get_meta("closed")) != "":
+			continue
+		var d := -current.layout.past_edge(current.layout.edge(e.name), _xz(player.global_position))
+		if d < PRELOAD_M:
+			_request(str(e.get_meta("to")))
+
+func _request(id: String) -> void:
+	if zones.has(id) or _loading.has(id):
+		return
+	var path := zone_path(id)
+	if ResourceLoader.load_threaded_request(path, "", true) == OK:
+		_loading[id] = path
+		# Its monster families load in the background too (their models), and are warmed while it dresses.
+		for f: String in GameData.zone(id).get("families", []):
+			ResourceLoader.load_threaded_request("res://data/enemies/%s.tres" % f, "", true)
+	else:
+		_load_now(id)
+
+func _process(delta: float) -> void:
+	super._process(delta)
+	if current == null or not ready_done:
+		return
+	_tick_loads()
+	if not _busy:
+		_tick_edges()
+		_tick_spawns()
+		_tick_waypoint()
+	_autosave_t -= delta
+	if _autosave_t <= 0.0:
+		_autosave_t = AUTOSAVE_S
+		save_game()
+
+func _tick_loads() -> void:
+	for id: String in _loading.keys():
+		var st := ResourceLoader.load_threaded_get_status(_loading[id])
+		if st == ResourceLoader.THREAD_LOAD_LOADED:
+			var t0 := Time.get_ticks_usec()
+			var packed: PackedScene = ResourceLoader.load_threaded_get(_loading[id])
+			_loading.erase(id)
+			var z: Zone = packed.instantiate()
+			var t1 := Time.get_ticks_usec()
+			_add_zone(z)
+			load_log.append([id, "instantiate", t1 - t0])
+			load_log.append([id, "add", Time.get_ticks_usec() - t1])
+			_pending_open[id] = true
+			return                      # one big step a frame
+		elif st == ResourceLoader.THREAD_LOAD_FAILED or st == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+			push_error("Overworld: zone %s failed to load" % id)
+			_loading.erase(id)
+	for id: String in _pending_open.keys():
+		var z: Zone = zones[id]
+		if not z.dressed:
+			var t0 := Time.get_ticks_usec()
+			z.step_dressing(DRESS_BUDGET_US)
+			load_log.append([id, "dress", Time.get_ticks_usec() - t0])
+			if z.dressed:
+				_after_dressed(z)
+			return
+		var t0 := Time.get_ticks_usec()
+		_join(z)
+		load_log.append([id, "join", Time.get_ticks_usec() - t0])
+		_pending_open.erase(id)
+		return
+
+## Opens the edges between a zone that is in and every loaded neighbour.
+func _join(z: Zone) -> void:
+	for e in z.edge_markers():
+		var other: Zone = zones.get(str(e.get_meta("to")))
+		if other and other.dressed and str(e.get_meta("closed")) == "":
+			z.set_edge_open(e.name, true)
+			other.set_edge_open(e.name, true)
+
+func is_zone_ready(id: String) -> bool:
+	return zones.has(id) and not _pending_open.has(id) and (zones[id] as Zone).dressed
+
+func _tick_edges() -> void:
+	var hero := _xz(player.global_position)
+	# Which zone the hero is in.
+	if not current.contains(player.global_position):
+		for z: Zone in zones.values():
+			if z != current and not z.is_cellar() and z.contains(player.global_position):
+				_set_current(z)
+				break
+	# Load ahead, fade if the hero is at an edge that is not ready, free what is far behind.
+	var waiting := false
+	for e in current.edge_markers():
+		if str(e.get_meta("closed")) != "":
+			continue
+		var to := str(e.get_meta("to"))
+		var before := -current.layout.past_edge(current.layout.edge(e.name), hero)
+		if before < PRELOAD_M:
+			_request(to)
+		if before < 4.0 and not current.edge_open(e.name):
+			waiting = true
+	if waiting:
+		if _fade.color.a < 0.05:
+			fades += 1
+		_fade.color.a = minf(1.0, _fade.color.a + get_process_delta_time() / FADE_TIME)
+	elif not _busy and _fade.color.a > 0.0:
+		_fade.color.a = maxf(0.0, _fade.color.a - get_process_delta_time() / FADE_TIME)
+	for id: String in zones.keys():
+		var z: Zone = zones[id]
+		if z == current or z.is_cellar():
+			continue
+		# Far behind: past the shared edge by more than UNLOAD_M (or not a neighbour at all).
+		var e := current.layout.edge(_edge_between(current.zone_id, id))
+		if e.is_empty() or -current.layout.past_edge(e, hero) > UNLOAD_M:
+			_free_zone(id)
+
+func _edge_between(a: String, b: String) -> String:
+	var z: Zone = zones.get(a)
+	if z:
+		for e in z.edge_markers():
+			if str(e.get_meta("to")) == b:
+				return e.name
+	return ""
+
+## A family's first spawn builds its merged model and materials: done ahead, as a dressing step, so the first pack
+## of a new family never costs a frame.
+var _warm := {}
+func warm_family(f: String) -> void:
+	if _warm.has(f):
+		return
+	_warm[f] = true
+	var def := GameData.enemy_def(f)
+	var model := def.model_scene.instantiate()
+	ModelPrep.merge_skinned(model, def.model_scene.resource_path)
+	model.free()
+	for v: String in ["normal", "champion", "unique", "minion"]:
+		crowd.materials_for(def, v)
+		crowd.materials_for(def, v, true)
+
+# --- Packs ---------------------------------------------------------------------------------------------
+
+func _tick_spawns() -> void:
+	var hero := player.global_position
+	var spawned_one := false
+	for z: Zone in zones.values():
+		if not z.dressed or z.is_cellar() != current.is_cellar():
+			continue
+		var mem: Dictionary = memory[z.zone_id]
+		for m in z.spawn_markers():
+			if mem.spawned.has(m.name):
+				continue
+			if _flat_dist(m.global_position, hero) < SPAWN_M and not spawned_one:
+				spawn_pack(z, m)
+				spawned_one = true
+	# Put away far, sleeping packs.
+	var groups := {}
+	for e in crowd.enemies:
+		if e.has_meta("zone") and e.team == Enemy.Team.HOSTILE:
+			var key := "%s/%s" % [e.get_meta("zone"), e.get_meta("pack_name")]
+			if not groups.has(key):
+				groups[key] = []
+			groups[key].append(e)
+	for key: String in groups:
+		var list: Array = groups[key]
+		var far := true
+		for e: Enemy in list:
+			if e.aggro or _flat_dist(e.global_position, hero) < DESPAWN_M:
+				far = false
+				break
+		if far:
+			var zid := key.get_slice("/", 0)
+			for e: Enemy in list:
+				crowd.enemies.erase(e)
+				e.queue_free()
+			(memory[zid].spawned as Dictionary).erase(key.get_slice("/", 1))
+
+## Spawns one pack from its marker: its families, variant, affixes and minions, at the zone's monster level for
+## its place on the road; members that died before (zone memory) stay dead.
+func spawn_pack(z: Zone, m: Marker3D) -> Array[Enemy]:
+	var mem: Dictionary = memory[z.zone_id]
+	mem.spawned[m.name] = true
+	var dead: Array = mem.dead.get(m.name, [])
+	var mix: Dictionary = m.get_meta("mix")
+	var variant: String = m.get_meta("variant")
+	var affixes: Array = m.get_meta("affixes")
+	var minions: int = m.get_meta("minions")
+	var minion_affix: String = m.get_meta("minion_affix")
+	var radius: float = m.get_meta("radius")
+	var title: String = m.get_meta("title")
+	var level := z.monster_level(float(m.get_meta("progress")), Tuning.world_tier + 1)
+	var members := []
+	var fams := mix.keys()
+	fams.sort()
+	if variant == "unique":
+		members.append([fams[0], "unique"])
+		for i in minions:
+			members.append([fams[0], "minion"])
+	else:
+		for f: String in fams:
+			for i in int(mix[f]):
+				members.append([f, variant])
+	var pack := _pack_counter
+	_pack_counter += 1
+	var map := get_world_3d().navigation_map
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(z.zone_id + m.name)
+	var out: Array[Enemy] = []
+	for i in members.size():
+		var a := TAU * i / maxf(1.0, members.size()) + rng.randf_range(-0.3, 0.3)
+		var r := 0.0 if (i == 0 and variant == "unique") else radius * rng.randf_range(0.35, 1.0)
+		if dead.has(i):
+			continue
+		var p := m.global_position + Vector3(cos(a) * r, 0.0, sin(a) * r)
+		p = crowd.ground(NavigationServer3D.map_get_closest_point(map, p))
+		var role: String = members[i][1]
+		var opts := {"level": level, "variant": role, "pack": pack, "aggro": false}
+		if role == "unique":
+			opts["affixes"] = affixes
+			if title != "":
+				opts["name"] = GameData.text(title)
+		elif role == "minion":
+			opts["affixes"] = [minion_affix] if minion_affix != "" else []
+		var e := crowd.spawn_enemy(GameData.enemy_def(members[i][0]), p, opts)
+		e.facing = Vector3(-cos(a), 0, -sin(a))
+		e.set_meta("zone", z.zone_id)
+		e.set_meta("pack_name", m.name)
+		e.set_meta("idx", i)
+		out.append(e)
+	return out
+
+func _despawn_zone(id: String) -> void:
+	for list: Array in [crowd.enemies, crowd.dying]:
+		for e: Enemy in list.duplicate():
+			if e.has_meta("zone") and e.get_meta("zone") == id:
+				list.erase(e)
+				e.queue_free()
+	if memory.has(id):
+		memory[id].spawned = {}
+
+func _on_enemy_died(e: Enemy, killer: Node) -> void:
+	if e.has_meta("zone") and e.team == Enemy.Team.HOSTILE:
+		var mem: Dictionary = memory.get(str(e.get_meta("zone")), {})
+		if not mem.is_empty():
+			var key := str(e.get_meta("pack_name"))
+			if not mem.dead.has(key):
+				mem.dead[key] = []
+			(mem.dead[key] as Array).append(int(e.get_meta("idx")))
+	super._on_enemy_died(e, killer)
+	if events:
+		events.on_enemy_died(e)
+
+## How many members a zone's packs have, alive or dead (tests: density).
+func pack_total(z: Zone, variant := "") -> int:
+	var n := 0
+	for m in z.spawn_markers():
+		if variant != "" and m.get_meta("variant") != variant:
+			continue
+		if m.get_meta("variant") == "unique":
+			n += 1 + int(m.get_meta("minions"))
+		else:
+			for f: String in (m.get_meta("mix") as Dictionary):
+				n += int(m.get_meta("mix")[f])
+	return n
+
+# --- Waypoints, travel, cellars -------------------------------------------------------------------------
+
+func _tick_waypoint() -> void:
+	var wp := current.waypoint_point()
+	if wp == Vector3.INF:
+		return
+	var near := _flat_dist(wp, player.global_position) <= WAYPOINT_TOUCH
+	if near and not _wp_was_near:
+		touch_waypoint(current.zone_id)
+	_wp_was_near = near
+
+## Touching a waypoint: found (once), and it becomes where you wake after a quit or a death.
+func touch_waypoint(id: String) -> void:
+	var st := player.state
+	var found := st.find_waypoint(id)
+	st.location = id
+	if current.dressing:
+		current.dressing.set_waypoint_lit(true)
+	if found and hud:
+		hud.show_message(GameData.text("msg_waypoint_found") % GameData.text(str(GameData.zone(id).name)), 3.0)
+	save_game()
+
+func _light_waypoints() -> void:
+	for z: Zone in zones.values():
+		if z.dressing:
+			z.dressing.set_waypoint_lit(player.state.waypoints.has(z.zone_id))
+
+## Travel to a found waypoint (the menu's choice): a fade, the zone in, the hero beside its fire.
+func travel_to(id: String) -> bool:
+	if _busy or not player.state.waypoints.has(id):
+		return false
+	_busy = true
+	travels += 1
+	await _fade_to(1.0)
+	_leave_cellar_silently()
+	for zid: String in zones.keys():
+		if zid != id:
+			_free_zone(zid)
+	for zid: String in _loading.keys():
+		ResourceLoader.load_threaded_get(_loading[zid])
+	_loading.clear()
+	var z := _load_now(id)
+	current = null
+	_set_current(z)
+	crowd.clear_hostiles()
+	for zz: String in memory:
+		memory[zz].spawned = {}
+	player.state.location = id
+	player.revive_at(_arrival_point(z))
+	rig.snap()
+	_wp_was_near = true
+	await navigation_ready()
+	_open_neighbours_now()
+	save_game()
+	await _fade_to(0.0)
+	_busy = false
+	return true
+
+func _arrival_point(z: Zone) -> Vector3:
+	if z.is_town():
+		return z.start_point()
+	return z.start_point()
+
+func _fade_to(a: float) -> void:
+	var from := _fade.color.a
+	var t := 0.0
+	while t < FADE_TIME:
+		t += get_process_delta_time()
+		_fade.color.a = lerpf(from, a, clampf(t / FADE_TIME, 0.0, 1.0))
+		await get_tree().process_frame
+	_fade.color.a = a
+
+func fade_alpha() -> float:
+	return _fade.color.a
+
+func in_cellar() -> bool:
+	return current != null and current.is_cellar()
+
+## Down a cellar's door: the room loads as an instance, the road stays where it is.
+func enter_cellar(id: String) -> bool:
+	if _busy or in_cellar():
+		return false
+	_busy = true
+	var door := current.place("Door_" + id)
+	_cellar_return = {"zone": current.zone_id, "pos": door.global_position if door else player.global_position}
+	await _fade_to(1.0)
+	var c := _load_now(id)
+	_set_current(c)
+	player.revive_at(c.start_point())
+	rig.snap()
+	await navigation_ready()
+	for m in c.spawn_markers():
+		if not memory[id].spawned.has(m.name):
+			spawn_pack(c, m)
+	await _fade_to(0.0)
+	_busy = false
+	return true
+
+## Up the cellar's stair: back to its door on the road.
+func leave_cellar() -> bool:
+	if _busy or not in_cellar():
+		return false
+	_busy = true
+	await _fade_to(1.0)
+	var back: Zone = zones.get(str(_cellar_return.zone))
+	var pos: Vector3 = _cellar_return.pos
+	_leave_cellar_silently()
+	if back == null:
+		back = _load_now(str(_cellar_return.get("zone", CharacterState.TOWN)))
+	_set_current(back)
+	player.revive_at(pos)
+	rig.snap()
+	await navigation_ready()
+	await _fade_to(0.0)
+	_busy = false
+	return true
+
+func _leave_cellar_silently() -> void:
+	if in_cellar():
+		var id := current.zone_id
+		_free_zone(id)
+		current = zones.get(str(_cellar_return.get("zone", "")))
+	_cellar_return = {}
+
+## The cellar's chest: once per area reset, the "cellar" treasure class at the cellar's monster level.
+func open_cellar_chest() -> void:
+	var mem: Dictionary = memory[current.zone_id]
+	if mem.chest:
+		if hud:
+			hud.show_message(GameData.text("msg_chest_empty"))
+		return
+	mem.chest = true
+	ui_sound("ui_chest_open")
+	var lvl := current.monster_level(0.5, Tuning.world_tier + 1)
+	var drops := Loot.roll_source("cellar", lvl, "normal", player.state.mod("magic_find"), loot_rng, Tuning.frozen_chance)
+	scatter(drops, current.place("Chest").global_position + Vector3(0, 0, 1.4))
+	if hud:
+		hud.show_message(GameData.text("msg_cellar_chest"))
+
+# --- The town's people ----------------------------------------------------------------------------------
+
+func _make_npcs(z: Zone) -> void:
+	npcs = {}
+	var looks := {"brannoc": Color(0.36, 0.27, 0.2), "tova": Color(0.42, 0.18, 0.2), "hessa": Color(0.3, 0.36, 0.44)}
+	for kind: String in looks:
+		var m := z.place(kind.capitalize())
+		if m == null:
+			continue
+		var n := Node3D.new()
+		n.name = kind.capitalize()
+		n.position = m.position
+		z.add_child(n)
+		var model: Node3D = (load("res://assets/characters/kenney_mini/character-female-a.glb") as PackedScene).instantiate()
+		model.scale = Vector3.ONE * 2.4
+		model.rotation.y = PI * 0.75
+		n.add_child(model)
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = looks[kind]
+		for mi in model.find_children("*", "MeshInstance3D"):
+			(mi as MeshInstance3D).material_override = mat
+		var ap := model.find_children("*", "AnimationPlayer")
+		if ap.size() > 0 and (ap[0] as AnimationPlayer).has_animation("idle"):
+			(ap[0] as AnimationPlayer).get_animation("idle").loop_mode = Animation.LOOP_LINEAR
+			(ap[0] as AnimationPlayer).play("idle")
+		var l := Label3D.new()
+		l.name = "Sign"
+		l.text = GameData.text("npc_" + kind)
+		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		l.fixed_size = true
+		l.pixel_size = 0.0008
+		l.font_size = 24
+		l.outline_size = 6
+		l.modulate = Color(0.85, 0.82, 0.75)
+		l.position = Vector3(0, 2.6, 0)
+		n.add_child(l)
+		npcs[kind] = n
+
+func open_keeper(kind: String) -> void:
+	match kind:
+		"brannoc":
+			_shop_vendor = vendor
+			shop_title = "panel_shop"
+		"tova":
+			_shop_vendor = healer
+			shop_title = "panel_tova"
+			player.refill()
+			if hud:
+				hud.show_message(GameData.text("msg_tova_heal"))
+		"hessa":
+			_shop_vendor = gambler
+			shop_title = "panel_hessa"
+	_shop_vendor.on_open(player.state.level, _clock)
+	shop_open = true
+	if menu:
+		menu.open_inventory("shop")
+
+func open_shop() -> void:
+	open_keeper("brannoc")
+
+## Tova's respec (§4.1), from the healer's panel or the menu.
+func respec() -> String:
+	var why := Healer.respec(player.state)
+	if hud:
+		hud.show_message(GameData.text("msg_respec") if why == "" else GameData.text("msg_respec_level") % Healer.RESPEC_FREE_UNTIL)
+	return why
+
+# --- Things to use --------------------------------------------------------------------------------------
+
+func _places() -> Array:
+	var out := []
+	if current == null:
+		return out
+	for m in current.places():
+		var kind := str(m.get_meta("kind", ""))
+		var reach := NPC_REACH
+		if m.name == "Waypoint":
+			kind = "waypoint"
+			reach = 3.0
+		elif m.name.begins_with("Door_"):
+			kind = "cellar_door"
+			reach = 3.2
+		elif m.name == "Exit":
+			kind = "cellar_exit"
+			reach = 3.0
+		elif m.name == "Event":
+			kind = "event"
+			reach = 3.4
+			if events == null or not events.can_start(current.zone_id):
+				continue
+		elif kind == "fire":
+			reach = FIRE_REACH
+		if kind == "" or kind == "start":
+			continue
+		var p := {"kind": kind, "pos": m.global_position, "reach": reach, "marker": m}
+		out.append(p)
+	return out
+
+func use(what: Dictionary) -> bool:
+	if what.is_empty():
+		return false
+	match str(what.kind):
+		"fire": rest()
+		"stash": open_stash()
+		"chest": open_chest()
+		"cellar_chest": open_cellar_chest()
+		"brannoc", "tova", "hessa": open_keeper(str(what.kind))
+		"waypoint":
+			touch_waypoint(current.zone_id)
+			if waypoint_menu:
+				waypoint_menu.open()
+		"cellar_door": enter_cellar(str((what.marker as Marker3D).get_meta("cellar")))
+		"cellar_exit": leave_cellar()
+		"event": events.start(current.zone_id)
+		"item": return pick_up(what.entry)
+	return true
+
+func click_interact(screen_pos: Vector2, ground_point: Vector3) -> bool:
+	var e := ground.at_screen(rig.camera, screen_pos, ground_point)
+	var what := {}
+	if not e.is_empty():
+		what = {"kind": "item", "pos": e.pos, "entry": e, "reach": ITEM_REACH}
+	else:
+		for pl: Dictionary in _places():
+			if _flat_dist(ground_point, pl.pos) <= 1.6:
+				what = pl
+				break
+	if what.is_empty():
+		return false
+	if _flat_dist(player.global_position, what.pos) <= float(what.get("reach", NPC_REACH)):
+		use(what)
+	else:
+		_pending = what
+		player.move_to(NavigationServer3D.map_get_closest_point(get_world_3d().navigation_map, what.pos))
+	return true
+
+func interact_point(_p: Vector3) -> bool:
+	return false
+
+const HINTS := {"fire": "msg_rest_hint", "chest": "hint_chest", "stash": "hint_stash", "brannoc": "hint_brannoc",
+	"item": "hint_pickup", "tova": "hint_tova", "hessa": "hint_hessa", "waypoint": "hint_waypoint",
+	"cellar_door": "hint_cellar", "cellar_exit": "hint_cellar_exit", "cellar_chest": "hint_chest", "event": "hint_event"}
+
+func _hint_for(kind: String) -> String:
+	return GameData.text(HINTS.get(kind, "hint_pickup"))
+
+func _chest_point() -> Vector3:
+	var m := current.place("Chest") if current else null
+	return m.global_position if m else player.global_position
+
+# --- Rest, death, saving --------------------------------------------------------------------------------
+
+## Rest at the town fire: everything comes back and the areas reset (§8).
+func rest() -> void:
+	rests += 1
+	player.refill()
+	reset_area()
+	save_game()
+	if hud:
+		hud.show_message(GameData.text("msg_rest_town"))
+
+## The area reset (§8): every zone's dead come back, cellar chests fill, events can be run again.
+func reset_area() -> void:
+	crowd.clear_hostiles()
+	crowd.corpses.clear()
+	projectiles.clear()
+	for zid: String in memory:
+		memory[zid] = {"dead": {}, "spawned": {}, "chest": false}
+	if events:
+		events.reset()
+
+func respawn_point() -> Vector3:
+	if current == null:
+		return Vector3.ZERO
+	return current.start_point()
+
+func nav_probe_point() -> Vector3:
+	return respawn_point()
+
+func is_navigation_ready() -> bool:
+	if current == null:
+		return false
+	var map := get_world_3d().navigation_map
+	if NavigationServer3D.map_get_iteration_id(map) == 0:
+		return false
+	return NavigationServer3D.map_get_closest_point_owner(map, current.start_point()) == current.region.get_rid()
+
+## Death: back at the last waypoint's fire (or the town's), with your gear (§4.1).
+func respawn_hero() -> void:
+	var id := player.state.location
+	if current and current.zone_id == id and not in_cellar():
+		player.revive_at(current.start_point())
+	else:
+		player.state.find_waypoint(id)
+		await travel_to(id)
+	save_game()
+
+func save_game() -> void:
+	if save_enabled:
+		super.save_game()
+		var err := shared.save_to(shared_path)
+		if err != OK:
+			push_warning("Overworld: shared stash save failed (%s)" % error_string(err))
+
+static func _xz(p: Vector3) -> Vector2:
+	return Vector2(p.x, p.z)

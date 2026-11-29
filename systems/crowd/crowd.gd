@@ -289,6 +289,7 @@ func clear() -> void:
 	_attackers.clear()
 
 func clear_hostiles() -> void:
+	clear_casters()
 	for list: Array in [enemies, dying]:
 		for e: Enemy in list:
 			e.queue_free()
@@ -409,9 +410,12 @@ func enemy_strike(e: Enemy, foe: Node3D) -> void:
 		hero_struck.emit(e)
 
 ## Damage to any crowd body. Returns true if it killed it.
-func damage_enemy(e: Enemy, amount: float, source: Node = null) -> bool:
+## `kind` (M4a): "physical", "blood", "fire", "cold" or "" (untyped): the Iceskin and Heatless affixes and a
+## Rime-Caller's ice shield change what lands (Enemy.taken()).
+func damage_enemy(e: Enemy, amount: float, source: Node = null, kind := "") -> bool:
 	if not is_instance_valid(e) or not e.alive:
 		return false
+	amount = e.taken(amount, kind)
 	var killed := e.take_hit(amount)
 	enemy_damaged.emit(e, amount, source)
 	if source is Enemy and e.team == Enemy.Team.ALLY:
@@ -577,6 +581,7 @@ func _physics_process(delta: float) -> void:
 	for a in allies:
 		a.move_tick(delta, true)
 	move_us = Time.get_ticks_usec() - t1
+	_tick_casters(delta)
 
 ## The hero died: every hostile forgets it and walks home.
 func calm_all() -> void:
@@ -735,3 +740,148 @@ func _fill_batch(b: Dictionary, list: Array) -> void:
 		mmi.custom_aabb = AABB(lo + VAT_PAD_MIN, hi - lo + VAT_PAD_SIZE)
 	else:
 		mmi.custom_aabb = AABB(Vector3.ZERO, Vector3.ONE * 0.01)
+
+# --- M4a: the Rime-Callers' shards and ice shields ---------------------------------------------------------
+
+var _shards: Array = []               ## {node, pos, dir, left, src}
+var _tells: Array = []                ## {node, t}: the pale blue aim lines of shards being wound up
+var _shielded: Array[Enemy] = []
+var shards_hit := 0                   ## shards that hit the hero (tests)
+static var _shard_mesh: Mesh
+static var _tell_mat: StandardMaterial3D
+static var _shell_mesh: SphereMesh
+
+## The tell (§7 telegraph rule 2: cold is pale blue with a dark edge): a line on the ground along the shard's path
+## for as long as the wind-up lasts.
+func caster_tell(e: Enemy, at: Vector3) -> void:
+	if _tell_mat == null:
+		_tell_mat = StandardMaterial3D.new()
+		_tell_mat.albedo_color = Color(0.62, 0.85, 1.0, 0.55)
+		_tell_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_tell_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_tell_mat.emission_enabled = true
+		_tell_mat.emission = Color(0.4, 0.75, 1.0)
+	var from := e.global_position
+	var dir := at - from
+	dir.y = 0.0
+	if dir.length() < 0.1:
+		return
+	var len := e.def.cast_range + 2.0
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.7, 0.02, len)
+	mi.mesh = bm
+	mi.material_override = _tell_mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	mi.global_position = from + dir.normalized() * len * 0.5 + Vector3(0, 0.06, 0)
+	mi.rotation.y = atan2(dir.x, dir.z)
+	_tells.append({"node": mi, "t": e.def.tell})
+
+## The shard leaves the caster towards where the hero stood when the tell began.
+func caster_shard(e: Enemy, at: Vector3) -> void:
+	if _shard_mesh == null:
+		var p := PrismMesh.new()
+		p.size = Vector3(0.18, 0.7, 0.18)
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(0.75, 0.9, 1.0)
+		m.emission_enabled = true
+		m.emission = Color(0.5, 0.85, 1.0)
+		m.emission_energy_multiplier = 2.0
+		p.material = m
+		_shard_mesh = p
+	var dir := at - e.global_position
+	dir.y = 0.0
+	dir = dir.normalized() if dir.length() > 0.1 else e.facing
+	var mi := MeshInstance3D.new()
+	mi.mesh = _shard_mesh
+	add_child(mi)
+	var pos := e.global_position + Vector3(0, 1.1, 0) + dir * 0.6
+	mi.global_position = pos
+	mi.look_at(pos + dir, Vector3.UP)
+	mi.rotate_object_local(Vector3.RIGHT, -PI * 0.5)
+	_shards.append({"node": mi, "pos": pos, "dir": dir, "left": e.def.cast_range + 4.0, "src": e, "speed": e.def.shard_speed})
+
+## Puts an ice shield on a pack-mate within 9 m that is fighting and has none (the most hurt first). True if one went on.
+func shield_ally(e: Enemy) -> bool:
+	if e.def.shield_share <= 0.0:
+		return false
+	var best: Enemy = null
+	var best_share := 2.0
+	for o in enemies:
+		if o == e or not o.alive or o.has_shield() or not o.aggro:
+			continue
+		if o.global_position.distance_squared_to(e.global_position) > 81.0:
+			continue
+		var share := o.health / maxf(1.0, o.max_health)
+		if share < best_share:
+			best_share = share
+			best = o
+	if best == null:
+		return false
+	best.shield = e.def.shield_share * best.max_health
+	best.shield_t = e.def.shield_time
+	if _shell_mesh == null:
+		_shell_mesh = SphereMesh.new()
+		_shell_mesh.radius = 0.9
+		_shell_mesh.height = 2.2
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(0.6, 0.85, 1.0, 0.25)
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.emission_enabled = true
+		m.emission = Color(0.35, 0.7, 1.0)
+		m.emission_energy_multiplier = 0.6
+		_shell_mesh.material = m
+	var shell := best.get_node_or_null("IceShell") as MeshInstance3D
+	if shell == null:
+		shell = MeshInstance3D.new()
+		shell.name = "IceShell"
+		shell.mesh = _shell_mesh
+		shell.position = Vector3(0, 1.0, 0)
+		shell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		best.add_child(shell)
+	shell.visible = true
+	if not _shielded.has(best):
+		_shielded.append(best)
+	return true
+
+func _tick_casters(delta: float) -> void:
+	for i in range(_tells.size() - 1, -1, -1):
+		_tells[i].t -= delta
+		if _tells[i].t <= 0.0:
+			(_tells[i].node as Node).queue_free()
+			_tells.remove_at(i)
+	for i in range(_shards.size() - 1, -1, -1):
+		var s: Dictionary = _shards[i]
+		var step := float(s.speed) * delta
+		s.pos = (s.pos as Vector3) + (s.dir as Vector3) * step
+		s.left = float(s.left) - step
+		(s.node as Node3D).global_position = s.pos
+		var hit := false
+		if player and player.get("alive") and is_instance_valid(s.src):
+			var d := (s.pos as Vector3) - player.global_position
+			d.y = 0.0
+			if d.length() < 0.8:
+				hit = true
+				shards_hit += 1
+				player.call("take_enemy_hit", s.src)
+		if hit or float(s.left) <= 0.0:
+			(s.node as Node).queue_free()
+			_shards.remove_at(i)
+	for i in range(_shielded.size() - 1, -1, -1):
+		var e := _shielded[i]
+		if not is_instance_valid(e):
+			_shielded.remove_at(i)
+		elif not e.has_shield() or not e.alive:
+			var shell := e.get_node_or_null("IceShell") as Node3D
+			if shell:
+				shell.visible = false
+			_shielded.remove_at(i)
+
+func clear_casters() -> void:
+	for list: Array in [_shards, _tells]:
+		for s: Dictionary in list:
+			if is_instance_valid(s.node):
+				(s.node as Node).queue_free()
+		list.clear()
+	_shielded.clear()

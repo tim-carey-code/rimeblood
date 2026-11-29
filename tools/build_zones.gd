@@ -1,0 +1,313 @@
+extends "res://tools/build_arena.gd"
+## M4a: builds every zone scene (scenes/zones/<id>.tscn) from its layout (scripts/world/zones/*_layout.gd) and
+## data/world/zones.json, and the world scene that holds them (scenes/main/world.tscn: the hero, camera, crowd,
+## moon, Saltwick's fire, and an empty Zones node the game loads zones into). Per zone: a floor under the walkable
+## ground, invisible walls along its edge, a cap across the road at each edge (the game opens it when the next zone
+## is in), colliders for obstacles, huts and the town's houses, the baked navmesh (unreachable islands removed), a
+## navigation link over each edge, and markers: packs (with their mix, variant and place along the road), the
+## waypoint, cellar doors, the event, the town's people. What you see is built at run time
+## (scripts/world/zone_dressing.gd). Re-run after editing a layout or the zone data:
+##   godot --headless --audio-driver Dummy --path . --import
+##   godot --headless --audio-driver Dummy --path . -s res://tools/build_zones.gd
+## A rebuild of an unchanged layout is byte-identical (stable node ids, seeded layouts).
+
+const WALL_HEIGHT := 4.0
+const WORLD_OUT := "res://scenes/main/world.tscn"
+const DATA := "res://data/world/zones.json"
+
+var _data: Dictionary
+var _failed := false
+
+func _build() -> void:
+	_data = JSON.parse_string(FileAccess.get_file_as_string(DATA))
+	var zones: Dictionary = _data.zones
+	for zid: String in zones:
+		var z: Dictionary = zones[zid]
+		var script: GDScript = load(z.layout)
+		var lay: ZoneLayout = script.new(zid) if z.kind == "cellar" else script.new()
+		_build_zone(zid, z, lay)
+	_build_world()
+	quit(1 if _failed else 0)
+
+func _build_zone(zid: String, z: Dictionary, lay: ZoneLayout) -> void:
+	var zone := Node3D.new()
+	zone.name = "Zone_" + zid
+	zone.set_script(load("res://scripts/world/zone.gd"))
+	zone.set("zone_id", zid)
+	var region := NavigationRegion3D.new()
+	region.name = "NavRegion"
+	var nm := NavigationMesh.new()
+	nm.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
+	nm.agent_radius = 0.5
+	nm.agent_height = 2.0
+	nm.agent_max_climb = 0.25
+	nm.cell_size = 0.25
+	nm.cell_height = 0.25
+	region.navigation_mesh = nm
+	root.add_child(region)
+	var floor_poly: PackedVector2Array = Geometry2D.offset_polygon(lay.walk, 1.5)[0]
+	_floor(region, floor_poly)
+	# Walls along the walkable edge; the segments at an edge's far end become its cap.
+	var walk := lay.walk
+	var caps := {}
+	for i in walk.size():
+		var a: Vector2 = walk[i]
+		var b: Vector2 = walk[(i + 1) % walk.size()]
+		var mid := (a + b) * 0.5
+		var cap_of := ""
+		for e: Dictionary in lay.edges:
+			var end: Vector2 = (e.at as Vector2) + (e.out as Vector2) * ZoneLayout.OVERLAP
+			if mid.distance_to(end) < float(e.half) + 1.0 and absf((b - a).normalized().dot(e.out as Vector2)) < 0.3:
+				cap_of = e.id
+		if cap_of != "":
+			var cap := _wall(region, "Cap_" + cap_of, a, b)
+			cap.set_meta("edge", cap_of)
+			caps[cap_of] = true
+		else:
+			_wall(region, "Edge%03d" % i, a, b)
+	for e: Dictionary in lay.edges:
+		if not caps.has(e.id):
+			push_error("build_zones: %s: no cap found for edge %s" % [zid, e.id])
+			_failed = true
+	# Obstacles on the ground, huts and houses.
+	for i in lay.obstacles.size():
+		var o: Dictionary = lay.obstacles[i]
+		var size: Vector3 = o.size
+		if size == Vector3.ZERO:
+			continue
+		var at: Vector2 = o.at
+		var body := _block(region, "Obstacle%02d" % i, Vector3(at.x, size.y * 0.5, at.y), size, null)
+		body.rotation.y = float(o.rot)
+	for h: Array in lay.huts:
+		var r := Rect2(float(h[1]), float(h[2]), float(h[3]) * ZoneLayout.CELL, float(h[4]) * ZoneLayout.CELL)
+		var height := float(h[5]) * ZoneLayout.CELL
+		_block(region, String(h[0]), Vector3(r.get_center().x, height * 0.5, r.get_center().y), Vector3(r.size.x, height, r.size.y), null)
+	if zid == "saltwick":
+		_town_colliders(region, lay)
+	if lay.kind == "outdoor" or lay.kind == "town":
+		pass
+	# Colliders carry no mesh: the dressing draws everything (the occluder fade skips bodies without a "Mesh").
+	for n in region.get_children():
+		var m := n.get_node_or_null("Mesh")
+		if m:
+			n.remove_child(m)
+			m.free()
+	# Each zone's navmesh stops at its edge lines (a wall there while baking only): the two zones' meshes never
+	# overlap, and the short links over each line are the only way across.
+	var cuts := []
+	for e: Dictionary in lay.edges:
+		var side := Vector2(-(e.out as Vector2).y, (e.out as Vector2).x)
+		var at: Vector2 = e.at
+		cuts.append(_wall(region, "BakeCut_" + e.id, at - side * (float(e.half) + 3.0), at + side * (float(e.half) + 3.0)))
+	region.bake_navigation_mesh(false)
+	for c: Node in cuts:
+		region.remove_child(c)
+		c.free()
+	var baked := region.navigation_mesh.get_polygon_count()
+	region.navigation_mesh = _keep_reachable(region.navigation_mesh, Vector3(lay.hero_start.x, 0.0, lay.hero_start.y))
+	var polys := region.navigation_mesh.get_polygon_count()
+	print("build_zones: %s: navmesh %d polygons (%d unreachable removed)" % [zid, polys, baked - polys])
+	if polys == 0:
+		_failed = true
+	root.remove_child(region)
+	zone.add_child(region)
+	# Links over each edge (start and end beyond the overlap, so each lands on one zone's mesh only).
+	var links := Node3D.new()
+	links.name = "Links"
+	zone.add_child(links)
+	var edges_node := Node3D.new()
+	edges_node.name = "Edges"
+	zone.add_child(edges_node)
+	for e: Dictionary in lay.edges:
+		var m := Marker3D.new()
+		m.name = e.id
+		m.position = Vector3((e.at as Vector2).x, 0.0, (e.at as Vector2).y)
+		for k: String in ["to", "out", "half", "kind"]:
+			m.set_meta(k, e[k])
+		m.set_meta("closed", e.get("closed", ""))
+		edges_node.add_child(m)
+		if e.get("closed", "") == "":
+			# Three short links straight over the line (centre and either side), from this zone's mesh to the
+			# neighbour's; both zones build the same three, the game turns them on while the neighbour is in.
+			var side := Vector2(-(e.out as Vector2).y, (e.out as Vector2).x)
+			for k in 3:
+				var off := side * float(e.half) * 0.5 * (k - 1)
+				var link := NavigationLink3D.new()
+				link.name = "Link_%s_%d" % [e.id, k]
+				var a: Vector2 = (e.at as Vector2) + off - (e.out as Vector2) * 1.4
+				var b: Vector2 = (e.at as Vector2) + off + (e.out as Vector2) * 1.4
+				link.bidirectional = true
+				link.start_position = Vector3(a.x, 0.0, a.y)
+				link.end_position = Vector3(b.x, 0.0, b.y)
+				link.enabled = false
+				links.add_child(link)
+	# Markers.
+	var places := Node3D.new()
+	places.name = "Places"
+	zone.add_child(places)
+	_marker(places, "Start", lay.hero_start, {})
+	if lay.waypoint != Vector2.INF:
+		_marker(places, "Waypoint", lay.waypoint, {})
+	for c: Dictionary in lay.cellar_doors:
+		_marker(places, "Door_" + c.id, c.at, {"cellar": c.id, "out": c.out})
+	if not lay.event.is_empty():
+		_marker(places, "Event", lay.event.at, {"event": lay.event.id})
+	for p: Dictionary in lay.places:
+		_marker(places, String(p.kind).capitalize(), p.at, {"kind": p.kind})
+	if lay.kind == "cellar":
+		_marker(places, "Exit", lay.get("exit_at"), {})
+		_marker(places, "Chest", lay.get("chest_at"), {"kind": "cellar_chest"})
+	var spawns := Node3D.new()
+	spawns.name = "Spawns"
+	zone.add_child(spawns)
+	for p: Dictionary in lay.packs(z, _data.packs):
+		var m := _marker(spawns, p.name, p.at, {})
+		for k: String in ["mix", "variant", "affixes", "minions", "radius"]:
+			m.set_meta(k, p[k])
+		m.set_meta("minion_affix", p.get("minion_affix", ""))
+		m.set_meta("title", p.get("title", ""))
+		m.set_meta("progress", lay.progress(p.at))
+	var out := "res://scenes/zones/%s.tscn" % zid
+	_save(zone, out)
+
+## Saltwick's houses, props and fire ring (as M2's builder, from the town's rows).
+func _town_colliders(region: Node, lay: ZoneLayout) -> void:
+	var consts: Dictionary = (lay.get_script() as Script).get_script_constant_map()
+	var ring := StaticBody3D.new()
+	ring.name = "FireRing"
+	var rs := CollisionShape3D.new()
+	rs.name = "Shape"
+	var cyl := CylinderShape3D.new()
+	cyl.radius = 1.0
+	cyl.height = 0.8
+	rs.shape = cyl
+	rs.position.y = 0.4
+	ring.add_child(rs)
+	region.add_child(ring)
+	for h: Array in consts.HOUSES:
+		var r := Rect2(float(h[1]), float(h[2]), float(h[3]) * ZoneLayout.CELL, float(h[4]) * ZoneLayout.CELL)
+		var height := float(h[5]) * ZoneLayout.CELL
+		_block(region, String(h[0]), Vector3(r.get_center().x, height * 0.5, r.get_center().y), Vector3(r.size.x, height, r.size.y), null)
+	var props: Array = consts.PROPS
+	for i in props.size():
+		var p: Array = props[i]
+		var size: Vector3 = p[5]
+		if size == Vector3.ZERO:
+			continue
+		var body := _block(region, "Prop%02d" % i, Vector3(p[1], size.y * 0.5, p[2]), size, null)
+		body.rotation.y = deg_to_rad(float(p[3]))
+
+func _marker(parent: Node, n: String, at: Vector2, meta: Dictionary) -> Marker3D:
+	var m := Marker3D.new()
+	m.name = n
+	m.position = Vector3(at.x, 0.0, at.y)
+	for k: String in meta:
+		m.set_meta(k, meta[k])
+	parent.add_child(m)
+	return m
+
+func _save(node: Node, out: String) -> void:
+	_root = node as Node3D
+	_own(node)
+	var packed := PackedScene.new()
+	var err := packed.pack(node)
+	if err == OK:
+		DirAccess.make_dir_recursive_absolute(out.get_base_dir())
+		err = ResourceSaver.save(packed, out)
+	if err == OK:
+		err = _stable_ids(out)
+	print("build_zones: saved %s (%s)" % [out, error_string(err)])
+	if err != OK:
+		_failed = true
+	node.free()
+
+## The world: night, the moon, Saltwick's fire (the town sits at the origin), the hero, camera and crowd, and the
+## node zones load into. Script: scripts/world/overworld.gd.
+func _build_world() -> void:
+	var w := Node3D.new()
+	w.name = "World"
+	w.set_script(load("res://scripts/world/overworld.gd"))
+	var we := WorldEnvironment.new()
+	we.name = "WorldEnvironment"
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color(0.043, 0.059, 0.09)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.22, 0.31, 0.5)
+	env.volumetric_fog_enabled = true
+	we.environment = env
+	w.add_child(we)
+	var moon := DirectionalLight3D.new()
+	moon.name = "Moon"
+	moon.rotation_degrees = Vector3(-62.0, 60.0, 0.0)
+	moon.shadow_enabled = true
+	w.add_child(moon)
+	var fire := Node3D.new()
+	fire.name = "Fire"
+	w.add_child(fire)
+	var light := OmniLight3D.new()
+	light.name = "FireLight"
+	light.position = Vector3(0, 1.4, 0)
+	light.light_color = Color(1.0, 0.54, 0.16)
+	light.light_energy = 4.0
+	light.omni_range = 14.0
+	light.shadow_enabled = true
+	fire.add_child(light)
+	var zones := Node3D.new()
+	zones.name = "Zones"
+	w.add_child(zones)
+	var player: Node3D = load("res://scenes/player/player.tscn").instantiate()
+	player.name = "Player"
+	w.add_child(player)
+	var rig := Node3D.new()
+	rig.name = "CameraRig"
+	rig.set_script(load("res://scripts/camera/arpg_camera.gd"))
+	w.add_child(rig)
+	var cam := Camera3D.new()
+	cam.name = "Camera3D"
+	cam.current = true
+	cam.far = 900.0
+	rig.add_child(cam)
+	var crowd := Node3D.new()
+	crowd.name = "Crowd"
+	crowd.set_script(load("res://systems/crowd/crowd.gd"))
+	crowd.set("def", load("res://data/enemies/hollowed.tres"))
+	w.add_child(crowd)
+	_save(w, WORLD_OUT)
+
+func _floor(parent: Node, poly: PackedVector2Array) -> void:
+	var idx := Geometry2D.triangulate_polygon(poly)
+	var faces := PackedVector3Array()
+	for i in range(0, idx.size(), 3):
+		var t: Array[Vector3] = []
+		for k in 3:
+			var v: Vector2 = poly[idx[i + k]]
+			t.append(Vector3(v.x, 0.0, v.y))
+		if (t[1] - t[0]).cross(t[2] - t[0]).y > 0.0:
+			t = [t[0], t[2], t[1]]
+		faces.append_array(PackedVector3Array(t))
+	var body := StaticBody3D.new()
+	body.name = "Floor"
+	parent.add_child(body)
+	var shape := CollisionShape3D.new()
+	shape.name = "Shape"
+	var tri := ConcavePolygonShape3D.new()
+	tri.set_faces(faces)
+	shape.shape = tri
+	body.add_child(shape)
+
+func _wall(parent: Node, n: String, a: Vector2, b: Vector2) -> StaticBody3D:
+	var mid := (a + b) * 0.5
+	var len := a.distance_to(b)
+	var body := StaticBody3D.new()
+	body.name = n
+	body.position = Vector3(mid.x, WALL_HEIGHT * 0.5, mid.y)
+	body.rotation.y = -atan2(b.y - a.y, b.x - a.x)
+	parent.add_child(body)
+	var shape := CollisionShape3D.new()
+	shape.name = "Shape"
+	var box := BoxShape3D.new()
+	box.size = Vector3(len + 0.6, WALL_HEIGHT, 0.4)
+	shape.shape = box
+	body.add_child(shape)
+	return body

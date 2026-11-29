@@ -76,6 +76,8 @@ func _actions() -> Dictionary:
 		"toggle_labels": [_pad_button(JOY_BUTTON_BACK)],
 		"show_labels": [_key(KEY_ALT)],
 		"cycle_filter": [_key(KEY_Z)],
+		# M4a: the full map (plan §3: Tab; on a gamepad, hold View, read in scripts/ui/world_map.gd).
+		"map": [_key(KEY_TAB)],
 		# Menus (M1b): LB / RB switch tabs, LT / RT the inventory's side panel (Hearth-Pot, stash, shop). In the
 		# inventory the d-pad or left stick moves the cursor, A picks up and places, X is the quick move (equip,
 		# stash, sell), Y stokes the Hearth-Pot or drinks; the mouse clicks (right click = quick move). The arrow

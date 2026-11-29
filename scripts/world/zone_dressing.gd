@@ -1,0 +1,510 @@
+class_name ZoneDressing
+extends SquareDressing
+## What you see in an M4a zone, built at run time from its layout (scripts/world/zones/*_layout.gd; the builder made
+## only colliders, the navmesh and markers from the same table). Saltwick Hold is M2's square dressing over the
+## town's rows (houses, props, pines, the cliff, the backdrop), plus the market's new things. Drift Road and
+## Blackpine Wood: snow over the shoulder, pines and rocks (one MultiMesh per model), wrecked sledges, drifts, logs,
+## woodcutter huts (M2's kit houses), frozen streams, the sea ice below Drift Road, each edge's gate, bridge or pass,
+## the waypoint (a small fire in a stone ring: §2's fires are the waypoints), cellar doors and the event's props.
+## A cellar: a stone room with torches.
+## The work is split into steps (steps()) so a zone loading near an edge can build a few each frame (Zone).
+## Kenney kits (CC0), re-tinted by M2's prop shader; the look does the work.
+
+const ICE_COLOR := Color(0.16, 0.24, 0.34)
+const ROCK_MODELS := ["nature/rock_largeA", "nature/rock_largeB", "nature/rock_tallA", "nature/rock_tallB", "nature/stone_tallA"]
+
+var zl: ZoneLayout                    ## the zone's layout instance
+var y_offset := 0.0                   ## the snow sits a hair lower in each zone so overlapping grounds never fight
+var waypoint_fire: Node3D
+var waypoint_light: OmniLight3D
+var event_nodes: Array[Node3D] = []   ## the event's props (the cairn, or the frozen villagers)
+var torches := 0
+var trees_placed := 0
+var rocks_placed := 0
+var _tree_list: Array = []
+
+## The build, as a list of steps (callables); run them all for a synchronous build.
+func steps(w: Node3D, layout: ZoneLayout) -> Array[Callable]:
+	world = w
+	zl = layout
+	var out: Array[Callable] = []
+	if zl.kind == "town":
+		lay = zl.get_script()
+		out.append(_make_materials)
+		out.append(_ground)
+		var consts: Dictionary = (lay as Script).get_script_constant_map()
+		for h: Array in consts.HOUSES:
+			out.append(_house.bind(h))
+		out.append(func() -> void:
+			for p: Array in consts.PROPS:
+				_prop(str(p[0]), Vector3(p[1], 0.0, p[2]), deg_to_rad(float(p[3])), float(p[4])))
+		out.append(_pines)
+		out.append(_cliff_lip)
+		out.append(func() -> void:
+			var fire := w.get_node_or_null("Fire") as Node3D
+			if fire and fire.get_node_or_null("Flames") == null:
+				_fire(fire))
+		out.append(_backdrop)
+		out.append(_town_extras)
+	elif zl.kind == "cellar":
+		out.append(_make_materials)
+		out.append(_cellar)
+	else:
+		out.append(_make_materials)
+		out.append(_outdoor_ground)
+		# The trees are placed in their own step (the seeded scatter takes a few ms), then built in chunks.
+		var chunk := 150
+		out.append(func() -> void: _tree_list = zl.trees())
+		for i in range(0, zl.tree_count, chunk):
+			out.append(func() -> void: _trees(_tree_list.slice(i, i + chunk), i / chunk))
+		out.append(_rocks)
+		for h: Array in zl.huts:
+			out.append(_house.bind(h))
+		out.append(_obstacles)
+		out.append(_drifts)
+		out.append(_streams)
+		if zl.sea_side != 0:
+			out.append(_sea)
+	out.append(_edges)
+	out.append(_waypoint)
+	out.append(_cellar_doors)
+	out.append(_event_props)
+	return out
+
+func build_all(w: Node3D, layout: ZoneLayout) -> void:
+	for s in steps(w, layout):
+		s.call()
+
+func _ready() -> void:
+	# A dressing that is a zone's child reads the zone's CELL through `lay` for the huts (M2's _house).
+	pass
+
+# --- Outdoor --------------------------------------------------------------------------------------
+
+func _outdoor_ground() -> void:
+	lay = zl
+	var poly := zl.shoulder
+	var idx := Geometry2D.triangulate_polygon(poly)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in range(0, idx.size(), 3):
+		var t: Array[Vector3] = []
+		for k in 3:
+			var v: Vector2 = poly[idx[i + k]]
+			t.append(Vector3(v.x, y_offset, v.y))
+		if (t[1] - t[0]).cross(t[2] - t[0]).y > 0.0:
+			t = [t[0], t[2], t[1]]
+		for v in t:
+			st.set_normal(Vector3.UP)
+			st.set_uv(Vector2(v.x, v.z) * 0.1)
+			st.add_vertex(v)
+	ground = MeshInstance3D.new()
+	ground.name = "Snow"
+	ground.mesh = st.commit()
+	ground_material = ShaderMaterial.new()
+	ground_material.shader = GROUND_SHADER
+	# The snow shader treads at most 16 segments: the road's centre line, simplified to fit.
+	var line := zl.centre
+	var road: Array[Vector4] = []
+	var step := maxi(1, int(ceil(float(line.size() - 1) / 16.0)))
+	var i := 0
+	while i < line.size() - 1:
+		var j := mini(i + step, line.size() - 1)
+		road.append(Vector4(line[i][0], line[i][1], line[j][0], line[j][1]))
+		i = j
+	ground_material.set_shader_parameter("road", road)
+	ground_material.set_shader_parameter("road_count", road.size())
+	ground_material.set_shader_parameter("road_width", zl.road_width)
+	ground_material.set_shader_parameter("fire_xz", Vector2(9999.0, 9999.0))
+	ground.material_override = ground_material
+	add_child(ground)
+
+## Pines (black and close in Blackpine Wood): a MultiMesh per model for this chunk.
+func _trees(list: Array, chunk: int) -> void:
+	if zl.mood == "wood" and not _materials.has("_wood_done"):
+		_materials["leafsDark"] = _prop_material(Color(0.045, 0.085, 0.09), 1.0, 0.18, 0.82)
+		_materials["leafs"] = _prop_material(Color(0.05, 0.10, 0.10), 1.0, 0.18, 0.82)
+		_materials["_wood_done"] = true
+	var by_model := {}
+	for p: Array in list:
+		var k: int = p[2]
+		if not by_model.has(k):
+			by_model[k] = []
+		by_model[k].append(p)
+	for k: int in by_model:
+		_multimesh(PINE_MODELS[k], by_model[k], "Trees%d_%d" % [chunk, k])
+		trees_placed += (by_model[k] as Array).size()
+	pine_count = trees_placed
+
+func _rocks() -> void:
+	var by_model := {}
+	for p: Array in zl.rocks():
+		var k: int = p[2]
+		if not by_model.has(k):
+			by_model[k] = []
+		by_model[k].append(p)
+	for k: int in by_model:
+		_multimesh(ROCK_MODELS[k], by_model[k], "Rocks%d" % k)
+		rocks_placed += (by_model[k] as Array).size()
+
+func _multimesh(model: String, list: Array, n: String) -> void:
+	for part: Array in kit(model):
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = part[0]
+		mm.instance_count = list.size()
+		for i in list.size():
+			var p: Array = list[i]
+			var t := Transform3D(Basis(Vector3.UP, float(p[4])).scaled(Vector3.ONE * float(p[3])), Vector3(p[0], y_offset, p[1]))
+			mm.set_instance_transform(i, t * (part[1] as Transform3D))
+		var mmi := MultiMeshInstance3D.new()
+		mmi.name = n
+		mmi.multimesh = mm
+		add_child(mmi)
+
+## Wrecked sledges (a tipped cart with broken planks), rocks and logs on the road.
+func _obstacles() -> void:
+	var holder := Node3D.new()
+	holder.name = "Obstacles"
+	add_child(holder)
+	for o: Dictionary in zl.obstacles:
+		var at: Vector2 = o.at
+		var pos := Vector3(at.x, 0.0, at.y)
+		match str(o.model):
+			"sledge":
+				var s := place("town/cart", pos + Vector3(0, -0.15, 0), float(o.rot), 2.2, holder)
+				s.rotation.z = 0.32
+				s.name = "Sledge"
+				place("town/planks", pos + Vector3(1.2, 0.0, 1.0).rotated(Vector3.UP, float(o.rot)), float(o.rot) + 0.7, 2.0, holder)
+			"pillar":
+				pass
+			_:
+				place(str(o.model), pos, float(o.rot), float(o.scale), holder)
+
+## Snow mounds on the road (no collider): squashed spheres in the snow's colour.
+func _drifts() -> void:
+	if zl.drifts.is_empty():
+		return
+	var sm := SphereMesh.new()
+	sm.radius = 1.0
+	sm.height = 2.0
+	sm.radial_segments = 12
+	sm.rings = 6
+	sm.material = _prop_material(Color(0.78, 0.83, 0.89), 1.0, -1.0, 1.0)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = sm
+	mm.instance_count = zl.drifts.size()
+	for i in zl.drifts.size():
+		var d: Array = zl.drifts[i]
+		var s := 1.4 + 2.2 * float(d[3])
+		var b := Basis(Vector3.UP, float(d[2])).scaled(Vector3(s * 1.6, s * 0.28, s))
+		mm.set_instance_transform(i, Transform3D(b, Vector3(d[0], y_offset - 0.1, d[1])))
+	var mmi := MultiMeshInstance3D.new()
+	mmi.name = "Drifts"
+	mmi.multimesh = mm
+	add_child(mmi)
+
+## Frozen streams: dark glossy ice strips across the ground (walkable).
+func _streams() -> void:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = ICE_COLOR
+	mat.roughness = 0.12
+	mat.metallic_specular = 0.9
+	for i in zl.streams.size():
+		var s: Dictionary = zl.streams[i]
+		var a: Vector2 = s.a
+		var b: Vector2 = s.b
+		var mi := MeshInstance3D.new()
+		mi.name = "Stream%d" % i
+		var pm := PlaneMesh.new()
+		pm.size = Vector2(float(s.width), a.distance_to(b))
+		mi.mesh = pm
+		mi.material_override = mat
+		var mid := (a + b) * 0.5
+		mi.position = Vector3(mid.x, y_offset + 0.015, mid.y)
+		mi.rotation.y = -atan2(b.y - a.y, b.x - a.x) + PI * 0.5
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mi)
+
+## Drift Road's sea: grey sea ice far below on its right side, black rock along the drop.
+func _sea() -> void:
+	var mi := MeshInstance3D.new()
+	mi.name = "SeaIce"
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(500.0, 700.0)
+	mi.mesh = pm
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.20, 0.24, 0.27)
+	mat.roughness = 0.35
+	mi.material_override = mat
+	mi.position = Vector3(-260.0, -14.0, -260.0)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	# The rock lip along the walk's sea side (the second half of the corridor polygon).
+	var n := zl.walk.size() / 2
+	var rng := RandomNumberGenerator.new()
+	rng.seed = zl.seed_value + 99
+	var list := []
+	for i in range(n, zl.walk.size() - 1):
+		var a: Vector2 = zl.walk[i]
+		var b: Vector2 = zl.walk[i + 1]
+		var steps_n := maxi(1, int(a.distance_to(b) / 2.6))
+		var dir := (b - a).normalized()
+		var outv := Vector2(dir.y, -dir.x)
+		for s in steps_n:
+			var p := a.lerp(b, (s + rng.randf()) / steps_n) + outv * rng.randf_range(0.6, 1.6)
+			list.append([p.x, p.y, 0, rng.randf_range(1.4, 2.4), rng.randf() * TAU])
+	_multimesh("nature/cliff_block_rock", list, "SeaLip")
+
+# --- Town extras, cellars, edges, waypoints, doors, events -------------------------------------------
+
+## The market: the stash's chest, Tova's and Hessa's signs of trade (a herb rack, an ice block), the forge's glow.
+func _town_extras() -> void:
+	var holder := Node3D.new()
+	holder.name = "Market"
+	add_child(holder)
+	for p: Dictionary in zl.places:
+		var at: Vector2 = p.at
+		var pos := Vector3(at.x, 0.0, at.y)
+		match str(p.kind):
+			"stash":
+				_box(holder, "StashChest", pos, Vector3(1.4, 0.9, 0.9), Color(0.3, 0.2, 0.14))
+			"hessa":
+				var ice := _box(holder, "IceBlock", pos + Vector3(1.4, 0, -0.6), Vector3(1.0, 1.0, 1.0), Color(0.55, 0.7, 0.85))
+				(ice.material_override as ShaderMaterial).set_shader_parameter("snow", 0.2)
+			"brannoc":
+				var glow := OmniLight3D.new()
+				glow.name = "ForgeGlow"
+				glow.light_color = Color(1.0, 0.45, 0.12)
+				glow.light_energy = 1.6
+				glow.omni_range = 6.0
+				glow.position = pos + Vector3(3.0, 1.2, 0.0)
+				holder.add_child(glow)
+
+func _box(parent: Node3D, n: String, pos: Vector3, size: Vector3, c: Color) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.name = n
+	var bm := BoxMesh.new()
+	bm.size = size
+	mi.mesh = bm
+	mi.material_override = _prop_material(c, 0.8, 0.6, 0.6)
+	mi.position = pos + Vector3(0, size.y * 0.5, 0)
+	parent.add_child(mi)
+	return mi
+
+func _cellar() -> void:
+	var cl: Variant = zl
+	var floor_mi := MeshInstance3D.new()
+	floor_mi.name = "Floor"
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(cl.ROOM.x + 6.0, cl.ROOM.y + 22.0)
+	floor_mi.mesh = pm
+	floor_mi.material_override = _prop_material(Color(0.16, 0.16, 0.19), 0.15, 0.9, 0.7)
+	var o: Vector2 = cl.get("origin")
+	floor_mi.position = Vector3(o.x, 0.0, o.y + 3.0)
+	add_child(floor_mi)
+	var wall_mat := _prop_material(Color(0.2, 0.21, 0.25), 0.3, 0.85, 0.7)
+	var w: PackedVector2Array = cl.walk
+	for i in w.size():
+		var a: Vector2 = w[i]
+		var b: Vector2 = w[(i + 1) % w.size()]
+		if a.distance_to(b) < 0.5:
+			continue
+		var mi := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(a.distance_to(b) + 0.8, 3.4, 0.8)
+		mi.mesh = bm
+		mi.material_override = wall_mat
+		var mid := (a + b) * 0.5
+		mi.position = Vector3(mid.x, 1.7, mid.y)
+		mi.rotation.y = -atan2(b.y - a.y, b.x - a.x)
+		add_child(mi)
+	for ob: Dictionary in cl.obstacles:
+		var at: Vector2 = ob.at
+		var pil := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.6
+		cm.bottom_radius = 0.75
+		cm.height = 3.4
+		pil.mesh = cm
+		pil.material_override = wall_mat
+		pil.position = Vector3(at.x, 1.7, at.y)
+		add_child(pil)
+	for t: Vector2 in cl.get("torches"):
+		var torch := Node3D.new()
+		torch.name = "Torch%d" % torches
+		torch.position = Vector3(t.x, 1.8, t.y)
+		add_child(torch)
+		var l := OmniLight3D.new()
+		l.light_color = Color(1.0, 0.54, 0.16)
+		l.light_energy = 2.2
+		l.omni_range = 9.0
+		l.shadow_enabled = false
+		torch.add_child(l)
+		torch.add_child(_particles("Flame", 12, 0.6, Vector3.ZERO, 0.08, Vector2(0.5, 1.0), Vector3(0, 0.4, 0), 0.16,
+				[Color(1.0, 0.85, 0.45, 0.0), Color(1.0, 0.62, 0.2, 0.9), Color(0.6, 0.08, 0.02, 0.0)], 1.5))
+		torches += 1
+	var chest_at: Vector2 = cl.get("chest_at")
+	_box(self, "Chest", Vector3(chest_at.x, 0, chest_at.y), Vector3(1.3, 0.85, 0.85), Color(0.36, 0.24, 0.14))
+	var ex: Vector2 = cl.get("exit_at")
+	var shaft := OmniLight3D.new()
+	shaft.name = "StairLight"
+	shaft.light_color = Color(0.55, 0.65, 0.9)
+	shaft.light_energy = 1.4
+	shaft.omni_range = 6.0
+	shaft.position = Vector3(ex.x, 3.0, ex.y + 1.0)
+	add_child(shaft)
+
+## Each edge: a palisade gate (Saltwick), a plank bridge over a frozen stream (Drift Road / Blackpine Wood), or a
+## pass choked with rocks and fallen pines (towards Frostgate Mill; closed until M4b).
+func _edges() -> void:
+	for e: Dictionary in zl.edges:
+		var at: Vector2 = e.at
+		var outv: Vector2 = e.out
+		var side := Vector2(-outv.y, outv.x)
+		var half := float(e.half)
+		var rot := atan2(outv.x, outv.y)
+		var holder := Node3D.new()
+		holder.name = "Edge_" + str(e.id)
+		add_child(holder)
+		match str(e.kind):
+			"gate":
+				if zl.kind != "town":
+					continue      # the town builds its gate; the road outside does not build it twice
+				for s: float in [-1.0, 1.0]:
+					var post := side * (half + 0.4) * s
+					place("town/poles", Vector3(at.x + post.x, 0, at.y + post.y), rot, 3.2, holder)
+					for k in range(1, 5):
+						var p := at + side * (half + 0.4 + k * 2.4) * s
+						place("town/fence", Vector3(p.x, 0, p.y), rot + PI * 0.5, 2.6, holder)
+			"bridge":
+				if zl.id != "drift_road":
+					continue      # one bridge: Drift Road's side builds it
+				var ice := MeshInstance3D.new()
+				var pm := PlaneMesh.new()
+				pm.size = Vector2(60.0, 7.0)
+				ice.mesh = pm
+				var mat := StandardMaterial3D.new()
+				mat.albedo_color = ICE_COLOR
+				mat.roughness = 0.12
+				ice.material_override = mat
+				ice.position = Vector3(at.x, -0.6, at.y)
+				ice.rotation.y = rot + PI * 0.5
+				holder.add_child(ice)
+				for k in range(-3, 4):
+					var p := at + outv * (k * 1.3)
+					place("town/planks", Vector3(p.x, 0.02, p.y), rot + PI * 0.5, half * 1.1, holder)
+				for s: float in [-1.0, 1.0]:
+					var p := at + side * (half + 0.3) * s
+					place("town/fence", Vector3(p.x, 0, p.y), rot, 4.5, holder)
+			"pass":
+				var rng := RandomNumberGenerator.new()
+				rng.seed = 31
+				for k in 7:
+					var p := at + side * rng.randf_range(-half, half) + outv * rng.randf_range(4.0, 9.0)
+					place(ROCK_MODELS[rng.randi() % 4], Vector3(p.x, 0, p.y), rng.randf() * TAU, rng.randf_range(1.8, 2.8), holder)
+				for k in 3:
+					var p := at + outv * (5.0 + k * 1.5)
+					var log_node := place("nature/log", Vector3(p.x, 0.3 + k * 0.4, p.y), rot + PI * 0.5 + rng.randf_range(-0.3, 0.3), 3.6, holder)
+					log_node.rotation.z = rng.randf_range(-0.2, 0.2)
+
+## The waypoint: a small fire in a ring of standing stones (cold until found).
+func _waypoint() -> void:
+	if zl.waypoint == Vector2.INF:
+		return
+	var at := zl.waypoint
+	waypoint_fire = Node3D.new()
+	waypoint_fire.name = "WaypointFire"
+	waypoint_fire.position = Vector3(at.x, 0, at.y)
+	add_child(waypoint_fire)
+	for k in 5:
+		var a := TAU * k / 5.0
+		place("nature/stone_tallA", Vector3(cos(a) * 1.9, 0, sin(a) * 1.9), a, 1.1, waypoint_fire)
+	place("nature/campfire_stones", Vector3.ZERO, 0.0, 2.0, waypoint_fire)
+	var flames := _particles("Flames", 16, 0.6, Vector3(0, 0.2, 0), 0.2, Vector2(0.8, 1.6), Vector3(0, 0.5, 0), 0.3,
+			[Color(1.0, 0.85, 0.45, 0.0), Color(1.0, 0.62, 0.2, 0.9), Color(1.0, 0.36, 0.08, 0.7), Color(0.6, 0.08, 0.02, 0.0)], 1.5)
+	waypoint_fire.add_child(flames)
+	waypoint_light = OmniLight3D.new()
+	waypoint_light.name = "Light"
+	waypoint_light.light_color = Color(1.0, 0.54, 0.16)
+	waypoint_light.light_energy = 2.0
+	waypoint_light.omni_range = 8.0
+	waypoint_light.position = Vector3(0, 1.2, 0)
+	waypoint_fire.add_child(waypoint_light)
+
+## Lights the waypoint's fire (found) or leaves it cold.
+func set_waypoint_lit(lit: bool) -> void:
+	if waypoint_fire == null:
+		return
+	(waypoint_fire.get_node("Flames") as GPUParticles3D).emitting = lit
+	(waypoint_fire.get_node("Flames") as GPUParticles3D).visible = lit
+	waypoint_light.visible = lit
+
+func _cellar_doors() -> void:
+	for c: Dictionary in zl.cellar_doors:
+		var at: Vector2 = c.at
+		var outv: Vector2 = c.out
+		var holder := Node3D.new()
+		holder.name = "Door_" + str(c.id)
+		holder.position = Vector3(at.x + outv.x * 2.6, 0, at.y + outv.y * 2.6)
+		add_child(holder)
+		place("nature/rock_largeB", Vector3(outv.x * 1.4, -0.2, outv.y * 1.4), 0.0, 3.2, holder)
+		var door := MeshInstance3D.new()
+		door.name = "Hatch"
+		var bm := BoxMesh.new()
+		bm.size = Vector3(1.8, 2.2, 0.3)
+		door.mesh = bm
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(0.03, 0.02, 0.02)
+		door.material_override = m
+		door.position = Vector3(0, 1.1, 0)
+		door.rotation.y = atan2(outv.x, outv.y)
+		holder.add_child(door)
+		var glow := OmniLight3D.new()
+		glow.light_color = Color(1.0, 0.5, 0.15)
+		glow.light_energy = 0.8
+		glow.omni_range = 3.5
+		glow.position = Vector3(-outv.x * 0.8, 1.0, -outv.y * 0.8)
+		holder.add_child(glow)
+
+## The event's props: Keep the Cairn Lit's cairn (a stone stack with a fire bowl), or Free the Frozen's three
+## villagers in ice.
+func _event_props() -> void:
+	if zl.event.is_empty():
+		return
+	var at: Vector2 = zl.event.at
+	match str(zl.event.id):
+		"keep_the_cairn_lit":
+			var cairn := Node3D.new()
+			cairn.name = "Cairn"
+			cairn.position = Vector3(at.x, 0, at.y)
+			add_child(cairn)
+			for k in 4:
+				place("nature/stone_smallA", Vector3(0, k * 0.45, 0), k * 0.8, 2.4 - k * 0.35, cairn)
+			event_nodes.append(cairn)
+		"free_the_frozen":
+			for k in 3:
+				var a := TAU * k / 3.0 + 0.3
+				var v := Node3D.new()
+				v.name = "Frozen%d" % k
+				v.position = Vector3(at.x + cos(a) * 6.0, 0, at.y + sin(a) * 6.0)
+				add_child(v)
+				var body: Node3D = (load("res://assets/characters/kenney_mini/character-female-a.glb") as PackedScene).instantiate()
+				body.scale = Vector3.ONE * 2.2
+				v.add_child(body)
+				var ice := MeshInstance3D.new()
+				ice.name = "Ice"
+				var bm := BoxMesh.new()
+				bm.size = Vector3(1.4, 2.4, 1.4)
+				ice.mesh = bm
+				var m := StandardMaterial3D.new()
+				m.albedo_color = Color(0.6, 0.8, 1.0, 0.45)
+				m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+				m.emission_enabled = true
+				m.emission = Color(0.3, 0.6, 0.9)
+				m.emission_energy_multiplier = 0.3
+				ice.material_override = m
+				ice.position = Vector3(0, 1.2, 0)
+				v.add_child(ice)
+				event_nodes.append(v)

@@ -2,10 +2,13 @@ class_name CharacterState
 extends RefCounted
 ## The hero's persistent state: level, XP, stats, points, skill ranks, belt and gold (M1a); equipment, the
 ## backpack, the stash, the Hearth-Pot's contents, the six skill slots, the start chest and the loot filter
-## (M1b). Saved as JSON with save_version and a chain of migrations (plan §10): written to a temporary file,
+## (M1b); where the hero is (the last waypoint, or the town), the waypoints found and the map explored per zone
+## (M4a). Saved as JSON with save_version and a chain of migrations (plan §10): written to a temporary file,
 ## then renamed, keeping 3 backups. One slot. Life and Warmth are not saved (you load at the fire, full).
+## The shared stash and the material tab are a separate file (systems/items/shared_stash.gd).
 
-const SAVE_VERSION := 2
+const SAVE_VERSION := 3
+const TOWN := "saltwick"                      ## M4a: where a new hero starts and where every old save wakes
 const DEFAULT_PATH := "user://saves/character.json"
 const BACKUPS := 3
 ## One belt row (plan §4.1): 4 columns, each column holds one potion type; a Fireside Draught fits any column.
@@ -42,6 +45,9 @@ var filter := "default"
 var labels := true
 var forgings_known: Array[String] = []
 var next_uid := 1
+var location := TOWN                          ## M4a: the zone of the last waypoint touched (or the town); a load puts you there
+var waypoints: Array[String] = [TOWN]         ## M4a: waypoints found (by zone id), in the order found
+var explored := {}                            ## M4a: zone id -> PackedByteArray, one bit per map cell (WorldMap.CELL m)
 ## Ranks a scene lends the hero without saving them (M2's look test makes Open Vein usable at any level).
 ## They count as a rank, like item "+skills", never as placed points, so they add no synergy.
 var granted := {}
@@ -68,6 +74,9 @@ func reset_new(start_gold: int) -> void:
 	labels = true
 	forgings_known = []
 	next_uid = 1
+	location = TOWN
+	waypoints = [TOWN]
+	explored = {}
 	# The starting kit (M1a's stub weapon, now an item): a Plain Gutting Lancet, no sockets.
 	equipment["main_hand"] = new_item(Item.make_equip("gutting_lancet", "plain", 1, 0))
 	gear_changed()
@@ -404,7 +413,21 @@ func to_dict() -> Dictionary:
 		"equipment": eq, "backpack": backpack.to_list(), "stash": stash.to_list(), "pot": pot.to_list(),
 		"slots": slots.duplicate(), "chest_opened": chest_opened, "filter": filter, "labels": labels,
 		"forgings_known": forgings_known.duplicate(), "next_uid": next_uid,
+		"location": location, "waypoints": waypoints.duplicate(), "explored": _explored_out(),
 	}
+
+func _explored_out() -> Dictionary:
+	var out := {}
+	for z: String in explored:
+		out[z] = Marshalls.raw_to_base64(explored[z])
+	return out
+
+## Marks a zone's waypoint found; true if it is new.
+func find_waypoint(zone_id: String) -> bool:
+	if waypoints.has(zone_id):
+		return false
+	waypoints.append(zone_id)
+	return true
 
 ## Loads from a dictionary (after migrations). Returns an error message, or "" when it worked.
 func from_dict(d: Dictionary) -> String:
@@ -453,6 +476,20 @@ func from_dict(d: Dictionary) -> String:
 	if not FILTERS.has(filter):
 		filter = "default"
 	labels = bool(data.get("labels", true))
+	location = str(data.get("location", TOWN))
+	waypoints = []
+	for w: Variant in data.get("waypoints", [TOWN]):
+		if not waypoints.has(str(w)):
+			waypoints.append(str(w))
+	if not waypoints.has(TOWN):
+		waypoints.push_front(TOWN)
+	if not waypoints.has(location):
+		location = TOWN
+	explored = {}
+	var ex: Variant = data.get("explored", {})
+	if ex is Dictionary:
+		for z: String in (ex as Dictionary):
+			explored[z] = Marshalls.base64_to_raw(str(ex[z]))
 	forgings_known = []
 	for f: Variant in data.get("forgings_known", []):
 		forgings_known.append(str(f))
@@ -486,7 +523,20 @@ static func migrate(d: Dictionary) -> Dictionary:
 	if v == 1:
 		out = _migrate_from_1(out)
 		v = 2
+	if v == 2:
+		out = _migrate_from_2(out)
+		v = 3
 	return out
+
+## Version 2 (M1b-M3) -> 3 (M4a): the hero wakes in Saltwick Hold, its waypoint already found, no map explored.
+## Nothing else changes: Cinders, gems and Tinder in the personal stash stay there (the material tab is in the
+## shared stash's own file; a character migration never writes another file).
+static func _migrate_from_2(d: Dictionary) -> Dictionary:
+	d["location"] = TOWN
+	d["waypoints"] = [TOWN]
+	d["explored"] = {}
+	d["save_version"] = 3
+	return d
 
 ## Version 1 (M1a) -> 2 (M1b): M1a's stub Gutting Lancet becomes a real item in the main hand; the backpack,
 ## stash and Hearth-Pot start empty; the six skill slots take the M1a layout; the start chest is still shut.

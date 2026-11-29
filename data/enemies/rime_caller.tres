@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="EnemyDef" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_def.gd" id="1_def"]
+[ext_resource type="PackedScene" path="res://assets/characters/kaykit_skeletons/Skeleton_Mage.glb" id="2_model"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"rime_caller"
+name_id = "enemy_rime_caller"
+model_scene = ExtResource("2_model")
+model_scale = 0.85
+tint = Color(0.55, 0.72, 0.95, 1)
+walk_anim = &"Walking_A"
+walk_anim_speed = 1.2
+attack_anim = &"Spellcast_Shoot"
+attack_impact = 0.6
+idle_anim = &"Idle"
+death_anim = &"Death_A"
+rise_anim = &"Spawn_Ground"
+life_mult = 0.8
+hit_share = 0.07
+attack_interval = 2.5
+tell = 1.0
+attack_range = 12.0
+speed = 3.0
+radius = 0.45
+xp_mult = 1.3
+ranged = true
+cast_range = 12.0
+keep_away = 5.0
+shard_speed = 16.0
+shield_every = 8.0
+shield_share = 0.3
+shield_time = 6.0

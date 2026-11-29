@@ -67,6 +67,12 @@ var anim_advances := 0                ## times this enemy's animation was advanc
 var strikes := 0                      ## hits landed (tests)
 var vat_offset := 0.0
 var alive := true
+var shield := 0.0                     ## M4a: a Rime-Caller's ice shield (absorbs this much, then breaks)
+var shield_t := 0.0                   ## seconds the shield has left
+var cast_at := Vector3.INF            ## M4a: where a caster's shard is aimed (fixed at the start of its tell)
+var shards := 0                       ## shards thrown (tests)
+var shields_given := 0                ## shields put on allies (tests)
+var _shield_cd := 0.0
 var _mats: Array = []                 ## [base, tell, hit] shared materials for this family and variant (+ dying, at night)
 var _mat_state := 0
 
@@ -237,6 +243,11 @@ func ai_tick(dt: float, map: RID) -> int:
 	lunge_cd = maxf(0.0, lunge_cd - dt)
 	lunge_t = maxf(0.0, lunge_t - dt)
 	slow_t = maxf(0.0, slow_t - dt)
+	if shield_t > 0.0:
+		shield_t = maxf(0.0, shield_t - dt)
+		if shield_t == 0.0:
+			shield = 0.0
+	_shield_cd = maxf(0.0, _shield_cd - dt)
 	if state == State.DYING or state == State.RISING:
 		desired_velocity = Vector3.ZERO
 		_push_velocity()
@@ -293,6 +304,8 @@ func _foe_ok(f: Node3D) -> bool:
 
 ## Chase the foe, wind up when in reach, land the blow at the end of the tell.
 func _fight(dt: float, map: RID) -> int:
+	if def.ranged and team == Team.HOSTILE:
+		return _cast_fight(dt, map)
 	var to := foe.global_position - global_position
 	to.y = 0.0
 	var dist := to.length()
@@ -337,6 +350,56 @@ func _fight(dt: float, map: RID) -> int:
 		lunge_t = 0.35
 		lunge_cd = 4.0
 	return _walk_to(foe.global_position, 0.0, dt, map, false)
+
+## A caster (the Rime-Callers, §7): keeps its distance, throws an ice shard after a 1.0 s tell (aimed where its
+## foe stood when the tell began: step aside or dodge), and every few seconds puts an ice shield on a hurt or
+## fighting pack-mate near it. Hangs back: walks in only until it has reach, backs off when the foe is close.
+func _cast_fight(dt: float, map: RID) -> int:
+	var to := foe.global_position - global_position
+	to.y = 0.0
+	var dist := to.length()
+	if dist > 0.01 and state != State.WINDUP:
+		facing = to / dist
+	if _shield_cd <= 0.0 and crowd.has_method("shield_ally"):
+		_shield_cd = def.shield_every
+		if crowd.shield_ally(self):
+			shields_given += 1
+	if state == State.WINDUP:
+		desired_velocity = Vector3.ZERO
+		if state_t >= def.tell:
+			shards += 1
+			if crowd.has_method("caster_shard"):
+				crowd.caster_shard(self, cast_at)
+			set_glow(0)
+			_set_state(State.RECOVER)
+		_push_velocity()
+		return 0
+	if state == State.RECOVER:
+		desired_velocity = Vector3.ZERO
+		if state_t >= 0.5:
+			_set_state(State.CHASE)
+			_set_anim(def.walk_anim)
+		_push_velocity()
+		return 0
+	if dist <= def.cast_range and attack_cd <= 0.0:
+		_set_state(State.WINDUP)
+		attack_cd = def.attack_interval
+		cast_at = foe.global_position
+		_set_anim(def.attack_anim, clampf(def.attack_impact / maxf(def.tell, 0.05), 0.3, 3.0), 0.08)
+		set_glow(1)
+		if crowd.has_method("caster_tell"):
+			crowd.caster_tell(self, cast_at)
+		desired_velocity = Vector3.ZERO
+		_push_velocity()
+		return 0
+	if dist < def.keep_away and dist > 0.01:
+		# Back off from a foe that came close.
+		var away := global_position - to / dist * 4.0
+		return _walk_to(away, 0.3, dt, map, false)
+	if dist <= def.cast_range:
+		_stand()
+		return 0
+	return _walk_to(foe.global_position, def.cast_range * 0.8, dt, map, false)
 
 func _foe_radius() -> float:
 	if foe is Enemy:
@@ -421,6 +484,24 @@ func _hero_close() -> bool:
 	return hero != null and global_position.distance_squared_to(hero.global_position) < 2.25
 
 # --- Damage and death -----------------------------------------------------------------------------
+
+## What a blow of `amount` and `kind` does after the affixes (§7): Iceskin -50% physical, Heatless +25% fire; then an
+## ice shield soaks what it can.
+func taken(amount: float, kind := "") -> float:
+	if kind == "physical" and affixes.has("iceskin"):
+		amount *= 0.5
+	if kind == "fire" and affixes.has("heatless"):
+		amount *= 1.25
+	if shield > 0.0 and shield_t > 0.0:
+		var soak := minf(shield, amount)
+		shield -= soak
+		amount -= soak
+		if shield <= 0.0:
+			shield_t = 0.0
+	return amount
+
+func has_shield() -> bool:
+	return shield > 0.0 and shield_t > 0.0
 
 ## Applies damage; returns true if this hit killed it.
 func take_hit(damage: float) -> bool:

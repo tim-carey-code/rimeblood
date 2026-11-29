@@ -1,0 +1,43 @@
+{
+	"_comment": "M4a zones (GAME_PLAN.md §2 'Region 1, trimmed to the first playable', §7 'Density', §8, §10 data/world/zones). levels: the monster level per world tier as [first, last]; packs rise from first to last along the road (by their place on it), so item level = monster level holds per pack. Only Tier I is in play (Tuning.world_tier); Tiers II and III are §2's region 1 bands (38-44, 60-63) split along the road, placeholders until M5. edges: the narrow joins (kind gate, bridge or pass); 'closed' means it is a hook for a later stage. families: the trash families §7 places outdoors (the Barrow-Kin and Rimelice are the Barrows', M4c); which zone gets the Rime-Callers is our call (§8's Free the Frozen puts them in Blackpine Wood). density: §7's table. night_look: §9's night (M2), per zone.",
+	"tiers": ["dusk", "long_night", "black_rime"],
+	"zones": {
+		"saltwick": {
+			"kind": "town", "name": "zone_saltwick", "scene": "res://scenes/zones/saltwick.tscn", "layout": "res://scripts/world/zones/saltwick_layout.gd",
+			"levels": {"1": [0, 0], "2": [0, 0], "3": [0, 0]},
+			"edges": [{"id": "saltwick_gate", "to": "drift_road", "kind": "gate"}],
+			"waypoint": "saltwick", "families": [], "density": {"trash": 0, "champion_packs": 0, "uniques": 0},
+			"cellars": [], "event": "", "night_look": true, "map_rect": [-24, -40, 64, 112]
+		},
+		"drift_road": {
+			"kind": "outdoor", "name": "zone_drift_road", "scene": "res://scenes/zones/drift_road.tscn", "layout": "res://scripts/world/zones/drift_road_layout.gd",
+			"levels": {"1": [1, 3], "2": [38, 40], "3": [60, 61]},
+			"edges": [{"id": "saltwick_gate", "to": "saltwick", "kind": "gate"}, {"id": "drift_bridge", "to": "blackpine", "kind": "bridge"}],
+			"waypoint": "drift_road", "families": ["hollowed", "frostjaw_hound"],
+			"density": {"trash": 150, "champion_packs": 3, "uniques": 1},
+			"cellars": ["cellar_drift_1", "cellar_drift_2"], "event": "keep_the_cairn_lit", "night_look": true
+		},
+		"blackpine": {
+			"kind": "outdoor", "name": "zone_blackpine", "scene": "res://scenes/zones/blackpine.tscn", "layout": "res://scripts/world/zones/blackpine_layout.gd",
+			"levels": {"1": [4, 7], "2": [41, 44], "3": [62, 63]},
+			"edges": [{"id": "drift_bridge", "to": "drift_road", "kind": "bridge"}, {"id": "frostgate_pass", "to": "frostgate_mill", "kind": "pass", "closed": "m4b"}],
+			"waypoint": "blackpine", "families": ["hollowed", "frostjaw_hound", "rime_caller"],
+			"density": {"trash": 250, "champion_packs": 5, "uniques": 2},
+			"cellars": ["cellar_blackpine_1", "cellar_blackpine_2"], "event": "free_the_frozen", "night_look": true,
+			"whiteout": "M4d: the Whiteout rule runs here (20 minutes on, 10 off); the zone leaves room for it and does not build it"
+		},
+		"cellar_drift_1": {"kind": "cellar", "name": "zone_cellar_drift_1", "scene": "res://scenes/zones/cellar_drift_1.tscn", "layout": "res://scripts/world/zones/cellar_layout.gd", "parent": "drift_road", "levels": {"1": [2, 2], "2": [39, 39], "3": [60, 60]}, "families": ["hollowed"], "night_look": true},
+		"cellar_drift_2": {"kind": "cellar", "name": "zone_cellar_drift_2", "scene": "res://scenes/zones/cellar_drift_2.tscn", "layout": "res://scripts/world/zones/cellar_layout.gd", "parent": "drift_road", "levels": {"1": [3, 3], "2": [40, 40], "3": [61, 61]}, "families": ["frostjaw_hound", "hollowed"], "night_look": true},
+		"cellar_blackpine_1": {"kind": "cellar", "name": "zone_cellar_blackpine_1", "scene": "res://scenes/zones/cellar_blackpine_1.tscn", "layout": "res://scripts/world/zones/cellar_layout.gd", "parent": "blackpine", "levels": {"1": [5, 5], "2": [42, 42], "3": [62, 62]}, "families": ["hollowed", "rime_caller"], "night_look": true},
+		"cellar_blackpine_2": {"kind": "cellar", "name": "zone_cellar_blackpine_2", "scene": "res://scenes/zones/cellar_blackpine_2.tscn", "layout": "res://scripts/world/zones/cellar_layout.gd", "parent": "blackpine", "levels": {"1": [6, 6], "2": [43, 43], "3": [63, 63]}, "families": ["frostjaw_hound", "rime_caller"], "night_look": true}
+	},
+	"packs": {
+		"_comment": "Pack sizes per family (§7 'Five families': the Hollowed 6-10, Frostjaw Hounds 4-6, Rime-Callers 1-2 per pack, joining a Hollowed pack). spacing: a pack every 15-20 m (§7 Density). champion: 3 champions. unique: one unique with 4-6 minions that share one of its affixes; it has 2 affixes in Tier I.",
+		"hollowed": [6, 10], "frostjaw_hound": [4, 6], "rime_caller": [1, 2], "spacing": [15, 20], "champion": 3, "unique_minions": [4, 6], "unique_affixes": 2,
+		"affixes_built": ["swift", "shattering", "iceskin", "heatless"]
+	},
+	"events": {
+		"keep_the_cairn_lit": {"zone": "drift_road", "hold": 60.0, "radius": 10.0, "waves": [0.0, 15.0, 30.0, 45.0], "wave_size": 5, "family": "hollowed", "reward_tc": "cellar", "reward_picks": 2, "xp": 260},
+		"free_the_frozen": {"zone": "blackpine", "villagers": 3, "thaw_time": 2.0, "refreeze_every": 9.0, "refreeze_tell": 1.0, "callers": 3, "reward_tc": "cellar", "reward_picks": 2, "xp": 520}
+	}
+}

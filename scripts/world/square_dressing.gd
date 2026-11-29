@@ -8,6 +8,9 @@ extends Node3D
 ## spilling into the fog over the edge. Models are placeholders (M3 is the art route); the look does the work.
 
 const L := preload("res://scripts/world/square_layout.gd")
+## The layout this dressing reads: M2's square (L), or a script with the same rows (M4a's Saltwick Hold,
+## scripts/world/zones/saltwick_layout.gd). Set before build().
+var lay: Variant = L
 const PROP_SHADER := preload("res://systems/look/prop.gdshader")
 const GROUND_SHADER := preload("res://systems/look/snow_ground.gdshader")
 const BACKDROP_SHADER := preload("res://systems/look/backdrop.gdshader")
@@ -45,9 +48,9 @@ func build(w: Node3D) -> void:
 	world = w
 	_make_materials()
 	_ground()
-	for h: Array in L.HOUSES:
+	for h: Array in lay.HOUSES:
 		_house(h)
-	for p: Array in L.PROPS:
+	for p: Array in lay.PROPS:
 		_prop(str(p[0]), Vector3(p[1], 0.0, p[2]), deg_to_rad(float(p[3])), float(p[4]))
 	_pines()
 	_cliff_lip()
@@ -112,6 +115,9 @@ func kit(model: String) -> Array:
 	_meshes[model] = out
 	return out
 
+static func consts_of(layout: Variant) -> Dictionary:
+	return (layout as Script).get_script_constant_map()
+
 static func _relative(root: Node3D, n: Node3D) -> Transform3D:
 	var t := Transform3D.IDENTITY
 	var cur: Node = n
@@ -140,7 +146,7 @@ func place(model: String, pos: Vector3, rot_y: float, scale_f: float, parent: No
 # --- The shelf, houses, props, pines, the cliff lip -------------------------------------------------
 
 func _ground() -> void:
-	var poly := L.vec2_array(L.SHELF)
+	var poly: PackedVector2Array = lay.vec2_array(lay.SHELF)
 	var idx := Geometry2D.triangulate_polygon(poly)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -161,13 +167,17 @@ func _ground() -> void:
 	ground_material = ShaderMaterial.new()
 	ground_material.shader = GROUND_SHADER
 	var road: Array[Vector4] = []
-	for i in L.ROAD.size() - 1:
-		var a: Vector2 = L.ROAD[i]
-		var b: Vector2 = L.ROAD[i + 1]
+	for i in lay.ROAD.size() - 1:
+		var a: Vector2 = lay.ROAD[i]
+		var b: Vector2 = lay.ROAD[i + 1]
 		road.append(Vector4(a.x, a.y, b.x, b.y))
+	var consts: Dictionary = (lay as Script).get_script_constant_map()
+	for seg: Vector4 in consts.get("ROAD_EXTRA", []):
+		road.append(seg)
 	ground_material.set_shader_parameter("road", road)
 	ground_material.set_shader_parameter("road_count", road.size())
-	ground_material.set_shader_parameter("fire_xz", Vector2(L.FIRE.x, L.FIRE.z))
+	var fire_at: Vector3 = lay.FIRE
+	ground_material.set_shader_parameter("fire_xz", Vector2(fire_at.x, fire_at.z))
 	ground.material_override = ground_material
 	add_child(ground)
 
@@ -182,7 +192,7 @@ func _house(h: Array) -> void:
 	var floors: int = h[5]
 	var door: String = h[6]
 	var kit_set: Dictionary = WALLS[h[7]]
-	var c := L.CELL
+	var c: float = lay.CELL
 	# A stone plinth under the walls.
 	var plinth := MeshInstance3D.new()
 	var pb := BoxMesh.new()
@@ -255,7 +265,7 @@ func _prop(model: String, pos: Vector3, rot: float, s: float) -> void:
 ## Pines: one MultiMesh per model (seeded positions from the layout).
 func _pines() -> void:
 	var by_model := {}
-	for p: Array in L.pines():
+	for p: Array in lay.pines():
 		var k: int = p[2]
 		if not by_model.has(k):
 			by_model[k] = []
@@ -286,9 +296,9 @@ func _cliff_lip() -> void:
 	var lip := Node3D.new()
 	lip.name = "CliffLip"
 	add_child(lip)
-	for i in range(L.EDGE_FROM, L.EDGE_TO):
-		var a: Vector2 = L.SHELF[i]
-		var b: Vector2 = L.SHELF[i + 1]
+	for i in range(lay.EDGE_FROM, lay.EDGE_TO):
+		var a: Vector2 = lay.SHELF[i]
+		var b: Vector2 = lay.SHELF[i + 1]
 		var len := a.distance_to(b)
 		var dir := (b - a) / len
 		var out := Vector2(dir.y, -dir.x)          # the SHELF runs clockwise: its outside is on the left of travel
@@ -299,9 +309,9 @@ func _cliff_lip() -> void:
 			var big := model.contains("large")
 			place(model, Vector3(p.x, rng.randf_range(-0.45, -0.2), p.y), rng.randf() * TAU, rng.randf_range(1.3, 2.0) if big else rng.randf_range(0.8, 1.4), lip)
 	# The broken fence along the road's cliff side and round the overlook (the walkable edge, just outside it).
-	for i in range(4, 12):
-		var a: Vector2 = L.WALK[i]
-		var b: Vector2 = L.WALK[i + 1]
+	for i in range(int(consts_of(lay).get("FENCE_FROM", 4)), int(consts_of(lay).get("FENCE_TO", 12))):
+		var a: Vector2 = lay.WALK[i]
+		var b: Vector2 = lay.WALK[i + 1]
 		var len := a.distance_to(b)
 		var dir := (b - a) / len
 		var out := Vector2(dir.y, -dir.x)          # WALK runs the same way round: its outside is on the left
@@ -402,7 +412,11 @@ func _particles(name: String, amount: int, life: float, at: Vector3, radius: flo
 func _backdrop() -> void:
 	var right := Vector3(0.7071, 0.0, -0.7071)      # screen right on the ground (the camera's fixed yaw)
 	var toward := Vector3(0.7071, 0.0, 0.7071)      # towards the camera
-	var c := L.GLACIER_CENTRE
+	var c: Vector3 = lay.GLACIER_CENTRE
+	var glen: float = lay.GLACIER_LENGTH
+	var gh: float = lay.GLACIER_HEIGHT
+	var wu: float = lay.WOUND_U
+	var vy: float = lay.VALLEY_Y
 	var n := 160
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -416,9 +430,9 @@ func _backdrop() -> void:
 	noise.frequency = 0.012
 	for i in n + 1:
 		var u := float(i) / n
-		var x := (u - 0.5) * L.GLACIER_LENGTH
+		var x := (u - 0.5) * glen
 		var h := 0.74 + 0.2 * noise.get_noise_1d(x) + 0.06 * noise.get_noise_1d(x * 5.3)
-		var dwound := absf(u - L.WOUND_U) * L.GLACIER_LENGTH
+		var dwound := absf(u - wu) * glen
 		h -= 0.18 * exp(-dwound / 9.0)              # the crest splits where the wound is
 		crest[i] = clampf(h, 0.4, 1.0)
 	for i in n:
@@ -427,8 +441,8 @@ func _backdrop() -> void:
 			var u := float(ji) / n
 			var top: bool = j[1] == 1
 			var bend := pow((u - 0.5) * 2.0, 2.0) * 60.0
-			var p := c + right * (u - 0.5) * L.GLACIER_LENGTH + toward * bend
-			p.y = c.y - 12.0 + (crest[ji] * L.GLACIER_HEIGHT + 12.0 if top else 0.0)
+			var p := c + right * (u - 0.5) * glen + toward * bend
+			p.y = c.y - 12.0 + (crest[ji] * gh + 12.0 if top else 0.0)
 			st.set_uv(Vector2(u, 1.0 if top else 0.0))
 			st.set_normal(toward)
 			st.add_vertex(p)
@@ -438,7 +452,7 @@ func _backdrop() -> void:
 	glacier_material = ShaderMaterial.new()
 	glacier_material.shader = BACKDROP_SHADER
 	glacier_material.set_shader_parameter("wound", true)
-	glacier_material.set_shader_parameter("wound_u", L.WOUND_U)
+	glacier_material.set_shader_parameter("wound_u", wu)
 	glacier_material.set_shader_parameter("brightness", 1.0)
 	glacier_material.set_shader_parameter("wound_glow", 6.0)
 	glacier.material_override = glacier_material
@@ -447,7 +461,7 @@ func _backdrop() -> void:
 	glacier.extra_cull_margin = 200.0
 	add_child(glacier)
 	# The valley floor and its mist, in front of the glacier's foot.
-	var wound := c + right * (L.WOUND_U - 0.5) * L.GLACIER_LENGTH
+	var wound := c + right * (wu - 0.5) * glen
 	for layer in [[0.0, 1.0, Color(0.11, 0.13, 0.19)], [7.0, 0.55, Color(0.26, 0.31, 0.40)], [16.0, 0.3, Color(0.30, 0.35, 0.44)]]:
 		var plane := MeshInstance3D.new()
 		var pm := PlaneMesh.new()
@@ -463,7 +477,7 @@ func _backdrop() -> void:
 		_backdrop_mats.append(m)
 		plane.material_override = m
 		plane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		plane.position = Vector3(c.x + 300.0, L.VALLEY_Y + float(layer[0]), c.z + 300.0)
+		plane.position = Vector3(c.x + 300.0, vy + float(layer[0]), c.z + 300.0)
 		plane.name = "Valley" if layer[0] == 0.0 else "Mist"
 		add_child(plane)
 		if layer[0] == 7.0:

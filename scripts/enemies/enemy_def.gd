@@ -26,6 +26,14 @@ extends Resource
 @export var lunge_speed := 0.0            ## > 0: lunges at targets standing still (the Hollowed)
 @export var radius := 0.0
 @export var xp_mult := 1.0
+## M4a casters (the Rime-Callers): a shard thrown from range after the tell, and ice shields for allies.
+@export var ranged := false
+@export var cast_range := 0.0             ## m: throws from this far
+@export var keep_away := 0.0              ## m: backs off from a foe closer than this
+@export var shard_speed := 16.0
+@export var shield_every := 0.0           ## s between shields (0 = none)
+@export var shield_share := 0.0           ## a shield soaks this share of the ally's life
+@export var shield_time := 0.0
 ## Baked vertex animation for the far tier (written by tools/bake_vat.gd).
 @export_file("*.res") var vat_path := ""
 

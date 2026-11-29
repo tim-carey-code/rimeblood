@@ -2,9 +2,10 @@ class_name GameData
 extends RefCounted
 ## Loads the JSON tables once: shown names (strings/en.json and strings/items_en.json), the Leechwright's
 ## skills (data/skills/leechwright.json), items (data/items/items.json) and loot-filter presets
-## (data/items/filters.json). IDs are snake_case; shown names live only in strings/.
+## (data/items/filters.json), and the world (data/world/zones.json, M4a). IDs are snake_case; shown names live only
+## in strings/.
 
-const STRINGS_PATHS := ["res://strings/en.json", "res://strings/items_en.json"]
+const STRINGS_PATHS := ["res://strings/en.json", "res://strings/items_en.json", "res://strings/world_en.json"]
 const SKILLS_PATH := "res://data/skills/leechwright.json"
 const ITEMS_PATH := "res://data/items/items.json"
 const FILTERS_PATH := "res://data/items/filters.json"
@@ -68,3 +69,26 @@ static func filters() -> Dictionary:
 	if _filters.is_empty():
 		_filters = _load_json(FILTERS_PATH)
 	return _filters
+
+# --- M4a: the world (data/world/zones.json) -----------------------------------------------------------
+
+const WORLD_PATH := "res://data/world/zones.json"
+static var _world := {}
+static var _defs := {}
+
+static func world() -> Dictionary:
+	if _world.is_empty():
+		_world = _load_json(WORLD_PATH)
+	return _world
+
+static func zone(id: String) -> Dictionary:
+	return (world().zones as Dictionary).get(id, {})
+
+static func zone_ids() -> Array:
+	return (world().zones as Dictionary).keys()
+
+## An enemy family's data (data/enemies/<family>.tres), loaded once.
+static func enemy_def(family: String) -> EnemyDef:
+	if not _defs.has(family):
+		_defs[family] = load("res://data/enemies/%s.tres" % family)
+	return _defs[family]
