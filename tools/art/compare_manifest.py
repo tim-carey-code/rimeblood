@@ -1,0 +1,73 @@
+#!/usr/bin/env python3
+"""The pipeline script test's comparison (no Blender): a rebuild's manifest against the committed one. Prints
+PASS/FAIL lines and exits with the failure count. Also checks that the committed manifest describes the committed
+.glb files (so nobody edits an output by hand and forgets the manifest).
+  python3 tools/art/compare_manifest.py <rebuilt_dir> [committed_dir]"""
+import json, os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+fails = 0
+
+
+def check(ok, what):
+    global fails
+    print(("PASS " if ok else "FAIL ") + what)
+    if not ok:
+        fails += 1
+
+
+def glb_manifest(path):
+    # the same reader as artlib.glb_manifest, without importing bpy
+    import struct
+    with open(path, "rb") as f:
+        data = f.read()
+    n = struct.unpack_from("<I", data, 12)[0]
+    gl = json.loads(data[20:20 + n].decode("utf-8"))
+    nodes = gl.get("nodes", [])
+    joints = []
+    for sk in gl.get("skins", []):
+        joints += [nodes[j]["name"] for j in sk["joints"]]
+    mats = gl.get("materials", [])
+    meshes = {}
+    for node in nodes:
+        if "mesh" in node:
+            m = gl["meshes"][node["mesh"]]
+            meshes[node["name"]] = [mats[p["material"]]["name"] if "material" in p else "" for p in m["primitives"]]
+    acc = gl.get("accessors", [])
+    anims = {}
+    for a in gl.get("animations", []):
+        anims[a["name"]] = round(max(acc[s["input"]]["max"][0] for s in a["samplers"]), 3)
+    return {"joints": joints, "meshes": meshes, "animations": anims}
+
+
+def main():
+    new_dir = sys.argv[1]
+    old_dir = sys.argv[2] if len(sys.argv) > 2 else os.path.join(os.path.dirname(__file__), "..", "..", "assets", "art")
+    old = json.load(open(os.path.join(old_dir, "manifest.json")))
+    new = json.load(open(os.path.join(new_dir, "manifest.json")))
+    for name, o in old["glb"].items():
+        check(glb_manifest(os.path.join(old_dir, name)) == o, "%s: the committed file matches the committed manifest" % name)
+        n = new["glb"].get(name)
+        check(n is not None, "%s: the rebuild wrote it" % name)
+        if n is None:
+            continue
+        check(n["joints"] == o["joints"], "%s: the same %d bones, in order (sockets included: %s)" % (
+            name, len(o["joints"]), ", ".join(j for j in o["joints"] if j.startswith("socket_")) or "none"))
+        check(n["meshes"] == o["meshes"], "%s: the same meshes and material slots (%s)" % (
+            name, "; ".join("%s: %s" % (k, ",".join(v)) for k, v in sorted(o["meshes"].items()))))
+        same_clips = sorted(n["animations"]) == sorted(o["animations"])
+        check(same_clips, "%s: the same clips (%s)" % (name, ", ".join(sorted(o["animations"])) or "none"))
+        if same_clips:
+            check(all(abs(n["animations"][k] - o["animations"][k]) < 0.002 for k in o["animations"]),
+                  "%s: the same clip lengths" % name)
+    check(sorted(new["glb"]) == sorted(old["glb"]), "the rebuild wrote no extra or missing .glb (%d)" % len(old["glb"]))
+    check(new["icons"] == old["icons"], "the same icons at the same pixel sizes (%s)" % ", ".join(
+        "%s %dx%d" % (k, v[0], v[1]) for k, v in sorted(old["icons"].items())))
+    for k in old["icons"]:
+        check(os.path.exists(os.path.join(old_dir, "icons", k)), "icon %s is committed" % k)
+    print("compare_manifest: %d failed" % fails)
+    sys.exit(fails)
+
+
+if __name__ == "__main__":
+    main()

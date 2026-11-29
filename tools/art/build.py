@@ -1,0 +1,40 @@
+"""Runs the whole art pipeline in one Blender process and writes the manifest the tests compare against.
+  blender -b --factory-startup --python tools/art/build.py -- [out_dir]      (tools/art/build.sh does this)
+Steps: the hero (import, retarget, sockets, tint slots), the gear, the hound, the icons, then manifest.json."""
+import json, os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import artlib as A
+import build_hero, build_gear, build_hound, render_icons
+
+
+def manifest(out_dir):
+    m = {"glb": {}, "icons": {}}
+    for sub in ("hero", "gear", "hound"):
+        d = os.path.join(out_dir, sub)
+        for f in sorted(os.listdir(d)):
+            if f.endswith(".glb"):
+                m["glb"][sub + "/" + f] = A.glb_manifest(os.path.join(d, f))
+    import struct
+    d = os.path.join(out_dir, "icons")
+    for f in sorted(os.listdir(d)):
+        if f.endswith(".png"):
+            with open(os.path.join(d, f), "rb") as fh:
+                head = fh.read(24)
+            w, h = struct.unpack(">II", head[16:24])
+            m["icons"][f] = [w, h]
+    return m
+
+
+if __name__ == "__main__":
+    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    out_dir = os.path.abspath(argv[0]) if argv else os.path.join(A.REPO, "assets", "art")
+    print("pipeline: hero ->", build_hero.build(out_dir))
+    for o in build_gear.build(out_dir):
+        print("pipeline: gear ->", o)
+    print("pipeline: hound ->", build_hound.build(out_dir))
+    for o in render_icons.build(out_dir):
+        print("pipeline: icon ->", o)
+    with open(os.path.join(out_dir, "manifest.json"), "w") as f:
+        json.dump(manifest(out_dir), f, indent=1, sort_keys=True)
+        f.write("\n")
+    print("pipeline: done ->", out_dir)

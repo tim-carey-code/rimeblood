@@ -1,0 +1,281 @@
+{
+ "glb": {
+  "gear/gutting_lancet.glb": {
+   "animations": {},
+   "joints": [],
+   "meshes": {
+    "Item_gutting_lancet": [
+     "bone",
+     "wrap",
+     "iron",
+     "dark_iron"
+    ]
+   }
+  },
+  "gear/hatchet.glb": {
+   "animations": {},
+   "joints": [],
+   "meshes": {
+    "Item_hatchet": [
+     "wood",
+     "iron",
+     "dark_iron",
+     "wrap"
+    ]
+   }
+  },
+  "gear/skinning_knife.glb": {
+   "animations": {},
+   "joints": [],
+   "meshes": {
+    "Item_skinning_knife": [
+     "wood",
+     "iron",
+     "dark_iron"
+    ]
+   }
+  },
+  "gear/wool_hood.glb": {
+   "animations": {},
+   "joints": [],
+   "meshes": {
+    "Item_wool_hood": [
+     "wool",
+     "hood_inner",
+     "wool_dark"
+    ]
+   }
+  },
+  "hero/leechwright.glb": {
+   "animations": {
+    "attack": 1.533,
+    "cast": 0.5,
+    "channel": 2.1,
+    "death": 2.4,
+    "hit": 0.333,
+    "idle": 2.5,
+    "interact": 2,
+    "run": 0.933,
+    "walk": 1.333
+   },
+   "joints": [
+    "root",
+    "pelvis",
+    "spine_01",
+    "spine_02",
+    "spine_03",
+    "clavicle_l",
+    "upperarm_l",
+    "lowerarm_l",
+    "hand_l",
+    "index_01_l",
+    "index_02_l",
+    "index_03_l",
+    "index_04_leaf_l",
+    "middle_01_l",
+    "middle_02_l",
+    "middle_03_l",
+    "middle_04_leaf_l",
+    "pinky_01_l",
+    "pinky_02_l",
+    "pinky_03_l",
+    "pinky_04_leaf_l",
+    "ring_01_l",
+    "ring_02_l",
+    "ring_03_l",
+    "ring_04_leaf_l",
+    "socket_hand_l",
+    "thumb_01_l",
+    "thumb_02_l",
+    "thumb_03_l",
+    "thumb_04_leaf_l",
+    "clavicle_r",
+    "upperarm_r",
+    "lowerarm_r",
+    "hand_r",
+    "index_01_r",
+    "index_02_r",
+    "index_03_r",
+    "index_04_leaf_r",
+    "middle_01_r",
+    "middle_02_r",
+    "middle_03_r",
+    "middle_04_leaf_r",
+    "pinky_01_r",
+    "pinky_02_r",
+    "pinky_03_r",
+    "pinky_04_leaf_r",
+    "ring_01_r",
+    "ring_02_r",
+    "ring_03_r",
+    "ring_04_leaf_r",
+    "socket_hand_r",
+    "thumb_01_r",
+    "thumb_02_r",
+    "thumb_03_r",
+    "thumb_04_leaf_r",
+    "neck_01",
+    "Head",
+    "socket_head",
+    "thigh_l",
+    "calf_l",
+    "foot_l",
+    "ball_l",
+    "ball_leaf_l",
+    "thigh_r",
+    "calf_r",
+    "foot_r",
+    "ball_r",
+    "ball_leaf_r"
+   ],
+   "meshes": {
+    "Belt": [
+     "belt",
+     "pouch"
+    ],
+    "Body": [
+     "coat",
+     "gloves",
+     "boots",
+     "skin_dark"
+    ],
+    "BoneSaw": [
+     "saw"
+    ],
+    "CoatTails": [
+     "coat"
+    ],
+    "Hood": [
+     "hood_outer",
+     "hood_inner"
+    ],
+    "Mantle": [
+     "mantle"
+    ],
+    "Mask": [
+     "mask",
+     "mask_eye",
+     "mask_crack"
+    ]
+   }
+  },
+  "hound/sledge_hound.glb": {
+   "animations": {
+    "bite": 1.333,
+    "death": 1.067,
+    "hit": 0.667,
+    "idle": 3.333,
+    "pounce": 0.933,
+    "run": 0.567,
+    "walk": 1.067
+   },
+   "joints": [
+    "Body",
+    "Back",
+    "BackShoulder.L",
+    "BackLeg.L",
+    "BackUpperLeg.L",
+    "BackLowerLeg.L",
+    "BackShoulder.R",
+    "BackLeg.R",
+    "BackUpperLeg.R",
+    "BackLowerLeg.R",
+    "Tail1",
+    "Tail2",
+    "Tail3",
+    "Tail4",
+    "Tail5",
+    "Tail6",
+    "Tail7",
+    "Tail8",
+    "Torso",
+    "Torso2",
+    "FrontShoulder.L",
+    "FrontUpperLeg.L",
+    "FrontLowerLeg.L",
+    "FrontShoulder.R",
+    "FrontUpperLeg.R",
+    "FrontLowerLeg.R",
+    "socket_chain",
+    "Torso3",
+    "Neck1",
+    "Neck2",
+    "Neck3",
+    "Ear1.L",
+    "Ear2.L",
+    "Ear3.L",
+    "Ear4.L",
+    "Ear1.R",
+    "Ear2.R",
+    "Ear3.R",
+    "Ear4.R",
+    "Head",
+    "socket_jaw",
+    "PoleTarget.L",
+    "PoleTarget.R",
+    "PoleTargetBack.L",
+    "PoleTargetBack.R",
+    "IKBackLeg.L",
+    "FFB.L",
+    "IKBackLeg.R",
+    "FFB.R",
+    "IKFrontLeg.L",
+    "FF.L",
+    "IKFrontLeg.R",
+    "FF.R"
+   ],
+   "meshes": {
+    "Harness": [
+     "hound_harness",
+     "hound_iron"
+    ],
+    "HoundBody": [
+     "hound_main",
+     "hound_nose",
+     "hound_main_light",
+     "hound_eyes_black"
+    ],
+    "IceSpikes": [
+     "hound_ice"
+    ],
+    "ShoulderPlates": [
+     "hound_bone_plate"
+    ]
+   }
+  }
+ },
+ "icons": {
+  "fur_boots.png": [
+   96,
+   96
+  ],
+  "gutting_lancet.png": [
+   48,
+   96
+  ],
+  "hatchet.png": [
+   48,
+   144
+  ],
+  "mittens.png": [
+   96,
+   96
+  ],
+  "quilted_coat.png": [
+   96,
+   144
+  ],
+  "rope_belt.png": [
+   96,
+   48
+  ],
+  "skinning_knife.png": [
+   48,
+   96
+  ],
+  "wool_hood.png": [
+   96,
+   96
+  ]
+ }
+}
