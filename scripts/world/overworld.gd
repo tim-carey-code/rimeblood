@@ -270,6 +270,8 @@ func is_zone_ready(id: String) -> bool:
 	return zones.has(id) and not _pending_open.has(id) and (zones[id] as Zone).dressed
 
 func _tick_edges() -> void:
+	if in_cellar():
+		return                          # the road above stays as it is while you are below
 	var hero := _xz(player.global_position)
 	# Which zone the hero is in.
 	if not current.contains(player.global_position):
@@ -499,8 +501,7 @@ func travel_to(id: String) -> bool:
 	for zz: String in memory:
 		memory[zz].spawned = {}
 	player.state.location = id
-	player.revive_at(_arrival_point(z))
-	rig.snap()
+	put_hero(_arrival_point(z))
 	_wp_was_near = true
 	await navigation_ready()
 	_open_neighbours_now()
@@ -508,6 +509,14 @@ func travel_to(id: String) -> bool:
 	await _fade_to(0.0)
 	_busy = false
 	return true
+
+## Moves the hero (a travel or a cellar stair) without healing him: only death and the start refill.
+func put_hero(pos: Vector3) -> void:
+	player.global_position = pos
+	player.reset_physics_interpolation()
+	player.path = PackedVector3Array()
+	player.velocity = Vector3.ZERO
+	rig.snap()
 
 func _arrival_point(z: Zone) -> Vector3:
 	if z.is_town():
@@ -539,8 +548,7 @@ func enter_cellar(id: String) -> bool:
 	await _fade_to(1.0)
 	var c := _load_now(id)
 	_set_current(c)
-	player.revive_at(c.start_point())
-	rig.snap()
+	put_hero(c.start_point())
 	await navigation_ready()
 	for m in c.spawn_markers():
 		if not memory[id].spawned.has(m.name):
@@ -561,8 +569,7 @@ func leave_cellar() -> bool:
 	if back == null:
 		back = _load_now(str(_cellar_return.get("zone", CharacterState.TOWN)))
 	_set_current(back)
-	player.revive_at(pos)
-	rig.snap()
+	put_hero(pos)
 	await navigation_ready()
 	await _fade_to(0.0)
 	_busy = false
@@ -785,6 +792,7 @@ func respawn_hero() -> void:
 	else:
 		player.state.find_waypoint(id)
 		await travel_to(id)
+		player.revive_at(current.start_point())
 	save_game()
 
 func save_game() -> void:

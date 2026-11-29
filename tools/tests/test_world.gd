@@ -1,0 +1,286 @@
+extends "res://tools/tests/test_base_m4a.gd"
+## M4a, the world's zones (GAME_PLAN.md §2, §7 Density, §10 data/world/zones): the zone data, every zone as the
+## game loads it (Saltwick Hold, Drift Road, Blackpine Wood, the four cellars), every waypoint, edge, cellar door,
+## cellar chest and exit and every pack's spawn reachable on the navmesh, the density the plan's table asks for, the
+## monster levels the data gives (and item level = monster level), the Rime-Callers' shard and shield, and 900+
+## frames in each outdoor zone and the town with the hero walking and fighting through the real input actions. Run:
+##   godot --headless --audio-driver Dummy --fixed-fps 60 --path . res://tools/tests/test_world.tscn
+
+const ZONES := ["saltwick", "drift_road", "blackpine"]
+const CELLARS := ["cellar_drift_1", "cellar_drift_2", "cellar_blackpine_1", "cellar_blackpine_2"]
+
+func _init() -> void:
+	watchdog_s = 400.0
+
+func run() -> void:
+	_data()
+	var w := await make_world()
+	check(w.current.zone_id == "saltwick" and w.player.state.location == "saltwick", "a new hero starts in Saltwick Hold")
+	check(w.night_look and w.look != null, "the night look is on in the world (every zone: town, road, wood and cellars)")
+	for zid: String in ZONES:
+		w.player.state.find_waypoint(zid)
+		await w.travel_to(zid)
+		await frames(5)
+		check(w.current.zone_id == zid and w.zones.has(zid), "%s loads (by waypoint travel)" % zid)
+		await _reach(w, w.current)
+		_density(w, w.current)
+		await _levels(w, w.current)
+	await _casters(w)
+	for cid: String in CELLARS:
+		await _cellar(w, cid)
+	for zid: String in ZONES:
+		await _frames_in(w, zid)
+	w.queue_free()
+	await frames(2)
+
+func _data() -> void:
+	var d := GameData.world()
+	check(d.has("zones") and d.has("packs") and d.has("events"), "data/world/zones.json loads (zones, packs, events)")
+	var ok := true
+	for zid: String in ZONES + CELLARS:
+		var z := GameData.zone(zid)
+		ok = ok and z.has("levels") and z.has("scene") and ResourceLoader.exists(str(z.scene)) and (z.levels as Dictionary).has("1")
+	check(ok, "every zone has a scene, a layout and monster levels per world tier")
+	check(_band("drift_road") == [1, 3] and _band("blackpine") == [4, 7] and GameData.zone("saltwick").families.is_empty(),
+		"Tier I levels are §2's: Drift Road 1-3, Blackpine Wood 4-7, the town has no monsters")
+	check(GameData.zone("drift_road").edges.size() == 2 and GameData.zone("blackpine").edges[1].get("closed", "") == "m4b",
+		"edges: the town gate and the bridge on Drift Road; the bridge and the pass (closed until M4b) in Blackpine Wood")
+	check(GameData.zone("drift_road").cellars.size() == 2 and GameData.zone("blackpine").cellars.size() == 2 and GameData.zone("drift_road").event != "" and GameData.zone("blackpine").event != "",
+		"2 cellars and 1 event per outdoor zone (§2, §8)")
+	check(GameData.zone("blackpine").families.has("rime_caller") and GameData.zone("drift_road").families == ["hollowed", "frostjaw_hound"],
+		"the families §7 places outdoors: the Hollowed and Frostjaw Hounds on the road, Rime-Callers join them in the wood")
+	var caller := GameData.enemy_def("rime_caller")
+	check(caller != null and is_equal_approx(caller.life_mult, 0.8) and is_equal_approx(caller.hit_share, 0.07) and is_equal_approx(caller.tell, 1.0) and is_equal_approx(caller.attack_interval, 2.5) and is_equal_approx(caller.speed, 3.0) and is_equal_approx(caller.xp_mult, 1.3) and caller.ranged,
+		"the Rime-Caller's §7 numbers: life 0.8 x T, a 7% shard with a 1.0 s tell every 2.5 s, 3.0 m/s, XP x1.3, ranged")
+
+func _band(zid: String) -> Array:
+	return (GameData.zone(zid).levels["1"] as Array).map(func(v: Variant) -> int: return int(v))
+
+## Every waypoint, edge (both sides), cellar door and pack spawn reachable from where a traveller arrives.
+func _reach(w: Overworld, z: Zone) -> void:
+	var from := z.start_point()
+	var bad: Array[String] = []
+	var n := 0
+	for m in z.places():
+		n += 1
+		var target := m.global_position
+		if m.name == "Fire":      # the fire stands in its stone ring: reach the ring's edge (rest reach 3.2 m)
+			target += Vector3(0, 0, 2.2)
+		if not reachable(w, from, target):
+			bad.append(m.name)
+	for e in z.edge_markers():
+		n += 1
+		var inside := z.layout.arrival(e.name)
+		if not reachable(w, from, Vector3(inside.x, 0, inside.y)):
+			bad.append("edge " + e.name)
+	for m in z.spawn_markers():
+		n += 1
+		if not reachable(w, from, m.global_position):
+			bad.append(m.name)
+	check(bad.is_empty() and n > 3, "%s: every place (waypoint, doors, event, people), edge and pack spawn is reachable on the navmesh (%d; unreachable: %s)" % [z.zone_id, n, ", ".join(bad)])
+	if z.zone_id != "saltwick":
+		var len := z.layout.length()
+		check(len >= 400.0 and len <= 520.0, "%s is %.0f m along its road (about 400-500)" % [z.zone_id, len])
+		var map := w.get_world_3d().navigation_map
+		var a := NavigationServer3D.map_get_closest_point(map, Vector3(z.layout.arrival(z.layout.edges[0].id).x, 0, z.layout.arrival(z.layout.edges[0].id).y))
+		var b2: Vector2 = z.layout.arrival(z.layout.edges[1].id)
+		var path := NavigationServer3D.map_get_path(map, a, NavigationServer3D.map_get_closest_point(map, Vector3(b2.x, 0, b2.y)), true)
+		var walked := 0.0
+		for i in range(1, path.size()):
+			walked += path[i - 1].distance_to(path[i])
+		check(walked >= 380.0, "%s: a walk from one edge to the other is %.0f m" % [z.zone_id, walked])
+
+## §7 Density: the trash total, champion packs and uniques per zone; packs every 15-20 m.
+func _density(w: Overworld, z: Zone) -> void:
+	var dens: Dictionary = z.data.density
+	if int(dens.trash) == 0:
+		check(z.spawn_markers().is_empty(), "%s has no packs (the town)" % z.zone_id)
+		return
+	var trash := 0
+	var champs := 0
+	var uniques := 0
+	var champions := 0
+	for m in z.spawn_markers():
+		match str(m.get_meta("variant")):
+			"normal":
+				for f: String in (m.get_meta("mix") as Dictionary):
+					trash += int(m.get_meta("mix")[f])
+			"champion":
+				champs += 1
+				for f: String in (m.get_meta("mix") as Dictionary):
+					champions += int(m.get_meta("mix")[f])
+			"unique":
+				uniques += 1
+				check((m.get_meta("affixes") as Array).size() == 2 and int(m.get_meta("minions")) >= 4 and int(m.get_meta("minions")) <= 6 and str(m.get_meta("minion_affix")) in (m.get_meta("affixes") as Array),
+					"%s: unique %s has 2 affixes and 4-6 minions sharing one (%s)" % [z.zone_id, m.name, m.get_meta("affixes")])
+	check(trash == int(dens.trash) and champs == int(dens.champion_packs) and uniques == int(dens.uniques) and champions == 3 * champs,
+		"%s: %d trash, %d champion packs of 3, %d unique(s), as §7's density table (%d, %d, %d)" % [z.zone_id, trash, champs, uniques, int(dens.trash), int(dens.champion_packs), int(dens.uniques)])
+	var len := z.layout.length()
+	var packs := z.spawn_markers().size()
+	check(len / packs <= 20.0, "%s: %d packs along %.0f m (a pack about every %.1f m; §7: every 15-20 m)" % [z.zone_id, packs, len, len / packs])
+
+## Monster levels from the data per pack, rising along the road; drops at the monster's level.
+func _levels(w: Overworld, z: Zone) -> void:
+	if z.spawn_markers().is_empty():
+		return
+	var band: Array = z.data.levels["1"]
+	var ok := true
+	var seen := {}
+	var first := -1
+	var last := -1
+	var markers := z.spawn_markers()
+	for m in markers:
+		var got := w.spawn_pack(z, m)
+		for e in got:
+			var want := z.monster_level(float(m.get_meta("progress")), 1)
+			ok = ok and e.level == want and e.level >= int(band[0]) and e.level <= int(band[1])
+			seen[e.level] = true
+	for e in w.crowd.enemies:
+		var p: float = z.spawn_markers().filter(func(mm: Marker3D) -> bool: return mm.name == e.get_meta("pack_name"))[0].get_meta("progress")
+		if p < 0.1:
+			first = e.level
+		if p > 0.9:
+			last = e.level
+	check(ok and seen.has(int(band[0])) and seen.has(int(band[1])), "%s: every monster's level is the data's for its place on the road, from %d to %d (%s)" % [z.zone_id, int(band[0]), int(band[1]), str(seen.keys())])
+	check(first <= last, "%s: levels rise along the road (%d near the start, %d near the end)" % [z.zone_id, first, last])
+	# Item level = monster level: kill a few and read the drops.
+	w.loot_enabled = true
+	var before := w.ground.count()
+	var matched := true
+	var dropped := 0
+	var rng_state := w.loot_rng.state
+	w.loot_rng.seed = 99
+	for e: Enemy in w.crowd.enemies.slice(0, 40):
+		var lvl: int = e.level
+		var n0 := w.ground.entries().size()
+		w.drop_loot(e)
+		for en: Dictionary in w.ground.entries().slice(n0):
+			if en.item and (en.item as Item).kind == "equip":
+				dropped += 1
+				matched = matched and (en.item as Item).ilvl == lvl
+	w.loot_rng.state = rng_state
+	check(matched and dropped > 0, "%s: item level equals monster level on every drop (%d equipment drops)" % [z.zone_id, dropped])
+	w.ground.clear()
+	w.crowd.clear_hostiles()
+	for zz: String in w.memory:
+		w.memory[zz].spawned = {}
+
+## A Rime-Caller: a 1.0 s tell, then a shard where the hero stood; it shields a hurt pack-mate.
+func _casters(w: Overworld) -> void:
+	w.player.state.find_waypoint("blackpine")
+	await w.travel_to("blackpine")
+	w.crowd.clear_hostiles()
+	for zz: String in w.memory:
+		w.memory[zz].spawned = {}
+	w.player.god = true
+	var hero := w.player
+	var map := w.get_world_3d().navigation_map
+	var at := hero.global_position + Vector3(8, 0, 0)
+	var c := w.crowd.spawn_enemy(GameData.enemy_def("rime_caller"), w.crowd.ground(NavigationServer3D.map_get_closest_point(map, at)), {"level": 5, "aggro": true})
+	var mate := w.crowd.spawn_enemy(GameData.enemy_def("hollowed"), w.crowd.ground(NavigationServer3D.map_get_closest_point(map, at + Vector3(1.5, 0, 1.5))), {"level": 5, "aggro": true})
+	mate.health = mate.max_health * 0.5
+	var tell_t := -1.0
+	var shard_t := -1.0
+	var t := 0.0
+	var hits0 := hero.hits_taken
+	var aimed := Vector3.INF
+	var shard_hit_after_move := false
+	while t < 8.0 and shard_t < 0.0:
+		await frames(1)
+		t += 1.0 / 60.0
+		if tell_t < 0.0 and c.state == Enemy.State.WINDUP:
+			tell_t = t
+			aimed = c.cast_at
+		if c.shards > 0 and shard_t < 0.0:
+			shard_t = t
+	check(tell_t >= 0.0 and shard_t > 0.0 and absf((shard_t - tell_t) - 1.0) < 0.1, "a Rime-Caller winds up for 1.0 s, then throws its shard (%.2f s)" % (shard_t - tell_t))
+	check(aimed != Vector3.INF and aimed.distance_to(hero.global_position) < 1.5, "the shard is aimed where the hero stood when the tell began")
+	await frames(60)
+	check(w.crowd.shards_hit >= 1 and hero.hits_taken > hits0, "a shard that reaches a hero standing still hits him (%d)" % w.crowd.shards_hit)
+	check(c.shields_given >= 1 and mate.has_shield(), "it puts an ice shield on its hurt pack-mate")
+	var h0 := mate.health
+	var soak := mate.shield
+	w.crowd.damage_enemy(mate, soak * 0.5, hero, "blood")
+	check(is_equal_approx(mate.health, h0), "the shield soaks the blow before the body takes it")
+	# Iceskin and Heatless.
+	var ice := w.crowd.spawn_enemy(GameData.enemy_def("hollowed"), c.global_position, {"level": 5, "variant": "unique", "affixes": ["iceskin", "heatless"]})
+	check(is_equal_approx(ice.taken(10.0, "physical"), 5.0) and is_equal_approx(ice.taken(10.0, "fire"), 12.5) and is_equal_approx(ice.taken(10.0, "blood"), 10.0),
+		"Iceskin halves physical damage, Heatless takes 25% more fire (§7); Blood is untouched")
+	hero.god = false
+	w.crowd.clear_hostiles()
+
+## A cellar: its door takes you down, the room's pack, its chest and stair are reachable, the chest opens once, the
+## stair takes you back to the door.
+func _cellar(w: Overworld, cid: String) -> void:
+	var parent := str(GameData.zone(cid).parent)
+	if w.current.zone_id != parent:
+		w.player.state.find_waypoint(parent)
+		await w.travel_to(parent)
+	var door := w.current.place("Door_" + cid)
+	check(door != null and reachable(w, w.current.start_point(), door.global_position), "%s: its door on %s is reachable" % [cid, parent])
+	w.put_hero(door.global_position)
+	await frames(2)
+	var u := w.nearest_use(w.player)
+	check(u.get("kind", "") == "cellar_door", "%s: A at the door would go down" % cid)
+	await w.enter_cellar(cid)
+	await frames(3)
+	var c := w.current
+	check(w.in_cellar() and c.zone_id == cid, "%s: down the door, the cellar is loaded as an instance" % cid)
+	var packs := w.crowd.enemies.filter(func(e: Enemy) -> bool: return e.get_meta("zone", "") == cid)
+	var all_reach := reachable(w, c.start_point(), c.place("Chest").global_position) and reachable(w, c.start_point(), c.place("Exit").global_position)
+	for e: Enemy in packs:
+		all_reach = all_reach and reachable(w, c.start_point(), e.global_position)
+	var band: Array = c.data.levels["1"]
+	check(packs.size() >= 5 and all_reach and packs.all(func(e: Enemy) -> bool: return e.level == int(band[0])),
+		"%s: one pack of %d at level %d, the chest and the stair all reachable" % [cid, packs.size(), int(band[0])])
+	w.player.god = true
+	for e: Enemy in packs:
+		w.crowd.damage_enemy(e, 99999.0, w.player)
+	w.put_hero(c.place("Chest").global_position + Vector3(0, 0, 1.0))
+	await frames(2)
+	var n0 := w.ground.count()
+	w.use(w.nearest_use(w.player))
+	var n1 := w.ground.count()
+	w.open_cellar_chest()
+	check(n1 > n0 and w.ground.count() == n1, "%s: the chest gives its hoard once (%d drops)" % [cid, n1 - n0])
+	w.put_hero(c.place("Exit").global_position)
+	await frames(2)
+	var road: Zone = w.zones.get(parent)
+	await w.leave_cellar()
+	await frames(2)
+	check(road != null and is_instance_valid(road) and w.zones.get(parent) == road, "%s: the road above stays loaded while you are in its cellar" % cid)
+	check(not w.in_cellar() and w.current.zone_id == parent and Overworld._flat_dist(w.player.global_position, door.global_position) < 1.0 and not w.zones.has(cid),
+		"%s: up the stair, back at its door on %s; the cellar is freed (in %s, %.1f m from the door, cellar loaded %s)" % [cid, parent, w.current.zone_id, Overworld._flat_dist(w.player.global_position, door.global_position), w.zones.has(cid)])
+	w.player.god = false
+	w.ground.clear()
+
+## 900+ frames in a zone through the real input actions: walk (click-to-move), Leech Bolt, the basic attack, a dodge.
+func _frames_in(w: Overworld, zid: String) -> void:
+	await w.travel_to(zid)
+	w.player.god = true
+	var start_kills := w.crowd.kills
+	var z := w.current
+	var goal: Vector3
+	if z.is_town():
+		goal = z.place("Brannoc").global_position
+	else:
+		var a: Vector2 = z.layout.arrival(z.layout.edges[0].id)
+		goal = Vector3(a.x, 0, a.y)
+	var frames_run := 0
+	var path_set := false
+	while frames_run < 960:
+		if frames_run % 120 == 0:
+			w.player.move_to(NavigationServer3D.map_get_closest_point(w.get_world_3d().navigation_map, goal))
+		if frames_run % 40 == 10:
+			await press("skill_1", 2)
+			frames_run += 3
+		elif frames_run % 90 == 30:
+			await press("basic_attack", 2)
+			frames_run += 3
+		elif frames_run % 300 == 150:
+			await press("dodge", 2)
+			frames_run += 3
+		await frames(1)
+		frames_run += 1
+	check(frames_run >= 900 and is_instance_valid(w.player) and w.current != null, "%s: %d frames of play (walk, Leech Bolt, attack, dodge) run clean (kills %d)" % [zid, frames_run, w.crowd.kills - start_kills])
+	w.player.god = false
