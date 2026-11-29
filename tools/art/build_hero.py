@@ -1,0 +1,401 @@
+"""The Leechwright: a Quaternius Universal Base Character (CC0) dressed by script as the masked Leechwright
+(ART_DIRECTION: dark hood with a near-black inner hood material, the pale mask variant A with one crack through
+the viewer's-right eye, a ragged mantle, a long coat), with hand and head sockets, material slots the game tints
+(coat, gloves, boots, belt), and clips retargeted from the Universal Animation Library by tools/art/bonemaps/.
+Output: assets/art/hero/leechwright.glb."""
+import bpy, bmesh, math, os, sys
+from mathutils import Vector, Matrix
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import artlib as A
+
+CFG = A.load_json("hero.json")
+C = CFG["colors"]
+
+HAND = ("hand_", "index_", "middle_", "pinky_", "ring_", "thumb_")
+ARM = ("upperarm_", "lowerarm_", "clavicle_") + HAND
+
+
+def smooth(a, b, x):
+    t = min(1.0, max(0.0, (x - a) / (b - a)))
+    return t * t * (3 - 2 * t)
+
+
+def dominant_groups(ob):
+    names = {g.index: g.name for g in ob.vertex_groups}
+    dom = {}
+    for v in ob.data.vertices:
+        best, bw = "", -1.0
+        for g in v.groups:
+            if g.weight > bw:
+                best, bw = names[g.group], g.weight
+        dom[v.index] = best
+    return dom
+
+
+def measure(ob, dom, z, band=0.02, exclude=ARM):
+    """The body's extent at height z (armature space; arms left out): (xmin, xmax, ymin, ymax)."""
+    xs, ys = [], []
+    for v in ob.data.vertices:
+        if abs(v.co.z - z) < band and not dom[v.index].startswith(exclude):
+            xs.append(v.co.x)
+            ys.append(v.co.y)
+    return min(xs), max(xs), min(ys), max(ys)
+
+
+def split_body_slots(ob, dom, mats):
+    """Material slots by region: gloves (hand and finger bones), boots (feet, and calves below 0.42 m), the head
+    and neck (near-black: hidden by the hood and mask), the coat (the rest)."""
+    me = ob.data
+    me.materials.clear()
+    for m in mats:
+        me.materials.append(m)
+    idx = {m.name: i for i, m in enumerate(mats)}
+    for p in me.polygons:
+        groups = [dom[v] for v in p.vertices]
+        zc = sum(me.vertices[v].co.z for v in p.vertices) / len(p.vertices)
+        g = max(set(groups), key=groups.count)
+        if g.startswith(HAND):
+            p.material_index = idx["gloves"]
+        elif g.startswith(("foot_", "ball_")) or (g.startswith("calf_") and zc < 0.42):
+            p.material_index = idx["boots"]
+        elif g in ("Head", "neck_01"):
+            p.material_index = idx["skin_dark"]
+        else:
+            p.material_index = idx["coat"]
+
+
+def inflate(ob, amounts):
+    """Pushes each slot's region out along its normals ({slot: metres}): the suit reads as a coat over a body, the
+    feet as boots, the hands as gloves. A vertex shared by two slots takes the larger push."""
+    me = ob.data
+    push = {}
+    for p in me.polygons:
+        a = amounts.get(me.materials[p.material_index].name, 0.0)
+        for i in p.vertices:
+            push[i] = max(push.get(i, 0.0), a)
+    normals = {i: me.vertices[i].normal.copy() for i in push}
+    for i, a in push.items():
+        me.vertices[i].co += normals[i] * a
+
+
+# --- Parametric pieces (armature space, metres; the hero faces -Y, his left is +X) ------------------------------
+
+def hood_bm(head_c, opening_z, peak_z, cowl_z, r_head, r_cowl):
+    """A pointed hood: rings from the cowl on the shoulders up to a peak pulled back, with an oval face opening.
+    Faces: 0 = outer. The solidify adds the inner shell as material 1 (hood_inner)."""
+    bm = bmesh.new()
+    seg, rings = 40, 26
+    grid = []
+    for j in range(rings + 1):
+        t = j / rings
+        z = cowl_z + (peak_z - cowl_z) * t
+        # radius: cowl -> neck pinch -> round over the head -> 0 at the peak
+        if z < head_c.z - 0.10:
+            k = smooth(cowl_z, head_c.z - 0.10, z)
+            r = r_cowl + (r_head * 1.02 - r_cowl) * k
+        else:
+            u = (z - (head_c.z - 0.10)) / (peak_z - (head_c.z - 0.10))
+            r = r_head * math.sqrt(max(0.0, 1.0 - max(0.0, u - 0.35) ** 2 / 0.65 ** 2)) * (1.0 + 0.12 * math.sin(u * math.pi))
+        back = 0.09 * smooth(head_c.z, peak_z, z) ** 2
+        row = []
+        for i in range(seg):
+            a = 2 * math.pi * i / seg
+            x = math.sin(a) * r
+            y = -math.cos(a) * r * 1.08 + back + head_c.y
+            row.append(bm.verts.new((x + head_c.x, y, z)))
+        grid.append(row)
+    for j in range(rings):
+        for i in range(seg):
+            a = 2 * math.pi * (i + 0.5) / seg
+            z = cowl_z + (peak_z - cowl_z) * (j + 0.5) / rings
+            # the face opening: an oval in (angle, height) facing -Y
+            dz = (z - opening_z) / 0.115
+            amax = 0.78 * math.sqrt(max(0.0, 1.0 - dz * dz))
+            ang = a if a <= math.pi else a - 2 * math.pi
+            if abs(ang) < amax:
+                continue
+            bm.faces.new((grid[j][i], grid[j][(i + 1) % seg], grid[j + 1][(i + 1) % seg], grid[j + 1][i]))
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+    loose = [v for v in bm.verts if not v.link_faces]
+    bmesh.ops.delete(bm, geom=loose, context="VERTS")
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return bm
+
+
+def mask_bm(c, w, h, d):
+    """Variant A: a smooth bone-white oval, a nose, closed lips, dark eye holes (red depth, no glow), one dominant
+    crack from the crown through the viewer's-right eye (the hero's left, +X) down the cheek, and a short branch.
+    Materials: 0 mask, 1 mask_eye, 2 mask_crack."""
+    bm = bmesh.new()
+    nu, nv = 36, 44
+    eye_z = c.z + 0.18 * h
+    eyes = [Vector((0.38 * w, eye_z)), Vector((-0.38 * w, eye_z))]
+    crack = [Vector((0.16 * w, c.z + h)), Vector((0.30 * w, c.z + 0.55 * h)), Vector((0.40 * w, eye_z + 0.05 * h)),
+             Vector((0.42 * w, eye_z - 0.10 * h)), Vector((0.47 * w, c.z - 0.25 * h)), Vector((0.50 * w, c.z - 0.55 * h))]
+    branch = [Vector((-0.10 * w, c.z + h)), Vector((-0.06 * w, c.z + 0.72 * h))]
+
+    def seg_dist(p, a, b):
+        ab = b - a
+        t = max(0.0, min(1.0, (p - a).dot(ab) / ab.length_squared))
+        return (a + ab * t - p).length
+
+    def on_line(p, line, width):
+        return any(seg_dist(p, line[k], line[k + 1]) < width for k in range(len(line) - 1))
+
+    grid = []
+    for j in range(nv + 1):
+        v = -math.pi / 2 + math.pi * j / nv
+        row = []
+        for i in range(nu + 1):
+            u = -math.pi / 2 + math.pi * i / nu
+            x = w * math.sin(u) * math.cos(v)
+            z = h * math.sin(v)
+            y = -d * math.cos(u) * math.cos(v)
+            # the nose: a soft ridge down the middle above the lips
+            nz = (z - (-0.12 * h)) / (0.22 * h)
+            y -= 0.018 * math.exp(-(x / (0.12 * w)) ** 2) * math.exp(-nz * nz)
+            # closed lips: a faint groove
+            y += 0.002 * math.exp(-(x / (0.25 * w)) ** 2) * math.exp(-((z + 0.48 * h) / (0.025 * h)) ** 2)
+            # eye sockets sink a little
+            for e in eyes:
+                ex = (x - e.x) / (0.2 * w)
+                ez = (z - (e.y - c.z)) / (0.1 * h)
+                y += 0.008 * math.exp(-(ex * ex + ez * ez))
+            row.append(bm.verts.new((c.x + x, c.y + y, c.z + z)))
+        grid.append(row)
+    for j in range(nv):
+        for i in range(nu):
+            f = bm.faces.new((grid[j][i], grid[j][i + 1], grid[j + 1][i + 1], grid[j + 1][i]))
+            ctr = f.calc_center_median()
+            p = Vector((ctr.x - c.x, ctr.z))
+            f.material_index = 0
+            for e in eyes:
+                if ((p.x - e.x) / (0.17 * w)) ** 2 + ((p.y - e.y) / (0.075 * h)) ** 2 < 1.0:
+                    f.material_index = 1
+            if f.material_index == 0 and (on_line(p, crack, 0.022 * w) or on_line(p, branch, 0.018 * w)):
+                f.material_index = 2
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return bm
+
+
+def mantle_bm(neck_c, neck_r, hem_z, out_x, out_y, top_z, rng_seed=7):
+    """A ragged shoulder mantle: a cone from the collar out over the shoulders with a jagged hem (one rigid sheet;
+    no cloth simulation)."""
+    bm = bmesh.new()
+    seg, rings = 48, 8
+    teeth = [0.0, 0.05, 0.015, 0.075, 0.03, 0.0, 0.06, 0.02, 0.085, 0.01, 0.045, 0.07]
+    grid = []
+    for j in range(rings + 1):
+        t = j / rings
+        row = []
+        for i in range(seg):
+            a = 2 * math.pi * i / seg
+            rx = neck_r + (out_x - neck_r) * (t ** 0.8)
+            ry = neck_r * 1.05 + (out_y - neck_r) * (t ** 0.8)
+            drop = teeth[i % len(teeth)] * (t ** 3)
+            z = top_z + (hem_z - top_z) * (t ** 1.3) - drop
+            row.append(bm.verts.new((neck_c.x + math.sin(a) * rx, neck_c.y - math.cos(a) * ry, z)))
+        grid.append(row)
+    for j in range(rings):
+        for i in range(seg):
+            bm.faces.new((grid[j][i], grid[j][(i + 1) % seg], grid[j + 1][(i + 1) % seg], grid[j + 1][i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return bm
+
+
+def skirt_bm(top_z, hem_z, top, hem, cy):
+    """The coat's long tails: a flared tube from the belt to the calf, split at the front below the knee, the hem
+    a little ragged."""
+    bm = bmesh.new()
+    seg, rings = 40, 12
+    teeth = [0.0, 0.03, 0.01, 0.045, 0.0, 0.02, 0.05, 0.015]
+    grid = []
+    for j in range(rings + 1):
+        t = j / rings
+        row = []
+        for i in range(seg):
+            a = 2 * math.pi * i / seg
+            rx = top[0] + (hem[0] - top[0]) * t ** 1.2
+            ry = top[1] + (hem[1] - top[1]) * t ** 1.2
+            z = top_z + (hem_z - top_z) * t - teeth[i % len(teeth)] * t ** 4
+            row.append(bm.verts.new((math.sin(a) * rx, cy - math.cos(a) * ry, z)))
+        grid.append(row)
+    for j in range(rings):
+        for i in range(seg):
+            a = 2 * math.pi * (i + 0.5) / seg
+            ang = a if a <= math.pi else a - 2 * math.pi
+            t = (j + 0.5) / rings
+            if t > 0.45 and abs(ang) < 0.10 + 0.10 * (t - 0.45):     # the front split
+                continue
+            bm.faces.new((grid[j][i], grid[j][(i + 1) % seg], grid[j + 1][(i + 1) % seg], grid[j + 1][i]))
+    loose = [v for v in bm.verts if not v.link_faces]
+    bmesh.ops.delete(bm, geom=loose, context="VERTS")
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return bm
+
+
+def belt_bm(z, rx, ry, cy, pouches):
+    """A belt band round the waist (material 0) with pouches (material 1) and a vial rack (material 1)."""
+    bm = bmesh.new()
+    seg = 40
+    lo, hi = [], []
+    for i in range(seg):
+        a = 2 * math.pi * i / seg
+        lo.append(bm.verts.new((math.sin(a) * rx, cy - math.cos(a) * ry, z - 0.03)))
+        hi.append(bm.verts.new((math.sin(a) * rx, cy - math.cos(a) * ry, z + 0.03)))
+    for i in range(seg):
+        bm.faces.new((lo[i], lo[(i + 1) % seg], hi[(i + 1) % seg], hi[i]))
+    for (a, size) in pouches:
+        px, py = math.sin(a) * (rx + size[1] * 0.5), cy - math.cos(a) * (ry + size[1] * 0.5)
+        res = bmesh.ops.create_cube(bm, size=1.0)
+        vs = res["verts"]
+        bmesh.ops.scale(bm, vec=Vector(size), verts=vs)
+        bmesh.ops.rotate(bm, cent=Vector((0, 0, 0)), matrix=Matrix.Rotation(-a, 3, "Z"), verts=vs)
+        bmesh.ops.translate(bm, vec=Vector((px, py, z - 0.05)), verts=vs)
+        for f in {f for v in vs for f in v.link_faces}:
+            f.material_index = 1
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return bm
+
+
+def saw_bm():
+    """The bone saw on the hero's back (ART_DIRECTION 12: the bone saw changes the outline): a long toothed blade."""
+    bm = bmesh.new()
+    pts = [(0.0, 0.0), (0.05, 0.0)]
+    n = 14
+    for k in range(n + 1):
+        x = 0.05 + 0.30 * k / n
+        pts.append((x, -0.012 if k % 2 else 0.0))
+    pts += [(0.36, 0.05), (0.05, 0.06), (0.0, 0.05)]
+    verts = [bm.verts.new((x, 0.0, y)) for x, y in pts]
+    bm.faces.new(verts)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return bm
+
+
+def build(out_dir):
+    A.reset()
+    body_objs = A.import_any(A.source_path(CFG["body_source"]))
+    arm = A.armature_of(body_objs)
+    arm.name = "Leechwright"
+    arm.data.name = "Leechwright"
+    A.drop_objects([o for o in body_objs if o.name in CFG["drop_objects"]])
+    body = bpy.data.objects[CFG["body_mesh"]]
+    body.name = "Body"
+    dom = dominant_groups(body)
+
+    mats = {k: A.material(k, v, rough=0.9) for k, v in C.items()}
+    mats["mask"] = A.material("mask", C["mask"], rough=0.35)
+    mats["saw"] = A.material("saw", C["saw"], rough=0.45, metal=0.6)
+    split_body_slots(body, dom, [mats["coat"], mats["gloves"], mats["boots"], mats["skin_dark"]])
+    inflate(body, {"coat": 0.010, "boots": 0.024, "gloves": 0.006})
+
+    # landmarks from the rig and the mesh
+    bones = arm.data.bones
+    head_b = bones["Head"].head_local
+    neck_b = bones["neck_01"].head_local
+    head_verts = [body.data.vertices[i].co for i in dom if dom[i] == "Head"]
+    top_z = max(v.z for v in head_verts)
+    front_y = min(v.y for v in head_verts if v.z > head_b.z + 0.04)
+    head_c = Vector((0.0, sum(v.y for v in head_verts) / len(head_verts), (top_z + head_b.z) * 0.5 + 0.01))
+    r_head = max(abs(v.x) for v in head_verts) + 0.035
+    waist = measure(body, dom, 1.0)
+    hips = measure(body, dom, 0.86, exclude=ARM + ("thigh_l",)) if False else measure(body, dom, 0.86)
+    chest = measure(body, dom, 1.42)
+    print("hero: head top %.3f front %.3f centre %s r %.3f; waist %s; chest %s" % (top_z, front_y, tuple(head_c), r_head, waist, chest))
+
+    parts = [body]
+    # the hood: rigid-ish on the head, the cowl on the upper spine
+    hz0 = neck_b.z - 0.05
+    hood = A.new_mesh_object("Hood", hood_bm(head_c, head_c.z - 0.005, top_z + 0.14, hz0, r_head, r_head + 0.07),
+                             [mats["hood_outer"], mats["hood_inner"]], arm,
+                             weights=lambda co: {"Head": smooth(hz0, head_b.z + 0.02, co.z),
+                                                 "spine_03": 1.0 - smooth(hz0, head_b.z + 0.02, co.z)},
+                             thickness=0.014, inner_offset=1)
+    parts.append(hood)
+    # the mask: one rigid mesh on the head bone
+    mh = (top_z - head_b.z) * 0.50
+    mc = Vector((0.0, front_y + 0.032, head_c.z - 0.012))
+    mask = A.new_mesh_object("Mask", mask_bm(mc, r_head * 0.60, mh, 0.055),
+                             [mats["mask"], mats["mask_eye"], mats["mask_crack"]], arm, weights="Head", thickness=0.006)
+    parts.append(mask)
+    # the mantle: one rigid sheet on the upper spine (clavicles carry its sides a little)
+    nc = Vector((0.0, neck_b.y + 0.01, 0.0))
+    mantle = A.new_mesh_object("Mantle", mantle_bm(nc, 0.10, chest[0] * -1 * 0 + 1.20, abs(chest[0]) + 0.17, (chest[3] - chest[2]) * 0.5 + 0.14, neck_b.z - 0.02),
+                               [mats["mantle"]], arm,
+                               weights=lambda co: {"spine_03": 1.0 - 0.4 * smooth(0.12, 0.32, abs(co.x)),
+                                                   ("clavicle_l" if co.x > 0 else "clavicle_r"): 0.4 * smooth(0.12, 0.32, abs(co.x))},
+                               thickness=0.012)
+    parts.append(mantle)
+    # the coat tails from the belt to the calf
+    cy = (waist[2] + waist[3]) * 0.5
+    sk_top = ((waist[1] - waist[0]) * 0.5 + 0.02, (waist[3] - waist[2]) * 0.5 + 0.02)
+
+    def skirt_w(co):
+        t = smooth(1.02, 0.45, co.z)
+        side = smooth(-0.05, 0.05, co.x)
+        return {"pelvis": 1.0 - 0.9 * t, "thigh_l": 0.9 * t * side, "thigh_r": 0.9 * t * (1.0 - side)}
+    skirt = A.new_mesh_object("CoatTails", skirt_bm(1.02, 0.36, sk_top, (sk_top[0] + 0.10, sk_top[1] + 0.09), cy),
+                              [mats["coat"]], arm, weights=skirt_w, thickness=0.01)
+    parts.append(skirt)
+    # the belt with 2 pouches and a vial rack
+    belt = A.new_mesh_object("Belt", belt_bm(1.0, sk_top[0] + 0.012, sk_top[1] + 0.012, cy,
+                                             [(0.9, (0.07, 0.04, 0.08)), (-1.2, (0.08, 0.045, 0.09)), (0.25, (0.09, 0.025, 0.06))]),
+                             [mats["belt"], mats["pouch"]], arm,
+                             weights=lambda co: {"pelvis": 0.7, "spine_01": 0.3})
+    parts.append(belt)
+    # the bone saw across the back
+    saw = A.new_mesh_object("BoneSaw", saw_bm(), [mats["saw"]], None, thickness=0.006)
+    saw.matrix_world = Matrix.Translation((0.16, chest[3] + 0.06, 1.05)) @ Matrix.Rotation(math.radians(115), 4, "Y")
+    A.apply_transforms(saw)
+    saw.parent = arm
+    mod = saw.modifiers.new("Armature", "ARMATURE")
+    mod.object = arm
+    vg = saw.vertex_groups.new(name="spine_02")
+    vg.add(list(range(len(saw.data.vertices))), 1.0, "REPLACE")
+    parts.append(saw)
+
+    # sockets: the grip in each palm, the crown of the head
+    for name, s in CFG["sockets"].items():
+        if "hand" in s:
+            h = s["hand"]
+            hand = bones["hand_" + h].head_local
+            mid = bones["middle_01_" + h].head_local
+            idx = bones["index_01_" + h].head_local
+            pky = bones["pinky_01_" + h].head_local
+            thumb = bones["thumb_01_" + h].head_local
+            across = (idx - pky).normalized()                    # pinky -> index: where a blade comes out of a fist
+            along = (mid - hand).normalized()
+            palm = along.cross(across).normalized()
+            if palm.dot(thumb - hand) < 0:                       # the palm side is the thumb's side
+                palm = -palm
+            grip = hand + (mid - hand) * 0.8 + palm * 0.03
+            A.add_socket(arm, name, s["parent"], grip, grip + across * 0.1, 0.0)
+            A.set_mode(arm, "EDIT")
+            arm.data.edit_bones[name].align_roll(-palm)        # the socket's Z is the back of the hand
+            A.set_mode(arm, "OBJECT")
+        else:
+            crown = Vector((0.0, head_c.y, top_z + 0.01))
+            A.add_socket(arm, name, s["parent"], crown, crown + Vector((0, 0, 0.1)), 0.0)
+            A.set_mode(arm, "EDIT")
+            arm.data.edit_bones[name].align_roll(Vector((0, -1, 0)))   # Z faces forward
+            A.set_mode(arm, "OBJECT")
+
+    # clips: retarget the library onto this rig
+    lib = A.import_any(A.source_path(CFG["clip_source"]))
+    src = A.armature_of(lib)
+    bm = A.load_json(CFG["bonemap"])
+    A.retarget(src, arm, bm["map"], CFG["clips"], root_bone=bm["root_bone"])
+    A.drop_objects(lib)
+    for act in list(bpy.data.actions):
+        if act.name not in [c["name"] for c in CFG["clips"]]:
+            bpy.data.actions.remove(act)
+    out = os.path.join(out_dir, "hero", "leechwright.glb")
+    A.export_glb(out, [arm] + parts)
+    return out
+
+
+if __name__ == "__main__":
+    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    out_dir = argv[0] if argv else os.path.join(A.REPO, "assets", "art")
+    print("wrote", build(out_dir))
