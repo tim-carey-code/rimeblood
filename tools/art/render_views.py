@@ -64,6 +64,35 @@ def load_hero(path, clip="idle", t=0.5):
     return arm, objs
 
 
+def tint_colour(slot, tier, quality):
+    """data/items/tints.json the way HeroTints.colour() reads it (sRGB), for evidence renders only."""
+    import colorsys, json
+    db = json.load(open(os.path.join(A.REPO, "data/items/tints.json")))
+    hexrgb = lambda h: tuple(int(h.lstrip("#")[i:i + 2], 16) / 255.0 for i in (0, 2, 4))
+    c = hexrgb(db["tiers"][min(tier, len(db["tiers"]) - 1)][slot])
+    q = db["quality"].get(quality, db["quality"]["plain"])
+    if "dye" in q:
+        d = hexrgb(q["dye"])
+        c = tuple(a + (b - a) * q["mix"] for a, b in zip(c, d))
+    h, sat, v = colorsys.rgb_to_hsv(*c)
+    c = colorsys.hsv_to_rgb(h, min(1, sat * q.get("sat", 1.0)), min(1, v * q.get("value", 1.0)))
+    lin = lambda x: x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4
+    return tuple(lin(x) for x in c)
+
+
+def apply_tint(objs, slot, quality, tier=0):
+    mat_slot = {"body": "coat", "gloves": "gloves", "boots": "boots", "belt": "belt"}[slot]
+    col = tint_colour(slot, tier, quality)
+    for o in objs:
+        if o.type != "MESH":
+            continue
+        for i, m in enumerate(o.data.materials):
+            if m and m.name.split(".")[0] == mat_slot:
+                nm = m.copy()
+                nm.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (*col, 1.0)
+                o.data.materials[i] = nm
+
+
 def attach(arm, socket, glb):
     objs = A.import_any(glb)
     roots = [o for o in objs if o.parent is None]
@@ -88,6 +117,9 @@ if __name__ == "__main__":
         if st != "bare":
             for g in st.split(","):
                 if "=" in g:
+                    slot, q = g.split("=")
+                    for sl in (["body", "gloves", "boots", "belt"] if slot == "all" else [slot]):
+                        apply_tint(objs, sl, q)
                     continue
                 sock = "socket_head" if g in ("wool_hood",) else "socket_hand_r"
                 if g == "wool_hood":            # the helm replaces the hero's own hood (as in the game)

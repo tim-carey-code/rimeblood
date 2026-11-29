@@ -1,0 +1,52 @@
+# The art pipeline (M3)
+
+Headless Blender 5.3 scripts that turn CC0 source models into the game-ready files in `assets/art/`. **The game and
+its tests never need Blender:** every output is committed, and Blender only regenerates them.
+
+```
+tools/art/build.sh                 # regenerate everything in assets/art/ (about 11 s), then:
+godot --headless --audio-driver Dummy --path . --import
+tools/art/test_pipeline.sh         # the pipeline script test: rebuild into scratch, compare with what is committed
+```
+
+| Step | Script | Data | Output |
+|---|---|---|---|
+| Import, dress, tint slots, sockets, retarget | `build_hero.py` | `hero.json`, `bonemaps/ual_to_ubc.json` | `assets/art/hero/leechwright.glb`, `landmarks.json` |
+| Gear models (in socket space) | `build_gear.py` | `gear.json` | `assets/art/gear/<base id>.glb` |
+| The Sledge-Hound | `build_hound.py` | `hound.json`, `bonemaps/wolf_to_hound.json` | `assets/art/hound/sledge_hound.glb` |
+| Item icons | `render_icons.py` | `gear.json` (`icons`) | `assets/art/icons/<base id>.png` |
+| All of it, plus the manifest | `build.py` (`build.sh`) | | `assets/art/manifest.json` |
+| Evidence renders (not shipped) | `render_views.py`, `render_hound.py` | | wherever you point them |
+
+Shared code is in `artlib.py` (import any of FBX / glTF / .blend, the retarget, sockets, mesh helpers, export, and the
+manifest reader). `compare_manifest.py` is the test's comparison (plain Python, no Blender).
+
+## Sources
+
+The scripts read the CC0 packs from `RIMEBLOOD_DOWNLOADS` (default `~/.local/share/openclaw/rimeblood/downloads`),
+never from the repo. Rows with checksums are in [assets/CREDITS.md](../../assets/CREDITS.md).
+
+| Folder under downloads | Pack | Page |
+|---|---|---|
+| `quaternius_ubc/extracted/` | Quaternius Universal Base Characters (Standard) | https://quaternius.itch.io/universal-base-characters |
+| `quaternius_ual/extracted/` | Quaternius Universal Animation Library (Standard) | https://quaternius.itch.io/universal-animation-library |
+| `quaternius_ultimate_animated_animals/extracted/` | Quaternius Ultimate Animated Animals | https://quaternius.com (Google Drive link) |
+
+## Conventions the game relies on
+
+- **Sockets are bones** added under the hand and head bones (`socket_hand_r`, `socket_hand_l`, `socket_head`; the
+  hound's `socket_chain`, `socket_jaw`). Godot sees them as bones of the Skeleton3D, so a `BoneAttachment3D` follows them.
+  In Godot a hand socket's +Y points along a held blade (out of the fist on the thumb side), +Z is the back of the
+  hand, +X the edge side; the head socket sits at the crown, +Y up, +Z the face. Gear is authored in that frame
+  (grip at the origin) and attaches with no offset. In Blender coordinates (before the glTF Y-up turn) that is: blade
+  +Z, back of the hand -Y, edge +X.
+- **Material slots are names.** The hero's `coat`, `gloves`, `boots` and `belt` are tinted by the game
+  (`data/items/tints.json`, `systems/items/hero_tints.gd`); `hood_inner` is made near-black and unlit by the game;
+  `mask` gets a faint self-light (`Tuning.hero_mask_glow`). Rename one and the game stops finding it (the tests catch it).
+- **Clips are named for the game** (`idle`, `run`, `walk`, `cast`, `channel`, `attack`, `hit`, `death`, `interact`;
+  the hound's `idle`, `run`, `walk`, `bite`, `hit`, `death`, `pounce`). Which library clip feeds which name is data
+  (`hero.json`, `hound.json`); which source bone drives which target bone is data (`bonemaps/*.json`).
+- **The retarget is rest-pose aware**: each target bone takes the source bone's rotation change from its rest pose,
+  in world space, so rigs with different rest poses and bone rolls retarget correctly (UAL's and UBC's rests differ
+  by up to 13°: 11° at the upper spine, 13° at the thumbs). The hip bone also takes the source's translation, scaled by the ratio of hip heights.
+- To retarget onto another rig, write a bone map (`{"root_bone": ..., "map": {source: target}}`) and point a config at it.
