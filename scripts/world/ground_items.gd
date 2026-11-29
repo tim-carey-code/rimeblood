@@ -11,7 +11,12 @@ const BEAM_HEIGHT := 7.0
 const BEAM_COLOURS := {"rare": Color(1.0, 0.95, 0.35), "unique": Color(0.85, 0.7, 0.4), "set": Color(0.3, 0.95, 0.3),
 	"cinder": Color(1.0, 0.45, 0.2), "frozen": Color(0.55, 0.8, 1.0)}
 const SOUND_IDS := ["plain", "socketed", "magic", "rare", "unique", "cinder", "gem", "gold", "potion", "frozen"]
+## M2 night look: labels are drawn on the screen (scripts/ui/label_overlay.gd), above the fog, the grade and the
+## bloom, so rarity colours stay exact; the 3D labels stay (positions, clicks, the tests) on a render layer the
+## camera leaves out.
+const SCREEN_LABEL_LAYER := 1 << 19
 
+var night := false                  ## M2: labels on the screen, beams drawn without fog
 var hero_level := 1
 var preset := "default"
 var labels_on := true
@@ -92,6 +97,8 @@ func drop(it: Item, gold: int, pos: Vector3, with_sound := true) -> Dictionary:
 	l.position = Vector3(0, LABEL_HEIGHT, 0)
 	l.render_priority = 2
 	l.text = label_text(it, gold)
+	if night:
+		l.layers = SCREEN_LABEL_LAYER
 	n.add_child(l)
 	e.node = n
 	e.label = l
@@ -137,6 +144,9 @@ func _beam_mat(id: String) -> StandardMaterial3D:
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 		m.albedo_color = Color(c.r, c.g, c.b, 0.45)
+		if night:
+			m.disable_fog = true                 # §9: beams draw above the fog
+			m.albedo_color = Color(c.r, c.g, c.b, 0.6)
 		_beam_mats[id] = m
 	return _beam_mats[id]
 

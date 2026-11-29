@@ -47,6 +47,10 @@ const SLOTS := {
 		"volume_db": -7.0, "pitch_var": 0.1, "peak_db": -0.8},
 	"raise_thrall": {"stand_in": "sfx_raise_thrall.wav", "volume_db": -4.0, "pitch_var": 0.05, "peak_db": -8.9},
 	"red_mist": {"stand_in": "sfx_red_mist.wav", "volume_db": -4.0, "pitch_var": 0.06, "peak_db": -9.4},
+	# --- M2: Open Vein (a pulse about twice a second while the beam holds) and the square's ambience (loops) ---
+	"open_vein": {"stand_in": "sfx_open_vein.wav", "volume_db": -5.0, "pitch_var": 0.07, "peak_db": -10.5},
+	"amb_fire": {"stand_in": "sfx_amb_fire.wav", "volume_db": -2.0, "loop": true, "peak_db": -12.0},
+	"amb_wind": {"stand_in": "sfx_amb_wind.wav", "volume_db": -4.0, "loop": true, "peak_db": -13.2},
 	"dodge": {"files": ["kenney_rpg/cloth1.ogg", "kenney_rpg/cloth2.ogg", "kenney_rpg/cloth3.ogg", "kenney_rpg/cloth4.ogg"],
 		"volume_db": -3.0, "pitch_var": 0.06, "peak_db": -3.5},
 	"enemy_death": {"files": ["kenney_rpg/dropLeather.ogg"], "volume_db": -8.0, "pitch": 0.85, "pitch_var": 0.06, "peak_db": -0.1},
@@ -161,3 +165,20 @@ static func prepare(p: AudioStreamPlayer, slot: String) -> bool:
 	var v := pitch_var(slot)
 	p.pitch_scale = pitch(slot) * (1.0 + (randf_range(-v, v) if v > 0.0 else 0.0))
 	return true
+
+## A looping copy of a slot's sound (M2's ambience), whatever kind of file it is; null if the slot has none.
+static func loop_stream(slot: String) -> AudioStream:
+	var s := stream(slot)
+	if s == null:
+		return null
+	var c: AudioStream = s.duplicate()
+	if c is AudioStreamWAV:
+		var w := c as AudioStreamWAV
+		w.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		w.loop_begin = 0
+		w.loop_end = int(w.get_length() * w.mix_rate)
+	elif c is AudioStreamOggVorbis:
+		(c as AudioStreamOggVorbis).loop = true
+	elif c is AudioStreamMP3:
+		(c as AudioStreamMP3).loop = true
+	return c

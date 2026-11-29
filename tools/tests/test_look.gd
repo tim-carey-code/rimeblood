@@ -1,0 +1,275 @@
+extends "res://tools/tests/test_base_m2.gd"
+## M2's look and the §9 readability rules in the square: the settings exist and hold. The Hollowed's eye glow
+## (#5fe1ff, the eyes and nothing else) and cold rim; a warm and a rim light on the hero (lighting only him); fog and
+## snow thinning within 6 m of the hero; enemy outlines on within 12 m in the Whiteout and off outside it (and off
+## without it); item labels drawn on the screen, above the fog, the grade and the bloom; beams without fog; the
+## Whiteout toggle and the F9 switch each turning everything of theirs on and off; blood fresh-bright, steaming, gone
+## at 30 s; the grade keeps the fire and the blood; the fire is the only warm light. Run:
+##   godot --headless --audio-driver Dummy --fixed-fps 60 --path . res://tools/tests/test_look.tscn
+
+const L := preload("res://scripts/world/square_layout.gd")
+const HOL := preload("res://data/enemies/hollowed.tres")
+
+var sq: Square
+
+func dummy(at: Vector3, life := 1000.0) -> Enemy:
+	var map := sq.get_world_3d().navigation_map
+	var e := sq.crowd.spawn_enemy(HOL, sq.crowd.ground(NavigationServer3D.map_get_closest_point(map, at)), {"level": 1, "aggro": false})
+	e.max_health = life
+	e.health = life
+	e.move_speed = 0.0
+	e.lunge_cd = 1e9
+	return e
+
+## Takes a test enemy out of the crowd and frees it.
+func remove(e: Enemy) -> void:
+	sq.crowd.enemies.erase(e)
+	if sq.player.lock_target == e:
+		sq.player.lock_target = null
+	e.queue_free()
+
+## Everything the Whiteout changes, as a snapshot to compare.
+func whiteout_state() -> Dictionary:
+	var look := sq.look
+	var env := look.env
+	return {"fog": env.volumetric_fog_density, "albedo": env.volumetric_fog_albedo, "emission": env.volumetric_fog_emission,
+		"moon": look.moon.light_energy, "snow": look.snow_fine.amount_ratio, "snow_big": look.snow_big.amount_ratio,
+		"speed": look.snow_fine.speed_scale, "flake": (look.snow_fine.draw_pass_1 as QuadMesh).size.x,
+		"clear": look.fog_clear_material.density, "glacier": sq.dressing.glacier_material.get_shader_parameter("brightness"),
+		"wound": sq.dressing.glacier_material.get_shader_parameter("wound_glow"), "ambient": env.ambient_light_energy,
+		"wind": look.ambience.wind_player.volume_db}
+
+func run() -> void:
+	sq = await make_square(false)
+	var look := sq.look
+	var hero := sq.player
+	hero.god = true
+	place_hero(sq, Vector3(0.5, 0, -24.0), Vector3(0, 0, -1))
+	await frames(3)
+
+	# --- The enemies: cyan eyes (#5fe1ff) and a cold rim, from their material ---
+	var mats := sq.crowd.materials_for(HOL, "normal")
+	var base := mats[0] as ShaderMaterial
+	check(mats.size() == 4 and base != null and base.shader == preload("res://systems/look/enemy_night.gdshader"),
+		"the Hollowed's night materials: base, tell, hit flash, dying")
+	check(Tuning.eye_color.to_html(false) == "5fe1ff" and near_color(base.get_shader_parameter("eye_color"), Tuning.eye_color),
+		"their eyes glow #5fe1ff (§9)")
+	check(float(base.get_shader_parameter("eye_glow")) > Tuning.look_glow_threshold * 3.0, "bright enough to bloom (%.1f against the threshold %.1f)" % [float(base.get_shader_parameter("eye_glow")), Tuning.look_glow_threshold])
+	check(float(base.get_shader_parameter("rim")) > 0.0 and near_color(base.get_shader_parameter("rim_color"), Tuning.enemy_rim_color) and Tuning.enemy_rim_color.b > Tuning.enemy_rim_color.r,
+		"a cold rim on their silhouette (blue: %s)" % Tuning.enemy_rim_color.to_html(false))
+	var tell := mats[1] as ShaderMaterial
+	check(float(tell.get_shader_parameter("body_glow")) > 0.0 and near_color(tell.get_shader_parameter("body_color"), Tuning.eye_color)
+		and float(tell.get_shader_parameter("eye_glow")) > float(base.get_shader_parameter("eye_glow")),
+		"a tell glows cold cyan over the body and the eyes flare (readable at night)")
+	check(float((mats[3] as ShaderMaterial).get_shader_parameter("eye_glow")) == 0.0, "the dying lose their eyes")
+	var e := dummy(hero.global_position + Vector3(0, 0, -5))
+	await frames(2)
+	var eye_cell: Vector4 = base.get_shader_parameter("eye_cell") if base.get_shader_parameter("eye_cell") != null else Vector4(0.875, 0.75, 1.0, 1.0)
+	var only_eyes := true
+	var eyes_found := false
+	for s in e.mesh.mesh.get_surface_count():
+		var uv: PackedVector2Array = e.mesh.mesh.surface_get_arrays(s)[Mesh.ARRAY_TEX_UV]
+		var inside := 0
+		for u in uv:
+			if u.x >= eye_cell.x and u.y >= eye_cell.y and u.x <= eye_cell.z and u.y <= eye_cell.w:
+				inside += 1
+		var mat := e.mesh.mesh.surface_get_material(s)
+		var is_eyes := mat != null and mat.resource_name == "Glow"
+		if is_eyes:
+			eyes_found = inside == uv.size()
+		elif inside > 0:
+			only_eyes = false
+	check(eyes_found and only_eyes, "the glowing texture cell is the model's eyes and nothing else")
+	check(e.mesh.material_override == base, "a spawned Hollowed wears the night material")
+	# A tell at night.
+	e.aggro = true
+	e.global_position = hero.global_position + Vector3(0, 0, -1.6)
+	var told := false
+	for i in 120:
+		await frames(1)
+		if e.state == Enemy.State.WINDUP:
+			told = e.mesh.material_override == tell
+			break
+	check(told, "winding up a blow, it shows the tell material")
+
+	# --- The hero: a warm light and a cold rim light, lighting only him ---
+	check(look.hero_warm != null and look.hero_rim != null and look.hero_warm.light_energy > 0.0 and look.hero_rim.light_energy > 0.0,
+		"the hero has a warm light and a rim light (§9)")
+	var wc := look.hero_warm.light_color
+	var rc := look.hero_rim.light_color
+	check(wc.r > wc.b * 2.0 and rc.b > rc.r, "warm (%s) and cold (%s)" % [wc.to_html(false), rc.to_html(false)])
+	check(look.hero_warm.light_cull_mask == NightLook.HERO_LAYER and look.hero_rim.light_cull_mask == NightLook.HERO_LAYER and not look.hero_rim.shadow_enabled,
+		"both light only the hero's layer (not the snow round him), without shadows")
+	var on_layer := true
+	for n in hero.find_children("*", "VisualInstance3D", true, false):
+		on_layer = on_layer and ((n as VisualInstance3D).layers & NightLook.HERO_LAYER) != 0
+	check(on_layer, "the hero's model, mask and gear are on that layer")
+	await frames(2)
+	var fwd := sq.rig.ground_forward()
+	var to_rim := look.hero_rim.global_position - hero.global_position
+	var to_warm := look.hero_warm.global_position - hero.global_position
+	check(to_rim.dot(fwd) > 1.0 and to_rim.y > 1.5 and to_warm.dot(fwd) < -1.0, "the rim light is behind him (screen up), the warm light in front (towards the camera)")
+
+	# --- Fog and snow thin within 6 m of the hero ---
+	check(Tuning.look_clear_radius == 6.0, "the clearing's radius is 6 m (§9)")
+	check(look.fog_clear.shape == RenderingServer.FOG_VOLUME_SHAPE_CYLINDER and near(look.fog_clear.size.x, 12.0) and near(look.fog_clear.size.z, 12.0),
+		"a fog-clearing volume 6 m round the hero")
+	check(near(look.fog_clear_material.density, -look.fog_density() * Tuning.look_clear_share, 0.00001) and look.fog_clear_material.density < 0.0,
+		"it takes away %d%% of the fog (density %.4f)" % [int(100 * Tuning.look_clear_share), look.fog_clear_material.density])
+	var fc := look.fog_clear.global_position
+	check(Vector2(fc.x - hero.global_position.x, fc.z - hero.global_position.z).length() < 0.05, "and follows the hero")
+	check(near(float(look.snow_material.get_shader_parameter("clear_radius")), 6.0) and float(look.snow_material.get_shader_parameter("clear_share")) > 0.5,
+		"the falling snow thins within 6 m of him too")
+	var hp: Vector3 = look.snow_material.get_shader_parameter("hero_pos")
+	check(hp.distance_to(hero.global_position) < 0.05, "the snow shader knows where he is")
+
+	# --- Labels on the screen, beams without fog ---
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var rare := Loot.make_item("wool_hood", "rare", 3, rng)
+	var entry := sq.ground.drop(rare, 0, hero.global_position + Vector3(-1.0, 0, -2.0))
+	sq.ground.set_labels(true)
+	await frames(2)
+	var label: Label3D = entry.label
+	check(label.layers == GroundItems.SCREEN_LABEL_LAYER and (sq.rig.camera.cull_mask & GroundItems.SCREEN_LABEL_LAYER) == 0,
+		"the 3D label is left out of the camera (no fog, grade or bloom on it)")
+	check(look.labels != null and look.labels.shown().has(entry), "the label is drawn on the screen instead")
+	var label_layer := look.labels.get_parent() as CanvasLayer
+	check(label_layer.layer > (look.vignette.get_parent() as CanvasLayer).layer and label_layer.layer < sq.hud.layer,
+		"above the 3D world and the vignette, under the HUD")
+	check(label.modulate == entry.decision.colour and entry.decision.colour.r > 0.9 and entry.decision.colour.g > 0.8 and entry.decision.colour.b < 0.5,
+		"a Rare's label keeps its yellow (Diablo II's colours, exact)")
+	var beam := entry.beam as MeshInstance3D
+	check(beam != null and (beam.material_override as StandardMaterial3D).disable_fog, "its beam is drawn without fog (§9)")
+	check(sq.beam.material.shader.code.contains("fog_disabled"), "Open Vein's beam is drawn without fog too")
+	check((sq.feel._bolt_mesh.surface_get_material(0) as StandardMaterial3D).disable_fog, "and Leech Bolt's bolt")
+
+	# --- The Whiteout: everything on, then everything back ---
+	var night := whiteout_state()
+	check(not Tuning.whiteout and look.outlined == 0, "the Whiteout starts off")
+	var near_e := dummy(hero.global_position + Vector3(4, 0, -6))       # 7.2 m
+	var far_e := dummy(hero.global_position + Vector3(-2, 0, 15))       # 15.1 m
+	await frames(15)
+	check(not NightLook.has_outline(near_e) and not NightLook.has_outline(far_e), "no outlines without the Whiteout")
+	await press("debug_whiteout")
+	await frames(10)
+	var wo := whiteout_state()
+	check(Tuning.whiteout, "F10 turns the Whiteout on")
+	check(near(look.sight_distance() / (3.0 / Tuning.look_fog_density), 0.6, 0.005), "sight falls by 40%% (%.0f m to %.0f m: fog density / 0.6)" % [3.0 / Tuning.look_fog_density, look.sight_distance()])
+	check(wo.fog > night.fog and wo.albedo != night.albedo and wo.emission != night.emission, "denser, paler, brighter fog")
+	check(wo.snow > night.snow and wo.snow_big > night.snow_big and wo.speed > night.speed and wo.flake > night.flake, "heavier snow: more flakes, bigger, faster")
+	check(wo.moon < night.moon and wo.glacier < night.glacier and wo.wound < night.wound, "the moon dims and the glacier and its wound fade behind the storm")
+	check(wo.wind > night.wind, "the wind rises")
+	check(NightLook.has_outline(near_e) and not NightLook.has_outline(far_e), "an enemy 7 m away has its outline; one 15 m away does not")
+	far_e.global_position = hero.global_position + Vector3(-2, 0, 9)
+	await frames(10)
+	check(NightLook.has_outline(far_e), "walk within 12 m and its outline comes on")
+	far_e.global_position = hero.global_position + Vector3(-2, 0, 13)
+	await frames(10)
+	check(not NightLook.has_outline(far_e), "back past 12 m it goes")
+	check(Tuning.whiteout_outline_range == 12.0 and look.outline_material.get_shader_parameter("width") != null
+		and look.outline_material.shader.code.contains("fog_disabled"), "outlines: 12 m, drawn without fog")
+	# The menu's switch (the pad's way to it) does the same.
+	var toggle := sq.menu.find_child("WhiteoutToggle", true, false) as CheckButton
+	check(toggle != null and toggle.button_pressed, "Options has the Whiteout switch, and it shows on")
+	toggle.button_pressed = false
+	await frames(10)
+	var back := whiteout_state()
+	check(not Tuning.whiteout and look.outlined == 0 and not NightLook.has_outline(near_e), "the switch (or F10) turns it off: no outlines")
+	var same := true
+	for k: String in night:
+		if str(night[k]) != str(back[k]):
+			same = false
+			print("  whiteout left %s at %s (was %s)" % [k, str(back[k]), str(night[k])])
+	check(same, "and every value it changed is back to the night's")
+	toggle.button_pressed = true
+	await frames(5)
+	check(Tuning.whiteout and look.outlined >= 1, "the switch turns it on too")
+	await press("debug_whiteout")
+	await frames(5)
+	check(not Tuning.whiteout, "and F10 off again")
+	remove(near_e)
+	remove(far_e)
+	remove(e)
+	await frames(3)
+
+	# --- F9: the feel pass at night, all on, all off ---
+	var target := dummy(hero.global_position + Vector3(0, 0, -7))
+	await frames(5)
+	hero.skills.cast("leech_bolt", target)
+	var lit := false
+	var tails := false
+	for i in 30:
+		await frames(1)
+		for l in sq.feel._wisp_lights:
+			lit = lit or l.visible
+		for t in sq.feel._wisp_tails:
+			tails = tails or t.visible
+	check(sq.feel.wisps_spawned > 0 and lit and tails, "at night the wisp glows, with a tail and a small red light")
+	check(near(Tuning.wisp_scale_night, 1.7) and Tuning.bolt_glow_night > 3.0, "the night restyle's values are in Tuning")
+	check(sq.feel.splashes > 0 and sq.feedback.steaming() > 0, "the hit's blood splash steams")
+	hero.skills.cast("leech_bolt", target)
+	await frames(5)
+	await press("toggle_feel")
+	await frames(2)
+	var none := sq.feel.visible_effects() == 0
+	for l in sq.feel._wisp_lights:
+		none = none and not l.visible
+	check(not Tuning.combat_feel and none, "F9 off: every effect of the pass is gone at once, the night ones too")
+	await frames(30)
+	hero.skills.cast("leech_bolt", target)
+	await frames(20)
+	check(sq.feel.visible_effects() == 0 and sq.projectiles.shots.size() == 0, "and none come back while it is off")
+	await press("toggle_feel")
+	await frames(30)
+	var w0 := sq.feel.wisps_spawned
+	hero.skills.cast("leech_bolt", target)
+	var lit2 := false
+	for i in 30:
+		await frames(1)
+		for l in sq.feel._wisp_lights:
+			lit2 = lit2 or l.visible
+	check(Tuning.combat_feel and sq.feel.wisps_spawned > w0 and lit2, "F9 on: the night wisp is back")
+
+	# --- Blood on snow: fresh-bright, steaming, the palette's red, gone at 30 s ---
+	var fb := sq.feedback
+	fb.blood(hero.global_position + Vector3(2, 0, 0), 1.4)
+	var i_new := posmod(fb._next_decal - 1, fb.decals().size())
+	var dcl := fb.decals()[i_new]
+	var fresh := dcl.modulate
+	check(dcl.visible and fresh.r > Feedback.BLOOD.r + 0.2 and dcl.emission_energy > 0.0 and fb.steaming() > 0, "fresh blood is brighter, glows faintly and steams")
+	fb._process(Tuning.blood_fresh_time + 0.5)
+	check(near_color(dcl.modulate, Feedback.BLOOD) and dcl.emission_energy == 0.0 and Feedback.BLOOD.to_html(false) == "8e0f14",
+		"after %.0f s it is the palette's #8e0f14" % Tuning.blood_fresh_time)
+	fb._process(Tuning.blood_steam_time)
+	check(fb.steaming() == 0, "and has stopped steaming")
+	fb._process(Tuning.blood_decal_life - Tuning.blood_fresh_time - Tuning.blood_steam_time - 1.0)
+	check(dcl.visible, "it is still there just before 30 s")
+	fb._process(1.5)
+	check(not dcl.visible and Tuning.blood_decal_life == 30.0, "and gone at 30 s (§9)")
+
+	# --- The post: grade, bloom, vignette; the three tones ---
+	var env := look.env
+	check(env.glow_enabled and env.volumetric_fog_enabled and env.adjustment_enabled and env.adjustment_color_correction == look.lut and env.ssao_enabled,
+		"post: bloom, volumetric fog, a colour grade (3D lookup table), SSAO")
+	check(float((look.vignette.material as ShaderMaterial).get_shader_parameter("strength")) > 0.0, "and a vignette")
+	var red := NightLook.grade(Color(0.557, 0.059, 0.078), 1.0)
+	var fire := NightLook.grade(Color(1.0, 0.54, 0.16), 1.0)
+	var grey := NightLook.grade(Color(0.5, 0.5, 0.5), 1.0)
+	check(near_color(red, Color(0.557, 0.059, 0.078), 0.02) and near_color(fire, Color(1.0, 0.54, 0.16), 0.02), "the grade keeps the blood and the fire")
+	check(grey.b > grey.r + 0.05, "and pulls the rest towards the cold (grey 0.5 -> %s)" % grey.to_html(false))
+	check(env.background_color.to_html(false) == "0b0f17", "the night is #0b0f17")
+	# The fire is the only warm light (the hero's warm light reaches only him).
+	var warm: Array[String] = []
+	for n in sq.find_children("*", "Light3D", true, false):
+		var l := n as Light3D
+		var c := l.light_color
+		if c.r > 0.8 and c.g > 0.3 and c.g < 0.75 and c.b < 0.4 and l.light_cull_mask != NightLook.HERO_LAYER:
+			warm.append(String(l.name))
+	check(warm == ["FireLight"], "the fire is the only warm light (%s)" % str(warm))
+	check(look.ambience.started.has("amb_fire") and look.ambience.started.has("amb_wind") and SoundBank.SLOTS.amb_fire.get("loop", false),
+		"the fire crackles and the wind blows (two looping sound slots, code-made stand-ins)")
+	var ls := SoundBank.loop_stream("amb_wind") as AudioStreamWAV
+	check(ls != null and ls.loop_mode == AudioStreamWAV.LOOP_FORWARD and ls.loop_end > 0, "the ambience loops")
+	sq.queue_free()
+	await frames(2)

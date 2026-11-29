@@ -85,6 +85,76 @@ var kill_slide := 0.6              ## m a body slides along the killing bolt whi
 var wisp_time := 0.3               ## s the red wisp takes from the enemy to the hero
 var footstep_every := 1.6          ## m walked between footstep sounds
 
+# --- M2, the look test: Saltwick's fire square at night (GAME_PLAN.md §9, ART_DIRECTION.md). Visual and sound
+# only: no rule reads these. The square (scenes/main/square.tscn) turns the night look on; the strip and the
+# arena keep M1's look. Palette from §9: night #0b0f17, snow #c9d4e3, fire #ff8a2a, blood #8e0f14, eyes #5fe1ff. ---
+var look_fog_density := 0.022      ## volumetric fog at night (the Whiteout divides it by whiteout_sight)
+var look_fog_albedo := Color(0.58, 0.66, 0.82)
+var look_fog_emission := Color(0.006, 0.010, 0.020)
+var look_moon_energy := 0.3
+var look_moon_color := Color(0.70, 0.79, 1.0)
+var look_moon_fog := 0.35          ## how much the moon lights the fog
+var look_ambient := Color(0.22, 0.31, 0.50)
+var look_ambient_energy := 0.22
+var look_fire_energy := 3.0        ## the fire: the only warm light (§9); it flickers round this
+var look_fire_range := 14.0
+var look_fire_fog := 0.8           ## the fire's glow in the fog
+var look_clear_radius := 6.0       ## m: fog and falling snow thin within this of the hero (§9)
+var look_clear_share := 0.8        ## share of the fog and snow taken away at the hero
+var whiteout_clear_share := 0.55   ## in the Whiteout the clearing is thinner: the storm reaches the hero
+var look_snow_ratio := 0.4         ## share of the snow particles falling at night (the Whiteout: 1.0)
+var look_exposure := 0.95
+var look_glow := 0.6              ## bloom intensity (emissive things above the threshold bloom)
+var look_glow_threshold := 1.2
+var look_contrast := 1.1
+var look_saturation := 0.92
+var look_grade := 1.0              ## the colour grade's strength (cool shadows and mids; warm and red kept)
+var look_vignette := 0.45          ## darkening at the corners (0 = none)
+var hero_warm_energy := 0.6        ## §9: a warm light on the hero (small, so it never reads as a second fire)
+var hero_warm_range := 3.0
+var hero_rim_energy := 2.2         ## §9: a cold rim light behind the hero (screen-up of it)
+var hero_rim_range := 4.5
+var hero_rim_color := Color(0.62, 0.8, 1.0)
+var eye_color := Color(0.373, 0.882, 1.0)   ## #5fe1ff: the Hollowed's glowing eyes (§9)
+var eye_glow := 9.0                ## eye emission (above the bloom threshold: they bloom)
+var enemy_rim := 0.6               ## the cold rim on enemies (a fresnel edge in their material)
+var enemy_rim_color := Color(0.42, 0.68, 1.0)
+var tell_glow_night := 1.8         ## an enemy's body glow while it winds up a blow, at night
+# The Whiteout toggle (F10, Options). Visuals and readability only; its rules (monster levels, drops) are M4.
+var whiteout := false
+var whiteout_sight := 0.6          ## plan §8: sight -40% (fog density / 0.6)
+var whiteout_snow_ratio := 1.0
+var whiteout_snow_speed := 2.4     ## the snow falls and drifts this much faster
+var whiteout_flake_size := 1.6     ## and the flakes are this much bigger
+var whiteout_backdrop := 0.2       ## how much of the glacier and the wound still shows through the Whiteout
+var whiteout_fog_albedo := Color(0.9, 0.93, 1.0)
+var whiteout_fog_emission := Color(0.34, 0.37, 0.44)
+var whiteout_moon := 0.2           ## the moon's energy in the Whiteout
+var whiteout_outline_range := 12.0 ## m: enemy outlines within this (§8, §9)
+var outline_width := 0.035         ## m
+var outline_color := Color(0.03, 0.05, 0.09)
+var outline_tell_color := Color(0.373, 0.882, 1.0)
+# Blood on snow (night look): fresh hits brighter and steaming, then the palette's #8e0f14, gone after blood_decal_life.
+var blood_fresh_time := 4.0        ## s a splash stays bright before it darkens to the palette's blood
+var blood_fresh_glow := 0.6        ## a fresh splash's faint glow (it reads at night)
+var blood_steam_time := 2.5        ## s fresh blood steams
+# Leech Bolt at night (the feel pass restyled for the square; off with F9 like the rest of the pass).
+var bolt_glow_night := 7.0         ## the bolt's emission (blooms)
+var bolt_light_night := 2.0        ## its red light (range 4.5 m)
+var bolt_trail_night := 3.2        ## m
+var wisp_scale_night := 1.7        ## the returning wisp, against the strip's 0.17 m ember
+var wisp_glow_night := 6.0
+var wisp_light_night := 2.4        ## a small red light on each wisp (pooled)
+var wisp_arc_night := 1.6          ## m the wisp's arc rises, so it clears the pack
+var wisp_tail_night := 0.9         ## m: the short glowing tail behind each wisp
+var wisp_arrive_flash := 2.2       ## the red flash at the hero when a wisp lands
+# Open Vein's beam (the skill's numbers are data/skills/leechwright.json).
+var beam_width := 0.5              ## m
+var beam_glow := 3.2
+var beam_flow := 2.6               ## how fast the blood runs back along the beam
+var beam_light := 1.1              ## red light at the target end
+var beam_pulse_every := 0.45       ## s between the beam's sound pulses
+
 # --- Loot (plan §6; the tables are data/items/items.json) ---
 var frozen_chance := 0.0           ## §6 says 4% from normal monsters; 0 in M1b because thawing (the Thaw recipe) is M4
 

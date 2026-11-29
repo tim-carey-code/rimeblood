@@ -9,10 +9,15 @@ const DECAL_POOL := 28
 const RING_POOL := 8
 const BURST_POOL := 8
 const NUMBER_TIME := 0.7
+const STEAM_POOL := 10
+const BLOOD := Color(0.557, 0.059, 0.078)        ## #8e0f14 (plan §9)
+const BLOOD_FRESH := Color(0.86, 0.06, 0.07)     ## a fresh hit, brighter (the night look)
 
+var night := false                  ## M2 night look: fresh blood is brighter, glows faintly and steams
 var numbers_shown := 0
 var decals_placed := 0
 var hit_stops := 0
+var steams := 0
 var _numbers: Array[Label3D] = []
 var _number_t: Array[float] = []
 var _number_v: Array[Vector3] = []
@@ -30,6 +35,9 @@ var _next_burst := 0
 var _stop_times: Array[float] = []
 var _stop_casts := {}
 var _stopped := false
+var _steam: Array[GPUParticles3D] = []
+var _steam_t: Array[float] = []
+var _next_steam := 0
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -89,6 +97,107 @@ func _ready() -> void:
 		p.emitting = false
 		add_child(p)
 		_bursts.append(p)
+	if night:
+		for i in STEAM_POOL:
+			var s := make_steam()
+			add_child(s)
+			_steam.append(s)
+			_steam_t.append(0.0)
+		var glow := _blob_emission_texture()
+		for d in _decals:
+			d.texture_emission = glow
+
+## The blood blob as an emission mask (black outside the blob: a decal's glow is not cut by the albedo's alpha).
+static func _blob_emission_texture() -> ImageTexture:
+	var img := _blob_texture().get_image()
+	for y in img.get_height():
+		for x in img.get_width():
+			var a := img.get_pixel(x, y).a
+			img.set_pixel(x, y, Color(a, a, a, 1.0))
+	return ImageTexture.create_from_image(img)
+
+## A puff of steam rising off fresh blood in the cold (pooled; the night look).
+static func make_steam() -> GPUParticles3D:
+	var p := GPUParticles3D.new()
+	p.name = "Steam"
+	p.top_level = true
+	p.emitting = false
+	p.amount = 12
+	p.lifetime = 1.6
+	p.local_coords = false
+	p.visibility_aabb = AABB(Vector3(-2, -1, -2), Vector3(4, 5, 4))
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	pm.emission_sphere_radius = 0.35
+	pm.direction = Vector3(0, 1, 0)
+	pm.spread = 25.0
+	pm.initial_velocity_min = 0.3
+	pm.initial_velocity_max = 0.7
+	pm.gravity = Vector3(0.15, 0.25, 0.0)
+	pm.scale_min = 0.6
+	pm.scale_max = 1.2
+	var curve := Curve.new()
+	curve.add_point(Vector2(0.0, 0.4))
+	curve.add_point(Vector2(1.0, 1.6))
+	var ct := CurveTexture.new()
+	ct.curve = curve
+	pm.scale_curve = ct
+	var g := Gradient.new()
+	g.set_color(0, Color(0.85, 0.88, 0.95, 0.0))
+	g.set_color(1, Color(0.85, 0.88, 0.95, 0.0))
+	g.add_point(0.2, Color(0.85, 0.88, 0.95, 0.22))
+	var gt := GradientTexture1D.new()
+	gt.gradient = g
+	pm.color_ramp = gt
+	p.process_material = pm
+	var q := QuadMesh.new()
+	q.size = Vector2(0.5, 0.5)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.vertex_color_use_as_albedo = true
+	m.albedo_texture = _soft_texture()
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	q.material = m
+	p.draw_pass_1 = q
+	return p
+
+## A soft round sprite (made in code).
+static func _soft_texture() -> ImageTexture:
+	var n := 32
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	for y in n:
+		for x in n:
+			var d := Vector2(x - n * 0.5 + 0.5, y - n * 0.5 + 0.5).length() / (n * 0.5)
+			img.set_pixel(x, y, Color(1, 1, 1, clampf(1.0 - d, 0.0, 1.0) ** 1.5))
+	return ImageTexture.create_from_image(img)
+
+## Steam off fresh blood at `at` for Tuning.blood_steam_time (night look only).
+func steam(at: Vector3) -> void:
+	if _steam.is_empty():
+		return
+	var i := _next_steam
+	_next_steam = (_next_steam + 1) % _steam.size()
+	var s := _steam[i]
+	s.global_position = at + Vector3(0, 0.1, 0)
+	s.restart()
+	s.emitting = true
+	_steam_t[i] = Tuning.blood_steam_time
+	steams += 1
+
+func steaming() -> int:
+	var n := 0
+	for t in _steam_t:
+		if t > 0.0:
+			n += 1
+	return n
+
+## A blood decal's colour by age at night: bright and faintly glowing when fresh, the palette's blood after.
+static func fresh_blood(d: Decal, age: float) -> void:
+	var k := clampf(age / maxf(Tuning.blood_fresh_time, 0.01), 0.0, 1.0)
+	d.modulate = BLOOD_FRESH.lerp(BLOOD, k)
+	d.emission_energy = Tuning.blood_fresh_glow * (1.0 - k)
 
 ## A soft round blob for the blood decals (made in code; no texture file needed).
 static func _blob_texture() -> ImageTexture:
@@ -133,6 +242,16 @@ func blood(at: Vector3, size := 1.6) -> void:
 	d.visible = true
 	_decal_t[i] = Tuning.blood_decal_life
 	decals_placed += 1
+	if night:
+		fresh_blood(d, 0.0)
+		steam(Vector3(at.x, at.y, at.z))
+
+## Age in seconds of the blood decal `i` (tests).
+func decal_age(i: int) -> float:
+	return Tuning.blood_decal_life - _decal_t[i]
+
+func decals() -> Array[Decal]:
+	return _decals
 
 ## A ground ring: a tell ("dodge now" yellow-white, or cold pale blue) or the lock marker.
 func ring(at: Vector3, radius: float, life: float, color: Color, follow: Node3D = null) -> void:
@@ -200,8 +319,16 @@ func _process(delta: float) -> void:
 			continue
 		_decal_t[i] -= delta
 		_decals[i].albedo_mix = clampf(_decal_t[i] / 5.0, 0.0, 1.0)
+		if night:
+			fresh_blood(_decals[i], Tuning.blood_decal_life - _decal_t[i])
 		if _decal_t[i] <= 0.0:
 			_decals[i].visible = false
+	for i in _steam.size():
+		if _steam_t[i] <= 0.0:
+			continue
+		_steam_t[i] -= delta
+		if _steam_t[i] <= 0.0:
+			_steam[i].emitting = false
 	for i in _rings.size():
 		if _ring_t[i] <= 0.0:
 			continue

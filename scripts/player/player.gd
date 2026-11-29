@@ -281,6 +281,10 @@ func interact() -> void:
 func feel() -> CombatFeel:
 	return world.feel if world is GameWorld else null
 
+## The world's Open Vein beam (M2), or null.
+func beam() -> VeinBeam:
+	return world.beam if world is GameWorld else null
+
 func _now() -> float:
 	return Time.get_ticks_msec() / 1000.0
 
@@ -550,6 +554,18 @@ func begin_cast(root_time: float) -> void:
 	path = PackedVector3Array()
 	casts += 1
 
+## Keeps the hero rooted (a channel such as Open Vein) for at least `t` more seconds; not a new cast.
+func hold_root(t: float) -> void:
+	if mode == Mode.NORMAL or mode == Mode.CASTING:
+		mode = Mode.CASTING
+		_mode_t = maxf(_mode_t, t) if _mode_t > 0.0 else t
+		path = PackedVector3Array()
+
+## A channel ended: the root runs out within `t` seconds.
+func release_root(t: float) -> void:
+	if mode == Mode.CASTING:
+		_mode_t = minf(_mode_t, t)
+
 func _end_special() -> void:
 	mode = Mode.NORMAL
 	_mode_t = 0.0
@@ -564,6 +580,7 @@ func dodge() -> bool:
 		return false
 	var dir := movement_direction()
 	dodge_charges -= 1
+	skills.end_channel("interrupted")      # a dodge breaks a channel (Open Vein)
 	_dodge_recharge.append(Tuning.dodge_recharge)
 	_dodge_dir = dir.normalized()
 	facing = _dodge_dir
@@ -591,6 +608,7 @@ func is_invulnerable() -> bool:
 
 ## Red Mist's travel (called by the skill): from here to `to` in `time`, through enemies.
 func start_mist(to: Vector3, time: float) -> void:
+	skills.end_channel("interrupted")
 	_mist_from = global_position
 	_mist_to = to
 	_mist_total = time
@@ -649,6 +667,7 @@ func die() -> void:
 	if not alive:
 		return
 	alive = false
+	skills.end_channel("died")
 	mode = Mode.DEAD
 	path = PackedVector3Array()
 	lock_target = null

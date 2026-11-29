@@ -33,6 +33,7 @@ signal hero_struck(enemy: Enemy)
 
 @export var def: EnemyDef             ## the bench's and tests' enemy type for spawn(count)
 @export var merge_meshes := true      ## merge each model's skinned parts into one mesh instance
+var night_look := false               ## M2: enemies get the night material (cyan eyes, cold rim; tells glow harder)
 var anim_mode := AnimMode.PLAYER
 var lod := false
 var vat := false
@@ -151,7 +152,7 @@ func shared_tree_root(d: EnemyDef) -> AnimationNode:
 ## model's own texture; champions are tinted blue, uniques gold (plan §7). Empty for an untinted normal
 ## enemy (the M0 bench enemy keeps its own material, so its numbers stay comparable).
 func materials_for(d: EnemyDef, variant: String, corpse := false) -> Array:
-	var key := "%s:%s:%s" % [d.id, variant, corpse]
+	var key := "%s:%s:%s:%s" % [d.id, variant, corpse, night_look]
 	if _materials.has(key):
 		return _materials[key]
 	var tint := d.tint
@@ -161,7 +162,9 @@ func materials_for(d: EnemyDef, variant: String, corpse := false) -> Array:
 	if corpse:
 		tint = tint * Color(0.55, 0.55, 0.6)
 	var out: Array = []
-	if tint != Color(1, 1, 1) or variant != "normal":
+	if night_look and not corpse:
+		out = _night_materials(d, tint)
+	elif tint != Color(1, 1, 1) or variant != "normal":
 		var src := _source_material(d)
 		var base: BaseMaterial3D = src.duplicate() if src else StandardMaterial3D.new()
 		base.albedo_color = base.albedo_color * tint
@@ -176,6 +179,32 @@ func materials_for(d: EnemyDef, variant: String, corpse := false) -> Array:
 		out = [base, tell, hit]
 	_materials[key] = out
 	return out
+
+## The night look's four materials (base, tell, hit flash, dying): the family texture and tint, cyan eyes and a
+## cold rim (systems/look/enemy_night.gdshader). The tell glows cold cyan over the body; the dying lose their eyes.
+func _night_materials(d: EnemyDef, tint: Color) -> Array:
+	var src := _source_material(d)
+	var base := ShaderMaterial.new()
+	base.shader = preload("res://systems/look/enemy_night.gdshader")
+	if src and src.albedo_texture:
+		base.set_shader_parameter("albedo_tex", src.albedo_texture)
+	base.set_shader_parameter("tint", (src.albedo_color if src else Color.WHITE) * tint)
+	base.set_shader_parameter("eye_color", Tuning.eye_color)
+	base.set_shader_parameter("eye_glow", Tuning.eye_glow)
+	base.set_shader_parameter("rim_color", Tuning.enemy_rim_color)
+	base.set_shader_parameter("rim", Tuning.enemy_rim)
+	base.set_shader_parameter("body_glow", 0.0)
+	var tell: ShaderMaterial = base.duplicate()
+	tell.set_shader_parameter("body_color", Tuning.eye_color)
+	tell.set_shader_parameter("body_glow", Tuning.tell_glow_night)
+	tell.set_shader_parameter("eye_glow", Tuning.eye_glow * 1.8)
+	var hit: ShaderMaterial = base.duplicate()
+	hit.set_shader_parameter("body_color", Color(1.0, 0.85, 0.8))
+	hit.set_shader_parameter("body_glow", 1.2)
+	var dead: ShaderMaterial = base.duplicate()
+	dead.set_shader_parameter("eye_glow", 0.0)
+	dead.set_shader_parameter("rim", Tuning.enemy_rim * 0.4)
+	return [base, tell, hit, dead]
 
 func _source_material(d: EnemyDef) -> BaseMaterial3D:
 	var m: Node = d.model_scene.instantiate()

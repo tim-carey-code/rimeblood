@@ -233,9 +233,51 @@ def wisp():
     return normalise(mix([x * 0.5 for x in air], [x * 0.5 for x in rise]), 0.2)
 
 
+def open_vein():
+    # M2, Open Vein's pulse (it repeats about twice a second while the beam holds): a wet low throb and a short
+    # suck of breathy noise, like blood drawn through a straw.
+    throb = sweep(0.34, 95, 60, 0.12, attack=0.03, partials=((1, 1), (2, 0.35)))
+    suck = bandnoise(0.3, 0.09, 89, 0.35, 0.85, attack=0.07)
+    return normalise(mix(throb, [x * 0.55 for x in suck]), 0.3)
+
+
+def loop_crossfade(s, fade):
+    """Makes a sound loop seamlessly: its tail is faded into its head and cut off."""
+    n = int(fade * RATE)
+    body = s[:len(s) - n]
+    for i in range(n):
+        k = i / n
+        body[i] = body[i] * k + s[len(s) - n + i] * (1.0 - k)
+    return body
+
+
+def amb_fire():
+    # M2 ambience: the square's fire, a 4 s loop. A low breathing roar and scattered crackles and pops.
+    rng = random.Random(97)
+    length = 4.6
+    roar = bandnoise(length, 99.0, 98, 0.05, attack=0.001)
+    breath = render(length, lambda t: 0.75 + 0.25 * math.sin(2 * math.pi * 0.7 * t) * math.sin(2 * math.pi * 0.23 * t + 1.0))
+    tracks = [[r * b * 0.5 for r, b in zip(roar, breath)]]
+    for _ in range(46):
+        tracks.append(at(rng.uniform(0.0, length - 0.1), [x * rng.uniform(0.25, 1.0) for x in
+                      noise_burst(0.03, rng.uniform(0.002, 0.008), rng.randint(0, 9999), rng.uniform(0.5, 0.95))]))
+    return normalise(loop_crossfade(mix(*tracks)[:int(length * RATE)], 0.6), 0.25)
+
+
+def amb_wind():
+    # M2 ambience: the night wind, a 6 s loop. Low noise with a slow gusting swell and a faint high whistle.
+    length = 6.8
+    low = bandnoise(length, 99.0, 101, 0.03, attack=0.001)
+    hiss = bandnoise(length, 99.0, 103, 0.4, 0.95, attack=0.001)
+    gust = render(length, lambda t: 0.55 + 0.45 * math.sin(2 * math.pi * t / length) ** 2)
+    s = [(a * 0.9 + b * 0.12) * g for a, b, g in zip(low, hiss, gust)]
+    return normalise(loop_crossfade(s, 0.8), 0.22)
+
+
 # Only the slots with no recorded file yet (systems/sound_bank.gd, docs/SOUNDS.md). The other functions are
 # the stand-ins that recorded files replaced; put a name back here to bring one back.
-SFX = {"wisp": wisp, "bolt_cast": bolt_cast, "shards_cast": shards_cast, "raise_thrall": raise_thrall, "red_mist": red_mist}
+SFX = {"wisp": wisp, "bolt_cast": bolt_cast, "shards_cast": shards_cast, "raise_thrall": raise_thrall, "red_mist": red_mist,
+       "open_vein": open_vein, "amb_fire": amb_fire, "amb_wind": amb_wind}
 UNUSED = {"bolt_hit": bolt_hit, "bolt_kill": bolt_kill, "basic_hit": basic_hit, "shards_hit": shards_hit,
           "dodge": dodge, "enemy_death": enemy_death, "hero_hit": hero_hit}
 

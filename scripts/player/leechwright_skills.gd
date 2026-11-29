@@ -24,6 +24,18 @@ var _held_block_t := 0.0              ## after a menu closes, held buttons wait 
 var _cast_id := 0
 var _aim_target: Enemy                ## a clicked enemy the cast goes to (the basic slot on the mouse)
 var _thrall_def: EnemyDef = preload("res://data/enemies/thrall.tres")
+# Open Vein (M2): a channel. It runs while its button is held (or hold_channel, for tests and captures).
+var channel := ""                     ## the skill being channelled ("" = none)
+var channel_target: Enemy
+var channel_time := 0.0               ## s this channel has run
+var channel_ticks := 0
+var channel_damage := 0.0             ## dealt, healed and spent this channel (tests read them)
+var channel_healed := 0.0
+var channel_warmth := 0.0
+var channel_end_reason := ""
+var hold_channel := false             ## tests, captures and the bench hold the channel without a button
+var _channel_acc := 0.0
+var _channel_cast := -1
 
 func _ready() -> void:
 	rng.randomize()
@@ -73,6 +85,9 @@ func slot_skill(action: String) -> String:
 ## Called by the hero every physics tick.
 func tick(delta: float) -> void:
 	_time += delta
+	if channel != "":
+		_tick_channel(delta)
+		return
 	if _held_block_t > 0.0:
 		_held_block_t -= delta
 		if _held_block_t <= 0.0 and _any_held():
@@ -147,6 +162,7 @@ func cast(id: String, target: Enemy = null) -> bool:
 		"clot_shards": ok = _clot_shards()
 		"raise_thrall": ok = _raise_thrall()
 		"red_mist": ok = _red_mist()
+		"open_vein": ok = _open_vein()
 	if ok:
 		var rate := float(GameData.basic_attack().rate) if id == "basic_attack" else float(GameData.skill(id).get("rate", 2.0)) * (1.0 + hero.state.cast_speed())
 		_ready_at[id] = _time + 1.0 / rate
@@ -240,11 +256,12 @@ func _leech_bolt() -> bool:
 	var dmg: Array = s.damage
 	var cid := _cast_id
 	var gear := hero.state.spell_gear(str(s.get("type", "blood")))
+	var syn := hero.state.synergy("leech_bolt")              # +6% a placed Open Vein point (§5)
 	# The Last Wick (unique vessel): Leech Bolt splits into 3 bolts at 60% each.
 	var split := hero.state.mod("leech_bolt_split") > 0.0
 	var share := float(GameData.items().uniques.the_last_wick.split_share) if split else 1.0
 	var on_hit := func(shot: Projectiles.Shot, e: Enemy) -> void:
-		var d := Rules.spell_hit(rng.randf_range(float(dmg[0]), float(dmg[1])), float(s.per_rank), r, 0.0, gear) * share
+		var d := Rules.spell_hit(rng.randf_range(float(dmg[0]), float(dmg[1])), float(s.per_rank), r, syn, gear) * share
 		var killed := _deal(e, d, cid)
 		hero.gain_warmth(float(s.get("warmth_on_hit", 2)))       # Warmth at the hit; the wisp only shows it
 		if hero.feel():
@@ -266,7 +283,157 @@ func leech_bolt_sheet() -> Array:
 	var s := GameData.skill("leech_bolt")
 	var gear := hero.state.spell_gear(str(s.get("type", "blood")))
 	var r := rank("leech_bolt")
-	return [Rules.spell_hit(float(s.damage[0]), float(s.per_rank), r, 0.0, gear), Rules.spell_hit(float(s.damage[1]), float(s.per_rank), r, 0.0, gear), 1.0 + gear]
+	var syn := hero.state.synergy("leech_bolt")
+	return [Rules.spell_hit(float(s.damage[0]), float(s.per_rank), r, syn, gear), Rules.spell_hit(float(s.damage[1]), float(s.per_rank), r, syn, gear), 1.0 + gear]
+
+# --- Open Vein (M2) -------------------------------------------------------------------------------
+
+## Open Vein's Blood damage a second at the hero's rank (§5: 24 a second, +16% a rank, +5% a placed Leech Bolt
+## point, then §4.2's gear bracket).
+func open_vein_dps() -> float:
+	var s := GameData.skill("open_vein")
+	return Rules.spell_hit(float(s.dps), float(s.per_rank), rank("open_vein"), hero.state.synergy("open_vein"),
+			hero.state.spell_gear(str(s.get("type", "blood"))))
+
+## Open Vein: a beam on one target within 12 m that drains it while the button is held. Each tick (0.25 s) deals
+## a tick's share of the damage, heals the hero 10% of it and spends a tick's share of 4 Warmth a second.
+func _open_vein() -> bool:
+	var s := GameData.skill("open_vein")
+	var tick := float(s.get("tick", 0.25))
+	if hero.warmth + 0.001 < float(s.cost_per_s) * tick:
+		last_fail = "warmth"
+		hero.message.emit(GameData.text("msg_no_warmth"))
+		return false
+	var t := _vein_target(null)
+	if t == null:
+		last_fail = "target"
+		return false
+	channel = "open_vein"
+	channel_target = t
+	channel_time = 0.0
+	channel_ticks = 0
+	channel_damage = 0.0
+	channel_healed = 0.0
+	channel_warmth = 0.0
+	channel_end_reason = ""
+	_channel_acc = tick           # the first tick lands at once
+	_channel_cast = _cast_id
+	hero.face_toward(_flat(t.global_position - hero.global_position))
+	hero.hold_root(0.2)
+	hero.play_action(&"holding-right", 1.0)
+	if hero.beam():
+		hero.beam().start(t)
+	if hero.feel():
+		hero.feel().play("open_vein")
+	_channel_step(0.0)
+	return channel != ""
+
+## The target the beam takes: the lock or soft-aim within 12 m, else the nearest hostile in front within 12 m.
+func _vein_target(exclude: Enemy) -> Enemy:
+	var range_m := float(GameData.skill("open_vein").range)
+	var a := aim(range_m)
+	var t: Enemy = a[1]
+	if t and t != exclude and t.alive and _flat_dist(t.global_position, hero.global_position) <= range_m:
+		return t
+	var best: Enemy = null
+	var best_d := INF
+	var dir: Vector3 = a[0]
+	if hero.crowd:
+		for e in hero.crowd.hostiles_near(hero.global_position, range_m):
+			if e == exclude or not e.alive:
+				continue
+			var d := _flat_dist(e.global_position, hero.global_position)
+			if d > 0.5 and _flat(e.global_position - hero.global_position).dot(dir) < 0.5:
+				continue
+			if d < best_d:
+				best_d = d
+				best = e
+	return best
+
+## True while the channel's button (any slot holding the skill) is down, or a test holds it.
+func channel_held() -> bool:
+	if hold_channel:
+		return true
+	if hero.input_locked:
+		return false
+	for action: String in CharacterState.SLOT_ACTIONS:
+		if slot_skill(action) == channel and Input.is_action_pressed(action):
+			return true
+	if slot_skill(ATTACK_ACTION) == channel and Input.is_action_pressed("move_click"):
+		return true
+	return false
+
+func _tick_channel(delta: float) -> void:
+	if not hero.alive or hero.mode == Player.Mode.DODGING or hero.mode == Player.Mode.MISTING:
+		end_channel("interrupted")
+		return
+	if not channel_held():
+		end_channel("released")
+		return
+	channel_time += delta
+	hero.hold_root(0.2)
+	_channel_step(delta)
+
+func _channel_step(delta: float) -> void:
+	var s := GameData.skill(channel)
+	var tick := float(s.get("tick", 0.25))
+	var range_m := float(s.range)
+	_channel_acc += delta
+	var t := channel_target
+	if t == null or not is_instance_valid(t) or not t.alive or _flat_dist(t.global_position, hero.global_position) > range_m:
+		t = _vein_target(t if t and is_instance_valid(t) else null)
+		if t == null:
+			end_channel("no target")
+			return
+		channel_target = t
+		if hero.beam():
+			hero.beam().start(t)
+	hero.face_toward(_flat(t.global_position - hero.global_position))
+	while _channel_acc >= tick - 0.0001 and channel != "":
+		_channel_acc -= tick
+		var cost_tick := float(s.cost_per_s) * tick
+		if hero.warmth + 0.001 < cost_tick:
+			hero.message.emit(GameData.text("msg_no_warmth"))
+			end_channel("warmth")
+			return
+		hero.warmth -= cost_tick
+		channel_warmth += cost_tick
+		var dmg := open_vein_dps() * tick
+		hero.in_combat()
+		var killed := hero.crowd.damage_enemy(t, dmg, hero)      # a beam tick is not a hit: no hit-stop
+		channel_ticks += 1
+		channel_damage += dmg
+		var heal := dmg * float(s.heal_share)
+		hero.life = minf(hero.max_life(), hero.life + heal)
+		channel_healed += heal
+		if hero.beam():
+			hero.beam().on_tick(t, killed)
+		if killed:
+			if hero.feel():
+				hero.feel().impact(t, _flat(t.global_position - hero.global_position), true, false)
+			t = _vein_target(t)
+			if t == null:
+				end_channel("no target")
+				return
+			channel_target = t
+			if hero.beam():
+				hero.beam().start(t)
+
+func end_channel(reason := "") -> void:
+	if channel == "":
+		return
+	channel = ""
+	channel_target = null
+	channel_end_reason = reason
+	if hero.beam():
+		hero.beam().stop()
+	hero.release_root(0.05)
+
+## The sheet's Open Vein line: [damage a second, heal a second, Warmth a second, gear multiplier].
+func open_vein_sheet() -> Array:
+	var s := GameData.skill("open_vein")
+	var dps := open_vein_dps()
+	return [dps, dps * float(s.heal_share), float(s.cost_per_s), 1.0 + hero.state.spell_gear("blood")]
 
 ## Clot Shards: 3 piercing shards in a 30° fan, 8–12 physical each (+16% a rank); a target is hit at most
 ## once per cast.

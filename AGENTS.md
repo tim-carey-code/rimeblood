@@ -91,6 +91,9 @@ Test scenes (each runs headless: `godot --headless --audio-driver Dummy --fixed-
 - `tools/tests/test_loot_loop.tscn`: the M1b owner checks 1-7 on the strip with drops, the skill-slot screen, and a reload
 - `tools/tests/test_feel.tscn`: the Leech Bolt feel pass (wisp per hit, pools under a long split hold, the F9 switch, each action's sound slot, a file overriding a slot, balance unmoved)
 - `tools/tests/test_smoke.tscn`: the main scene as the game starts it, 900 frames through the real input actions
+- `tools/tests/test_square.tscn` (M2): the look-test square as `tools/play.sh square` starts it: 20 Hollowed, every one and the road's end reachable, no walking off the cliff, the dressing, 900 frames of play (walk, Leech Bolt, Open Vein, attack, dodge, F9, F10)
+- `tools/tests/test_look.tscn` (M2): the night look and the §9 readability rules (eyes, rims, hero lights, the 6 m clearing, Whiteout outlines within 12 m, labels and beams above fog, blood fresh, steaming, gone at 30 s, the grade, the Whiteout and F9 switches)
+- `tools/tests/test_open_vein.tscn` (M2): Open Vein's numbers, range, heal, cost, synergies and channel on the M1 strip
 
 Test rules: tests extend `tools/tests/test_base.gd`, print `PASS`/`FAIL` lines and exit with the failure count.
 They strip joypad events first (a controller on this PC would steer the test player) and write only

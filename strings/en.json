@@ -20,6 +20,7 @@
 	"desc_red_mist": "Become blood steam and pass through enemies, scalding and slowing them.",
 	"desc_clot_shards": "Three piercing shards of red ice in a fan.",
 	"desc_raise_thrall": "Wake a corpse within 10 m as a Thrall that fights for you.",
+	"desc_open_vein": "Hold to drain one enemy within 12 m with a beam of its own blood. Heals you for a tenth of the damage.",
 	"desc_later": "Arrives in a later milestone.",
 	"weapon_gutting_lancet": "Gutting Lancet",
 	"enemy_hollowed": "Hollowed",
@@ -59,5 +60,6 @@
 	"opt_crowd": "Crowd mode",
 	"opt_thrall_spike": "Minion spike (Thrall cap 16)",
 	"opt_lock_jump": "Lock jumps to the next enemy on a kill",
-	"opt_combat_feel": "Combat feel: sounds, bolt trail and light, impacts, the leech wisp (F9)"
+	"opt_combat_feel": "Combat feel: sounds, bolt trail and light, impacts, the leech wisp (F9)",
+	"opt_whiteout": "Whiteout (look test): heavy snow and fog, enemy outlines within 12 m (F10)"
 }

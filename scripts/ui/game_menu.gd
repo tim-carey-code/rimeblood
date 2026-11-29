@@ -31,6 +31,7 @@ var _summary: Label
 var _skill_points: Label
 var _crowd_button: Button
 var _feel_button: CheckButton
+var _whiteout_button: CheckButton
 var _filter_button: Button
 var _labels_button: Button
 var last_message := ""
@@ -39,6 +40,7 @@ func bind(w: GameWorld) -> void:
 	world = w
 	if inventory:
 		inventory.world = w
+	_add_whiteout_toggle()
 
 func _ready() -> void:
 	layer = 20
@@ -174,6 +176,7 @@ func _build_options() -> void:
 			world.set_combat_feel(on))
 	_opt_box.add_child(feel_cb)
 	_feel_button = feel_cb
+	_add_whiteout_toggle()
 	_filter_button = Button.new()
 	_filter_button.pressed.connect(func() -> void:
 		cycle_filter()
@@ -189,6 +192,29 @@ func _build_options() -> void:
 		world.crowd.next_preset()
 		_refresh())
 	_opt_box.add_child(_crowd_button)
+
+## The switches that F-keys can also flip (F9, F10) show the current state, even while the menu is closed.
+func sync_switches() -> void:
+	if _feel_button:
+		_feel_button.set_pressed_no_signal(Tuning.combat_feel)
+	if _whiteout_button:
+		_whiteout_button.set_pressed_no_signal(Tuning.whiteout)
+
+## M2's look test: the Whiteout's look on / off, in Options so the pad reaches it (F10 does the same). Only where
+## the night look is on (the square). Added once the menu is both built and bound.
+func _add_whiteout_toggle() -> void:
+	if _whiteout_button or world == null or not world.night_look or _opt_box == null or _feel_button == null:
+		return
+	var wo := CheckButton.new()
+	wo.name = "WhiteoutToggle"
+	wo.text = GameData.text("opt_whiteout")
+	wo.button_pressed = Tuning.whiteout
+	wo.toggled.connect(func(on: bool) -> void:
+		if world.look and on != Tuning.whiteout:
+			world.look.set_whiteout(on))
+	_opt_box.add_child(wo)
+	_opt_box.move_child(wo, _feel_button.get_index() + 1)
+	_whiteout_button = wo
 
 # --- Open, close, tabs --------------------------------------------------------------------------
 
@@ -418,6 +444,10 @@ func _refresh() -> void:
 		Rules.attack_hit(w.x, st.stat("strength"), enh, st.mod("adds_fire_min"), 0.0, st.attack_gear()),
 		Rules.attack_hit(w.y, st.stat("strength"), enh, st.mod("adds_fire_max"), 0.0, st.attack_gear())])
 	lines.append("%s: %.1f-%.1f Blood    gear x%.2f" % [GameData.skill_name("leech_bolt"), lb[0], lb[1], lb[2]])
+	if st.rank("open_vein") > 0:
+		var ov := p.skills.open_vein_sheet()
+		lines.append("%s: %.1f Blood a second, heals %.1f a second, %d %s a second    gear x%.2f" % [GameData.skill_name("open_vein"),
+			ov[0], ov[1], int(ov[2]), GameData.text("resource_warmth"), ov[3]])
 	if st.rank("clot_shards") > 0:
 		var g := st.spell_gear("physical")
 		lines.append("%s: %.1f-%.1f physical per shard    gear x%.2f" % [GameData.skill_name("clot_shards"), Rules.spell_hit(float(cs.damage[0]), float(cs.per_rank), st.rank("clot_shards"), 0.0, g),
@@ -449,5 +479,7 @@ func _refresh() -> void:
 		b.disabled = not st.can_place_skill(id)
 	_crowd_button.text = "%s: %s" % [GameData.text("opt_crowd"), world.crowd.describe()]
 	_feel_button.set_pressed_no_signal(Tuning.combat_feel)
+	if _whiteout_button:
+		_whiteout_button.set_pressed_no_signal(Tuning.whiteout)
 	_filter_button.text = "%s: %s" % [GameData.text("opt_filter"), GameData.text("filter_" + st.filter)]
 	_labels_button.text = "%s: %s" % [GameData.text("opt_labels"), "on" if st.labels else "off"]

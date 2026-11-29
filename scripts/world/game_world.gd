@@ -10,6 +10,7 @@ extends Node3D
 @export var atmosphere := true      ## volumetric fog, snow and the shadowed fire light (GPU cost)
 @export var with_ui := true         ## HUD and menu (the bench leaves them out)
 @export var loot_enabled := false   ## M1b: kills roll the §6 drop table (the strip turns it on; the bench with drops=1)
+@export var night_look := false     ## M2: the look test's night (systems/look/night_look.gd); only the square has it
 
 var player: Player
 var rig: ArpgCamera
@@ -25,6 +26,8 @@ var refills := 0
 var deaths := 0
 var feel: CombatFeel
 var ground: GroundItems
+var beam: VeinBeam                  ## Open Vein's ribbon (M2)
+var look: NightLook                 ## the night look (M2), or null
 var loot_rng := RandomNumberGenerator.new()
 var loot_rolls := 0                 ## kills that rolled the drop table (tests, bench)
 var _faded: Array[GeometryInstance3D] = []
@@ -48,16 +51,26 @@ func _ready() -> void:
 	add_child(projectiles)
 	feedback = Feedback.new()
 	feedback.name = "Feedback"
+	feedback.night = night_look
 	add_child(feedback)
 	feel = CombatFeel.new()
 	feel.name = "CombatFeel"
 	feel.hero = player
 	feel.feedback = feedback
+	feel.night = night_look
 	add_child(feel)
 	projectiles.feel = feel
 	ground = GroundItems.new()
 	ground.name = "GroundItems"
+	ground.night = night_look
 	add_child(ground)
+	beam = VeinBeam.new()
+	beam.name = "VeinBeam"
+	beam.hero = player
+	beam.feedback = feedback
+	beam.camera = rig.camera
+	add_child(beam)
+	crowd.night_look = night_look
 	loot_rng.randomize()
 	player.crowd = crowd
 	player.projectiles = projectiles
@@ -76,7 +89,17 @@ func _ready() -> void:
 		add_child(menu)
 		menu.bind(self)
 		player.message.connect(hud.show_message)
+	_before_look()
+	if night_look:
+		look = NightLook.new()
+		look.name = "NightLook"
+		add_child(look)
+		look.setup(self)
 	set_atmosphere(atmosphere)
+
+## A scene's chance to build what the look reads (the square's dressing). Overridden.
+func _before_look() -> void:
+	pass
 
 ## Resolves once the navigation map has synced with the scene's region (paths and closest points are
 ## empty or zero before that; the map's first iteration can come before the region joins it).
@@ -124,6 +147,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		menu.cycle_filter()
 	elif event.is_action_pressed("toggle_feel"):
 		set_combat_feel(not Tuning.combat_feel)
+	elif event.is_action_pressed("debug_whiteout") and look:
+		look.set_whiteout(not Tuning.whiteout)
+		if hud:
+			hud.show_message("Whiteout: %s" % ("on" if Tuning.whiteout else "off"))
 	elif event.is_action_pressed("debug_drop_unique"):
 		debug_drop("unique")
 	elif event.is_action_pressed("debug_drop_cinders"):
@@ -205,6 +232,8 @@ func set_combat_feel(enabled: bool) -> void:
 	if not enabled:
 		projectiles.strip_feel()
 	feel.set_enabled(enabled)
+	if menu:
+		menu.sync_switches()
 	if hud:
 		hud.show_message("Combat feel: %s" % ("on" if enabled else "off (M1a)"))
 

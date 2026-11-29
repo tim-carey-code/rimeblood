@@ -101,6 +101,9 @@ func _actions() -> Dictionary:
 		"debug_drop_cinders": [_key(KEY_F8)],
 		# The Leech Bolt feel pass on / off (sounds, trail, light, flash, recoil, flinch, splash, wisp), to compare.
 		"toggle_feel": [_key(KEY_F9)],
+		# M2's look test: the Whiteout's look on / off (heavier snow and fog, sight -40%, enemy outlines within 12 m).
+		# Also in Options (for the gamepad).
+		"debug_whiteout": [_key(KEY_F10)],
 		# Menus: B (or Escape) cancels. In play B dodges; menus pause play, so they never collide.
 		"ui_cancel": [_key(KEY_ESCAPE), _pad_button(JOY_BUTTON_B)],
 	}

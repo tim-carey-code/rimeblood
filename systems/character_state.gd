@@ -42,6 +42,9 @@ var filter := "default"
 var labels := true
 var forgings_known: Array[String] = []
 var next_uid := 1
+## Ranks a scene lends the hero without saving them (M2's look test makes Open Vein usable at any level).
+## They count as a rank, like item "+skills", never as placed points, so they add no synergy.
+var granted := {}
 var _mods_cache := {}
 var _mods_dirty := true
 
@@ -216,6 +219,7 @@ func rank(skill_id: String) -> int:
 	var r := int(ranks.get(skill_id, 0))
 	if GameData.skill(skill_id).get("free_rank", false):
 		r += 1
+	r += int(granted.get(skill_id, 0))
 	if r > 0:
 		r += int(mod("skills_leechwright"))
 	return r
@@ -225,6 +229,15 @@ func placed_rank(skill_id: String) -> int:
 	if GameData.skill(skill_id).get("free_rank", false):
 		r += 1
 	return r
+
+## A skill's synergy bracket share (§4.2): the sum, over its synergy sources, of the % per placed point. Placed
+## points only (the free Leech Bolt rank, item "+skills" and granted ranks do not count).
+func synergy(skill_id: String) -> float:
+	var total := 0.0
+	var syn: Dictionary = GameData.skill(skill_id).get("synergy", {})
+	for src: String in syn:
+		total += float(syn[src]) * int(ranks.get(src, 0))
+	return total
 
 ## The gear bracket of §4.2 for a spell of `damage_type` (blood, physical): 1 + "+% damage" + matching %.
 func spell_gear(damage_type: String) -> float:
@@ -273,7 +286,7 @@ func learned_actives() -> Array[String]:
 	for tab: Dictionary in GameData.tabs():
 		for id: String in tab.skills:
 			var s := GameData.skill(id)
-			if s.get("in_m1a", false) and str(s.get("kind", "")) != "passive" and placed_rank(id) > 0:
+			if s.get("in_m1a", false) and str(s.get("kind", "")) != "passive" and (placed_rank(id) > 0 or int(granted.get(id, 0)) > 0):
 				out.append(id)
 	return out
 

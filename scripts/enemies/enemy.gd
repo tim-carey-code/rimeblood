@@ -67,7 +67,7 @@ var anim_advances := 0                ## times this enemy's animation was advanc
 var strikes := 0                      ## hits landed (tests)
 var vat_offset := 0.0
 var alive := true
-var _mats: Array = []                 ## [base, tell, hit] shared materials for this family and variant
+var _mats: Array = []                 ## [base, tell, hit] shared materials for this family and variant (+ dying, at night)
 var _mat_state := 0
 
 func setup(enemy_def: EnemyDef, owner_crowd: Node, use_tree: bool, merge: bool, opts := {}) -> void:
@@ -125,7 +125,7 @@ func setup(enemy_def: EnemyDef, owner_crowd: Node, use_tree: bool, merge: bool, 
 	var vm: Dictionary = Rules.VARIANTS[variant]
 	xp_value = (5.0 + 3.0 * maxi(level, 1)) * def.xp_mult * float(vm.xp)
 	_mats = crowd.materials_for(def, variant) if crowd.has_method("materials_for") else []
-	if _mats.size() == 3 and mesh:
+	if _mats.size() >= 3 and mesh:
 		mesh.material_override = _mats[0]
 	vat_offset = randf() * 2.0
 	if team == Team.ALLY or not aggro:
@@ -223,7 +223,7 @@ func _set_state(s: State) -> void:
 
 func set_glow(which: int) -> void:
 	## 0 = base, 1 = tell (cold glow), 2 = hit flash
-	if _mats.size() != 3 or mesh == null or which == _mat_state:
+	if _mats.size() < 3 or mesh == null or which == _mat_state:
 		return
 	_mat_state = which
 	mesh.material_override = _mats[which]
@@ -449,6 +449,10 @@ func start_dying() -> void:
 		NavigationServer3D.agent_set_avoidance_enabled(agent, false)
 	safe_velocity = Vector3.ZERO
 	set_glow(0)
+	if _mats.size() > 3 and mesh:
+		mesh.material_override = _mats[3]      # the night look: the eyes go out
+		mesh.material_overlay = null
+		_mat_state = 3
 	if anim_tree:
 		anim_tree.active = false
 	if def.death_anim != &"" and anim_player.has_animation(def.death_anim):
