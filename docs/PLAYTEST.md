@@ -2,6 +2,70 @@
 
 Each milestone ends with something for the owner to run. Newest first.
 
+## M3: the art route trial (about 20 minutes)
+
+The Leechwright is a real character now: a CC0 body and rig with hands (Quaternius), dressed by a script as the
+masked Leechwright (dark hood, the cracked porcelain mask, ragged mantle, long coat, the bone saw on his back), with 9
+clips retargeted from a CC0 animation library. Weapons sit in his fist, the helm on his head, and armour tints his coat,
+gloves, boots and belt. The Sledge-Hound has its first clips and a code-driven chain lash. Everything comes out of one
+scripted Blender pipeline, at $0. What was built and checked: [M3_RESULTS.md](M3_RESULTS.md).
+
+**1. Look at the renders and screenshots** in `~/.local/share/openclaw/rimeblood/m3/` (software-rendered on a virtual
+screen; your GPU will show the same models): `renders/sheet_bare.png` (four angles), `renders/sheet_*.png` (each
+weapon, the helm, the three armour tints), `m3_1b_square_night_bare_crop.png` (the game camera at night, close),
+`icons/icons_sheet.png`, and `m3_hound_clips.mp4` (35 s, every hound clip).
+
+**2. Swap gear and watch the hero change (about 10 minutes):**
+```
+cd ~/Projects/rimeblood && git fetch && git checkout --detach origin/m3/art-route && tools/play.sh gear
+```
+The square at night with a fresh level 5 hero who is **never saved** (your own hero is not loaded and your save is not
+touched). He wears a plain Quilted Coat and holds the Gutting Lancet; the rest is in his backpack. Open the inventory
+(Start / **I**) and try:
+- **each weapon**: equip the Hatchet, then the Skinning Knife, then the Gutting Lancet again (X on the pad, right click
+  with the mouse). Each should sit in his right fist and swing with his attack. Take the weapon off on the paper doll
+  (X or right click on the main-hand slot): his hand should be empty.
+- **the helm**: equip the Wool Hood. It takes the place of his own dark hood, and the mask should still show. Take it
+  off: his own hood comes back.
+- **the armour tints**: swap the plain Quilted Coat for the Magic one (indigo), then the Rare one (oxblood); equip the
+  Rare Mittens, Fur Boots and Rope Belt. Only the piece you change should change colour. Take the coat off: the coat
+  goes back to his own near-black.
+- the icons: the M3 items now show rendered icons instead of drawn shapes.
+
+Then close the menu and walk round the square and up the road (the Hollowed are there as in M2). **Does he read as the
+masked Leechwright at game distance, at night**, walking down the screen towards you (the mask shows) and away (the hood
+and mantle carry it)? `tools/play.sh square` shows your own hero with the new model, read-only as before.
+
+**3. Review the hound's clips by eye (about 5 minutes):**
+```
+cd ~/Projects/rimeblood && git fetch && git checkout --detach origin/m3/art-route && tools/play.sh hound
+```
+| Do | Pad | Keyboard |
+|---|---|---|
+| Pick a clip: 1 idle, 2 run, 3 walk, 4 bite, 5 hit, 6 death, 7 pounce, 8 **chain lash** (code-driven) | d-pad left / right | **1-8**, or the arrows |
+| Replay it | A | Enter |
+
+The camera circles slowly; the hero stands beside it for scale. Clips that end replay after a short pause. Judge each
+one: does it read as a huge, heavy hound? The chain lash is the §7 fallback (the bite clip plus a chain swung by code:
+it glows for 0.9 s, then sweeps 120° in front).
+
+**4. The performance check (about 2 minutes, one window, no sound, your save untouched):**
+```
+cd ~/Projects/rimeblood && git fetch && git checkout --detach origin/m3/art-route && tools/bench/run_m2_bench.sh
+```
+M2's bench, now with the new hero (68 bones, about 27k triangles instead of Kenney's 7-bone figure). Please paste the
+block between the "copy" lines back. The pass rule: 95% of frames under 16.6 ms and none over 33 ms at 1080p.
+
+### Questions
+1. Does each weapon, the helm and each armour tint **change the hero the way you expect, and change back**?
+2. **Does the hero read as the masked Leechwright at game distance, at night?** Is the mask too bright, too dim, or
+   right? (Its faint self-light is one value: `hero_mask_glow` in `systems/tuning.gd`.)
+3. The helm: is replacing his hood (mask still showing) the right call, or should helms sit over the hood?
+4. **Each hound clip**: keep, fix, or replace? Is the chain lash good enough as a code-driven move?
+5. The bench's last line: PASS or FAIL?
+6. Plan questions #27 (a paid kit) and #1 (Mixamo): see "What a paid kit or Mixamo would add" in
+   [M3_RESULTS.md](M3_RESULTS.md).
+
 ## M2: the look test, "one beautiful room" (about 15 minutes)
 
 Saltwick's fire square at night and 52 m of road along a cliff, with the full look: volumetric fog, falling snow,

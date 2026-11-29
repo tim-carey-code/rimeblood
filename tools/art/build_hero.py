@@ -292,8 +292,9 @@ def build(out_dir):
 
     # landmarks from the rig and the mesh
     bones = arm.data.bones
-    head_b = bones["Head"].head_local
-    neck_b = bones["neck_01"].head_local
+    # copies: Blender frees bone data when the armature enters edit mode (the sockets below)
+    head_b = bones["Head"].head_local.copy()
+    neck_b = bones["neck_01"].head_local.copy()
     head_verts = [body.data.vertices[i].co for i in dom if dom[i] == "Head"]
     top_z = max(v.z for v in head_verts)
     front_y = min(v.y for v in head_verts if v.z > head_b.z + 0.04)
@@ -361,11 +362,12 @@ def build(out_dir):
     for name, s in CFG["sockets"].items():
         if "hand" in s:
             h = s["hand"]
-            hand = bones["hand_" + h].head_local
-            mid = bones["middle_01_" + h].head_local
-            idx = bones["index_01_" + h].head_local
-            pky = bones["pinky_01_" + h].head_local
-            thumb = bones["thumb_01_" + h].head_local
+            bones = arm.data.bones                               # fresh after the last edit-mode step
+            hand = bones["hand_" + h].head_local.copy()
+            mid = bones["middle_01_" + h].head_local.copy()
+            idx = bones["index_01_" + h].head_local.copy()
+            pky = bones["pinky_01_" + h].head_local.copy()
+            thumb = bones["thumb_01_" + h].head_local.copy()
             across = (idx - pky).normalized()                    # pinky -> index: where a blade comes out of a fist
             along = (mid - hand).normalized()
             palm = along.cross(across).normalized()

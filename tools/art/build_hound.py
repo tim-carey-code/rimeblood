@@ -147,7 +147,7 @@ def build(out_dir):
                            weights=lambda co: {("FrontShoulder.L" if co.x > 0 else "FrontShoulder.R"): 0.3, "Torso2": 0.7},
                            smooth=False)
     # the harness round the chest, its ring on the back carries the chain
-    t2 = bones["Torso2"].head_local
+    t2 = bones["Torso2"].head_local.copy()
     hy = t2.y + 0.05
     ztop = top_of(body, hy) or (t2.z + 0.4)
     zs = [v.co.z for v in body.data.vertices if abs(v.co.y - hy) < 0.06]
@@ -160,10 +160,11 @@ def build(out_dir):
                                 [A.material("hound_harness", COL["harness"], rough=0.85),
                                  A.material("hound_iron", COL["iron"], rough=0.4, metal=0.8)],
                                 arm, weights=lambda co: {"Torso2": 1.0})
-    # sockets: the chain on the harness ring; the jaw for bite effects
+    # sockets: the chain on the harness ring; the jaw for bite effects (positions read before edit mode frees the
+    # bone data)
+    hh, ht = bones["Head"].head_local.copy(), bones["Head"].tail_local.copy()
+    jaw = hh + (ht - hh) * 0.4 + Vector((0, -0.45, -0.25))
     A.add_socket(arm, "socket_chain", "Torso2", ring_at, ring_at + Vector((0, 0.15, 0)))
-    head = bones["Head"]
-    jaw = head.head_local + (head.tail_local - head.head_local) * 0.4 + Vector((0, -0.45, -0.25))
     A.add_socket(arm, "socket_jaw", "Head", jaw, jaw + Vector((0, -0.15, 0)))
 
     bm = A.load_json(CFG["bonemap"])
