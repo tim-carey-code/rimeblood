@@ -2,6 +2,68 @@
 
 Each milestone ends with something for the owner to run. Newest first.
 
+## M4b: the kit and the Mill (about 30-45 minutes)
+
+This adds the Leechwright's whole first-playable kit: ten skills, with Red Mist as the movement skill. Thralls and the
+new **Wailers** (ranged minions) follow §5's rules. Beyond Blackpine Wood the pass is open to **Frostgate Mill**, a
+level 7 stronghold with **the Sledge-Hound** in its yard. Relighting the mill's cold fire after the kill gives you a
+waypoint, a second town (Edda the miller, the stash, a fire to rest at) and a quest skill point. Skills, the dodge and
+potions play your Mixamo clips. What was built and checked: [M4B_RESULTS.md](M4B_RESULTS.md).
+
+The branch is local for now (not pushed); your checkout shares it:
+```
+cd ~/Projects/rimeblood && git checkout --detach m4b/mill && tools/play.sh mill
+```
+`mill` uses its own save slot (`user://saves/m4b/`), so your other heroes are untouched. It starts a new level 1 hero
+in Saltwick; `tools/play.sh mill -- fresh` starts that slot over. To go straight to the boss, run
+`tools/play.sh hound_fight`: a level 8 hero at the foot of the mill's climb, with 7 skill points to place (C or K) and
+nothing saved.
+
+### New in the kit
+| Skill | Opens at | What to look for |
+|---|---|---|
+| **Heartburst** | level 6 (needs Leech Bolt) | A 6 m blast round you; each enemy hit gives Warmth back |
+| **Clot Shell** | level 1 | A shield that soaks the next hits (20, +12 a rank) and stops slows for 20 s |
+| **Spine Wall** | level 6 (needs Clot Shards) | A 6 m wall of spikes 5 m ahead: monsters can't cross it and it hurts them; you walk through it |
+| **Red Thaw** | level 1 | Bursts a corpse within 4 m for 30% of its life |
+| **Raise Wailer** | level 6 (needs Raise Thrall) | A red ranged minion that shoots Blood bolts at your lock from 12 m |
+
+Every skill goes on a slot from the skill screen (C or K), the same way as before.
+
+### Try these
+1. **Every skill by level 6.** Play from Saltwick into Blackpine and spend your points. By level 6, can you have all
+   ten learned and slotted with the points you earned? (Unlocking all ten costs 9 points, so you'll get there after 6.)
+2. **Minions on the lock.** Raise two Thralls and a Wailer, lock a target with R3 within 15 m, and watch them go for
+   it rather than the nearest monster. Walk away: they follow within 6 m. Past 30 m they should appear beside you.
+3. **Spine Wall in a pack.** Drop it between you and a pack. Do they stop at it, and can you walk through?
+4. **The pass and the climb.** Walk through Blackpine's pass into the mill (no fade, as at M4a's edges), then up the
+   climb through about 60 monsters to the yard.
+5. **The Sledge-Hound.** Walk into the yard and it wakes. Its name and bar show at the top in red-orange, even without
+   a lock. Try to see all seven moves:
+   - the bite pair and the chain lash;
+   - the sledge drag, which leaves corpses;
+   - the harness snap at half life (it gets faster, and the sledge stays behind as cover);
+   - the pounce;
+   - two howls (at 40% and 20%), each bringing 4 hounds;
+   - circle and rush.
+
+   Our bot beat it at level 8 in about 54 s with 4 potions.
+6. **Die to it once.** You should wake at Blackpine's waypoint, and the hound should be back at full life in its yard,
+   still harnessed.
+7. **Relight the mill.** After the kill, press A (or F) at the cold fire in the yard. You should get one skill point,
+   the waypoint, Edda (talk to her: she heals and sells draughts), the stash and a fire to rest at. Quit and reload:
+   you should wake at the mill with the fire burning and no hound.
+
+### Questions
+1. **Can you read the hound's tells?** Is there enough warning before the lash, the drag, the pounce and the rush? Is
+   any blow unfair?
+2. **Does it last about right?** The plan says about 60 s at level 8. Is it too long, too short, or too spiky?
+3. **Do your Mixamo clips read at the game camera?** The burst, the ground cast, the raise, the buff, the roll and the
+   drinking. Any that look wrong?
+4. **Are the minions useful, or in the way?** Do the Wailers keep their distance?
+5. **Does the mill feel like a second town** once it's lit?
+6. Any stutter on the climb or in the fight with the summoned hounds? (Your RTX 2070 numbers are the only real ones.)
+
 ## M4a: the road out (about 30-40 minutes)
 
 The first-playable world up to Blackpine Wood: **Saltwick Hold** (the town: the fire, Brannoc, Tova the healer, Old
