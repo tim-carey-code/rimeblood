@@ -14,6 +14,11 @@
 #                                  #   starts that slot over with a new hero.
 #   tools/play.sh hound_fight      # M4b: practise the Sledge-Hound: a new level 8 hero (7 skill points to place: C / K),
 #                                  #   at the foot of the mill's climb with only the hound there; never saved
+#   tools/play.sh barrows          # M4c: the Thaw Barrows and Skarrow in their own save slot (user://saves/m4c/): the first
+#                                  #   start is a level 8 hero by the mill's fire, the hound slain (the Barrow Door is behind
+#                                  #   the fire); then he loads. `tools/play.sh barrows -- fresh` starts that slot over.
+#   tools/play.sh skarrow_fight    # M4c: practise Skarrow: a new level 10 hero (skill points to place: C / K) at the
+#                                  #   Gnawing Hall's door; he wakes there after a death; never saved
 # Extra arguments go to Godot, e.g. `tools/play.sh -- save=off` to play without touching your save.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -29,6 +34,14 @@ case "${1:-}" in
 	world) scene=(res://scenes/main/world.tscn); shift ;;
 	mill) scene=(res://scenes/main/world.tscn); shift
 		extra=(save_path=user://saves/m4b/character.json)
+		if [ "${1:-}" = "--" ]; then shift; extra+=("$@"); fi
+		set -- -- "${extra[@]}" ;;
+	barrows) scene=(res://scenes/main/world.tscn); shift
+		extra=(save_path=user://saves/m4c/character.json barrows_start)
+		if [ "${1:-}" = "--" ]; then shift; extra+=("$@"); fi
+		set -- -- "${extra[@]}" ;;
+	skarrow_fight) scene=(res://scenes/main/world.tscn); shift
+		extra=(skarrow_fight save=off)
 		if [ "${1:-}" = "--" ]; then shift; extra+=("$@"); fi
 		set -- -- "${extra[@]}" ;;
 	hound_fight) scene=(res://scenes/main/world.tscn); shift

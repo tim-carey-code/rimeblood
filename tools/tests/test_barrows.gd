@@ -77,6 +77,35 @@ func run() -> void:
 	await frames(2)
 	CharacterState.delete_save(SAVE)
 	SharedStash.delete_save(SharedStash.path_for(SAVE))
+	await _play_modes()
+
+## `tools/play.sh barrows` (a new slot: a level 8 hero at the mill, the hound slain) and `skarrow_fight` (level 10, in the
+## hall's door, unsaved), as the world starts them (their flags set as the command line would).
+func _play_modes() -> void:
+	for mode: String in ["barrows_start", "skarrow_fight"]:
+		Tuning.hit_stop = false
+		var w: Overworld = load("res://scenes/main/world.tscn").instantiate()
+		w.save_enabled = mode == "barrows_start"
+		w.load_on_start = true
+		w.save_path = SAVE
+		w.set(mode, true)
+		add_child(w)
+		for i in 600:
+			if w.ready_done:
+				break
+			await frames(1)
+		var st := w.player.state
+		if mode == "barrows_start":
+			check(w.current.zone_id == "frostgate_mill" and st.level == 8 and st.quests.get("sledge_hound_slain", false) and st.quests.get("frostgate_relit", false)
+				and st.skill_points == 8 and st.waypoints.has("frostgate_mill") and w.current.place("Barrow Door") != null,
+				"play barrows: a level 8 hero at the lit mill, the hound slain, 8 skill points to place (%d), the Barrow Door behind the fire" % st.skill_points)
+		else:
+			check(w.current.zone_id == "gnawing_hall" and st.level == 10 and st.skill_points == 10 and not w.save_enabled and st.waypoints.has("barrows_3"),
+				"play skarrow_fight: a level 10 hero at the Gnawing Hall's door, 10 skill points to place (%d), never saved" % st.skill_points)
+		w.queue_free()
+		await frames(2)
+		CharacterState.delete_save(SAVE)
+		SharedStash.delete_save(SharedStash.path_for(SAVE))
 
 ## The generator alone: deterministic, varied, one polygon, rooms from the prefabs.
 func _generator() -> void:

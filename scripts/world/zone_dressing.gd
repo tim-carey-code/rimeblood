@@ -428,7 +428,7 @@ func _barrow_floor() -> void:
 		for k in 3:
 			var v: Vector2 = poly[idx[i + k]]
 			t.append(Vector3(v.x, 0.0, v.y))
-		if (t[1] - t[0]).cross(t[2] - t[0]).y < 0.0:
+		if (t[1] - t[0]).cross(t[2] - t[0]).y > 0.0:
 			t = [t[0], t[2], t[1]]
 		for v in t:
 			st.set_normal(Vector3.UP)
@@ -437,8 +437,17 @@ func _barrow_floor() -> void:
 	var mi := MeshInstance3D.new()
 	mi.name = "Floor"
 	mi.mesh = st.commit()
-	mi.material_override = _prop_material(Color(0.13, 0.12, 0.13), 0.05, 0.9, 0.7)
+	mi.material_override = _prop_material(Color(0.24, 0.22, 0.23), 0.05, 0.9, 0.7)
 	add_child(mi)
+	# A cold light from the barrow's smoke holes, so the floor and the dead read between the torches (§9: never a black
+	# shape on black).
+	var sky := DirectionalLight3D.new()
+	sky.name = "BarrowLight"
+	sky.light_color = Color(0.55, 0.62, 0.8)
+	sky.light_energy = 0.35
+	sky.rotation_degrees = Vector3(-70.0, 30.0, 0.0)
+	sky.shadow_enabled = false
+	add_child(sky)
 
 ## Walls of piled stone along the walkable edge, and stone pillars.
 func _barrow_walls() -> void:
@@ -481,8 +490,8 @@ func _barrow_props() -> void:
 		add_child(torch)
 		var l := OmniLight3D.new()
 		l.light_color = Color(1.0, 0.5, 0.16)
-		l.light_energy = 1.8
-		l.omni_range = 9.0
+		l.light_energy = 2.6
+		l.omni_range = 11.0
 		l.shadow_enabled = false
 		torch.add_child(l)
 		torch.add_child(_particles("Flame", 10, 0.6, Vector3.ZERO, 0.08, Vector2(0.5, 1.0), Vector3(0, 0.4, 0), 0.16,
@@ -536,8 +545,8 @@ func _barrow_props() -> void:
 			_fire(top)
 			var light := OmniLight3D.new()
 			light.light_color = Color(1.0, 0.54, 0.16)
-			light.light_energy = 3.0
-			light.omni_range = 10.0
+			light.light_energy = 4.0
+			light.omni_range = 14.0
 			light.position = Vector3(0, 2.0, 0)
 			bowl.add_child(light)
 			fire_bowls.append(bowl)

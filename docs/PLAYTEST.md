@@ -2,6 +2,66 @@
 
 Each milestone ends with something for the owner to run. Newest first.
 
+## M4c: the Barrows and Skarrow (about 30-45 minutes)
+
+Behind the mill's fire there is now a **Barrow Door**. It stays sealed until the Sledge-Hound is dead. It leads down
+into the **Thaw Barrows**: three generated floors of burial rooms at levels 8, 9 and 10, each with about 80 **Barrow-Kin**
+(shield-bearing dead) and **Rimelice** (fast swarms), plus one named unique. Floors 1 and 3 have waypoints. The third
+floor's deepest room opens on **the Gnawing Hall** (level 11), where **Skarrow Hollowbelly** waits: a starved giant at
+2.5x size, animated by your Mixamo clips. He slams, hurls ice, roars from his swelling belly, calls the Hollowed,
+grabs you, and **eats corpses to heal unless you stop him**. What was built and checked:
+[M4C_RESULTS.md](M4C_RESULTS.md).
+
+The branch is local only (not pushed); your checkout shares it:
+```
+cd ~/Projects/rimeblood && git checkout --detach m4c/barrows && tools/play.sh barrows
+```
+`barrows` uses its own save slot (`user://saves/m4c/`), so your other heroes are untouched. The first start is a level 8
+hero standing by the mill's lit fire, with the hound already dead and 8 skill points to place (press C or K). After that
+he loads where you left him. `tools/play.sh barrows -- fresh` starts that slot over.
+
+To go straight to the boss, run `tools/play.sh skarrow_fight`. You get a level 10 hero at the Gnawing Hall's door with
+10 skill points to place and nothing saved; he wakes there again after a death.
+
+### Try these
+1. **Down the Barrows.** Go through the Barrow Door (A, F or a click) and down all three floors (look for the warm
+   glow of the stair down in the deepest room). Each floor is a different maze of rooms, the same every time. Touch the
+   waypoint on floors 1 and 3.
+2. **The Barrow-Kin's shields.** Shoot a Barrow-Kin in the face with Leech Bolt or Clot Shards, then from behind. From
+   the front its shield should take half; from behind or the side it should not. Ground skills (Heartburst, Red Thaw,
+   Spine Wall) and Open Vein are never blocked.
+3. **A Rimelice swarm** (15-25 lice). Does one or two Heartbursts clear it at your level?
+4. **Reach Skarrow at level 10.** The plan expects you to be level 10 by the end of floor 3.
+5. **See every move.** His name and bar show at the top in red-orange. The ten moves:
+   - from the start: the swipe, the two-fist slam (from range he leaps; it leaves slowing cracked ice), the ice hurl,
+     and the belly roar (the belly swells first; the cone freezes and slows);
+   - from 65% life: the Hollow Call (6 Hollowed every 25 s), the feast, and the split hurl (3 shards; only one can
+     hit you);
+   - below 30%, in a frenzy: the triple slam stepping towards you, the ceiling fall, and the grab (you are held in his
+     fist, then thrown down; the hardest blow).
+6. **Deny his feast three ways.** When he crouches over a corpse to eat (2.5 s, heals 4%):
+   - **use the corpse up:** Raise Thrall or Red Thaw on it;
+   - **let it burn:** a corpse within 2 m of one of the four fire bowls catches fire after 3 s, and that ends the feast.
+     Kill the Hollowed near a bowl;
+   - **hit him hard:** about 101 damage during the channel stops it and staggers him. Open Vein held on him does it.
+   A "Feast denied" message shows each time.
+7. **Die to him once.** You should wake at floor 3's waypoint. He should be back at full life, with his old bones by
+   the walls, and nothing left over: no Hollowed, no ice, and you out of his hand.
+
+Our bot (level 10, the Drain path, a 2-row belt) beats him in about 3.5 to 4.5 minutes with 4 to 8 potions. The plan
+says about 3.2 minutes.
+
+### Questions
+1. **Do your Mixamo clips read on a giant?** The swipe, the jump slam, the throw, the roar, the feast, the grab, the
+   hit and the death. Do any look wrong at 2.5x?
+2. **Is the feast clear?** Can you see what he is about to eat in time to deny it? Is each of the three ways worth
+   doing?
+3. **Can you read the tells?** Is there enough warning before the slam's leap, the ceiling fall and the grab? Is any
+   blow unfair?
+4. **Does the fight last about right?** Is it too long or too spiky with the Hollowed coming every 25 s?
+5. **Do the Barrows feel like burial mounds,** or just grey rooms? (They are grey-box: stone, pillars and torches.)
+6. Any stutter on the stairs or with a swarm on screen? (Your RTX 2070 numbers are the only real ones.)
+
 ## M4b: the kit and the Mill (about 30-45 minutes)
 
 This adds the Leechwright's whole first-playable kit: ten skills, with Red Mist as the movement skill. Thralls and the

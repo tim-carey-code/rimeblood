@@ -17,7 +17,11 @@ pipeline (`tools/art/`), the Leechwright on a real CC0 rig with gear on sockets 
 its viewer (`tools/play.sh gear`, `tools/play.sh hound`). **M4a, the road out** (`docs/M4A_RESULTS.md`): Saltwick Hold,
 Drift Road and Blackpine Wood as hand-built zones joined by edges that load in the background, waypoints, the map, the
 full stash (material and shared tabs, a separate shared-stash save), Tova and Old Hessa, the Rime-Callers, 4 cellars and
-2 events, saves across zones (`tools/play.sh road`). Art direction
+2 events, saves across zones (`tools/play.sh road`). **M4b, the kit and the Mill** (`docs/M4B_RESULTS.md`): the
+ten-skill kit, §5's minion rules, Frostgate Mill and the Sledge-Hound (`tools/play.sh mill`, `hound_fight`). **M4c, the
+Barrows and Skarrow** (`docs/M4C_RESULTS.md`): the Thaw Barrows generator (3 seeded floors of prefab rooms behind the mill's
+Barrow Door), the Barrow-Kin and the Rimelice, the Gnawing Hall and Skarrow Hollowbelly (the owner's Mixamo clips on the
+UBC rig at 2.5x), his feast and its three denials (`tools/play.sh barrows`, `skarrow_fight`). Art direction
 (text only; the concept images are not in the repo): `docs/planning/ART_DIRECTION.md`. The Leechwright is
 **masked** (cracked porcelain, no facial animation; owner, 2026-11-28).
 Names: the frozen people are **the Hollowed** (never "Hollowborn"), the fire class is the **Hearthkeeper**, the
@@ -82,6 +86,10 @@ combiner is the **Hearth-Pot**.
   InventoryGrid, LootFilter, Vendor), `combat/` (projectiles, hit feedback, Open Vein's beam), `crowd/` (Crowd,
   corpses, mesh merge, VAT baker, shader), `look/` (M2's night look: `NightLook`, its shaders, footprints, ambience;
   values in `Tuning`)
+- M4c: `scripts/world/zones/barrow_layout.gd` (the Barrows generator: `generate(seed)` is pure; one floor per instance) and
+  `gnawing_hall_layout.gd`; `scripts/enemies/skarrow.gd` (Skarrow's fight, numbers in `data/bosses/skarrow.json`; the
+  Overworld keeps the hound's brain in `boss_brain` and Skarrow's in `skarrow_brain`); `data/enemies/barrow_kin.tres`,
+  `rimelice.tres`, `skarrow.tres`; `tools/art/build_skarrow.py` (`skarrow.json`) and `tools/capture/capture_m4c.tscn`
 - `scripts/world/` M4a: `overworld.gd` (the world: zone loading, edges, packs, waypoints, cellars, saves), `zone.gd` (one
   loaded zone), `zone_dressing.gd` (what you see, built in steps), `zone_events.gd` (the two events), `zones/*_layout.gd`
   (each zone's road, edges, places and packs: one table for the builder and the dressing); `scripts/ui/world_map.gd`
@@ -136,6 +144,25 @@ Test scenes (each runs headless: `godot --headless --audio-driver Dummy --fixed-
 - `tools/tests/test_town_events.tscn` (M4a): Brannoc, Tova (healing, draughts, respec) and Old Hessa (gamble odds over a seeded sample, item level, prices); Keep the Cairn Lit and Free the Frozen
 - `tools/tests/test_road_bot.tscn` (M4a, about 1 minute): a new hero walks Saltwick -> Drift Road (both cellars, the cairn) -> Blackpine Wood's waypoint -> home, fighting; prints level and time per zone against §7
 - `tools/tests/test_ai_assets.tscn` (M4a): the owner's AI files (assets/art/ai/) load and are keyed, the icon switch both ways, the mask texture and its switch, the wool on the mantle, the ward banner on the navmesh without blocking it
+- `tools/tests/test_skills_m4b.tscn` (M4b): §5's data for the five M4b skills, gates and points, each skill's behaviour, the
+  minion cap, all ten from a button, the Mixamo hero clips
+- `tools/tests/test_minions.tscn` (M4b): §5's minion rules for Thralls and Wailers
+- `tools/tests/test_paths.tscn` (M4b): the Drain, Wall and Choir paths at level 10 against §5's table and the bench rule
+- `tools/tests/test_mill.tscn` (M4b): Frostgate Mill: the pass, reachability, 60 trash, the relight, the quest point, Edda
+- `tools/tests/test_hound_fight.tscn` (M4b): the level 8 reference bot beats the Sledge-Hound, every move, bands, tells
+- `tools/tests/test_hound_faint.tscn` (M4b): the hero dies in each of the hound's moves; it resets, the save is valid
+- `tools/tests/test_barrows.tscn` (M4c): the generator (a pure function of its seed, 40 more seeds), every room, stair,
+  waypoint and pack of each floor reachable on its baked navmesh, §7's density and levels, the sealed Barrow Door, the
+  stairs down to the Gnawing Hall and back, the floor waypoints and a reload there, the `barrows` and `skarrow_fight` starts
+- `tools/tests/test_barrow_kin.tscn` (M4c): the two families' data against §7, the shield's block by the shot's direction
+  (front only; ground skills never), the Rimelice swarm check, both fight in the Crowd's loop
+- `tools/tests/test_skarrow_fight.tscn` (M4c, about 10 s): the level 10 Drain reference bot beats Skarrow; every move and
+  clip, bands, tells, caps, phases, the call, the belly, slows, the grab, feasts, the win (the bot's fight time varies
+  run to run, about 215-265 s, because the navigation server's avoidance is threaded)
+- `tools/tests/test_skarrow_faint.tscn` (M4c): the hero dies in each of his ten moves and while held; he resets clean,
+  the hero wakes at floor 3's waypoint, the save is valid
+- `tools/tests/test_skarrow_feast.tscn` (M4c): the feast heals 4%; denied by Raise Thrall and Red Thaw (used up), by a
+  fire bowl (burned), by 101 damage in the channel (Open Vein; he staggers), and not by 90
 - `tools/tests/test_art.tscn` (M3): the pipeline's hero and hound as Godot imports them against `assets/art/manifest.json`, sockets, every clip moving the skeleton, the 3 weapons and the helm on and off through the inventory, tints on their slots only, the icons, the hound viewer's keys and the chain lash
 
 Test rules: tests extend `tools/tests/test_base.gd`, print `PASS`/`FAIL` lines and exit with the failure count.
@@ -196,6 +223,7 @@ result and must never be overwritten (the confirmed 2026-11-28 run is kept in `d
   `tools/capture/capture_feel.tscn` (a bolt in flight, an impact with the wisp; add `--fixed-fps 60`) take
   the same arguments; `tools/capture/capture_m2.tscn` takes the M2 owner's five screenshots (`shots=` to pick);
   `tools/capture/capture_m4a.tscn` M4a's (each zone, the edge, the waypoint menu, the stash, the map, a cellar),
+  `tools/capture/capture_m4c.tscn` M4c's (the Barrow Door, each floor, the hall, each of Skarrow's tells, a burning corpse),
   `tools/capture/capture_m3.tscn` M3's (the hero at night bare and in gear, the inventory's icons, a frame per hound clip). Software rendering is fine for looking, useless for GPU numbers.
 - Under the dummy audio driver the game logs the drop sound it would play but does not play it (with
   `--fixed-fps` the dummy driver never frees a finished sound, which shows as a leak at exit).
