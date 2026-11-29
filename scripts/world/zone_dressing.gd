@@ -197,9 +197,9 @@ func _drifts() -> void:
 	mm.instance_count = zl.drifts.size()
 	for i in zl.drifts.size():
 		var d: Array = zl.drifts[i]
-		var s := 1.4 + 2.2 * float(d[3])
-		var b := Basis(Vector3.UP, float(d[2])).scaled(Vector3(s * 1.6, s * 0.28, s))
-		mm.set_instance_transform(i, Transform3D(b, Vector3(d[0], y_offset - 0.1, d[1])))
+		var s := 0.9 + 0.9 * float(d[3])
+		var b := Basis(Vector3.UP, float(d[2])).scaled(Vector3(s * 1.7, 0.22 + 0.12 * float(d[3]), s))
+		mm.set_instance_transform(i, Transform3D(b, Vector3(d[0], y_offset - 0.08, d[1])))
 	var mmi := MultiMeshInstance3D.new()
 	mmi.name = "Drifts"
 	mmi.multimesh = mm
@@ -392,12 +392,20 @@ func _edges() -> void:
 				ice.position = Vector3(at.x, -0.6, at.y)
 				ice.rotation.y = rot + PI * 0.5
 				holder.add_child(ice)
-				for k in range(-3, 4):
-					var p := at + outv * (k * 1.3)
-					place("town/planks", Vector3(p.x, 0.02, p.y), rot + PI * 0.5, half * 1.1, holder)
+				# A plank deck across the stream (thin boards, not kit blocks) and a rail each side.
+				var deck := MeshInstance3D.new()
+				deck.name = "Deck"
+				var bm := BoxMesh.new()
+				bm.size = Vector3(half * 2.0 + 0.6, 0.12, 8.0)
+				deck.mesh = bm
+				deck.material_override = _prop_material(Color(0.30, 0.22, 0.16), 1.0, 0.6, 0.65)
+				deck.position = Vector3(at.x, 0.03, at.y)
+				deck.rotation.y = rot
+				holder.add_child(deck)
 				for s: float in [-1.0, 1.0]:
-					var p := at + side * (half + 0.3) * s
-					place("town/fence", Vector3(p.x, 0, p.y), rot, 4.5, holder)
+					for k in range(-1, 2):
+						var p := at + side * (half + 0.3) * s + outv * (k * 2.6)
+						place("town/fence", Vector3(p.x, 0, p.y), rot, 2.6, holder)
 			"pass":
 				var rng := RandomNumberGenerator.new()
 				rng.seed = 31

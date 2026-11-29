@@ -2,6 +2,73 @@
 
 Each milestone ends with something for the owner to run. Newest first.
 
+## M4a: the road out (about 30-40 minutes)
+
+The first-playable world up to Blackpine Wood: **Saltwick Hold** (the town: the fire, Brannoc, Tova the healer, Old
+Hessa the ice-cutter, the stash, a waypoint), **Drift Road** (levels 1-3) and **Blackpine Wood** (levels 4-7), joined by
+edges that load ahead so you walk through without a pause. Waypoints, a corner map and a full map, the full stash
+(material tab and shared tabs), 4 cellars, 2 events, and saves that put you back at your last waypoint. Frostgate Mill
+and the Sledge-Hound are M4b: the pass beyond Blackpine is closed. What was built and checked:
+[M4A_RESULTS.md](M4A_RESULTS.md).
+
+```
+cd ~/Projects/rimeblood && git fetch && git checkout --detach origin/m4a/world && tools/play.sh road
+```
+`road` plays in its own save slot, so your M1-M3 hero is not touched. The first time it starts a new level 1 hero in
+Saltwick Hold; after that it loads him where he last touched a waypoint. To start over: `tools/play.sh road -- fresh`.
+
+### New controls
+
+| Do | Pad | Keyboard and mouse |
+|---|---|---|
+| Use a waypoint (travel menu) | A next to its fire | F, or click it |
+| In the menu: choose, travel, close | d-pad or stick, A, B | arrows and Enter, or click a row; Esc or click outside |
+| Full map | **hold View** (a tap still toggles labels) | **Tab** |
+| Close the map | B or View | Tab, Esc or a click |
+| Go down a cellar / climb out | A at the door / at the stair | F, or click |
+| Start an event | A at the cairn / at the frozen villagers' clearing | F, or click |
+| Stash tabs (at the stash) | LT / RT | click the tab names |
+| Material tab: put in / take out | A on a held item / A on a slot; X takes one to the backpack | click; right click |
+
+### Try these
+
+1. **Start a new hero in Saltwick Hold and walk out through Drift Road into Blackpine Wood without a pause at the
+   edge.** Leave by the gate south of the market (the lane past the stash). At the far end of Drift Road a plank bridge
+   crosses a frozen stream into the wood: walk straight over it. Is there any hitch, stutter or black fade at the gate
+   or the bridge? (A short fade is the fallback if the next zone isn't ready; you should not see it.)
+2. **Touch each waypoint and travel home.** Each zone has one (a small fire in a ring of standing stones: Saltwick's by
+   the market, Drift Road's half way, Blackpine's half way through the wood). Walk up to it (its fire lights), press A
+   at it, pick Saltwick Hold. Then travel back out.
+3. **Clear a cellar.** Doors in rocks by the road (two on each road; they show as squares on the map). Go down, kill the
+   pack, open the chest, climb out.
+4. **Use the stash and the material tab.** At the stash in the market: put gear in the personal tab, Cinders, gems and
+   Tinder in the material tab (they stack to 999), and something in a shared tab. Talk to **Tova** (free healing,
+   draughts, a free respec below level 15) and **Old Hessa** (gambling: an unknown item for 300 + 150 x your level).
+5. **Read the map on the gamepad.** Hold View for the full map, and glance at the corner map while you walk. Can you
+   find the next zone, the waypoint and the cellar doors?
+6. **Quit and reload.** Quit anywhere (the menu's Save and quit, or close the window), start `tools/play.sh road` again:
+   you should be at the last waypoint you touched, with everything you carried.
+7. **The events (optional):** on Drift Road, the cairn: keep its fire lit 60 s against waves (stay close). In Blackpine
+   Wood, Free the Frozen: stand by each frozen villager to thaw them while Rime-Callers try to freeze them again (watch
+   for the blue glow on the ice).
+
+**The performance check (about 15 minutes, one window, no sound, your saves untouched):**
+```
+cd ~/Projects/rimeblood && git fetch && git checkout --detach origin/m4a/world && tools/bench/run_m4a_bench.sh
+```
+A hero who cannot die walks Saltwick -> Drift Road -> over the bridge -> Blackpine Wood's waypoint. Please paste the
+block between the "copy" lines back.
+
+### Questions
+1. **Does levelling 1 -> 6 feel right?** The plan expects about level 5 leaving Drift Road and 6 early in Blackpine Wood
+   (our bot: level 5 after 5 minutes on Drift Road, 6 at Blackpine's waypoint).
+2. The gate and the bridge: **any pause at all?**
+3. Are the packs too dense, too sparse, or right? (Blackpine has 250 monsters; packs come about every 13 m.)
+4. The **Rime-Callers** (the blue mages in the wood): can you read their shard tell (a pale blue line on the ground,
+   1 second) and their ice shields on other monsters?
+5. The map and the waypoint menu on the pad: easy to read and use?
+6. The night look is on in every zone: does it hold up on the roads, and the bench's last line: PASS or FAIL?
+
 ## M3: the art route trial (about 20 minutes)
 
 The Leechwright is a real character now: a CC0 body and rig with hands (Quaternius), dressed by a script as the
