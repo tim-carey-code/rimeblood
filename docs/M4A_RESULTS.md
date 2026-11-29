@@ -195,6 +195,23 @@ respawn at the last waypoint or town, levelling, waypoints, the minimap. Four fi
    every road pine, the rim); the road bot still walks the whole road. Before / after (software render):
    `m4a_2_drift_road_fight_{before,after}.png`, `m4a_3_blackpine_wood_{before,after}.png` in the same folder.
 
+**Checks after the four fixes.** Full suite twice (`tools/run_tests.sh`): **1,088 checks, 0 failures, 26 of 26 scenes**
+both runs (logs: `fixes/tests_fixes_run1.txt`, `tests_fixes_run2.txt`); +32 checks over 1da6750. The bench's logic
+headless (`tools/bench/run_m4a_bench.sh --headless --quick`, `fixes/bench_m4a_headless_check_fixes.txt`): Saltwick p95
+7.59 ms, Drift Road 7.80 (max 13.73), Blackpine 8.34 (max 11.36), the bridge edge 7.80 (max 13.73), no frame over 16.6
+or 33 ms, no fade: **PASS** per zone and for the edge (before the fixes: one frame of 18.3 ms on Drift Road). Headless has
+no GPU, so draws and GPU time are not measured: the 106 road pines are separate meshes (about 2 draw calls each where
+in view) and the near band adds about 30% more MultiMesh pines, so **the owner should rerun `tools/bench/run_m4a_bench.sh`**
+on his RTX 2070. If Blackpine misses the rule, lower `near_tree_count` / the `add_road_pines` count or merge the road
+pines into MultiMeshes.
+
+**A less linear layout (deferred, not built).** Each zone is one corridor along a centre line. To branch it: (1) let a
+layout hold several centre lines, a main road plus side paths, each its own corridor joined to the walk polygon (the
+builder bakes any polygon; the map and the explored grid already work on cells); (2) clearings as wide nodes on the
+road with a camp or a chest; (3) one loop per zone that rejoins the road (two paths round a frozen lake or a hut
+cluster); (4) dead ends that pay: a cellar door, a champion pack or a chest at the end of a side path, so leaving the
+road is a choice. §7's density table would then count packs per path, and the road bot would need a route per branch.
+
 ## Verification (all by agent)
 
 - **`tools/run_tests.sh`, twice on the world work (commit `432eb61`): the import check and 24 test scenes, 1,031 checks,
