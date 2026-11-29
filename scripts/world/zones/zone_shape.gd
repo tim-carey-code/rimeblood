@@ -123,6 +123,58 @@ static func scatter(seed_value: int, walk: PackedVector2Array, shoulder: PackedV
 		out.append([p.x, p.y, rng.randi_range(0, models - 1), rng.randf_range(scale_range.x, scale_range.y), rng.randf_range(0.0, TAU)])
 	return out
 
+## Seeded points in a band beside the walk: between `clear` and `far` m from its edge (what the game camera sees from
+## the road), `spacing` apart, avoiding `avoid` rects and the points in `taken`. `land_only`: skip the corridor
+## polygon's second half (Drift Road's sea side, where the cliff drops to the ice). [x, z, model, scale, rotation].
+static func band(seed_value: int, walk: PackedVector2Array, shoulder: PackedVector2Array, count: int, clear: float, far: float,
+		spacing: float, models: int, scale_range: Vector2, avoid: Array = [], land_only := false) -> Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	var out := []
+	var grid := {}
+	var half := walk.size() / 2
+	var tries := 0
+	while out.size() < count and tries < count * 40:
+		tries += 1
+		# Pick a walk edge (by length), a point along it, and step out from it.
+		var i := rng.randi_range(0, walk.size() - 1)
+		if land_only and i >= half:
+			continue
+		var a: Vector2 = walk[i]
+		var b: Vector2 = walk[(i + 1) % walk.size()]
+		if a.distance_to(b) < 0.5:
+			continue
+		var base := a.lerp(b, rng.randf())
+		var dir := (b - a).normalized()
+		var p := base + Vector2(dir.y, -dir.x) * rng.randf_range(clear, far)
+		if in_poly(p, walk):
+			p = base - Vector2(dir.y, -dir.x) * (p - base).length()
+		if not in_poly(p, shoulder) or in_poly(p, walk):
+			continue
+		var d := edge_distance(p, walk)
+		if d < clear or d > far:
+			continue
+		var bad := false
+		for r: Rect2 in avoid:
+			if r.has_point(p):
+				bad = true
+				break
+		if bad:
+			continue
+		var k := Vector2i(floori(p.x / spacing), floori(p.y / spacing))
+		for dx in range(-1, 2):
+			for dz in range(-1, 2):
+				for q: Vector2 in grid.get(k + Vector2i(dx, dz), []):
+					if q.distance_to(p) < spacing:
+						bad = true
+		if bad:
+			continue
+		if not grid.has(k):
+			grid[k] = []
+		grid[k].append(p)
+		out.append([p.x, p.y, rng.randi_range(0, models - 1), rng.randf_range(scale_range.x, scale_range.y), rng.randf_range(0.0, TAU)])
+	return out
+
 ## Seeded points inside the walkable ground, at least `clear` m from its edge and `spacing` apart, avoiding
 ## `avoid` circles ([Vector2 centre, radius]): obstacles on the road (drifts, sledges, rocks).
 static func inside(seed_value: int, walk: PackedVector2Array, count: int, clear: float, spacing: float, avoid: Array = []) -> Array:

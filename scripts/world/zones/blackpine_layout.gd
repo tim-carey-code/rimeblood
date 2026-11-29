@@ -32,6 +32,9 @@ func _init() -> void:
 	event = {"id": "free_the_frozen", "at": Vector2(-48.0, -620.0)}
 	tree_count = 950
 	tree_spacing = 2.7
+	near_tree_count = 320
+	near_tree_far = 9.0
+	near_tree_spacing = 2.4
 	rock_count = 90
 	huts = [
 		["Hut1", -80.0, -603.0, 2, 2, 1, "+x", "wood"],
@@ -52,6 +55,7 @@ func _init() -> void:
 			obstacles.append({"model": "nature/tree_pineTallA", "at": Vector2(s[0], s[1]), "rot": s[2], "scale": 4.6, "size": Vector3(1.2, 4.0, 1.2)})
 	for s: Array in S.inside(seed_value + 5, walk, 16, 1.0, 8.0, _keep_clear()):
 		drifts.append(s)
+	add_road_pines(70, 41, _keep_clear())
 
 func _keep_clear() -> Array:
 	var out := []

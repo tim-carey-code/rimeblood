@@ -180,6 +180,20 @@ respawn at the last waypoint or town, levelling, waypoints, the minimap. Four fi
    Drift Road and Blackpine, and the two map colours. Before / after (Saltwick, the fire top left, the waypoint bottom
    right; and the full map): `~/.local/share/openclaw/rimeblood/m4a/fixes/m4a_12_saltwick_fire_and_waypoint_{before,after}.png`,
    `m4a_12b_saltwick_full_map_{before,after}.png` (`tools/capture/capture_m4a.tscn`, `shots=saltwick_waypoint`).
+4. **The zones read less empty.** The road's walkable ground is 16-24 m wide, so trees kept 2.5 m beyond its edge sat at
+   the frame's edge or off it. Two changes, no layout redesign: (a) **road pines**, pines standing on the road's own
+   ground just inside its edges where it is wide (`ZoneLayout.add_road_pines`): 36 on Drift Road (land side only; the
+   sea side stays open) and 70 in Blackpine, each an obstacle with a 1.2 m collider like the sledges, the navmesh
+   re-baked round them (`tools/build_zones.gd`; only the two zone scenes changed), each with at least 2.5 m of walkable
+   ground to the edge and to any other obstacle, 5 m or more off the centre line, clear of edges, the waypoint, doors,
+   the event, huts and streams; (b) a **near band** of pines 2.5-10 m beyond the edge (`ZoneShape.band`): trees within
+   10 m of the road's edge went from 72 to 204 on Drift Road and from 286 to 414 in Blackpine; the 2.5 m clearance holds
+   (nearest 2.51 m). The needles have a faint cold rim (`Tuning.pine_rim` 0.35, a fresnel emission in
+   `systems/look/prop.gdshader`, under the enemies' 0.6 so monsters still read first). The tree scatter and the
+   obstacles are dressed in smaller steps so the background load keeps its 16 ms per-step limit (edge test: worst step
+   13.0 ms, worst frame 14.5 ms headless). `test_world` +8 checks (both zones: counts, clearances, the navmesh round
+   every road pine, the rim); the road bot still walks the whole road. Before / after (software render):
+   `m4a_2_drift_road_fight_{before,after}.png`, `m4a_3_blackpine_wood_{before,after}.png` in the same folder.
 
 ## Verification (all by agent)
 

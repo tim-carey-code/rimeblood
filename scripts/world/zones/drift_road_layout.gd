@@ -31,6 +31,9 @@ func _init() -> void:
 	event = {"id": "keep_the_cairn_lit", "at": Vector2(2.0, -238.0)}
 	tree_count = 260
 	tree_spacing = 4.0
+	near_tree_count = 170
+	near_tree_far = 10.0
+	near_tree_spacing = 3.4
 	rock_count = 150
 	sea_side = 1
 	# Wrecked sledges on the road (colliders: walk round them) and a few rocks; drifts are looks only.
@@ -47,6 +50,7 @@ func _init() -> void:
 			drifts.append([s[0], s[1], s[2], s[3]])
 	for s: Array in S.inside(seed_value + 5, walk, 30, 1.0, 6.0, _keep_clear()):
 		drifts.append(s)
+	add_road_pines(36, 41, _keep_clear(), true)
 
 func _keep_clear() -> Array:
 	var out := []

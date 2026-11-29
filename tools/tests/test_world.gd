@@ -89,6 +89,46 @@ func _reach(w: Overworld, z: Zone) -> void:
 		for i in range(1, path.size()):
 			walked += path[i - 1].distance_to(path[i])
 		check(walked >= 380.0, "%s: a walk from one edge to the other is %.0f m" % [z.zone_id, walked])
+		await _pines(w, z)
+
+## M4a owner playtest ("the zones read empty"): pines on the road's own ground near its edges (colliders, the navmesh
+## round them) and a denser band just beyond it; the 2.5 m clearances hold, each road pine has walkable ground round it,
+## and the needles carry the faint cold rim.
+func _pines(w: Overworld, z: Zone) -> void:
+	var lay := z.layout
+	var S := preload("res://scripts/world/zones/zone_shape.gd")
+	var road: Array = lay.obstacles.filter(func(o: Dictionary) -> bool: return o.get("road_pine", false))
+	var min_edge := INF
+	var min_gap := INF
+	for o: Dictionary in road:
+		min_edge = minf(min_edge, S.edge_distance(o.at, lay.walk) - ZoneLayout.ROAD_PINE_HALF)
+		for q: Dictionary in lay.obstacles:
+			if q != o:
+				min_gap = minf(min_gap, (o.at as Vector2).distance_to(q.at) - ZoneLayout.ROAD_PINE_HALF - maxf((q.size as Vector3).x, (q.size as Vector3).z) * 0.5)
+	check(road.size() >= 30 and min_edge >= 2.5 and min_gap >= 2.5,
+		"%s: %d pines on the road's ground near its edges, at least 2.5 m from the edge (%.1f) and from any obstacle (%.1f)" % [z.zone_id, road.size(), min_edge, min_gap])
+	var map := w.get_world_3d().navigation_map
+	var stuck := 0
+	var from := z.start_point()
+	for o: Dictionary in road:
+		var p := Vector3((o.at as Vector2).x, 0, (o.at as Vector2).y)
+		var q := NavigationServer3D.map_get_closest_point(map, p)
+		if Vector2(q.x - p.x, q.z - p.z).length() < 0.55 or not reachable(w, from, q):
+			stuck += 1
+	check(stuck == 0, "%s: the navmesh goes round every road pine (none under one) and the ground beside each is reachable (%d bad)" % [z.zone_id, stuck])
+	var trees := lay.trees()
+	var near := 0
+	var clear := INF
+	for t: Array in trees:
+		var d := S.edge_distance(Vector2(t[0], t[1]), lay.walk)
+		clear = minf(clear, d)
+		if d <= 10.0:
+			near += 1
+	check(clear >= 2.5 and near >= (150 if z.zone_id == "drift_road" else 350),
+		"%s: %d pines within 10 m of the road's edge, none nearer than 2.5 m (%.2f)" % [z.zone_id, near, clear])
+	var leafs := z.dressing._materials.get("leafs") as ShaderMaterial
+	check(leafs != null and float(leafs.get_shader_parameter("rim")) == Tuning.pine_rim and Tuning.pine_rim > 0.0 and Tuning.pine_rim < Tuning.enemy_rim,
+		"%s: the needles have a faint cold rim (%.2f, under the enemies' %.2f)" % [z.zone_id, Tuning.pine_rim, Tuning.enemy_rim])
 
 ## §7 Density: the trash total, champion packs and uniques per zone; packs every 15-20 m.
 func _density(w: Overworld, z: Zone) -> void:

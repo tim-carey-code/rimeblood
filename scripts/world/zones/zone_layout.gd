@@ -28,6 +28,9 @@ var streams: Array = []               ## {a: Vector2, b: Vector2, width}: frozen
 var drifts: Array = []                ## [x, z, rot, size 0-1]: snow mounds on the road (no collider; looks)
 var tree_count := 0
 var tree_spacing := 3.0
+var near_tree_count := 0              ## M4a owner playtest: extra pines in a band beside the road, on screen from it
+var near_tree_far := 9.0              ## m from the walk's edge (the 2.5 m clearance still holds)
+var near_tree_spacing := 3.0
 var rock_count := 0
 var seed_value := 1
 var road_width := 3.4                 ## the trodden path the snow shader draws along the centre line
@@ -43,8 +46,104 @@ func avoid_rects() -> Array:
 	return out
 
 ## Trees: [x, z, model 0-5, scale, rotation].
+## The near band first (M4a owner playtest: the zones read empty from the road), then the wide scatter, which drops
+## any tree closer than tree_spacing to a near one. Looks only: trees stand beyond the walk (no colliders, no navmesh).
+## (Split in three for the background dressing's frame budget: near_trees(), wide_trees(), merge_trees().)
 func trees() -> Array:
-	return S.scatter(seed_value, walk, shoulder, tree_count, 2.5, tree_spacing, 6, Vector2(3.6, 6.2), avoid_rects())
+	return merge_trees(near_trees(), wide_trees())
+
+func near_trees() -> Array:
+	return S.band(seed_value + 31, walk, shoulder, near_tree_count, TREE_CLEAR, near_tree_far, near_tree_spacing, 6,
+			Vector2(3.2, 5.6), avoid_rects(), sea_side != 0) if near_tree_count > 0 else []
+
+func wide_trees() -> Array:
+	return S.scatter(seed_value, walk, shoulder, tree_count, TREE_CLEAR, tree_spacing, 6, Vector2(3.6, 6.2), avoid_rects())
+
+func merge_trees(near: Array, wide: Array) -> Array:
+	if near.is_empty():
+		return wide
+	var cell := tree_spacing
+	var grid := {}
+	for t: Array in near:
+		var k := Vector2i(floori(t[0] / cell), floori(t[1] / cell))
+		if not grid.has(k):
+			grid[k] = []
+		grid[k].append(Vector2(t[0], t[1]))
+	var out := near.duplicate()
+	for t: Array in wide:
+		var p := Vector2(t[0], t[1])
+		var k := Vector2i(floori(p.x / cell), floori(p.y / cell))
+		var ok := true
+		for dx in range(-1, 2):
+			for dz in range(-1, 2):
+				for q: Vector2 in grid.get(k + Vector2i(dx, dz), []):
+					if q.distance_to(p) < tree_spacing:
+						ok = false
+		if ok:
+			out.append(t)
+	return out
+
+const TREE_CLEAR := 2.5                ## m: no tree nearer the walk's edge than this
+
+## M4a owner playtest ("the zones read empty"): pines standing on the road's own ground, just inside its edges where it
+## is wide, so they are on screen from the road. Obstacles like the sledges: a 1.2 m collider each and the navmesh baked
+## round them (tools/build_zones.gd). Every one leaves at least 2.5 m of walkable ground between it and the edge and
+## between any two obstacles, stands 5 m or more off the centre line, and keeps clear of the `keep` circles (edges,
+## waypoint, doors, event), huts and streams. `land_only`: Drift Road's sea side stays open.
+func add_road_pines(count: int, seed_add: int, keep: Array, land_only := false) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value + seed_add
+	var line := S.line(centre)
+	var half := walk.size() / 2
+	var placed := 0
+	var tries := 0
+	while placed < count and tries < count * 60:
+		tries += 1
+		var i := rng.randi_range(0, walk.size() - 1)
+		if land_only and i >= half:
+			continue
+		var a: Vector2 = walk[i]
+		var b: Vector2 = walk[(i + 1) % walk.size()]
+		if a.distance_to(b) < 1.0:
+			continue
+		var base := a.lerp(b, rng.randf())
+		var n := Vector2(-(b - a).normalized().y, (b - a).normalized().x)
+		var step := rng.randf_range(ROAD_PINE_HALF + 2.5 + 0.2, ROAD_PINE_HALF + 4.2)
+		var p := base + n * step
+		if not S.in_poly(p, walk):
+			p = base - n * step
+		if not S.in_poly(p, walk):
+			continue
+		var d := S.edge_distance(p, walk)
+		if d < ROAD_PINE_HALF + 2.5 or d > ROAD_PINE_HALF + 4.5:
+			continue
+		var off := INF
+		for k in line.size() - 1:
+			off = minf(off, p.distance_to(Geometry2D.get_closest_point_to_segment(p, line[k], line[k + 1])))
+		if off < 5.0:
+			continue
+		var bad := false
+		for c: Array in keep:
+			if p.distance_to(c[0]) < float(c[1]):
+				bad = true
+		for r: Rect2 in avoid_rects():
+			if r.grow(2.5).has_point(p):
+				bad = true
+		for s: Dictionary in streams:
+			if p.distance_to(Geometry2D.get_closest_point_to_segment(p, s.a, s.b)) < float(s.width) * 0.5 + 3.0:
+				bad = true
+		for o: Dictionary in obstacles:
+			var r := maxf((o.size as Vector3).x, (o.size as Vector3).z) * 0.5
+			if p.distance_to(o.at) < ROAD_PINE_HALF + r + 2.5:
+				bad = true
+		if bad:
+			continue
+		obstacles.append({"model": PINE_ROAD_MODELS[rng.randi_range(0, PINE_ROAD_MODELS.size() - 1)], "at": p,
+				"rot": rng.randf_range(0.0, TAU), "scale": rng.randf_range(3.8, 5.2), "size": Vector3(1.2, 4.0, 1.2), "road_pine": true})
+		placed += 1
+
+const ROAD_PINE_HALF := 0.6
+const PINE_ROAD_MODELS := ["nature/tree_pineTallA", "nature/tree_pineTallB", "nature/tree_pineTallC", "nature/tree_pineTallD"]
 
 ## Rocks beyond the walk: [x, z, model 0-4, scale, rotation].
 func rocks() -> Array:

@@ -16,6 +16,8 @@ uniform float snow_from = 0.55;     // world normal.y where snow starts settling
 uniform vec3 shadow_blue : source_color = vec3(0.24, 0.40, 0.85);
 uniform float shadow_blue_strength = 0.35;
 uniform float roughness_value = 0.85;
+uniform float rim = 0.0;            // M4a: a faint cold edge light (pines), 0 = off
+uniform vec3 rim_color : source_color = vec3(0.55, 0.72, 1.0);
 
 varying vec3 wpos;
 varying vec3 wnormal;
@@ -41,6 +43,10 @@ void fragment() {
 	ALBEDO = mix(a, snow_color * (0.9 + 0.1 * n), cover);
 	ROUGHNESS = mix(roughness_value, 0.75, cover);
 	SPECULAR = 0.25;
+	if (rim > 0.0) {
+		float f = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
+		EMISSION = rim_color * rim * f * (1.0 - cover * 0.6);
+	}
 }
 
 void light() {

@@ -22,6 +22,7 @@ var torches := 0
 var trees_placed := 0
 var rocks_placed := 0
 var _tree_list: Array = []
+var _near_list: Array = []
 
 ## The build, as a list of steps (callables); run them all for a synchronous build.
 func steps(w: Node3D, layout: ZoneLayout) -> Array[Callable]:
@@ -55,13 +56,16 @@ func steps(w: Node3D, layout: ZoneLayout) -> Array[Callable]:
 		out.append(_outdoor_ground)
 		# The trees are placed in their own step (the seeded scatter takes a few ms), then built in chunks.
 		var chunk := 150
-		out.append(func() -> void: _tree_list = zl.trees())
-		for i in range(0, zl.tree_count, chunk):
+		out.append(func() -> void: _near_list = zl.near_trees())
+		out.append(func() -> void: _tree_list = zl.wide_trees())
+		out.append(func() -> void: _tree_list = zl.merge_trees(_near_list, _tree_list))
+		for i in range(0, zl.tree_count + zl.near_tree_count, chunk):
 			out.append(func() -> void: _trees(_tree_list.slice(i, i + chunk), i / chunk))
 		out.append(_rocks)
 		for h: Array in zl.huts:
 			out.append(_house.bind(h))
-		out.append(_obstacles)
+		for i in range(0, zl.obstacles.size(), OBSTACLE_CHUNK):
+			out.append(_obstacles.bind(i))
 		out.append(_drifts)
 		out.append(_streams)
 		if zl.sea_side != 0:
@@ -126,6 +130,12 @@ func _trees(list: Array, chunk: int) -> void:
 		_materials["leafsDark"] = _prop_material(Color(0.045, 0.085, 0.09), 1.0, 0.18, 0.82)
 		_materials["leafs"] = _prop_material(Color(0.05, 0.10, 0.10), 1.0, 0.18, 0.82)
 		_materials["_wood_done"] = true
+	if not _materials.has("_rim_done"):
+		# A faint cold rim on the needles (M4a owner playtest: pines read as dark blobs at night): Tuning.pine_rim.
+		for m: String in ["leafsDark", "leafs"]:
+			if _materials.has(m):
+				(_materials[m] as ShaderMaterial).set_shader_parameter("rim", Tuning.pine_rim)
+		_materials["_rim_done"] = true
 	var by_model := {}
 	for p: Array in list:
 		var k: int = p[2]
@@ -164,11 +174,16 @@ func _multimesh(model: String, list: Array, n: String) -> void:
 		add_child(mmi)
 
 ## Wrecked sledges (a tipped cart with broken planks), rocks and logs on the road.
-func _obstacles() -> void:
-	var holder := Node3D.new()
-	holder.name = "Obstacles"
-	add_child(holder)
-	for o: Dictionary in zl.obstacles:
+## In chunks of OBSTACLE_CHUNK (the road pines made it one long step for the background dressing).
+const OBSTACLE_CHUNK := 24
+
+func _obstacles(from := 0) -> void:
+	var holder := get_node_or_null("Obstacles") as Node3D
+	if holder == null:
+		holder = Node3D.new()
+		holder.name = "Obstacles"
+		add_child(holder)
+	for o: Dictionary in zl.obstacles.slice(from, from + OBSTACLE_CHUNK):
 		var at: Vector2 = o.at
 		var pos := Vector3(at.x, 0.0, at.y)
 		match str(o.model):

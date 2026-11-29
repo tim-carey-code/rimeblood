@@ -118,6 +118,10 @@ var hero_rim_color := Color(0.62, 0.8, 1.0)
 ## M3: the mask's porcelain gives off a faint cold light of its own so the pale oval stays the brightest thing on the
 ## hero under any light, at the game camera's height (ART_DIRECTION "Leechwright, masked"). The eye holes never glow.
 var hero_mask_glow := 0.45
+## M4a owner playtest: a faint cold rim on the pines' needles (emission at grazing angles), so they read as trees at
+## night, not dark blobs. 0 turns it off.
+var pine_rim := 0.35
+
 ## M4a, the owner's AI images (assets/art/ai/, logged in assets/AI_ASSETS.md): each use has its own switch.
 var ai_icons := true                  ## inventory icons: the AI set (true) or M3's pipeline renders (false); Options
 var hero_mask_ai := false             ## the AI face texture on the mask (off: M3's plain porcelain read better at 40 px; see M4A_RESULTS)
