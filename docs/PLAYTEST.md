@@ -2,6 +2,54 @@
 
 Each milestone ends with something for the owner to run. Newest first.
 
+## M2: the look test, "one beautiful room" (about 15 minutes)
+
+Saltwick's fire square at night and 52 m of road along a cliff, with the full look: volumetric fog, falling snow,
+snow on the ground with blue shadows, the fire as the only warm light, blood on the snow, a colour grade, bloom, a
+vignette, footprints, the glacier's red wound in the valley mist. 20 Hollowed on the road. **Open Vein** is new (and
+lent to you here at any level). The houses, pines and props are Kenney placeholder kits (CC0); M3 is the art
+route. What was built and checked: [M2_RESULTS.md](M2_RESULTS.md).
+
+**1. Look at the 5 screenshots and the 2-minute clip** in `~/.local/share/openclaw/rimeblood/m2/`
+(`m2_1_square.png` ... `m2_5_whiteout.png`, `m2_clip.mp4`). They were rendered in software on a virtual screen:
+your GPU will show the same scene, possibly a little different in colour and bloom.
+
+**2. Play it (about 5 minutes):**
+```
+cd ~/Projects/rimeblood && git fetch && git checkout --detach origin/m2/look-test && tools/play.sh square
+```
+Your M1 hero is loaded but **your save is never written here**, so nothing you do in the square sticks. Everything
+plays as on the M1 road: walk out of the square up the road (screen up-right), fight the four packs, rest at the
+fire to bring them back. `tools/play.sh` with no word still starts the M1 road.
+
+| Do | Pad | Keyboard and mouse |
+|---|---|---|
+| Open Vein: hold to drain one enemy within 12 m (heals you a little, costs Warmth) | hold **RT** | hold **4** |
+| The Whiteout on / off | Start, Options, "Whiteout" | **F10** |
+| The Leech Bolt feel pass on / off (as before) | Start, Options | F9 |
+
+**What to read, at night and then in the Whiteout:**
+1. Every Hollowed: its **cyan eyes**, and its body flashing cyan when it winds up a blow (the tell). In the
+   Whiteout, the ones within 12 m of you get a dark outline (cyan during the tell); farther ones fade into the storm.
+2. You: a small warm light in front and a cold rim behind; the fog and snow thin out round you.
+3. Blood: bright and steaming when fresh, dark red after a few seconds, gone after 30 s.
+4. Drops: labels and beams stay sharp through the fog.
+
+**The performance check (about 2 minutes, one window, no sound, your save untouched):**
+```
+cd ~/Projects/rimeblood && git fetch && git checkout --detach origin/m2/look-test && tools/bench/run_m2_bench.sh
+```
+A scripted hero walks the road fighting at night, then back in the Whiteout. Please paste the block between the
+"copy" lines back to us. The pass rule: 95% of frames under 16.6 ms and none over 33 ms at 1080p.
+
+### Questions
+1. **Do the 5 screenshots and the clip look like the village sheet (ART_DIRECTION 03)?** What is the first thing
+   you would change?
+2. Can you read every enemy and every tell at night? In the Whiteout?
+3. Is the fire warm enough and the rest cold enough, or is the grade too blue?
+4. Does Open Vein look and feel like draining blood?
+5. The bench's last line: PASS or FAIL?
+
 ## M1b follow-up: the Leech Bolt feel pass (about 10 minutes)
 
 You said Leech Bolt might feel flat. This pass changes how it **looks and sounds**, not what it does: still

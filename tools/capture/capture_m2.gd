@@ -77,8 +77,20 @@ func _hostiles_near(p: Vector3, r: float) -> Array[Enemy]:
 # --- The shots -----------------------------------------------------------------------------------
 
 func _square() -> void:
-	_place(L.HERO_START + Vector3(1.2, 0, 1.5), Vector3(-1, 0, -1))
-	await _wait(90)
+	# He walks in towards the fire first, so his footprints show behind him.
+	var goal := L.HERO_START + Vector3(1.2, 0, 1.5)
+	_place(goal + Vector3(4.5, 0, 4.0), Vector3(-1, 0, -1))
+	var hero := square.player
+	for i in 150:
+		var to := Vector3(goal.x - hero.global_position.x, 0, goal.z - hero.global_position.z)
+		if to.length() < 0.4:
+			break
+		var d := to.normalized()
+		hero.scripted_stick = Vector2(d.dot(square.rig.ground_right()), -d.dot(square.rig.ground_forward())).normalized()
+		await _wait(1)
+	hero.scripted_stick = Vector2.ZERO
+	hero.face_toward(Vector3(-1, 0, -1))
+	await _wait(60)
 	await _shot("m2_1_square")
 
 func _fight() -> void:

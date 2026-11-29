@@ -36,6 +36,7 @@ under the Rare drop (the tests check this). Packs: **Impact** = Kenney Impact So
 | `enemy_death` | Any enemy dies (with `bolt_kill` on top when a bolt killed it) | `kenney_rpg/dropLeather.ogg` | RPG | 0.42 s (0.49 s pitched down) | -8 dB | x0.85, ±6% | Chosen by name: a body dropping |
 | `hero_hit` | An enemy's blow lands on you (not dodged, not blocked) | `kenney_impact/impactPunch_heavy_000`-`004.ogg` (5 takes) | Impact | 0.46-0.65 s | -6 dB | ±5% | Chosen by name |
 | `footstep` | Every 1.6 m you walk | `kenney_impact/footstep_snow_000`-`004.ogg` (5 takes) | Impact | 0.37 s | -11 dB | ±8% | Chosen by name |
+| `open_vein` | Open Vein's beam holds (a pulse about twice a second; M2) | `sfx_open_vein.wav` | Code | 0.34 s | -5 dB | ±7% | **Still needed**: a wet, throbbing pull, not a zap |
 
 ## Inventory and menus
 
@@ -74,3 +75,12 @@ the owner 2026-11-28).
 | `drop_frozen` | A Frozen item drops (none drop in M1b) | `drop_frozen.wav` | Code | 0.60 s | 0 dB |
 
 The F9 key (or Options) turns every combat sound off together with the rest of the feel pass; drop sounds stay.
+
+## Ambience (M2, the look-test square only)
+
+Two loops start when the square loads; the Whiteout (F10) raises the wind by 5 dB.
+
+| Slot | When it plays | File(s) | Pack | Length | Volume | Status |
+|---|---|---|---|---|---|---|
+| `amb_fire` | Always in the square, from the fire (loops; louder near it) | `sfx_amb_fire.wav` | Code | 4.0 s loop | -2 dB | **Still needed**: a real crackling fire loop (CC0) |
+| `amb_wind` | Always in the square (loops; +5 dB in the Whiteout) | `sfx_amb_wind.wav` | Code | 6.0 s loop | -4 dB | **Still needed**: a cold wind loop with gusts; a Whiteout roar later |

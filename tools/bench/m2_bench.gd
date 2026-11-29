@@ -8,10 +8,12 @@ extends Node
 ## The owner's save is never read or written (a fresh level-1 hero; Open Vein lent as in the square).
 ## User args after "--" (all optional): warmup=3 leg=45 out=bench_m2
 ##   quick=1 (agent check: short legs; never writes the owner's bench_m2 files)
+##   clip=1 (the owner's 2-minute clip, with Godot's --write-movie: no overlay text; writes bench_m2_clip)
 
 const L := preload("res://scripts/world/square_layout.gd")
 const OWNER_OUT := "bench_m2"
 const CHECK_OUT := "bench_m2_check"
+const CLIP_OUT := "bench_m2_clip"
 const P95_LIMIT := 16.6
 const MAX_LIMIT := 33.0
 
@@ -19,6 +21,7 @@ var warmup := 3.0
 var leg := 45.0                 ## s at most per leg (out at night, back in the Whiteout)
 var out_name := ""
 var quick := false
+var clip := false               ## recording the clip: no overlay, and never the owner's result file
 var read_args := true           ## false when a test embeds the bench and sets the fields itself
 var quit_when_done := true
 var results: Array = []
@@ -63,8 +66,10 @@ func _ready() -> void:
 				"quick":
 					if kv[1] == "1":
 						set_quick()
+				"clip":
+					clip = kv[1] == "1"
 	var headless := DisplayServer.get_name() == "headless"
-	out_name = resolve_out_name(out_name, quick, headless)
+	out_name = CLIP_OUT if clip else resolve_out_name(out_name, quick, headless)
 	if headless:
 		get_window().size = Vector2i(1920, 1080)
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
@@ -84,6 +89,7 @@ func _ready() -> void:
 	_label.add_theme_color_override("font_outline_color", Color.BLACK)
 	_label.add_theme_constant_override("outline_size", 8)
 	layer.add_child(_label)
+	_label.visible = not clip
 	_vp = get_viewport().get_viewport_rid()
 	RenderingServer.viewport_set_measure_render_time(_vp, true)
 	_started_us = Time.get_ticks_usec()
