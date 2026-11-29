@@ -84,9 +84,14 @@ worked. No download stayed blocked. No paid kit, no AI asset. The Hollowed (KayK
 | `tools/tests/test_open_vein.tscn` ({{N_VEIN}} checks) | Open Vein on the M1 strip: §5's numbers in the data, gate 6 and its need, 24 a second at rank 1, +16% a rank, both synergies (placed points only; free and lent ranks give none), the gear bracket, 4 ticks a second, the 10% heal, 4 Warmth a second, rooted while channelling, the 12 m reach, the lock picks the target, the next enemy when the target dies, a dodge breaks it, it stops when Warmth runs out, slot 4's button holds it, no hit-stop from ticks, its sound slot, F9 off leaves it working |
 | `tools/tests/test_m2_bench.tscn` ({{N_BENCH}} checks) | The M2 bench's logic headless: the pass rule's arithmetic, both legs walked and fought with the full look on, the summary written, never to the owner's file |
 
-**Every M1 test passes with the same check counts as on `main` (70d3234):** {{M1_COUNTS}}
+**Every M1 test passes with the same check counts as on `main` (70d3234):** `test_bench` 25, `test_combat` 70,
+`test_crowd_modes` 24, `test_enemies` 12, `test_feel` 65, `test_inventory` 57, `test_items` 125, `test_loot_loop` 53,
+`test_loot_stats` 14, `test_movement` 27, `test_navmesh` 10, `test_playthrough` 37, `test_rules` 60, `test_smoke` 18
+(597 checks plus the import check; `main` itself, run the same day: 15 steps, 598 checks, 0 failures).
 
-**900+ frames headless:** {{HEADLESS_RUN}}
+**900+ frames headless:** `godot --headless --audio-driver Dummy --fixed-fps 60 --path . res://scenes/main/square.tscn --quit-after 1200 -- save=off`
+ran the square for 1,200 frames, exit 0, no errors or warnings; the same for the main scene (the M1 strip).
+`test_square` and `test_smoke` each drive 900 frames through the real input actions.
 
 **Screenshots and clip** (software Vulkan on a virtual display, 1920 x 1080; looks only, the frame rate there means
 nothing), in `~/.local/share/openclaw/rimeblood/m2/`:
@@ -98,11 +103,11 @@ nothing), in `~/.local/share/openclaw/rimeblood/m2/`:
 | `m2_3_rare_label_and_beam.png` | Drops in the fog: the Rare's yellow label and beam, Magic blue, a plain white, gold; steaming blood |
 | `m2_4_road_and_horizon.png` | The road along the cliff, the valley mist, the wound's red spill over the edge |
 | `m2_5_whiteout.png` | The Whiteout: pale fog, heavy snow, outlines on the near pack, two Hollowed glowing cyan in their tell |
-| `m2_clip.mp4` | {{CLIP}} |
+| `m2_clip.mp4` | 2 minutes 2 s, 1600 x 900, 30 fps, no sound (the dummy audio driver): 6 s at the fire, then the bench's scripted hero walks the road at night fighting with Leech Bolt and Open Vein, turns round at the overlook, and after a minute the Whiteout comes on, the road refills, and he fights back through it (40 kills). The hero's moves are scripted, so it looks like a bot playing, not a person |
 
 Re-make them: `tools/capture/capture_m2.tscn` (command in its header); the clip:
-`... --fixed-fps 30 --write-movie <out>.avi --path . res://tools/bench/m2_bench.tscn -- clip=1 leg=58` on the same
-virtual display.
+`... --fixed-fps 30 --write-movie <out>.avi --path . res://tools/bench/m2_bench.tscn -- clip=1 leg=57` on the same
+virtual display (about 9 minutes), then `ffmpeg -i <out>.avi -c:v libx264 -crf 20 -pix_fmt yuv420p <out>.mp4`.
 
 ## Performance: the owner's run is the test
 
@@ -115,7 +120,7 @@ cd ~/Projects/rimeblood && git fetch && git checkout --detach origin/m2/look-tes
 
 One window, about 2 minutes, no sound, the save untouched. The square at night with everything on and its 20
 Hollowed; a scripted hero walks the road fighting (Leech Bolt, Open Vein), then turns the Whiteout on and walks
-back. It prints a table per leg (frames, average fps, p50 / p95 / p99 / worst frame, frames over 16.6 and 33 ms,
+back (the road refills for the Whiteout leg). It prints a table per leg (frames, average fps, p50 / p95 / p99 / worst frame, frames over 16.6 and 33 ms,
 draw calls, GPU ms) and PASS or FAIL, and saves `user://bench_m2.txt`. The agent ran it only headless
 (`--headless --quick` and full length): both legs walked to the end (route points 9 / 9 and 10 / 10), 13 kills,
 27 blood decals, no script errors; its numbers are meaningless there.

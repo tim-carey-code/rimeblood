@@ -7,7 +7,7 @@
 # It imports assets first, then opens ONE game window (V-Sync off, audio muted: dummy audio driver) on the
 # look-test square at night with everything on (volumetric fog, snow, the shadowed fire light, bloom, the grade,
 # SSAO, the vignette) and its 20 Hollowed. A scripted hero walks the road fighting with Leech Bolt and Open Vein,
-# then turns the Whiteout on and walks back. It closes itself and prints the frame times and the pass rule
+# then turns the Whiteout on (the road refills) and walks back. It closes itself and prints the frame times and the pass rule
 # (95th-percentile frame under 16.6 ms, no frame over 33 ms). Your save is never read or written. The summary is
 # saved as user://bench_m2.txt and .json (path printed at the end). Leave the window alone while it runs.
 #

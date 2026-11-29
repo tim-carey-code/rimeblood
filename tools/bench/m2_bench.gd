@@ -3,12 +3,13 @@ extends Node
 ## owner's machine: run tools/bench/run_m2_bench.sh (one window, V-Sync off, audio muted). The look-test square with
 ## its full night look (volumetric fog, two snow layers, the shadowed fire light, bloom, the grade, SSAO, the
 ## vignette) and its 20 Hollowed. A scripted hero walks from the fire to the end of the road fighting with Leech Bolt
-## and Open Vein, then turns the Whiteout on and walks back. Every frame is timed (wall clock). Pass: the
+## and Open Vein, then turns the Whiteout on (the road refills: the 20 Hollowed again) and walks back. Every frame is timed (wall clock). Pass: the
 ## 95th-percentile frame under 16.6 ms and no frame over 33 ms. Writes user://bench_m2.json and .txt and quits.
 ## The owner's save is never read or written (a fresh level-1 hero; Open Vein lent as in the square).
 ## User args after "--" (all optional): warmup=3 leg=45 out=bench_m2
 ##   quick=1 (agent check: short legs; never writes the owner's bench_m2 files)
-##   clip=1 (the owner's 2-minute clip, with Godot's --write-movie: no overlay text; writes bench_m2_clip)
+##   clip=1 (the owner's 2-minute clip, with Godot's --write-movie: no overlay text, 6 s at the fire first, longer
+##   fights, each leg walked to and fro for its full length; writes bench_m2_clip)
 
 const L := preload("res://scripts/world/square_layout.gd")
 const OWNER_OUT := "bench_m2"
@@ -22,6 +23,7 @@ var leg := 45.0                 ## s at most per leg (out at night, back in the 
 var out_name := ""
 var quick := false
 var clip := false               ## recording the clip: no overlay, and never the owner's result file
+var fight_cycle := 4.0          ## s per walk-and-fight cycle: 2 walking, the rest fighting (the clip fights longer)
 var read_args := true           ## false when a test embeds the bench and sets the fields itself
 var quit_when_done := true
 var results: Array = []
@@ -70,8 +72,11 @@ func _ready() -> void:
 					clip = kv[1] == "1"
 	var headless := DisplayServer.get_name() == "headless"
 	out_name = CLIP_OUT if clip else resolve_out_name(out_name, quick, headless)
-	if headless:
+	if headless or clip:
 		get_window().size = Vector2i(1920, 1080)
+	if clip:
+		warmup = maxf(warmup, 6.0)      # the clip opens on the square and the fire
+		fight_cycle = 6.0
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = 0
 	AudioServer.set_bus_mute(0, true)
@@ -130,11 +135,16 @@ func _process(delta: float) -> void:
 			_record(_phase, ms)
 			_drive(delta)
 			var arrived := _wp >= _route.size()
+			if arrived and clip and _phase_t < leg:
+				_route.reverse()                  # the clip keeps walking to and fro until its leg is up
+				_wp = 0
+				arrived = false
 			if arrived or _phase_t >= leg:
 				_release()
 				reached[_phase] = "%d/%d" % [mini(_wp, _route.size()), _route.size()]
 				if _phase == "out":
 					square.look.set_whiteout(true)
+					square.reset_area()
 					_route.reverse()
 					_route.append(L.HERO_START)
 					_wp = 0
@@ -166,12 +176,12 @@ func _drive(delta: float) -> void:
 		_wp += 1
 		_wp_t = 0.0
 		return
-	var cycle := fmod(_act_t, 4.0)
+	var cycle := fmod(_act_t, fight_cycle)
 	var foe := _nearest(14.0)
 	if foe and cycle >= 2.0:
 		hero.scripted_stick = Vector2.ZERO
 		hero.scripted_aim = foe.global_position
-		if cycle < 3.0:
+		if cycle < 2.0 + (fight_cycle - 2.0) * 0.5:
 			Input.action_release("skill_5")
 			Input.action_press("skill_1")
 		else:
