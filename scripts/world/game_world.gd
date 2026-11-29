@@ -188,7 +188,7 @@ func _on_enemy_died(e: Enemy, killer: Node) -> void:
 			player.gain_warmth(wpk)
 	# XP for the hero's kills and his Thralls' kills.
 	if killer == player or killer is Enemy:
-		var xp := Rules.monster_xp(maxi(e.level, 1), e.def.xp_mult, float(Rules.VARIANTS[e.variant].xp), player.state.level)
+		var xp := Rules.monster_xp(maxi(e.level, 1), e.def.xp_mult, e.def.boss_xp if e.variant == "boss" and e.def.boss_xp > 0.0 else float(Rules.VARIANTS[e.variant].xp), player.state.level)
 		xp_gained += xp
 		player.gain_xp(xp)
 		if not e.summoned:
@@ -204,7 +204,7 @@ func _on_enemy_died(e: Enemy, killer: Node) -> void:
 ## find and the source bonus; drops scatter round the body.
 func drop_loot(e: Enemy) -> void:
 	loot_rolls += 1
-	var drops := Loot.roll_source(Loot.tc_for_variant(e.variant), maxi(e.level, 1), e.variant,
+	var drops := Loot.roll_source(e.def.boss_tc if e.variant == "boss" and e.def.boss_tc != "" else Loot.tc_for_variant(e.variant), maxi(e.level, 1), e.variant,
 			player.state.mod("magic_find"), loot_rng, Tuning.frozen_chance)
 	scatter(drops, e.global_position)
 

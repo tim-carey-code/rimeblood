@@ -34,6 +34,16 @@ extends Resource
 @export var shield_every := 0.0           ## s between shields (0 = none)
 @export var shield_share := 0.0           ## a shield soaks this share of the ally's life
 @export var shield_time := 0.0
+## M4c: the Barrow-Kin's shields (§7): blocks this share of a projectile's damage when it comes from the front (within
+## front_arc_deg of where the body faces); flank them or use ground skills. A shield prop hangs on the left hand.
+@export var front_block := 0.0
+@export var front_arc_deg := 120.0
+@export var shield_bone := &"handslot.l"
+## M4c: an act boss (Skarrow) on the "boss" variant: its own life (x T(L)), XP multiplier and treasure class instead of
+## the mini-boss's (§7: act boss 90 x T(L), XP x65, the act_boss treasure class). 0 / "" = the variant's.
+@export var boss_life := 0.0
+@export var boss_xp := 0.0
+@export var boss_tc := ""
 ## Baked vertex animation for the far tier (written by tools/bake_vat.gd).
 @export_file("*.res") var vat_path := ""
 
@@ -54,6 +64,8 @@ func get_attack_range() -> float:
 func life_at(level: int, variant: String) -> float:
 	if level <= 0:
 		return get_health()
+	if variant == "boss" and boss_life > 0.0:
+		return boss_life * Rules.trash_life(level)
 	return life_mult * Rules.trash_life(level) * float(Rules.VARIANTS[variant].life)
 
 func hit_at(level: int, variant: String) -> float:

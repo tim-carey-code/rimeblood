@@ -64,6 +64,7 @@ var nav_query_us := 0                 ## added to by Enemy.ai_tick
 var nav_queries := 0
 var last_avoidance_cb_us := 0         ## when the navigation server last delivered an avoidance result
 
+var shot_dir := Vector3.ZERO         ## M4c: the flight of the projectile whose hit is being dealt (ZERO: not a projectile)
 var _tree_roots := {}
 var _materials := {}
 var _vat := {}                        ## def id -> {"data", "mm", "mmi", "buf"}
@@ -421,6 +422,10 @@ func enemy_strike(e: Enemy, foe: Node3D) -> void:
 func damage_enemy(e: Enemy, amount: float, source: Node = null, kind := "") -> bool:
 	if not is_instance_valid(e) or not e.alive:
 		return false
+	# M4c: a Barrow-Kin's shield takes part of a projectile that comes at its front (Projectiles sets shot_dir).
+	if shot_dir != Vector3.ZERO and e.shield_faces(shot_dir):
+		amount *= 1.0 - e.def.front_block
+		e.blocked += 1
 	amount = e.taken(amount, kind)
 	var killed := e.take_hit(amount)
 	enemy_damaged.emit(e, amount, source)

@@ -48,6 +48,13 @@ under the Rare drop (the tests check this). Packs: **Impact** = Kenney Impact So
 | `hound_snap` | The harness snaps at half life (M4b) | `kenney_rpg/metalPot1`, `2.ogg` | RPG | 0.3-0.5 s | -8 dB | x0.7 | **Still needed**: iron and leather tearing |
 | `hound_howl` | Howl of the Pack, the tell before 4 hounds come (M4b) | `sfx_amb_wind.wav` (shared stand-in) | Code | loop file, played once | 0 dB | x1.6 | **Still needed**: a long cold howl |
 | `hound_pounce` | The Pounce lands (M4b) | `kenney_impact/impactPunch_heavy_001`, `003.ogg` | Impact | 0.46-0.65 s | -6 dB | x0.6, ±5% | **Still needed**: a heavy landing on snow |
+| `skarrow_swipe` | Skarrow's Swipe lands (M4c) | `kenney_impact/impactPunch_heavy_000`, `002.ogg` | Impact | 0.46-0.65 s | -6 dB | x0.55, ±5% | **Still needed**: a huge clawed arm through air |
+| `skarrow_slam` | Skarrow's slams land: the Two-Fist Slam, each of the Triple Slam, the Grab's throw (M4c) | `kenney_impact/impactPunch_heavy_001`, `003.ogg` | Impact | 0.46-0.65 s | -6 dB | x0.45, ±5% | **Still needed**: fists cracking a frozen floor |
+| `skarrow_ice` | The Ice Hurl, the Split Hurl and the Ceiling Fall shatter (M4c) | `kenney_rpg/metalPot1`, `2.ogg` | RPG | 0.3-0.5 s | -8 dB | x1.3, ±8% | **Still needed**: ice shattering |
+| `skarrow_roar` | The Belly Roar and the Hollow Call (M4c) | `sfx_amb_wind.wav` (shared stand-in) | Code | loop file, played once | 0 dB | x0.9 | **Still needed**: a starved giant's bellow |
+| `skarrow_feast` | Skarrow feasts on a corpse (M4c) | `kenney_rpg/dropLeather.ogg` | RPG | 0.42 s | -8 dB | x0.7, ±10% | **Still needed**: wet chewing |
+| `skarrow_grab` | The Grab's hands close on the hero (M4c) | `kenney_rpg/clothBelt.ogg` | RPG | 0.3 s | -6 dB | x0.6, ±4% | **Still needed**: a grip, a crunch |
+| `corpse_burn` | A corpse by a fire bowl catches fire (M4c) | `sfx_amb_wind.wav` (shared stand-in) | Code | loop file, played once | 0 dB | x2.2 | **Still needed**: a fire flaring up |
 | `boss_tell` | A boss move's tell begins (the decal appears; §7 rule 2: every tell has a sound) | `kenney_rpg/clothBelt.ogg` | RPG | 0.4 s | -6 dB | x0.5, ±4% | **Still needed**: a short low growl |
 | `fire_relit` | The Frostgate Mill's great fire is relit (M4b) | `sfx_amb_fire.wav` (shared stand-in) | Code | loop file, played once | 0 dB | x1.2 | **Still needed**: a roar of catching flame |
 

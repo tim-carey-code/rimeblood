@@ -24,7 +24,7 @@ func _build() -> void:
 	for zid: String in zones:
 		var z: Dictionary = zones[zid]
 		var script: GDScript = load(z.layout)
-		var lay: ZoneLayout = script.new(zid) if z.kind == "cellar" else script.new()
+		var lay: ZoneLayout = script.new(zid) if z.kind in ["cellar", "dungeon"] else script.new()
 		_build_zone(zid, z, lay)
 	_build_world()
 	quit(1 if _failed else 0)
@@ -167,7 +167,11 @@ func _build_zone(zid: String, z: Dictionary, lay: ZoneLayout) -> void:
 	if not lay.event.is_empty():
 		_marker(places, "Event", lay.event.at, {"event": lay.event.id})
 	for p: Dictionary in lay.places:
-		_marker(places, String(p.kind).capitalize(), p.at, {"kind": p.kind})
+		var meta := {"kind": p.kind}
+		for k: String in p:
+			if k != "kind" and k != "at":
+				meta[k] = p[k]                 # M4c: a stair's or door's destination ("to", "arrive")
+		_marker(places, String(p.kind).capitalize(), p.at, meta)
 	if lay.kind == "cellar":
 		_marker(places, "Exit", lay.get("exit_at"), {})
 		_marker(places, "Chest", lay.get("chest_at"), {"kind": "cellar_chest"})

@@ -51,6 +51,11 @@ func steps(w: Node3D, layout: ZoneLayout) -> Array[Callable]:
 	elif zl.kind == "cellar":
 		out.append(_make_materials)
 		out.append(_cellar)
+	elif zl.kind == "dungeon" or zl.kind == "arena":
+		out.append(_make_materials)
+		out.append(_barrow_floor)
+		out.append(_barrow_walls)
+		out.append(_barrow_props)
 	else:
 		out.append(_make_materials)
 		out.append(_outdoor_ground)
@@ -406,6 +411,136 @@ func _cellar() -> void:
 	shaft.omni_range = 6.0
 	shaft.position = Vector3(ex.x, 3.0, ex.y + 1.0)
 	add_child(shaft)
+
+# --- M4c: the Thaw Barrows and the Gnawing Hall ------------------------------------------------------------
+
+var fire_bowls: Array[Node3D] = []    ## the Gnawing Hall's four fire bowls (lit)
+var stairs: Array[Node3D] = []
+
+## The barrow's floor: packed earth and old stone under the whole walkable shape.
+func _barrow_floor() -> void:
+	var poly: PackedVector2Array = Geometry2D.offset_polygon(zl.walk, 0.8)[0]
+	var idx := Geometry2D.triangulate_polygon(poly)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in range(0, idx.size(), 3):
+		var t: Array[Vector3] = []
+		for k in 3:
+			var v: Vector2 = poly[idx[i + k]]
+			t.append(Vector3(v.x, 0.0, v.y))
+		if (t[1] - t[0]).cross(t[2] - t[0]).y < 0.0:
+			t = [t[0], t[2], t[1]]
+		for v in t:
+			st.set_normal(Vector3.UP)
+			st.set_uv(Vector2(v.x, v.z) * 0.2)
+			st.add_vertex(v)
+	var mi := MeshInstance3D.new()
+	mi.name = "Floor"
+	mi.mesh = st.commit()
+	mi.material_override = _prop_material(Color(0.13, 0.12, 0.13), 0.05, 0.9, 0.7)
+	add_child(mi)
+
+## Walls of piled stone along the walkable edge, and stone pillars.
+func _barrow_walls() -> void:
+	var wall_mat := _prop_material(Color(0.19, 0.19, 0.22), 0.25, 0.85, 0.7)
+	var w: PackedVector2Array = zl.walk
+	for i in w.size():
+		var a: Vector2 = w[i]
+		var b: Vector2 = w[(i + 1) % w.size()]
+		if a.distance_to(b) < 0.3:
+			continue
+		var mi := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(a.distance_to(b) + 0.8, 3.6, 0.8)
+		mi.mesh = bm
+		mi.material_override = wall_mat
+		var mid := (a + b) * 0.5
+		mi.position = Vector3(mid.x, 1.8, mid.y)
+		mi.rotation.y = -atan2(b.y - a.y, b.x - a.x)
+		add_child(mi)
+	for ob: Dictionary in zl.obstacles:
+		if str(ob.model) != "pillar":
+			continue
+		var at: Vector2 = ob.at
+		var pil := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.6
+		cm.bottom_radius = 0.75
+		cm.height = 3.4
+		pil.mesh = cm
+		pil.material_override = wall_mat
+		pil.position = Vector3(at.x, 1.7, at.y)
+		add_child(pil)
+
+## Torches, the stairs (a cold light falls down the way up; a warm glow climbs from below), the hall's fire bowls.
+func _barrow_props() -> void:
+	for t: Vector2 in zl.get("torches"):
+		var torch := Node3D.new()
+		torch.name = "Torch%d" % torches
+		torch.position = Vector3(t.x, 2.0, t.y)
+		add_child(torch)
+		var l := OmniLight3D.new()
+		l.light_color = Color(1.0, 0.5, 0.16)
+		l.light_energy = 1.8
+		l.omni_range = 9.0
+		l.shadow_enabled = false
+		torch.add_child(l)
+		torch.add_child(_particles("Flame", 10, 0.6, Vector3.ZERO, 0.08, Vector2(0.5, 1.0), Vector3(0, 0.4, 0), 0.16,
+				[Color(1.0, 0.85, 0.45, 0.0), Color(1.0, 0.62, 0.2, 0.9), Color(0.6, 0.08, 0.02, 0.0)], 1.5))
+		torches += 1
+	for p: Dictionary in zl.places:
+		var k := str(p.kind)
+		if not k in ["stair_up", "stair_down", "hall_door"]:
+			continue
+		var at: Vector2 = p.at
+		var holder := Node3D.new()
+		holder.name = String(k).capitalize().replace(" ", "")
+		holder.position = Vector3(at.x, 0, at.y)
+		add_child(holder)
+		stairs.append(holder)
+		var steps := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(2.6, 0.25 if k == "stair_down" else 0.6, 2.6)
+		steps.mesh = bm
+		var dark := StandardMaterial3D.new()
+		dark.albedo_color = Color(0.02, 0.02, 0.025) if k == "stair_down" or k == "hall_door" else Color(0.25, 0.25, 0.28)
+		steps.material_override = dark
+		steps.position.y = 0.12 if k == "stair_down" else 0.3
+		holder.add_child(steps)
+		var l := OmniLight3D.new()
+		l.light_color = Color(0.55, 0.65, 0.9) if k == "stair_up" else Color(1.0, 0.35, 0.12)
+		l.light_energy = 1.6
+		l.omni_range = 6.0
+		l.position = Vector3(0, 2.5, 0)
+		holder.add_child(l)
+	if zl.kind == "arena":
+		for b: Vector2 in zl.get("bowls"):
+			var bowl := Node3D.new()
+			bowl.name = "FireBowl%d" % fire_bowls.size()
+			bowl.position = Vector3(b.x, 0, b.y)
+			add_child(bowl)
+			var cm := CylinderMesh.new()
+			cm.top_radius = 0.85
+			cm.bottom_radius = 0.45
+			cm.height = 1.1
+			var mi := MeshInstance3D.new()
+			mi.mesh = cm
+			mi.material_override = _prop_material(Color(0.18, 0.14, 0.11), 0.0, 0.9, 0.7)
+			mi.position.y = 0.55
+			bowl.add_child(mi)
+			var top := Node3D.new()
+			top.name = "Fire"
+			top.position.y = 1.0
+			top.scale = Vector3.ONE * 0.45
+			bowl.add_child(top)
+			_fire(top)
+			var light := OmniLight3D.new()
+			light.light_color = Color(1.0, 0.54, 0.16)
+			light.light_energy = 3.0
+			light.omni_range = 10.0
+			light.position = Vector3(0, 2.0, 0)
+			bowl.add_child(light)
+			fire_bowls.append(bowl)
 
 ## Each edge: a palisade gate (Saltwick), a plank bridge over a frozen stream (Drift Road / Blackpine Wood), or a
 ## pass choked with rocks and fallen pines (towards Frostgate Mill; closed until M4b).

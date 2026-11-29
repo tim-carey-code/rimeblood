@@ -1,5 +1,5 @@
 {
-	"_comment": "M4a zones (M4b adds Frostgate Mill, a stronghold: §2 level 7, §7 density 60 trash and the Sledge-Hound; the pass from Blackpine Wood is open; relighting its fire after the boss gives the waypoint, the second town and a quest skill point) (GAME_PLAN.md §2 'Region 1, trimmed to the first playable', §7 'Density', §8, §10 data/world/zones). levels: the monster level per world tier as [first, last]; packs rise from first to last along the road (by their place on it), so item level = monster level holds per pack. Only Tier I is in play (Tuning.world_tier); Tiers II and III are §2's region 1 bands (38-44, 60-63) split along the road, placeholders until M5. edges: the narrow joins (kind gate, bridge or pass); 'closed' means it is a hook for a later stage. families: the trash families §7 places outdoors (the Barrow-Kin and Rimelice are the Barrows', M4c); which zone gets the Rime-Callers is our call (§8's Free the Frozen puts them in Blackpine Wood). density: §7's table. night_look: §9's night (M2), per zone.",
+	"_comment": "M4a zones (M4b adds Frostgate Mill, a stronghold: §2 level 7, §7 density 60 trash and the Sledge-Hound; the pass from Blackpine Wood is open; relighting its fire after the boss gives the waypoint, the second town and a quest skill point) (GAME_PLAN.md §2 'Region 1, trimmed to the first playable', §7 'Density', §8, §10 data/world/zones). levels: the monster level per world tier as [first, last]; packs rise from first to last along the road (by their place on it), so item level = monster level holds per pack. Only Tier I is in play (Tuning.world_tier); Tiers II and III are §2's region 1 bands (38-44, 60-63) split along the road, placeholders until M5. edges: the narrow joins (kind gate, bridge or pass); 'closed' means it is a hook for a later stage. families: the trash families §7 places outdoors (the Barrow-Kin and Rimelice are the Barrows', M4c). M4c adds the Thaw Barrows (kind dungeon: 3 generated floors, levels 8 / 9 / 10, §7's 80 trash and 1 unique a floor; entered by the Barrow Door in the mill's yard once the hound is slain; waypoints on floors 1 and 3) and the Gnawing Hall (kind arena, level 11, Skarrow); which zone gets the Rime-Callers is our call (§8's Free the Frozen puts them in Blackpine Wood). density: §7's table. night_look: §9's night (M2), per zone.",
 	"tiers": ["dusk", "long_night", "black_rime"],
 	"zones": {
 		"saltwick": {
@@ -35,14 +35,38 @@
 			"cellars": [], "event": "", "night_look": true,
 			"boss": "sledge_hound", "relight": {"quest": "frostgate_relit", "skill_points": 1, "boss_quest": "sledge_hound_slain"}
 		},
+		"barrows_1": {
+			"kind": "dungeon", "name": "zone_barrows_1", "scene": "res://scenes/zones/barrows_1.tscn", "layout": "res://scripts/world/zones/barrow_layout.gd",
+			"levels": {"1": [8, 8], "2": [45, 45], "3": [64, 64]}, "edges": [], "waypoint": "barrows_1",
+			"families": ["barrow_kin", "rimelice"], "density": {"trash": 80, "champion_packs": 0, "uniques": 1},
+			"cellars": [], "event": "", "night_look": true
+		},
+		"barrows_2": {
+			"kind": "dungeon", "name": "zone_barrows_2", "scene": "res://scenes/zones/barrows_2.tscn", "layout": "res://scripts/world/zones/barrow_layout.gd",
+			"levels": {"1": [9, 9], "2": [46, 46], "3": [65, 65]}, "edges": [],
+			"families": ["barrow_kin", "rimelice"], "density": {"trash": 80, "champion_packs": 0, "uniques": 1},
+			"cellars": [], "event": "", "night_look": true
+		},
+		"barrows_3": {
+			"kind": "dungeon", "name": "zone_barrows_3", "scene": "res://scenes/zones/barrows_3.tscn", "layout": "res://scripts/world/zones/barrow_layout.gd",
+			"levels": {"1": [10, 10], "2": [47, 47], "3": [66, 66]}, "edges": [], "waypoint": "barrows_3",
+			"families": ["barrow_kin", "rimelice"], "density": {"trash": 80, "champion_packs": 0, "uniques": 1},
+			"cellars": [], "event": "", "night_look": true
+		},
+		"gnawing_hall": {
+			"kind": "arena", "name": "zone_gnawing_hall", "scene": "res://scenes/zones/gnawing_hall.tscn", "layout": "res://scripts/world/zones/gnawing_hall_layout.gd",
+			"levels": {"1": [11, 11], "2": [48, 48], "3": [67, 67]}, "edges": [],
+			"families": ["hollowed"], "density": {"trash": 0, "champion_packs": 0, "uniques": 0},
+			"cellars": [], "event": "", "night_look": true, "boss": "skarrow"
+		},
 		"cellar_drift_1": {"kind": "cellar", "name": "zone_cellar_drift_1", "scene": "res://scenes/zones/cellar_drift_1.tscn", "layout": "res://scripts/world/zones/cellar_layout.gd", "parent": "drift_road", "levels": {"1": [2, 2], "2": [39, 39], "3": [60, 60]}, "families": ["hollowed"], "night_look": true},
 		"cellar_drift_2": {"kind": "cellar", "name": "zone_cellar_drift_2", "scene": "res://scenes/zones/cellar_drift_2.tscn", "layout": "res://scripts/world/zones/cellar_layout.gd", "parent": "drift_road", "levels": {"1": [3, 3], "2": [40, 40], "3": [61, 61]}, "families": ["frostjaw_hound", "hollowed"], "night_look": true},
 		"cellar_blackpine_1": {"kind": "cellar", "name": "zone_cellar_blackpine_1", "scene": "res://scenes/zones/cellar_blackpine_1.tscn", "layout": "res://scripts/world/zones/cellar_layout.gd", "parent": "blackpine", "levels": {"1": [5, 5], "2": [42, 42], "3": [62, 62]}, "families": ["hollowed", "rime_caller"], "night_look": true},
 		"cellar_blackpine_2": {"kind": "cellar", "name": "zone_cellar_blackpine_2", "scene": "res://scenes/zones/cellar_blackpine_2.tscn", "layout": "res://scripts/world/zones/cellar_layout.gd", "parent": "blackpine", "levels": {"1": [6, 6], "2": [43, 43], "3": [63, 63]}, "families": ["frostjaw_hound", "rime_caller"], "night_look": true}
 	},
 	"packs": {
-		"_comment": "Pack sizes per family (§7 'Five families': the Hollowed 6-10, Frostjaw Hounds 4-6, Rime-Callers 1-2 per pack, joining a Hollowed pack). spacing: a pack every 15-20 m (§7 Density). champion: 3 champions. unique: one unique with 4-6 minions that share one of its affixes; it has 2 affixes in Tier I.",
-		"hollowed": [6, 10], "frostjaw_hound": [4, 6], "rime_caller": [1, 2], "spacing": [15, 20], "champion": 3, "unique_minions": [4, 6], "unique_affixes": 2,
+		"_comment": "Pack sizes per family (§7 'Five families': the Hollowed 6-10, Frostjaw Hounds 4-6, Rime-Callers 1-2 per pack, joining a Hollowed pack; M4c: Barrow-Kin 3-5, Rimelice 15-25). spacing: a pack every 15-20 m (§7 Density). champion: 3 champions. unique: one unique with 4-6 minions that share one of its affixes; it has 2 affixes in Tier I.",
+		"hollowed": [6, 10], "frostjaw_hound": [4, 6], "rime_caller": [1, 2], "barrow_kin": [3, 5], "rimelice": [15, 25], "spacing": [15, 20], "champion": 3, "unique_minions": [4, 6], "unique_affixes": 2,
 		"affixes_built": ["swift", "shattering", "iceskin", "heatless"]
 	},
 	"events": {

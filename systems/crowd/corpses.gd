@@ -26,10 +26,20 @@ func add(def: EnemyDef, variant: String, level: int, pos: Vector3, yaw: float, s
 	while records.size() >= cap and cap > 0:
 		records.pop_front()
 	var key := "%s:%s" % [def.id, variant]
+	_next_id += 1
 	records.append({"key": key, "def": def, "variant": variant, "level": level, "pos": pos, "yaw": yaw,
-			"scale": scale_mult, "t": _time})
+			"scale": scale_mult, "t": _time, "id": _next_id})
 	_dirty = true
 	return true
+
+var _next_id := 0
+
+## M4c: the index of the corpse with this id (each corpse gets one when it is added), or -1 once it is gone.
+func index_of(id: int) -> int:
+	for i in records.size():
+		if int(records[i].get("id", -1)) == id:
+			return i
+	return -1
 
 ## Index of the nearest corpse within `radius` of `p` (flat distance), or -1.
 func nearest(p: Vector3, radius: float) -> int:
