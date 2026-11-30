@@ -466,3 +466,9 @@ the shop's LT / RT memory, the rarity second cue, the hint bar from bindings.
   damage lines). They follow §4.1 and §5 formulas by hand at a ×1.12 gear bracket, but the game didn't compute them.
 - Which skills sit on which slot in the mockups (the slot layout itself is shipped; the assignments are examples).
 - The PNGs are rendered with `rsvg-convert` (librsvg) and the contact sheet with ImageMagick `magick montage`.
+
+## 16. Owner answers after S1–S4 (2026-11-30)
+- **A in compare mode:** keep it as specced (A equips while compare is on).
+- **HUD action bar showing under the menu:** leave it; the owner finds it doesn't get in the way.
+- **Smithed (orange) letter:** pending the owner's pick (recommended **C**, "crafted"). Smithed items arrive after M5.
+- **Saving the Options compare switch to disk:** later, together with a settings file.
