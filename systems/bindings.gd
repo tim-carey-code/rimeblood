@@ -9,6 +9,11 @@ const PAD_BUTTONS := {
 	JOY_BUTTON_RIGHT_STICK: "R3", JOY_BUTTON_START: "Start", JOY_BUTTON_BACK: "Back",
 	JOY_BUTTON_DPAD_UP: "D-up", JOY_BUTTON_DPAD_DOWN: "D-down", JOY_BUTTON_DPAD_LEFT: "D-left", JOY_BUTTON_DPAD_RIGHT: "D-right",
 }
+## S10: the PlayStation names for the pad's buttons (the sticks, L3 / R3 and the d-pad read the same).
+const PLAYSTATION := {"A": "✕", "B": "○", "X": "□", "Y": "△", "LB": "L1", "RB": "R1", "LT": "L2", "RT": "R2", "Start": "Options", "Back": "Create"}
+## "xbox" or "playstation" (Options, Tuning.glyph_set).
+static var glyph_set := "xbox"
+
 const MOUSE := {
 	MOUSE_BUTTON_LEFT: "LMB", MOUSE_BUTTON_RIGHT: "RMB", MOUSE_BUTTON_MIDDLE: "MMB",
 	MOUSE_BUTTON_WHEEL_UP: "Wheel up", MOUSE_BUTTON_WHEEL_DOWN: "Wheel down",
@@ -16,6 +21,12 @@ const MOUSE := {
 
 ## The first binding of `action` for a gamepad (pad = true) or for keyboard and mouse; "" if none.
 static func label(action: String, pad: bool) -> String:
+	var l := _label(action, pad)
+	if pad and glyph_set == "playstation":
+		return PLAYSTATION.get(l, l)
+	return l
+
+static func _label(action: String, pad: bool) -> String:
 	if not InputMap.has_action(action):
 		return ""
 	for e in InputMap.action_get_events(action):

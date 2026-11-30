@@ -123,6 +123,9 @@ var hero_mask_glow := 0.45
 var pine_rim := 0.35
 
 ## M4a, the owner's AI images (assets/art/ai/, logged in assets/AI_ASSETS.md): each use has its own switch.
+var text_size := 1.0                  ## UI overhaul S10: menu text at 1.0 / 1.25 / 1.5 of the 1080p sizes (Options; session only for now)
+var rarity_letters := true            ## S10 (D6): the rarity letter in an item tile's corner (Options)
+var glyph_set := "xbox"               ## S10: button glyphs "xbox" or "playstation" (Options; keyboard keys follow the last device)
 var compare_start_off := false        ## UI overhaul D2: the inventory's compare toggle is remembered; on = always start off (Options)
 var ai_icons := true                  ## inventory icons: the AI set (true) or M3's pipeline renders (false); Options
 var hero_mask_ai := false             ## the AI face texture on the mask (off: M3's plain porcelain read better at 40 px; see M4A_RESULTS)

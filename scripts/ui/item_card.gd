@@ -21,7 +21,11 @@ var content_h := 0.0
 ## The card's text as drawn, top to bottom (tests read it).
 var lines_drawn: Array[String] = []
 var _shown: Item
-const FOOTER_H := 58.0
+## The fixed footer under the card's scrolling content (grows with the text size).
+func footer_h() -> float:
+	return 20.0 + 38.0 * UiSkin.text_scale
+
+var cells_drawn: Array[Rect2] = []      ## the compare table's cells as laid out (S10 tests: nothing overlaps)
 var chip_rect := Rect2()                ## the compare chip, card-local (clickable)
 var ring_tabs := {}                     ## "ring_l" / "ring_r" -> card-local tab rect (clickable)
 var chip_text := ""                     ## what the chip says (tests)
@@ -36,7 +40,12 @@ func max_scroll() -> float:
 
 # --- The compare view (S4) ---------------------------------------------------------------------------
 
-const COLS := [0.0, 236.0, 322.0, 412.0]     ## Stat | Equipped | Selected | Change, from PAD
+## Stat | Equipped | Selected | Change, from PAD: the three value columns are as wide as their text size needs, the stat
+## column takes the rest (its labels wrap), so a bigger text size grows rows, never overlaps (S10).
+func col_x(i: int) -> float:
+	var vw := 88.0 * UiSkin.text_scale
+	var w := size.x - 2.0 * PAD
+	return [0.0, w - 3.0 * vw, w - 2.0 * vw, w - vw, w][i]
 
 func _compare(cmp: Dictionary, y: float) -> float:
 	var it: Item = cmp.item
@@ -50,8 +59,8 @@ func _compare(cmp: Dictionary, y: float) -> float:
 		var tx := left.x
 		for s: String in ["ring_l", "ring_r"]:
 			var label := GameData.text("cmp_ring_" + s)
-			var tw := UiSkin.text_width(label, 15) + 16.0
-			var r := Rect2(Vector2(tx, y), Vector2(tw, 26))
+			var tw := UiSkin.text_width(label, UiSkin.fs(15)) + 16.0
+			var r := Rect2(Vector2(tx, y), Vector2(tw, 26.0 * UiSkin.text_scale))
 			ring_tabs[s] = r
 			if s == cmp.slot:
 				draw_style_box(UiSkin.box("panel_inset"), r)
@@ -60,8 +69,8 @@ func _compare(cmp: Dictionary, y: float) -> float:
 			tx += tw + 4.0
 	else:
 		_para(GameData.text("cmp_equipped") % GameData.text("slot_" + str(cmp.slot)), 15, UiSkin.DIM, left.x, y, w2)
-	_para(GameData.text("cmp_selected") % view.subject_place(), 15, UiSkin.DIM, right.x, y, w2)
-	y += 32.0
+	var hy := _para(GameData.text("cmp_selected") % view.subject_place(), 15, UiSkin.DIM, right.x, y, w2)
+	y = maxf(hy, y + 26.0) + 6.0
 	var hl := _mini(worn, Vector2(left.x, y), w2)
 	if removed.size() > 1 and removed[1] != null:
 		hl = _para("▼ " + GameData.text("cmp_also_removes") % (removed[1] as Item).display_name(), 15, UiSkin.LOSS, left.x, hl + 2, w2) + 2.0
@@ -71,25 +80,28 @@ func _compare(cmp: Dictionary, y: float) -> float:
 	y += 8.0
 	# The table.
 	var heads := [GameData.text("cmp_col_stat"), GameData.text("cmp_col_equipped"), GameData.text("cmp_col_selected"), GameData.text("cmp_col_change")]
+	cells_drawn.clear()
+	var hh := 0.0
 	for i in 4:
-		_cell(heads[i], 15, UiSkin.DIM, i, y)
-	y += 24.0
+		hh = maxf(hh, _cell(heads[i], 15, UiSkin.DIM, i, y))
+	y += hh + 4.0
 	for row: Dictionary in cmp.rows:
 		var col := UiSkin.TEXT
 		match row.change:
 			"up", "new": col = UiSkin.GAIN
 			"down", "lost": col = UiSkin.LOSS
-		_cell(row.label, 16, UiSkin.TEXT, 0, y)
-		_cell(row.old if row.old != "" else "—", 16, UiSkin.TEXT if row.old != "" else UiSkin.DIM, 1, y)
-		_cell(row.new if row.new != "" else "—", 16, UiSkin.TEXT if row.new != "" else UiSkin.DIM, 2, y)
-		_cell(row.delta, 16, col, 3, y)
-		y += 23.0
+		var rh := _cell(row.label, 16, UiSkin.TEXT, 0, y)
+		rh = maxf(rh, _cell(row.old if row.old != "" else "—", 16, UiSkin.TEXT if row.old != "" else UiSkin.DIM, 1, y))
+		rh = maxf(rh, _cell(row.new if row.new != "" else "—", 16, UiSkin.TEXT if row.new != "" else UiSkin.DIM, 2, y))
+		rh = maxf(rh, _cell(row.delta, 16, col, 3, y))
+		y += rh + 3.0
 	if (cmp.rows as Array).is_empty():
 		y = _para(GameData.text("tip_no_stat_change"), 16, UiSkin.DIM, PAD, y) + 4.0
 	# The four totals on your sheet (D3).
 	y += 8.0
 	var t: Dictionary = cmp.totals
-	var box := Rect2(Vector2(PAD, y), Vector2(size.x - 2.0 * PAD, 92))
+	var s := UiSkin.text_scale
+	var box := Rect2(Vector2(PAD, y), Vector2(size.x - 2.0 * PAD, 34.0 * s + 2.0 * 30.0 * s + 8.0))
 	draw_style_box(UiSkin.box("panel_inset"), box)
 	_para(GameData.text("cmp_totals"), 14, UiSkin.DIM, PAD + 12, y + 6)
 	var entries := [
@@ -98,7 +110,7 @@ func _compare(cmp: Dictionary, y: float) -> float:
 	]
 	for i in entries.size():
 		var ex := PAD + 12 + (i % 2) * (box.size.x * 0.5)
-		var ey := y + 30 + (i / 2) * 28
+		var ey := y + 30.0 * s + (i / 2) * 30.0 * s
 		_para("%s  %s" % [entries[i][0], entries[i][1]], 17, UiSkin.TEXT, ex, ey, box.size.x * 0.5 - 16)
 	y = box.end.y + 10.0
 	return _requirement(it, y)
@@ -116,11 +128,19 @@ static func _tot(pair: Array, f: String) -> String:
 		return (f % a) + " ="
 	return "%s → %s %s" % [f % a, f % b, arrow]
 
-func _cell(t: String, fs: int, col: Color, i: int, y: float) -> void:
+## One table cell, wrapped inside its column (so a bigger text size grows the row instead of overlapping the next
+## column). Returns its height.
+func _cell(t: String, fs: int, col: Color, i: int, y: float) -> float:
 	lines_drawn.append(t)
-	var x := PAD + float(COLS[i])
-	var w := (float(COLS[i + 1]) - float(COLS[i]) - 6.0) if i < 3 else (size.x - PAD - x)
-	draw_string(UiSkin.font(), Vector2(x, y + fs), t, HORIZONTAL_ALIGNMENT_LEFT, w, fs, col)
+	var x := PAD + col_x(i)
+	var w := col_x(i + 1) - col_x(i) - 6.0
+	var p := TextParagraph.new()
+	p.width = w
+	p.add_string(t, UiSkin.font(), UiSkin.fs(fs))
+	p.draw(get_canvas_item(), Vector2(x, y), col)
+	var r := Rect2(Vector2(x, y), Vector2(minf(w, p.get_size().x), p.get_size().y))
+	cells_drawn.append(r)
+	return p.get_size().y
 
 ## One side of the header pair: icon, name in its colour, letter and quality word, pips. Returns the y under it.
 func _mini(it: Item, at: Vector2, w: float) -> float:
@@ -182,11 +202,11 @@ func _draw() -> void:
 		y = _price(it, y)
 		y = _socket_preview(it, y)
 		y = view.draw_card_extra(self, it, y)
-	content_h = y + scroll + PAD + FOOTER_H
-	var view_h := size.y - FOOTER_H
+	content_h = y + scroll + PAD + footer_h()
+	var view_h := size.y - footer_h()
 	if content_h > size.y:
 		var track := view_h - 16.0
-		var h := maxf(30.0, track * view_h / (content_h - FOOTER_H))
+		var h := maxf(30.0, track * view_h / (content_h - footer_h()))
 		var t := 8.0 + (track - h) * (scroll / max_scroll())
 		draw_rect(Rect2(size.x - 7, 8, 3, track), Color(UiSkin.IRON, 0.6))
 		draw_rect(Rect2(size.x - 8, t, 5, h), UiSkin.DIM)
@@ -194,10 +214,10 @@ func _draw() -> void:
 
 ## The footer: the compare chip (L3 Compare / Compare on / nothing to compare), fixed under the scrolling content.
 func _footer(it: Item) -> void:
-	var top := size.y - FOOTER_H
+	var top := size.y - footer_h()
 	chip_rect = Rect2()
 	chip_text = ""
-	draw_rect(Rect2(0, top, size.x, FOOTER_H), Color(UiSkin.PANEL, 0.97))
+	draw_rect(Rect2(0, top, size.x, footer_h()), Color(UiSkin.PANEL, 1.0))
 	draw_line(Vector2(PAD, top), Vector2(size.x - PAD, top), Color(UiSkin.IRON, 0.8), 1.0)
 	var subject := view.compare_subject()
 	if not view.compare and subject == null:
@@ -210,11 +230,13 @@ func _footer(it: Item) -> void:
 		chip_text = GameData.text("cmp_chip_on")
 	else:
 		chip_text = GameData.text("cmp_chip_nothing")
-	var w := UiSkin.text_width(chip_text, 18) + 40.0 + UiSkin.glyph_width(glyph, 28.0)
-	chip_rect = Rect2(PAD, top + 11, w, 38)
+	var fs := UiSkin.fs(18)
+	var gh := 28.0 * UiSkin.text_scale
+	var w := UiSkin.text_width(chip_text, fs) + 40.0 + UiSkin.glyph_width(glyph, gh)
+	chip_rect = Rect2(PAD, top + 10, w, 38.0 * UiSkin.text_scale)
 	UiSkin.draw_chip(self, chip_rect, "", view.compare and subject != null)
-	UiSkin.draw_glyph(self, chip_rect.position + Vector2(8, 5), glyph, 28.0)
-	UiSkin.draw_text(self, chip_rect.position + Vector2(18 + UiSkin.glyph_width(glyph, 28.0), 26), chip_text, UiSkin.HEAD, 18)
+	UiSkin.draw_glyph(self, chip_rect.position + Vector2(8, (chip_rect.size.y - gh) * 0.5), glyph, gh)
+	UiSkin.draw_text(self, chip_rect.position + Vector2(18 + UiSkin.glyph_width(glyph, gh), chip_rect.size.y * 0.5 + fs * 0.36), chip_text, UiSkin.HEAD, fs)
 	lines_drawn.append(chip_text)
 
 ## Wrapped text; returns the y under it.
@@ -222,7 +244,7 @@ func _para(t: String, fs: int, col: Color, x: float, y: float, w := -1.0, font: 
 	lines_drawn.append(t)
 	var p := TextParagraph.new()
 	p.width = (size.x - x - PAD) if w < 0.0 else w
-	p.add_string(t, font if font else UiSkin.font(), fs)
+	p.add_string(t, font if font else UiSkin.font(), UiSkin.fs(fs))
 	p.draw(get_canvas_item(), Vector2(x, y), col)
 	return y + p.get_size().y
 

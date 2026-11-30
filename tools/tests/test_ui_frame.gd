@@ -26,6 +26,7 @@ func run() -> void:
 	await _s5_shop()
 	await _s8_character()
 	await _s9_skills()
+	await _s10_options()
 	await _buyback_cleared_on_reload()
 	CharacterState.delete_save(UI_SAVE)
 
@@ -651,6 +652,85 @@ func _s9_skills() -> void:
 	hero._combat_t = -100.0
 	await pad("B")
 	check(not menu.is_open(), "(cleanup) B closes the menu")
+
+# --- S10: accessibility options --------------------------------------------------------------------------
+
+static func _no_overlap(rects: Array) -> bool:
+	for i in rects.size():
+		for j in range(i + 1, rects.size()):
+			if (rects[i] as Rect2).grow(-0.5).intersects((rects[j] as Rect2).grow(-0.5)):
+				return false
+	return true
+
+func _s10_options() -> void:
+	var menu := strip.menu
+	var st := hero.state
+	await pad("Start")
+	await pad("LB")
+	check(menu.tabs.current_tab == GameMenu.TAB_OPTIONS, "(setup) LB to Options")
+	menu.text_size_button.grab_focus()
+	await pad("A", 2)
+	check(is_equal_approx(Tuning.text_size, 1.5) and is_equal_approx(UiSkin.text_scale, 1.5) and menu.text_size_button.text.contains("150"),
+		"A on Text size steps 100 -> 125 -> 150%% (%s)" % menu.text_size_button.text)
+	check(UiSkin.theme().default_font_size == 27, "body text is 27 px at 150%% (%d)" % UiSkin.theme().default_font_size)
+	# S10.1: at 150% the compare table scrolls with RS and nothing overlaps.
+	st.backpack.clear()
+	for sl: String in st.equipment.keys():
+		st.unequip(sl)
+	var steaming := st.new_item(Item.make_equip("gutting_lancet", "magic", 4, 1))
+	steaming.affixes = [{"id": "steaming", "rank": 0, "value": 7}]
+	steaming.socketed.append(Item.make("cinder", "smoor"))
+	st.level = 12
+	st.equip(steaming, "main_hand")
+	var bf := st.new_item(Item.make_equip("gutting_lancet", "plain", 4, 2))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	Forging.insert(bf, Item.make("cinder", "tallow"), rng)
+	Forging.insert(bf, Item.make("cinder", "soot"), rng)
+	st.backpack.place(bf, Vector2i(0, 0))
+	await pad("RB")
+	view.set_compare(true)
+	view.set_cursor("pack", Vector2i(0, 0))
+	await frames(4)
+	check(view.card.showing_compare and view.card.max_scroll() > 0.0, "S10.1 at 150%% the compare table is taller than the card (it scrolls: %.0f px)" % view.card.max_scroll())
+	check(_no_overlap(view.card.cells_drawn) and view.card.cells_drawn.size() >= 16, "and no two of its cells overlap (%d cells)" % view.card.cells_drawn.size())
+	await _rs(1.0, 30)
+	check(view.card.scroll > 0.0, "RS scrolls it (%.0f px)" % view.card.scroll)
+	await frames(3)
+	var bar := Rect2(Vector2.ZERO, menu.hint_bar.size)
+	check(_no_overlap(menu.hint_bar.entry_rects) and menu.hint_bar.entry_rects.all(func(r: Rect2) -> bool: return bar.encloses(r)),
+		"the hint bar's %d hints fit and do not overlap" % menu.hint_bar.entry_rects.size())
+	check(_no_overlap(view.status_rects) and view.status_rects.size() == 8, "the status strip's 8 cells do not overlap")
+	view.set_compare(false)
+	# S10.2: PlayStation glyphs: every hint changes.
+	await frames(3)
+	var xbox := menu.hint_bar.shown.duplicate()
+	menu.set_glyph_set("playstation")
+	await frames(3)
+	var ps := menu.hint_bar.shown
+	var changed := 0
+	var could := 0
+	for i in mini(xbox.size(), ps.size()):
+		var g: String = xbox[i].get_slice(" ", 0)
+		if Bindings.PLAYSTATION.has(g):
+			could += 1
+			if ps[i] != xbox[i]:
+				changed += 1
+	check(could > 0 and changed == could and ps.any(func(h: String) -> bool: return h.begins_with("✕") or h.begins_with("□")),
+		"S10.2 PlayStation glyphs: every face, shoulder, trigger and Start hint changes (%d of %d: %s)" % [changed, could, str(ps)])
+	check(Bindings.label("inv_select", true) == "✕" and Bindings.label("menu_next_tab", true) == "R1" and Bindings.label("inv_select", false) == "Enter",
+		"the bindings read ✕ / R1 on the pad, keys unchanged")
+	menu.set_glyph_set("xbox")
+	# Rarity letters off.
+	await pad("LB")
+	menu.letters_button.grab_focus()
+	await pad("A")
+	check(not Tuning.rarity_letters and not ItemMarks.letters, "A on Rarity letters turns the corner letters off")
+	await pad("A")
+	check(ItemMarks.letters, "and on again")
+	menu.set_text_size(1.0)
+	check(is_equal_approx(UiSkin.text_scale, 1.0), "(cleanup) back to 100%")
+	await pad("B")
 
 # --- Vendor buyback (owner 2026-11-30) ---------------------------------------------------------------------
 

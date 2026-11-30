@@ -37,7 +37,7 @@ func _layout() -> void:
 	_tab_rects = []
 	var x := 32.0 + UiSkin.glyph_width(Bindings.label("menu_prev_tab", true), 34.0) + 24.0
 	for i in names.size():
-		var w := UiSkin.header_font().get_string_size(names[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x + 56.0
+		var w := UiSkin.header_font().get_string_size(names[i], HORIZONTAL_ALIGNMENT_LEFT, -1, UiSkin.fs(26)).x + 56.0
 		_tab_rects.append(Rect2(x, 12, w, H - 24))
 		x += w + 10.0
 
@@ -54,8 +54,8 @@ func _draw() -> void:
 			draw_style_box(UiSkin.box("panel_inset"), r)
 			draw_line(Vector2(r.position.x + 10, r.end.y - 3), Vector2(r.end.x - 10, r.end.y - 3), UiSkin.FOCUS, 3.0)
 		var hf := UiSkin.header_font()
-		var tw := hf.get_string_size(names[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
-		draw_string(hf, Vector2(r.position.x + (r.size.x - tw) * 0.5, r.get_center().y + 9), names[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 26,
+		var tw := hf.get_string_size(names[i], HORIZONTAL_ALIGNMENT_LEFT, -1, UiSkin.fs(26)).x
+		draw_string(hf, Vector2(r.position.x + (r.size.x - tw) * 0.5, r.get_center().y + UiSkin.fs(26) * 0.35), names[i], HORIZONTAL_ALIGNMENT_LEFT, -1, UiSkin.fs(26),
 			UiSkin.HEAD if on else UiSkin.DIM)
 		if not pad and i < TAB_KEYS.size() and TAB_KEYS[i] != "":
 			UiSkin.draw_glyph(self, Vector2(r.position.x + 2, r.position.y - 2), Bindings.label(TAB_KEYS[i], false), 20.0)
@@ -70,9 +70,9 @@ func _draw() -> void:
 	# right: level and gold
 	var x := size.x - 40.0
 	if info != "":
-		var w := UiSkin.text_width(info, 20) + 40.0
+		var w := UiSkin.text_width(info, UiSkin.fs(20)) + 40.0
 		x -= w
-		UiSkin.draw_chip(self, Rect2(x, 20, w, 44), info, false, 20)
+		UiSkin.draw_chip(self, Rect2(x, 20, w, 44), info, false, UiSkin.fs(20))
 
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:

@@ -56,6 +56,9 @@ On the pad:
 13. **S9 Skills.** LT / RT jump between the three trees and come back to the same node. Place a point in Heartburst (A),
     then X on it and press RB: it is on the RB slot and the action bar agrees. In a fight (out of town) the swap is
     refused with a message.
+14. **S10 Accessibility** (Options, first rows). Text size 150%: on the Banked Fire lancet with compare on, the table
+    scrolls with RS and nothing overlaps. Button glyphs PlayStation: every hint shows ✕ ○ □ △ / L1 R1 L2 R2 / Options.
+    Rarity letters off: the corner letters go (the frame patterns stay). These are kept for the session only.
 
 ## M4d: Frozen loot, Tinder and the Whiteout (the full run: about 75-90 minutes)
 

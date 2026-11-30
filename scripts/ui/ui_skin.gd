@@ -266,13 +266,29 @@ static func draw_glyph(ci: CanvasItem, at: Vector2, label: String, h := 30.0) ->
 			ci.draw_rect(r, Color(0.07, 0.09, 0.1))
 			ci.draw_rect(r, DIM, false, 1.5)
 			ci.draw_line(Vector2(r.position.x + 2, r.end.y - 3), Vector2(r.end.x - 2, r.end.y - 3), Color(DIM, 0.5), 2.0)
+	if label in ["✕", "○", "□", "△"]:
+		_ps_face(ci, r.get_center(), h * 0.22, label)     # drawn, so no font needs the symbols
+		return w
 	ci.draw_string(f, Vector2(r.position.x + (w - tw) * 0.5, r.position.y + h * 0.5 + fs * 0.36), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, HEAD)
 	return w
+
+static func _ps_face(ci: CanvasItem, c: Vector2, s: float, label: String) -> void:
+	match label:
+		"✕":
+			ci.draw_line(c + Vector2(-s, -s), c + Vector2(s, s), HEAD, 2.0, true)
+			ci.draw_line(c + Vector2(-s, s), c + Vector2(s, -s), HEAD, 2.0, true)
+		"○":
+			ci.draw_arc(c, s, 0.0, TAU, 24, HEAD, 2.0, true)
+		"□":
+			ci.draw_rect(Rect2(c - Vector2(s, s) * 0.9, Vector2(s, s) * 1.8), HEAD, false, 2.0)
+		"△":
+			var pts := PackedVector2Array([c + Vector2(0, -s), c + Vector2(s, s * 0.75), c + Vector2(-s, s * 0.75), c + Vector2(0, -s)])
+			ci.draw_polyline(pts, HEAD, 2.0, true)
 
 static func glyph_kind(label: String) -> String:
 	if label in ["A", "B", "X", "Y", "L3", "R3", "LS", "RS", "✕", "○", "□", "△"]:
 		return "round"
-	if label in ["LB", "RB", "LT", "RT", "Start", "Back", "View", "L1", "R1", "L2", "R2"]:
+	if label in ["LB", "RB", "LT", "RT", "Start", "Back", "View", "L1", "R1", "L2", "R2", "Options", "Create"]:
 		return "pill"
 	return "key"
 
@@ -309,6 +325,17 @@ static func draw_header(ci: CanvasItem, p: Vector2, t: String, fs := 24, c := HE
 
 static func text_width(t: String, fs := 18) -> float:
 	return font().get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+
+## Applies the S10 options (Tuning: text size, rarity letters, glyph set) to the menu's look.
+static func apply_options() -> void:
+	text_scale = clampf(Tuning.text_size, 1.0, 1.5)
+	ItemMarks.letters = Tuning.rarity_letters
+	Bindings.glyph_set = Tuning.glyph_set
+	var t := theme()
+	t.default_font_size = fs(18)
+	t.set_font_size("font_size", "HeaderLabel", fs(26))
+	for type: String in ["Button", "CheckButton", "OptionButton"]:
+		t.set_font_size("font_size", type, fs(18))
 
 # --- Placeholders (code-drawn; seeded) ----------------------------------------------------------------
 

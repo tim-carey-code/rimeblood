@@ -184,7 +184,8 @@ Test scenes (each runs headless: `godot --headless --audio-driver Dummy --fixed-
   C1-C5: the table, remembered, never flipped by the left stick, RS picks the ring and A equips into it, a staff's
   off-hand losses); S8 the Character sheet (zones, hold-A points pausing every 5 and stopping at 0, LT / RT columns);
   S9 the Skills trees (30 nodes, 20 later, rows by gate, LT / RT trees with memory, X then a slot's button, the list,
-  refused in combat); S5 the shop in the frame (the stock under RT, the pot under Y, LT on the backpack, the other cursor
+  refused in combat); S10 accessibility (text size by the pad, at 150% the compare table scrolls and no cell, hint or
+  status cell overlaps; PlayStation glyphs change every hint; rarity letters off and on); S5 the shop in the frame (the stock under RT, the pot under Y, LT on the backpack, the other cursor
   as a dim outline, sell / buy / prices, Y to the pot and back)
 - `tools/tests/test_boss_leash.tscn` (owner 2026-11-30): bosses (`BossLeash`, shared by the hound and Skarrow) do not
   reset when kited past their yard, leash only beyond 60 m with no hit for 8 s, walk home keeping their health, keep it

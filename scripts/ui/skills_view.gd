@@ -301,7 +301,7 @@ func _draw_tree(ti: int, t: Dictionary, st: CharacterState) -> void:
 	# Gate labels down the tree's left edge.
 	for row in 6:
 		var y := tr.position.y + TREE_TOP + row * ROW_H - 6
-		_t(Vector2(tr.position.x + 20, y), GameData.text("skills_gate") % int(layout.gates[row]), Color(UiSkin.DIM, 0.8), 13)
+		draw_string(UiSkin.font(), Vector2(tr.position.x + 20, y), GameData.text("skills_gate") % int(layout.gates[row]), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(UiSkin.DIM, 0.8))
 	var focused := str(cursor.get("key", ""))
 	# Arrows first (under the nodes): from each prerequisite's bottom to the skill's top; they bend across columns.
 	for n: Dictionary in t.nodes:
@@ -353,7 +353,11 @@ func _draw_node(r: Rect2, id: String, st: CharacterState) -> void:
 		_:
 			_border(r, border, 1.0, passive)
 	var name_c := UiSkin.HEAD if s == "placed" or s == "available" else UiSkin.DIM
-	_t(r.position + Vector2(10, 24 * UiSkin.text_scale), GameData.skill_name(id), name_c, 17, r.size.x - 18)
+	var slot0 := st.slots.find(id)
+	# Nodes keep their size like grid cells (S10): their text grows to 120% at most and trims with an ellipsis; the
+	# detail column shows it all.
+	var nfs := mini(UiSkin.fs(17), 20)
+	_fit(r.position + Vector2(10, 6), GameData.skill_name(id), nfs, r.size.x - (52.0 if slot0 >= 0 else 18.0), name_c)
 	var sub := ""
 	match s:
 		"placed", "available":
@@ -364,7 +368,7 @@ func _draw_node(r: Rect2, id: String, st: CharacterState) -> void:
 			sub = GameData.text("skills_needs_short")
 		"later":
 			sub = GameData.text("skills_later_short") % gate_of(id)
-	_t(r.position + Vector2(10, r.size.y - 12), sub, UiSkin.TEXT if s == "placed" else UiSkin.DIM, 14, r.size.x - 40)
+	_fit(r.position + Vector2(10, r.size.y - 10 - mini(UiSkin.fs(14), 17) * 1.3), sub, mini(UiSkin.fs(14), 17), r.size.x - 40, UiSkin.TEXT if s == "placed" else UiSkin.DIM)
 	if s == "gate" or s == "later" or s == "needs":
 		_lock(Vector2(r.end.x - 20, r.end.y - 22))
 	var slot := st.slots.find(id)
@@ -377,6 +381,14 @@ func _draw_node(r: Rect2, id: String, st: CharacterState) -> void:
 			var c := Vector2(nx, r.position.y + 10) if slot < 0 else Vector2(nx - 40, r.position.y + 10)
 			draw_colored_polygon(PackedVector2Array([c + Vector2(0, -4), c + Vector2(4, 0), c + Vector2(0, 4), c + Vector2(-4, 0)]), UiSkin.COLD)
 			nx -= 11.0
+
+## One line of text in a fixed width, trimmed with an ellipsis (its top at `p`).
+func _fit(p: Vector2, t: String, size: int, w: float, c: Color) -> void:
+	var line := TextLine.new()
+	line.width = w
+	line.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	line.add_string(t, UiSkin.font(), size)
+	line.draw(get_canvas_item(), p, c)
 
 func _border(r: Rect2, c: Color, w: float, round: bool) -> void:
 	if round:

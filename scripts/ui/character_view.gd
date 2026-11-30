@@ -184,17 +184,17 @@ func _draw_survival(st: CharacterState, p: Player) -> void:
 		[GameData.text("cmp_stat_block"), "%d%%" % int(st.mod("block")), ""],
 	]
 	for r: Array in rows:
-		y += 14 + 30 * UiSkin.text_scale
+		y += 10 + 28 * UiSkin.text_scale
 		_t(Vector2(x, y), r[0], UiSkin.DIM, 18)
 		UiSkin.draw_header(self, Vector2(x + 200 * UiSkin.text_scale, y + 2), r[1], UiSkin.fs(28), UiSkin.HEAD)
 		if r[2] != "":
-			y += 22 * UiSkin.text_scale
+			y += 20 * UiSkin.text_scale
 			_t(Vector2(x, y), r[2], UiSkin.DIM, 15, SURVIVAL.size.x - 56)
-	y += 30 + 26 * UiSkin.text_scale
+	y += 22 + 22 * UiSkin.text_scale
 	_t(Vector2(x, y), GameData.text("char_resists"), UiSkin.DIM, 18)
 	var bw := SURVIVAL.size.x - 56 - 130 * UiSkin.text_scale
 	for res: String in ["fire", "cold", "blood", "rot"]:
-		y += 16 + 26 * UiSkin.text_scale
+		y += 10 + 24 * UiSkin.text_scale
 		var v := int(st.mod(res + "_resist") + st.mod("all_resist"))
 		_t(Vector2(x, y), GameData.text("res_" + res), UiSkin.TEXT, 18)
 		var bar := Rect2(x + 90 * UiSkin.text_scale, y - 14, bw, 14)
@@ -206,7 +206,7 @@ func _draw_survival(st: CharacterState, p: Player) -> void:
 		draw_rect(bar, UiSkin.IRON, false, 1.0)
 		var vt := ("%d%%" % v) if v >= 0 else ("−%d%%" % absi(v))
 		_t(Vector2(bar.end.x + 10, y), vt, UiSkin.HEAD if v >= 0 else UiSkin.RED.lightened(0.3), 20)
-	_t(Vector2(x, y + 30), GameData.text("char_resist_cap") % int(Rules.RESIST_CAP * 100.0), UiSkin.DIM, 14, SURVIVAL.size.x - 56)
+	_t(Vector2(x, y + 14 + 12 * UiSkin.text_scale), GameData.text("char_resist_cap") % int(Rules.RESIST_CAP * 100.0), UiSkin.DIM, 14, SURVIVAL.size.x - 56)
 
 func _draw_offence(st: CharacterState, p: Player) -> void:
 	var x := OFFENCE.position.x + 28
@@ -296,5 +296,13 @@ func _draw_attrs(st: CharacterState) -> void:
 
 func _draw_respec(_st: CharacterState) -> void:
 	UiSkin.draw_header(self, RESPEC.position + Vector2(28, 40), GameData.text("char_respec"), UiSkin.fs(20))
-	_t(RESPEC.position + Vector2(28, 74), GameData.text("char_respec_where") % Healer.RESPEC_FREE_UNTIL, UiSkin.DIM, 16, RESPEC.size.x - 56)
-	_t(RESPEC.position + Vector2(28, 74 + 26 * UiSkin.text_scale), GameData.text("char_respec_m5"), UiSkin.DIM, 15, RESPEC.size.x - 56)
+	var y := _wrap(RESPEC.position + Vector2(28, 52), GameData.text("char_respec_where") % Healer.RESPEC_FREE_UNTIL, 15, RESPEC.size.x - 56)
+	_wrap(Vector2(RESPEC.position.x + 28, y + 2), GameData.text("char_respec_m5"), 14, RESPEC.size.x - 56)
+
+## Wrapped text with its top at `p`; returns the y under it.
+func _wrap(p: Vector2, t: String, size: int, w: float) -> float:
+	var para := TextParagraph.new()
+	para.width = w
+	para.add_string(t, UiSkin.font(), UiSkin.fs(size))
+	para.draw(get_canvas_item(), p, UiSkin.DIM)
+	return p.y + para.get_size().y

@@ -68,6 +68,7 @@ var _figure_tex: Texture2D              ## assets/ui/doll_figure.png when presen
 var _figure_tried := false
 var _vendor_last := "shop"             ## in a shop: the vendor panel RT goes back to (his stock or the buyback)
 var card: ItemCard                      ## zone C (S3)
+var status_rects: Array[Rect2] = []     ## the status strip's cells as drawn (S10 tests: no overlap)
 var doll_drawn := {}                    ## slot -> how it was last drawn: {label, icon: "full" / "outline"} (tests)
 ## S4: the compare toggle (L3 / Shift / the card's chip). A mode, not a layer: B never turns it off; it stays on across
 ## tabs, panels and menu openings for the session (D2: remember), unless Options says "always start off".
@@ -1100,7 +1101,7 @@ func _draw_pot_panel() -> void:
 	for row: Array in recipe_rows():
 		var para := TextParagraph.new()
 		para.width = w - 14
-		para.add_string(row[1], _font(), 15)
+		para.add_string(row[1], _font(), UiSkin.fs(15))
 		var h := para.get_size().y
 		var box := Rect2(rx - 6, ry, w + 6, h + 10)
 		var lit: bool = row[0] != "" and row[0] == pv.recipe
@@ -1114,7 +1115,7 @@ func _draw_pot_panel() -> void:
 	var y := maxf(stoke_rect().end.y, ry) + 14.0
 	var line := TextParagraph.new()
 	line.width = SIDE_RECT.size.x - 64
-	line.add_string(pv.text, _font(), 18)
+	line.add_string(pv.text, _font(), UiSkin.fs(18))
 	var lb := Rect2(SIDE_ORIGIN.x, y, SIDE_RECT.size.x - 40, line.get_size().y + 20)
 	draw_style_box(UiSkin.box("panel_inset"), lb)
 	line.draw(get_canvas_item(), lb.position + Vector2(12, 10), UiSkin.HEAD if pv.recipe != "" else UiSkin.DIM)
@@ -1211,7 +1212,7 @@ func _draw_materials() -> void:
 			UiSkin.draw_header(self, SIDE_ORIGIN + Vector2(0, 3 * C + 34), "%s  ·  %d" % [fit.display_name().replace(" (%d)" % fit.count, ""), n], 20)
 	var help := TextParagraph.new()
 	help.width = SIDE_RECT.size.x - 40
-	help.add_string(GameData.text("materials_help"), _font(), 15)
+	help.add_string(GameData.text("materials_help"), _font(), UiSkin.fs(15))
 	help.draw(get_canvas_item(), SIDE_ORIGIN + Vector2(0, 3 * C + 50), UiSkin.DIM)
 
 ## Zone D: Life, Warmth, Defence, the four resistances and the loot filter.
@@ -1224,11 +1225,29 @@ func _draw_status(st: CharacterState) -> void:
 	for r: String in ["fire", "cold", "blood", "rot"]:
 		cells.append([GameData.text("res_" + r), "%d%%" % int(st.mod(r + "_resist") + st.mod("all_resist"))])
 	cells.append([GameData.text("opt_filter"), GameData.text("filter_" + st.filter)])
-	var widths := [130.0, 130.0, 230.0, 110.0, 110.0, 110.0, 110.0, 200.0]
+	# Each cell as wide as its text; at a bigger text size the strip shrinks its type until the cells fit (S10: no overlap).
+	var room := STATUS_RECT.size.x - 56.0
+	var k := 1.0
+	var widths: Array[float] = []
+	for i in 10:
+		widths.clear()
+		var total := 0.0
+		for c: Array in cells:
+			var w := maxf(UiSkin.text_width(c[0], int(UiSkin.fs(16) * k)), UiSkin.header_font().get_string_size(c[1], HORIZONTAL_ALIGNMENT_LEFT, -1, int(UiSkin.fs(28) * k)).x) + 34.0 * k
+			widths.append(w)
+			total += w
+		if total <= room:
+			var spare := (room - total) / cells.size()
+			for j in widths.size():
+				widths[j] += spare
+			break
+		k *= 0.92
+	status_rects.clear()
 	var x := STATUS_RECT.position.x + 28
 	for i in cells.size():
-		_text(Vector2(x, STATUS_RECT.position.y + 38), cells[i][0], UiSkin.DIM, 16)
-		UiSkin.draw_header(self, Vector2(x, STATUS_RECT.position.y + 78), cells[i][1], 28, UiSkin.HEAD)
+		_text(Vector2(x, STATUS_RECT.position.y + 38), cells[i][0], UiSkin.DIM, int(UiSkin.fs(16) * k))
+		UiSkin.draw_header(self, Vector2(x, STATUS_RECT.position.y + 78), cells[i][1], int(UiSkin.fs(28) * k), UiSkin.HEAD)
+		status_rects.append(Rect2(Vector2(x, STATUS_RECT.position.y + 14), Vector2(widths[i] - 34.0 * k, 72)))
 		x += widths[i]
 
 ## Zone C's item: the held one, else the one under the cursor (on the material tab, also an empty slot's material, so

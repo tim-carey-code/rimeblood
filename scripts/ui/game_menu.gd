@@ -154,6 +154,7 @@ func _ready() -> void:
 	hint_bar.size = HINT_RECT.size
 	frame.add_child(hint_bar)
 	_build_options()
+	apply_options()
 
 ## A tab page that is not custom-drawn: its content on a hide panel filling the body.
 func _page(title: String, content: Control) -> PanelContainer:
@@ -170,7 +171,70 @@ func show_message(t: String) -> void:
 	_msg_t = MSG_TIME
 	_msg.visible = true
 
+## S10 (UI_OVERHAUL_SPEC §12): the accessibility options, first on the Options tab. Text size 100 / 125 / 150%, the
+## rarity letters (D6: on) and the button glyphs (Xbox / PlayStation). They apply at once; session only until the game
+## has a settings file (owner 2026-11-30).
+var text_size_button: Button
+var letters_button: CheckButton
+var glyphs_button: Button
+const TEXT_SIZES: Array[float] = [1.0, 1.25, 1.5]
+
+func _build_accessibility() -> void:
+	var head := Label.new()
+	head.theme_type_variation = "HeaderLabel"
+	head.text = GameData.text("opt_accessibility")
+	_opt_box.add_child(head)
+	text_size_button = Button.new()
+	text_size_button.name = "TextSize"
+	text_size_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	text_size_button.pressed.connect(func() -> void:
+		set_text_size(TEXT_SIZES[wrapi(TEXT_SIZES.find(Tuning.text_size) + 1, 0, TEXT_SIZES.size())]))
+	_opt_box.add_child(text_size_button)
+	letters_button = CheckButton.new()
+	letters_button.name = "RarityLetters"
+	letters_button.text = GameData.text("opt_rarity_letters")
+	letters_button.button_pressed = Tuning.rarity_letters
+	letters_button.toggled.connect(func(on: bool) -> void:
+		Tuning.rarity_letters = on
+		apply_options())
+	_opt_box.add_child(letters_button)
+	glyphs_button = Button.new()
+	glyphs_button.name = "Glyphs"
+	glyphs_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	glyphs_button.pressed.connect(func() -> void:
+		set_glyph_set("playstation" if Tuning.glyph_set == "xbox" else "xbox"))
+	_opt_box.add_child(glyphs_button)
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(0, 16)
+	_opt_box.add_child(gap)
+	_sync_accessibility()
+
+func set_text_size(k: float) -> void:
+	Tuning.text_size = k
+	apply_options()
+
+func set_glyph_set(g: String) -> void:
+	Tuning.glyph_set = g
+	apply_options()
+
+## Applies the S10 options to every screen at once.
+func apply_options() -> void:
+	UiSkin.apply_options()
+	_msg.add_theme_font_size_override("font_size", UiSkin.fs(20))
+	_sync_accessibility()
+	for c: CanvasItem in [top_bar, hint_bar, inventory, inventory.card, character, skills]:
+		if c:
+			c.queue_redraw()
+
+func _sync_accessibility() -> void:
+	if text_size_button == null:
+		return
+	text_size_button.text = GameData.text("opt_text_size") % int(round(Tuning.text_size * 100.0))
+	letters_button.set_pressed_no_signal(Tuning.rarity_letters)
+	glyphs_button.text = GameData.text("opt_glyphs") % GameData.text("opt_glyphs_" + Tuning.glyph_set)
+
 func _build_options() -> void:
+	_build_accessibility()
 	var opts := [
 		["opt_damage_numbers", "damage_numbers"], ["opt_hit_stop", "hit_stop"],
 		["opt_lock_jump", "lock_jump_on_kill"], ["opt_thrall_spike", "thrall_debug_full"],

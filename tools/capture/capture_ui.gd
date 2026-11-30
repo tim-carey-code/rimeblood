@@ -84,6 +84,16 @@ func _ready() -> void:
 	view.set_cursor("pack", at.call("driftwood_staff"))
 	await _wait(10)
 	await _shot("inventory_compare_staff")
+	# S10: the inventory at 150% text, compare on (the card scrolls; nothing overlaps); then the same in PlayStation glyphs.
+	view.set_cursor("pack", bf)
+	menu.set_text_size(1.5)
+	await _wait(10)
+	await _shot("inventory_text150")
+	menu.set_glyph_set("playstation")
+	menu.set_text_size(1.0)
+	await _wait(10)
+	await _shot("inventory_playstation")
+	menu.set_glyph_set("xbox")
 	view.set_compare(false)
 	var balefire := Vector2i.ZERO
 	for it: Item in st.backpack.items():
@@ -150,6 +160,12 @@ func _ready() -> void:
 		menu.tabs.current_tab = t[0]
 		await _wait(10)
 		await _shot(t[1])
+	menu.set_text_size(1.5)
+	for t: Array in [[GameMenu.TAB_CHARACTER, "character_text150"], [GameMenu.TAB_SKILLS, "skills_text150"]]:
+		menu.tabs.current_tab = t[0]
+		await _wait(10)
+		await _shot(t[1])
+	menu.set_text_size(1.0)
 	menu.close()
 	get_tree().quit(0)
 

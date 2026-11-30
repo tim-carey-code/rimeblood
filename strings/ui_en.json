@@ -148,5 +148,11 @@
 	"skills_assign_title": "Put %s on a slot",
 	"skills_assign_press": "Press the button of the slot it goes on:",
 	"skills_assign_cancel": "%s cancels",
-	"skills_now_on": "(now on %s)"
+	"skills_now_on": "(now on %s)",
+	"opt_accessibility": "Accessibility",
+	"opt_text_size": "Text size: %d%%",
+	"opt_rarity_letters": "Rarity letters on items",
+	"opt_glyphs": "Button glyphs: %s",
+	"opt_glyphs_xbox": "Xbox",
+	"opt_glyphs_playstation": "PlayStation"
 }
