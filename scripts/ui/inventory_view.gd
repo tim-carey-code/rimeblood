@@ -110,6 +110,8 @@ func material_key(cell: Vector2i) -> String:
 func panel_name(sd: String) -> String:
 	if sd == "shop" and strip():
 		return GameData.text(strip().shop_title)
+	if sd == "stash" and shared():
+		return GameData.text("panel_personal")      # §5.6: Personal beside the material and shared tabs
 	return GameData.text("panel_" + sd)
 
 # --- Layout -------------------------------------------------------------------------------------
@@ -443,13 +445,26 @@ func tab_glyph(sd: String) -> String:
 		return Bindings.label("inv_use", true)
 	return ""
 
+## The side tabs' font size: 15, smaller (down to 12) until all of them fit between the LT and RT glyphs (the stash's six).
+func tab_fs() -> int:
+	var room := SIDE_RECT.size.x - 40.0 - (2.0 * (UiSkin.glyph_width("LT", 28.0) + 12.0) if sides.size() > 1 and not sides.has("shop") else 0.0)
+	for fs in range(TAB_FS, 11, -1):
+		var total := 0.0
+		for sd in tab_order():
+			var g := tab_glyph(sd)
+			total += UiSkin.text_width(panel_name(sd), fs) + 12.0 + (UiSkin.glyph_width(g, 24.0) + 6.0 if g != "" else 0.0) + 2.0
+		if total <= room:
+			return fs
+	return 12
+
 ## A side panel's tab in column A's header (between the LT and RT glyphs; in a shop each tab carries its own glyph).
 func side_tab_rect(sd: String) -> Rect2:
 	var shop := sides.has("shop")
+	var fs := tab_fs()
 	var x := SIDE_RECT.position.x + 20.0 + (UiSkin.glyph_width("LT", 28.0) + 12.0 if sides.size() > 1 and not shop else 0.0)
 	for other: String in tab_order():
 		var g := tab_glyph(other)
-		var w := UiSkin.text_width(panel_name(other), TAB_FS) + 12.0 + (UiSkin.glyph_width(g, 24.0) + 6.0 if g != "" else 0.0)
+		var w := UiSkin.text_width(panel_name(other), fs) + 12.0 + (UiSkin.glyph_width(g, 24.0) + 6.0 if g != "" else 0.0)
 		if other == sd:
 			return Rect2(Vector2(x, SIDE_RECT.position.y + 14), Vector2(w, 34))
 		x += (12.0 if shop else 2.0) + w
@@ -1017,7 +1032,7 @@ func _draw_side() -> void:
 			if pad:
 				UiSkin.draw_glyph(self, Vector2(tx, r.position.y + 5), g, 24.0)
 			tx += UiSkin.glyph_width(g, 24.0) + 6.0
-		_text(Vector2(tx, r.position.y + 23), panel_name(sd), UiSkin.HEAD if sd == side else UiSkin.DIM, TAB_FS)
+		_text(Vector2(tx, r.position.y + 23), panel_name(sd), UiSkin.HEAD if sd == side else UiSkin.DIM, tab_fs())
 	_draw_grid("side")
 	if side == "pot":
 		var sr := stoke_rect()
@@ -1080,7 +1095,17 @@ func _draw_materials() -> void:
 			draw_rect(r.grow(-2), Color(0.03, 0.04, 0.05, 0.72))
 		if n > 0:
 			_text(r.position + Vector2(5, C - 6), str(n), UiSkin.HEAD, 15)
-	_text(SIDE_ORIGIN + Vector2(0, 3 * C + 26), GameData.text("materials_help"), UiSkin.DIM, 15, SIDE_RECT.size.x - 40)
+	# The focused slot's name under the grid (§5.6), then the tab's help.
+	if cursor.area == "side":
+		var fk := material_key(cursor.key)
+		var fit := SharedStash.item_for(fk) if fk != "" else null
+		if fit:
+			var n := sh.count(fk) if sh else 0
+			UiSkin.draw_header(self, SIDE_ORIGIN + Vector2(0, 3 * C + 34), "%s  ·  %d" % [fit.display_name().replace(" (%d)" % fit.count, ""), n], 20)
+	var help := TextParagraph.new()
+	help.width = SIDE_RECT.size.x - 40
+	help.add_string(GameData.text("materials_help"), _font(), 15)
+	help.draw(get_canvas_item(), SIDE_ORIGIN + Vector2(0, 3 * C + 50), UiSkin.DIM)
 
 ## Zone D: Life, Warmth, Defence, the four resistances and the loot filter.
 func _draw_status(st: CharacterState) -> void:
@@ -1099,9 +1124,18 @@ func _draw_status(st: CharacterState) -> void:
 		UiSkin.draw_header(self, Vector2(x, STATUS_RECT.position.y + 78), cells[i][1], 28, UiSkin.HEAD)
 		x += widths[i]
 
-## Zone C's item: the held one, else the one under the cursor.
+## Zone C's item: the held one, else the one under the cursor (on the material tab, also an empty slot's material, so
+## the card can say none is stored).
 func card_item() -> Item:
-	return held if held else cursor_item()
+	if held:
+		return held
+	var it := cursor_item()
+	if it == null and cursor.area == "side" and side == "materials":
+		var k := material_key(cursor.key)
+		it = SharedStash.item_for(k) if k != "" else null
+		if it:
+			it.count = 0
+	return it
 
 ## Holding a Cinder over a host whose last empty socket it fills: the Forging that would form, if already known; else "".
 func forging_preview() -> String:
@@ -1116,7 +1150,10 @@ func forging_preview() -> String:
 	return f if f != "" and state().forgings_known.has(f) else ""
 
 ## What the card shows under the item (nothing since S4: the compare view replaces the always-on comparison).
-func draw_card_extra(_ci: ItemCard, _it: Item, y: float) -> float:
+func draw_card_extra(ci: ItemCard, it: Item, y: float) -> float:
+	if held == null and cursor.area == "side" and side == "materials" and shared():
+		var n := shared().count(material_key(cursor.key))
+		return ci._para(GameData.text("card_stored") % [n, SharedStash.MATERIAL_MAX], 18, UiSkin.TEXT if n > 0 else UiSkin.DIM, ItemCard.PAD, y + 4) + 8.0
 	return y
 
 # --- Compare (S4, UI_OVERHAUL_SPEC §6) --------------------------------------------------------------

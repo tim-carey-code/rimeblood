@@ -78,5 +78,7 @@
 	"hint_other_ring": "Other ring",
 	"hint_compare": "Compare",
 	"hint_compare_off": "Compare off",
-	"opt_compare_start_off": "Compare: always start off (else it is remembered)"
+	"opt_compare_start_off": "Compare: always start off (else it is remembered)",
+	"panel_personal": "Personal",
+	"card_stored": "In the material tab: %d (up to %d)"
 }

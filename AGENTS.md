@@ -184,7 +184,8 @@ Test scenes (each runs headless: `godot --headless --audio-driver Dummy --fixed-
   off-hand losses); S5 the shop in the frame (the stock under RT, the pot under Y, LT on the backpack, the other cursor
   as a dim outline, sell / buy / prices, Y to the pot and back)
 - `tools/tests/test_ui_check.tscn` (UI overhaul): `tools/play.sh ui`'s start: a new, never-saved level 11 hero between
-  the stash and Brannoc with points unspent and the kit for every menu pad check
+  the stash and Brannoc with points unspent and the kit for every menu pad check; S6 the stash in the frame on the pad (the six
+  tabs' order and fit, X to the open tab, material counts and the stored line)
 - `tools/tests/test_art.tscn` (M3): the pipeline's hero and hound as Godot imports them against `assets/art/manifest.json`, sockets, every clip moving the skeleton, the 3 weapons and the helm on and off through the inventory, tints on their slots only, the icons, the hound viewer's keys and the chain lash
 
 Test rules: tests extend `tools/tests/test_base.gd`, print `PASS`/`FAIL` lines and exit with the failure count.

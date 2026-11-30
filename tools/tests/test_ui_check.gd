@@ -1,13 +1,89 @@
 extends "res://tools/tests/test_base_m4a.gd"
 ## `tools/play.sh ui` (the UI overhaul's owner pad checks): the world started with `ui_check` gives a new level 11 hero,
 ## never saved, standing in Saltwick Hold between the stash and Brannoc with points unspent, gold and a kit that covers
-## every check of S1-S7. Run:
+## every check of S1-S7. Then, with that hero and the real joypad events of the tests' private pad, the slices that
+## need the world: S6 the stash in the frame (the six tabs' order on LT / RT, X to the open tab, the material counts).
+## Run:
 ##   godot --headless --audio-driver Dummy --fixed-fps 60 --path . res://tools/tests/test_ui_check.tscn
 
+const DEVICE := 7
+const BUTTONS := {"A": JOY_BUTTON_A, "B": JOY_BUTTON_B, "X": JOY_BUTTON_X, "Y": JOY_BUTTON_Y, "Start": JOY_BUTTON_START,
+	"up": JOY_BUTTON_DPAD_UP, "down": JOY_BUTTON_DPAD_DOWN, "left": JOY_BUTTON_DPAD_LEFT, "right": JOY_BUTTON_DPAD_RIGHT}
+const AXES := {"LT": JOY_AXIS_TRIGGER_LEFT, "RT": JOY_AXIS_TRIGGER_RIGHT}
+
+var w: Overworld
+var view: InventoryView
+
+## The project's joypad bindings copied for the tests' private pad (as test_inventory does).
+func bind_test_pad() -> void:
+	for prop in ProjectSettings.get_property_list():
+		var pname: String = prop.name
+		if not pname.begins_with("input/"):
+			continue
+		var action := pname.trim_prefix("input/")
+		if not InputMap.has_action(action):
+			continue
+		for e: InputEvent in ProjectSettings.get_setting(pname).events:
+			if e is InputEventJoypadButton or e is InputEventJoypadMotion:
+				var c := e.duplicate() as InputEvent
+				c.device = DEVICE
+				InputMap.action_add_event(action, c)
+
+func pad(button: String, times := 1) -> void:
+	for t in times:
+		for pressed in [true, false]:
+			var e: InputEvent
+			if AXES.has(button):
+				var m := InputEventJoypadMotion.new()
+				m.axis = AXES[button]
+				m.axis_value = 1.0 if pressed else 0.0
+				e = m
+			else:
+				var b := InputEventJoypadButton.new()
+				b.button_index = BUTTONS[button]
+				b.pressed = pressed
+				b.pressure = 1.0 if pressed else 0.0
+				e = b
+			e.device = DEVICE
+			Input.parse_input_event(e)
+			await frames(2)
+
+## The d-pad to a backpack cell (or onto the item covering it).
+func walk_pack(cell: Vector2i) -> void:
+	var bp := w.player.state.backpack
+	var target := bp.item_at(cell)
+	for i in 40:
+		var c: Variant = view.cursor.key
+		if view.cursor.area == "pack" and (c == cell or (target != null and bp.item_at(c) == target)):
+			return
+		if view.cursor.area != "pack":
+			await pad("right")
+			continue
+		if c.y < cell.y:
+			await pad("down")
+		elif c.y > cell.y:
+			await pad("up")
+		elif c.x < cell.x:
+			await pad("right")
+		else:
+			await pad("left")
+	check(false, "the d-pad reaches backpack cell %s" % str(cell))
+
+func pack_find(f: Callable) -> Item:
+	for it: Item in w.player.state.backpack.items():
+		if f.call(it):
+			return it
+	return null
+
 func run() -> void:
+	bind_test_pad()
+	await _start()
+	await _s6_stash()
+
+func _start() -> void:
 	Tuning.hit_stop = false
 	Tuning.whiteout = false
-	var w: Overworld = load("res://scenes/main/world.tscn").instantiate()
+	w = load("res://scenes/main/world.tscn").instantiate()
 	w.ui_check = true
 	w.save_path = "user://test_ui_check_unused.json"
 	add_child(w)
@@ -44,3 +120,61 @@ func run() -> void:
 	check(pack.filter(func(i: Item) -> bool: return i.kind == "cinder" and i.id == "smoor").size() == 3 and has.call(func(i: Item) -> bool: return i.kind == "tinder")
 		and has.call(func(i: Item) -> bool: return i.kind == "frozen"), "S7: 3 Smoor, Tinder and a Frozen block")
 	check(not FileAccess.file_exists(w.save_path), "nothing was written")
+	view = w.menu.inventory
+	w.player.device = Player.Device.PAD
+
+# --- S6: the stash in the frame -------------------------------------------------------------------------
+
+func _s6_stash() -> void:
+	var st := w.player.state
+	var menu := w.menu
+	w.open_stash()
+	await frames(3)
+	check(menu.is_open() and view.side == "stash" and view.panel_name("stash") == GameData.text("panel_personal"), "the stash opens on the Personal tab")
+	var seen: Array[String] = [view.side]
+	for i in 6:
+		await pad("RT")
+		seen.append(view.side)
+	check(seen == ["stash", "materials", "shared_1", "shared_2", "shared_3", "pot", "stash"],
+		"S6.1 RT steps Personal, Materials, Shared I, II, III, Hearth-Pot and wraps (%s)" % str(seen))
+	await pad("LT")
+	check(view.side == "pot", "LT steps back (to the Hearth-Pot)")
+	await pad("RT")
+	var last := view.side_tab_rect(view.tab_order()[-1])
+	var rt_x := InventoryView.SIDE_RECT.end.x - 18 - UiSkin.glyph_width("RT", 28.0)
+	check(view.tab_fs() >= 12 and last.end.x <= rt_x and view.side_tab_rect("stash").position.x >= InventoryView.SIDE_RECT.position.x + 20 + UiSkin.glyph_width("LT", 28.0),
+		"all six tabs fit between the LT and RT glyphs (font %d)" % view.tab_fs())
+	# S6.2: X moves an item to the open tab.
+	var knife := pack_find(func(i: Item) -> bool: return i.quality == "worn")
+	await walk_pack(st.backpack.pos_of(knife))
+	await pad("X")
+	check(st.stash.has(knife) and not st.backpack.has(knife), "S6.2 X moves the Worn knife to the Personal tab")
+	var ring := pack_find(func(i: Item) -> bool: return i.id == "ring" and i.quality == "rare")
+	await pad("RT", 2)
+	check(view.side == "shared_1", "(setup) RT twice: Shared I")
+	await walk_pack(st.backpack.pos_of(ring))
+	await pad("X")
+	check(w.shared.tabs[0].has(ring) and not st.backpack.has(ring), "X moves the Rare ring to Shared I")
+	# Materials: X deposits, the count updates; A on its slot takes one out.
+	await pad("LT")
+	check(view.side == "materials", "(setup) LT: Materials")
+	var smoor := pack_find(func(i: Item) -> bool: return i.kind == "cinder" and i.id == "smoor")
+	var n0 := w.shared.count("cinder:smoor")
+	await walk_pack(st.backpack.pos_of(smoor))
+	await pad("X")
+	check(w.shared.count("cinder:smoor") == n0 + 1 and not st.backpack.has(smoor), "S6.2 X puts a Smoor in the material tab: its count goes %d -> %d" % [n0, n0 + 1])
+	var slot := SharedStash.material_keys().find("cinder:smoor")
+	view.set_cursor("side", Vector2i(slot % InventoryView.MAT_COLS, slot / InventoryView.MAT_COLS))
+	await frames(3)
+	check(view.card.lines_drawn.has(GameData.text("card_stored") % [n0 + 1, SharedStash.MATERIAL_MAX]), "on its slot the card says how many are stored")
+	await pad("A")
+	check(view.held != null and view.held.id == "smoor" and w.shared.count("cinder:smoor") == n0, "A on the slot takes one out (the count goes back)")
+	await pad("B")
+	check(view.held == null and st.backpack.items().any(func(i: Item) -> bool: return i.id == "smoor"), "B puts the held Smoor in the backpack")
+	var empty := SharedStash.material_keys().find("gem:jet_rough")
+	if empty >= 0 and w.shared.count("gem:jet_rough") == 0:
+		view.set_cursor("side", Vector2i(empty % InventoryView.MAT_COLS, empty / InventoryView.MAT_COLS))
+		await frames(3)
+		check(view.card.lines_drawn.has(GameData.text("card_stored") % [0, SharedStash.MATERIAL_MAX]), "an empty material slot's card names it and says none are stored")
+	await pad("B")
+	check(not menu.is_open(), "(cleanup) B closes the stash")
