@@ -129,6 +129,22 @@ func _s2_inventory() -> void:
 	check(InventoryView.C == 64.0 and view.cell_rect("pack", Vector2i(9, 3)) == Rect2(InventoryView.PACK_ORIGIN + Vector2(9, 3) * 64.0, Vector2(64, 64)),
 		"S2 backpack cells are 64 px (D7): 10 x 4 = 640 x 256")
 	check(InventoryView.PACK_RECT.encloses(Rect2(InventoryView.PACK_ORIGIN, Vector2(640, 256))), "the backpack grid sits inside its panel")
+	# Owner playtest: the grid's lines are exactly the item cells' edges (backpack and a 56 px side grid), at any scale.
+	var aligned := true
+	for area: String in ["pack", "side"]:
+		var gl := view.grid_lines(area)
+		var gg := view.grid(area)
+		for y in gg.height:
+			for x in gg.width:
+				var cr := view.cell_rect(area, Vector2i(x, y))
+				aligned = aligned and is_equal_approx(gl.x[x], cr.position.x) and is_equal_approx(gl.x[x + 1], cr.end.x) \
+					and is_equal_approx(gl.y[y], cr.position.y) and is_equal_approx(gl.y[y + 1], cr.end.y)
+	st.backpack.place(st.new_item(Item.make_equip("quilted_coat", "plain", 1)), Vector2i(3, 1))
+	var coat_r := view.item_rect("pack", st.backpack.item_at(Vector2i(3, 1)))
+	var pl := view.grid_lines("pack")
+	check(aligned and pl.x.has(coat_r.position.x) and pl.x.has(coat_r.end.x) and pl.y.has(coat_r.position.y) and pl.y.has(coat_r.end.y),
+		"the grid's lines are the cells' edges, and a 2 x 3 coat's frame lies on them")
+	st.backpack.clear()
 	# The paper doll in the D2 / PoE arrangement (UI_STYLE_SHEET "Paper doll slots").
 	var d := func(sl: String) -> Rect2: return InventoryView.doll_rect(sl)
 	var inside := true

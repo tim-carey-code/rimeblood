@@ -169,6 +169,8 @@ static func theme() -> Theme:
 
 ## A hide panel with bone corners (the top-left one may carry the one red-vein accent a screen allows).
 static func draw_panel(ci: CanvasItem, r: Rect2, corners := true, vein := false) -> void:
+	# An opaque base under the hide (owner playtest 2026-11-30: the textures' own alpha let map text bleed through).
+	ci.draw_rect(r.grow(-6), Color(BG, 0.97))
 	ci.draw_style_box(box("panel_hide"), r)
 	if corners:
 		draw_corners(ci, r, vein)

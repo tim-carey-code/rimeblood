@@ -1114,17 +1114,36 @@ func _draw_grid(area: String) -> void:
 	if area == "side" and side == "materials":
 		_draw_materials()
 		return
-	var o := _origin(area)
 	var c := cs(area)
-	var whole := Rect2(o, Vector2(g.width, g.height) * c)
-	UiSkin.draw_inset(self, whole.grow(4))
-	for x in g.width + 1:
-		draw_line(o + Vector2(x * c, 0), o + Vector2(x * c, g.height * c), Color(UiSkin.IRON, 0.55), 1.0)
-	for y in g.height + 1:
-		draw_line(o + Vector2(0, y * c), o + Vector2(g.width * c, y * c), Color(UiSkin.IRON, 0.55), 1.0)
+	# Owner playtest 2026-11-30: the backing and the lines come from the same origin and pitch as the items (cell_rect),
+	# never from a texture's own border (the textured inset's stitched band sat inside the grid and read as lines the
+	# items straddled). A flat, exact backing; a rim on the grid's edge.
+	var lines := grid_lines(area)
+	var whole := Rect2(Vector2(lines.x[0], lines.y[0]), Vector2(lines.x[-1] - lines.x[0], lines.y[-1] - lines.y[0]))
+	draw_rect(whole, Color(0.02, 0.028, 0.033, 0.96))
+	for x: float in lines.x:
+		draw_line(Vector2(x, whole.position.y), Vector2(x, whole.end.y), Color(UiSkin.IRON, 0.55), 1.0)
+	for y: float in lines.y:
+		draw_line(Vector2(whole.position.x, y), Vector2(whole.end.x, y), Color(UiSkin.IRON, 0.55), 1.0)
+	draw_rect(whole.grow(1), Color(UiSkin.IRON, 0.9), false, 2.0)
 	for e: Dictionary in g.entries():
 		var it: Item = e.item
-		_frame(Rect2(o + Vector2(e.pos) * c, Vector2(it.size()) * c), it)
+		_frame(item_rect(area, it), it)
+
+## The x and y positions of a grid's cell lines: exactly the edges of its cell_rect()s (so items sit between them).
+func grid_lines(area: String) -> Dictionary:
+	var g := grid(area)
+	var xs: Array[float] = []
+	var ys: Array[float] = []
+	if g == null:
+		return {"x": xs, "y": ys}
+	for x in g.width:
+		xs.append(cell_rect(area, Vector2i(x, 0)).position.x)
+	xs.append(cell_rect(area, Vector2i(g.width - 1, 0)).end.x)
+	for y in g.height:
+		ys.append(cell_rect(area, Vector2i(0, y)).position.y)
+	ys.append(cell_rect(area, Vector2i(0, g.height - 1)).end.y)
+	return {"x": xs, "y": ys}
 
 ## The material tab: each material's slot with its icon and count (empty slots dim).
 func _draw_materials() -> void:

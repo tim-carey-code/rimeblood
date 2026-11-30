@@ -8,7 +8,8 @@ extends Node
 ##   env -u WAYLAND_DISPLAY VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json \
 ##     xvfb-run -a -s "-screen 0 1920x1080x24" godot --display-driver x11 --audio-driver Dummy --resolution 1920x1080 \
 ##     --path . res://tools/capture/capture_ui.tscn -- out=$HOME/.local/share/openclaw/rimeblood/ui-overhaul/build-shots
-## `shots=a,b` picks shots by name; `prefix=` prefixes the file names.
+## `shots=a,b` picks shots by name; `prefix=` prefixes the file names; `window=1280x720` renders at another window size
+## (run xvfb and --resolution at that size too).
 
 var out_dir := ""
 var prefix := ""
@@ -39,7 +40,12 @@ func _ready() -> void:
 		get_tree().quit(1)
 		return
 	DirAccess.make_dir_recursive_absolute(out_dir)
-	get_window().size = Vector2i(1920, 1080)
+	var win := Vector2i(1920, 1080)
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("window="):
+			var wh := a.trim_prefix("window=").split("x")
+			win = Vector2i(int(wh[0]), int(wh[1]))
+	get_window().size = win
 	Tuning.hit_stop = false
 	Tuning.whiteout = false
 	world = load("res://scenes/main/world.tscn").instantiate()
