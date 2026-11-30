@@ -46,6 +46,8 @@ var _repeat_t := 0.0
 var _mouse_mode := false
 var _mouse_pos := Vector2.ZERO
 var _msg_t := 0.0
+var _shop_pack := Vector2i.ZERO
+var _shop_stock := Vector2i.ZERO
 const MAT_COLS := 8                 ## the material tab: one slot per material, 8 a row (M4a)
 var _mat_grid := InventoryGrid.new(MAT_COLS, 3)   ## empty: the cursor walks it; the counts live in the shared stash
 var _armed := false                 ## A / X / Y act only after being released once since opening (the A that
@@ -165,6 +167,8 @@ func open(panel := "pot") -> void:
 		sides.append(panel)
 	side = panel if sides.has(panel) else "pot"
 	cursor = {"area": "pack", "key": Vector2i.ZERO}
+	_shop_pack = Vector2i.ZERO
+	_shop_stock = Vector2i.ZERO
 	_armed = false
 	drop_armed = null
 	_build_nodes()
@@ -187,6 +191,24 @@ func cycle_side(step: int) -> void:
 		cursor = {"area": "side", "key": Vector2i.ZERO}
 	_build_nodes()
 	queue_redraw()
+
+func panel_trigger(step: int) -> void:
+	if not sides.has("shop"):
+		cycle_side(step)
+		return
+	_mouse_mode = false
+	drop_armed = null
+	if cursor.area == "pack":
+		_shop_pack = cursor.key
+	elif cursor.area == "side" and side == "shop":
+		_shop_stock = cursor.key
+	if side != "shop":
+		cycle_side(sides.find("shop") - sides.find(side))
+	if step < 0:
+		set_cursor("pack", _shop_pack)
+	else:
+		set_cursor("side", _shop_stock)
+
 
 func set_cursor(area: String, key: Variant) -> void:
 	cursor = {"area": area, "key": key}
@@ -234,9 +256,9 @@ func _process(delta: float) -> void:
 		_mouse_mode = false
 		drop_action()
 	if Input.is_action_just_pressed("inv_prev_panel"):
-		cycle_side(-1)
+		panel_trigger(-1)
 	if Input.is_action_just_pressed("inv_next_panel"):
-		cycle_side(1)
+		panel_trigger(1)
 	queue_redraw()
 
 func _gui_input(event: InputEvent) -> void:
@@ -578,6 +600,10 @@ func use_action() -> void:
 	var it := cursor_item()
 	if it and it.kind == "potion" and (cursor.area == "pack" or (cursor.area == "side" and side != "shop")):
 		_drink(it, grid(cursor.area))
+	elif side == "shop":
+		if cursor.area == "side":
+			_shop_stock = cursor.key
+		cycle_side(sides.find("pot") - sides.find(side))
 	elif side == "pot":
 		stoke()
 	queue_redraw()
@@ -701,8 +727,17 @@ func _frame(r: Rect2, it: Item) -> void:
 	if it:
 		ItemIcons.draw(self, it, r.grow(-6))
 		draw_rect(r.grow(-2), it.colour(), false, 2.0)
+		_socket_pips(r.position + Vector2(6, r.size.y - 9), it)
 	else:
 		draw_rect(r.grow(-2), Color(0.25, 0.25, 0.28), false, 1.0)
+
+func _socket_pips(at: Vector2, it: Item) -> void:
+	for i in it.sockets:
+		var filled := i < it.socketed.size()
+		var r := Rect2(at + Vector2(i * 7, 0), Vector2(5, 5))
+		draw_rect(r.grow(1), Color(0.05, 0.05, 0.06))
+		draw_rect(r, Color(1, 0.9, 0.65), filled)
+
 
 func _draw() -> void:
 	if world == null:
@@ -748,6 +783,8 @@ func _draw() -> void:
 		draw_rect(hr, held.colour(), false, 2.0)
 	_draw_tooltip()
 	var help := GameData.text("inv_help_pad") if world.player.device == Player.Device.PAD else GameData.text("inv_help_kbm")
+	if sides.has("shop") and world.player.device == Player.Device.PAD:
+		help = help.replace("LT / RT side panel", GameData.text("inv_shop_triggers")).replace("Y stoke or drink", GameData.text("inv_shop_use"))
 	_text(Vector2(24, 740), help, Color(0.6, 0.6, 0.62), 14)
 	if _msg_t > 0.0:
 		_text(Vector2(24, 770), last_message, Color(1, 0.9, 0.6), 18)
@@ -793,6 +830,10 @@ func _draw_tooltip() -> void:
 	var y := TIP_ORIGIN.y
 	if it:
 		var lines := it.describe()
+		if it.sockets > 0:
+			_socket_pips(TIP_ORIGIN + Vector2(0, -27), it)
+		if not held and cursor.area != "doll" and it.is_equipment():
+			_draw_comparison(it)
 		for i in lines.size():
 			_text(Vector2(TIP_ORIGIN.x, y), lines[i], it.colour() if i == 0 else Color(0.82, 0.8, 0.76), 20 if i == 0 else 15)
 			y += 26 if i == 0 else 20
@@ -808,3 +849,43 @@ func _draw_tooltip() -> void:
 			"%s: %s" % [GameData.text("opt_filter"), GameData.text("filter_" + st.filter)]]:
 		_text(Vector2(TIP_ORIGIN.x, sy), l, Color(0.75, 0.73, 0.7), 15)
 		sy += 22
+
+
+## Item-local values only: this is not a prediction of skill DPS or a two-hand loadout swap.
+static func comparison_deltas(candidate: Item, worn: Item) -> Dictionary:
+	var stats := candidate.mods()
+	var old := worn.mods() if worn else {}
+	var dmg := candidate.weapon_damage() * (1.0 + candidate.enhanced_damage() * 0.01)
+	var old_dmg := worn.weapon_damage() * (1.0 + worn.enhanced_damage() * 0.01) if worn else Vector2.ZERO
+	for key: String in old:
+		stats[key] = float(stats.get(key, 0)) - float(old[key])
+	for key: String in stats.keys():
+		if is_zero_approx(float(stats[key])):
+			stats.erase(key)
+	if not dmg.is_equal_approx(old_dmg):
+		stats["weapon_min"] = snappedf(dmg.x - old_dmg.x, 0.01)
+		stats["weapon_max"] = snappedf(dmg.y - old_dmg.y, 0.01)
+	return stats
+
+
+func _draw_comparison(it: Item) -> void:
+	var slot: String = it.base().slot
+	var slots: Array = ["ring_l", "ring_r"] if slot == "ring" else [slot]
+	for i in slots.size():
+		var worn: Item = state().equipment.get(slots[i])
+		var x := TIP_ORIGIN.x + 300.0 + i * 230.0
+		var y := TIP_ORIGIN.y
+		_text(Vector2(x, y), "%s — %s" % [GameData.text("tip_equipped_compare"), GameData.text("slot_" + slots[i])], Color(1, 0.9, 0.65), 15)
+		y += 23
+		var name := worn.display_name() if worn else GameData.text("tip_empty_slot")
+		draw_string(_font(), Vector2(x, y), name, HORIZONTAL_ALIGNMENT_LEFT, 215, 15)
+		y += 24
+		var delta := comparison_deltas(it, worn)
+		if delta.is_empty():
+			_text(Vector2(x, y), GameData.text("tip_no_stat_change"), Color(0.82, 0.8, 0.76), 14)
+		for key: String in delta:
+			var value := float(delta[key])
+			var label: String = key.replace("_", " ").capitalize()
+			var line := "%s%s  %s" % ["+" if value > 0 else "", str(value), label]
+			draw_string(_font(), Vector2(x, y), line, HORIZONTAL_ALIGNMENT_LEFT, 215, 14, Color(0.64, 0.88, 0.66) if value > 0 else Color(1, 0.66, 0.62))
+			y += 19
