@@ -2,6 +2,36 @@
 
 Each milestone ends with something for the owner to run. Newest first.
 
+## M4d: Frozen loot, Tinder and the Whiteout (the full run: about 75-90 minutes)
+
+Equipment now sometimes drops as a **Frozen block** (a cold-blue beam and a crack): 4% from monsters and chests, 8% in
+the Whiteout, 10% from bosses. Put a block and Tinder (Brannoc sells it) in the Hearth-Pot and Stoke: one Tinder burns
+and the item comes out, rolled from what was stored when it dropped. **Blackpine Wood** now has its **Whiteout**: 20
+minutes of storm, then 10 clear, in play time. The first storm comes 10 minutes after a new hero starts. While it is on,
+monsters there are your level + 2, packs are 30% bigger, kills give 25% more XP and 1.5x Cinders, and a Storm-Led elite
+comes every 2 minutes. The map shows the storm and the time left. What was built and checked:
+[M4D_RESULTS.md](M4D_RESULTS.md).
+
+The branch is local only (not pushed); your checkout shares it:
+```
+cd ~/Projects/rimeblood && git checkout --detach m4d/whiteout && tools/play.sh mill -- fresh
+```
+To see the storm at once: `tools/play.sh whiteout` (a new level 6 hero in Blackpine with the storm just begun; never
+saved). Add `-- whiteout_left=60 whiteout_speed=10` to watch it lift and come back quickly.
+
+### Try these (on the pad)
+1. **The whole run,** with a new hero: Saltwick to Skarrow. The plan expects 60-75 minutes and about level 10 at Skarrow.
+   Note your time, level, gear, retries and how long Skarrow took.
+2. **Farm Blackpine in both phases.** Does the storm feel harder but fair? Can you read every enemy and tell inside 12 m?
+3. **Thaw** a block with Tinder (X moves it into the pot, Y stokes), then with the mouse (click Stoke). Try it with no
+   Tinder too.
+4. **Finish a Forging,** ideally on a thawed base (Banked Fire: a 2-socket Plain or Fine lancet or dagger, Tallow then
+   Soot).
+5. **Both bosses' moves and Skarrow's three corpse denials** (use up, burn, 101 damage in the channel); does he fall
+   cleanly?
+6. **Performance:** `tools/bench/run_m4a_bench.sh` and `tools/bench/run_m4a_bench.sh --whiteout` at 1080p. Paste both
+   summaries.
+
 ## M4c: the Barrows and Skarrow (about 30-45 minutes)
 
 Behind the mill's fire there is now a **Barrow Door**. It stays sealed until the Sledge-Hound is dead. It leads down
