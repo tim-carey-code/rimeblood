@@ -21,7 +21,7 @@ hero standing by the mill's lit fire, with the hound already dead and 8 skill po
 he loads where you left him. `tools/play.sh barrows -- fresh` starts that slot over.
 
 To go straight to the boss, run `tools/play.sh skarrow_fight`. You get a level 10 hero at the Gnawing Hall's door with
-10 skill points to place and nothing saved; he wakes there again after a death.
+a socketed lancet, eight potions, and Drain and corpse-denial skills already on the hotbar. Nothing is saved; he wakes there again after a death.
 
 ### Try these
 1. **Down the Barrows.** Go through the Barrow Door (A, F or a click) and down all three floors (look for the warm

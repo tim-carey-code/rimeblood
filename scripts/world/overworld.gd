@@ -1090,10 +1090,7 @@ func _setup_hound_fight() -> void:
 
 # --- M4c: the Barrows' play steps -----------------------------------------------------------------------------------
 
-## `tools/play.sh skarrow_fight` (M4c owner check: "reach Skarrow at level 10 and see every move; deny his feast three
-## ways"): a new level 10 hero (3 Vitality and 2 Spirit a level placed; his skill points to place, the quest point
-## included: C / K), the hound slain and the mill relit, every waypoint to the Barrows' third floor found, a full belt,
-## at the Gnawing Hall's door. He wakes here after a death; nothing is saved.
+## Skarrow practice: a geared level 10 Drain hero at the hall door. Nothing is saved.
 func _setup_skarrow_fight() -> void:
 	var st := player.state
 	st.add_xp(Rules.xp_for_level(10) - st.xp)
@@ -1102,11 +1099,20 @@ func _setup_skarrow_fight() -> void:
 	st.stat_points = 0
 	st.quests["sledge_hound_slain"] = true
 	st.quests["frostgate_relit"] = true
-	st.skill_points += 1
+	st.ranks = {"open_vein": 4, "heartburst": 2, "red_mist": 1, "leech_bolt": 1, "raise_thrall": 1, "red_thaw": 1}
+	st.skill_points = 0
+	st.slots = ["basic_attack", "leech_bolt", "open_vein", "heartburst", "raise_thrall", "red_thaw"]
 	for id: String in ["saltwick", "drift_road", "blackpine", "frostgate_mill", "barrows_1", "barrows_3"]:
 		st.find_waypoint(id)
 	st.location = "gnawing_hall"
-	st.belt = ["blood", "blood", "warmth", "warmth"]
+	# Use real equipment so the damage bonuses are visible and survive a gear refresh.
+	var lancet := Item.make_equip("gutting_lancet", "magic", 10, 2)
+	lancet.affixes = [{"id": "steaming", "rank": 0, "value": 5}]
+	lancet.socketed.append(st.new_item(Item.make("cinder", "flint")))
+	lancet.socketed.append(st.new_item(Item.make("cinder", "char")))
+	st.equipment["main_hand"] = st.new_item(lancet)
+	st.equipment["belt"] = st.new_item(Item.make_equip("rope_belt", "plain", 10))
+	st.belt = ["blood", "blood", "warmth", "warmth", "blood", "blood", "warmth", "warmth"]
 	st.gear_changed()
 	player.refill()
 

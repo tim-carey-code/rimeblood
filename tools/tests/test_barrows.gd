@@ -100,8 +100,12 @@ func _play_modes() -> void:
 				and st.skill_points == 8 and st.waypoints.has("frostgate_mill") and w.current.place("Barrow Door") != null,
 				"play barrows: a level 8 hero at the lit mill, the hound slain, 8 skill points to place (%d), the Barrow Door behind the fire" % st.skill_points)
 		else:
-			check(w.current.zone_id == "gnawing_hall" and st.level == 10 and st.skill_points == 10 and not w.save_enabled and st.waypoints.has("barrows_3"),
-				"play skarrow_fight: a level 10 hero at the Gnawing Hall's door, 10 skill points to place (%d), never saved" % st.skill_points)
+			check(w.current.zone_id == "gnawing_hall" and st.level == 10 and st.skill_points == 0 and not w.save_enabled and st.waypoints.has("barrows_3"),
+				"play skarrow_fight: a level 10 hero at the Gnawing Hall's door, skills already placed, never saved")
+			check(st.mod("blood_damage") == 20.0 and st.mod("physical_damage") == 12.0 and st.belt_rows() == 2 and st.belt.count("blood") == 4 and st.belt.count("warmth") == 4,
+				"practice gear grants real damage bonuses and an eight-potion belt")
+			check(st.rank("open_vein") == 4 and st.slots.has("open_vein") and st.slots.has("raise_thrall") and st.slots.has("red_thaw"),
+				"the damage and corpse-denial skills are learned and on the hotbar")
 		w.queue_free()
 		await frames(2)
 		CharacterState.delete_save(SAVE)

@@ -17,7 +17,7 @@
 #   tools/play.sh barrows          # M4c: the Thaw Barrows and Skarrow in their own save slot (user://saves/m4c/): the first
 #                                  #   start is a level 8 hero by the mill's fire, the hound slain (the Barrow Door is behind
 #                                  #   the fire); then he loads. `tools/play.sh barrows -- fresh` starts that slot over.
-#   tools/play.sh skarrow_fight    # M4c: practise Skarrow: a new level 10 hero (skill points to place: C / K) at the
+#   tools/play.sh skarrow_fight    # M4c: practise Skarrow: a geared level 10 Drain hero with skills already slotted at the
 #                                  #   Gnawing Hall's door; he wakes there after a death; never saved
 # Extra arguments go to Godot, e.g. `tools/play.sh -- save=off` to play without touching your save.
 set -euo pipefail
