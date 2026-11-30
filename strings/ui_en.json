@@ -34,5 +34,18 @@
 	"res_fire": "Fire",
 	"res_cold": "Cold",
 	"res_blood": "Blood",
-	"res_rot": "Rot"
+	"res_rot": "Rot",
+	"card_cinder": "Cinder · rung %d",
+	"card_gem": "Gem",
+	"card_tinder": "Tinder",
+	"card_potion": "Draught",
+	"card_frozen": "Frozen",
+	"card_forging_banner": "%s · %s",
+	"card_socket_empty": "Empty",
+	"card_wrong_order": "Cinders only: no Forging (wrong order)",
+	"card_req_met": "Requires level %d · you are %d",
+	"card_req_unmet": "✕ Requires level %d · you are %d",
+	"card_gold_have": "you have %d",
+	"card_completes": "This completes %s",
+	"hint_scroll": "Scroll"
 }

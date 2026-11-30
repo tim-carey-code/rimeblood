@@ -2,7 +2,8 @@ extends "res://tools/tests/test_inventory.gd"
 ## The UI overhaul (docs/planning/UI_OVERHAUL_SPEC.md §13), slice by slice, through real joypad events on the tests'
 ## private pad (the pad helpers are test_inventory's): S1 the frame shell (top bar, hint bar from the bindings, the
 ## 1920 x 1080 reference scaled to the window, 92% panels, the texture slots); S2 the inventory's zones at 64 px, the
-## D2 / PoE paper doll and focus memory (test_inventory drives every shipped action on the new layout). Uses only
+## D2 / PoE paper doll and focus memory (test_inventory drives every shipped action on the new layout); S3 the detail
+## card, socket pips that differ by shape, the rarity frame patterns and letters. Uses only
 ## user://test_* saves. Run:
 ##   godot --headless --audio-driver Dummy --fixed-fps 60 --path . res://tools/tests/test_ui_frame.tscn
 
@@ -17,6 +18,7 @@ func run() -> void:
 	hero.state.level = 6
 	await _s1_frame()
 	await _s2_inventory()
+	await _s3_card()
 	CharacterState.delete_save(UI_SAVE)
 
 # --- S1: the frame shell ------------------------------------------------------------------------------
@@ -196,6 +198,111 @@ func _s2_inventory() -> void:
 	check(view.cursor.area == "doll" and view.cursor.key == "boots", "hovering the boots slot (bottom right) focuses it")
 	await press_key_action("inventory")
 	check(not menu.is_open(), "(cleanup) I closes the menu")
+
+# --- S3: the detail card, socket pips, rarity patterns and letters ----------------------------------------
+
+func _card_has(fragment: String) -> bool:
+	for l: String in view.card.lines_drawn:
+		if l.contains(fragment):
+			return true
+	return false
+
+func _rs(value: float, n: int) -> void:
+	var m := InputEventJoypadMotion.new()
+	m.axis = JOY_AXIS_RIGHT_Y
+	m.axis_value = value
+	m.device = DEVICE
+	Input.parse_input_event(m)
+	await frames(n)
+	var z := InputEventJoypadMotion.new()
+	z.axis = JOY_AXIS_RIGHT_Y
+	z.axis_value = 0.0
+	z.device = DEVICE
+	Input.parse_input_event(z)
+	await frames(2)
+
+func _s3_card() -> void:
+	var st := hero.state
+	st.backpack.clear()
+	st.level = 6
+	# S3.1: a Socketed Gutting Lancet with Balefire in one socket: a coal and a hollow ring.
+	var lancet := st.new_item(Item.make_equip("gutting_lancet", "plain", 6, 2))
+	lancet.socketed.append(Item.make("cinder", "bale"))
+	st.backpack.place(lancet, Vector2i(0, 0))
+	await pad("Start")
+	view.set_cursor("pack", Vector2i(0, 0))
+	await frames(3)
+	check(ItemMarks.pip_kind(lancet, 0) == "cinder" and ItemMarks.pip_kind(lancet, 1) == "empty", "S3.1 the lancet's pips: socket 1 a Cinder, socket 2 empty")
+	var tile := view.item_rect("pack", lancet)
+	var pc := ItemMarks.pip_centres(tile, lancet)
+	check(pc.size() == 2 and tile.has_point(pc[0]) and tile.has_point(pc[1]) and pc[0].y > tile.position.y + tile.size.y * 0.75 and pc[1].x > pc[0].x,
+		"the pips sit along the tile's bottom edge, left to right in socket order (10 px at 64 px cells)")
+	check(lancet.colour_id() == "socketed" and ItemMarks.letter(lancet) == "", "a Socketed item: thin single frame, no letter (the pips show it)")
+	check(_card_has(GameData.text("cinder_bale")) and _card_has(GameData.text("card_socket_empty")) and _card_has(GameData.text("quality_socketed")),
+		"the card lists the socket's Balefire and its bonus, then Empty, and prints the quality word (%s)" % str(view.card.lines_drawn))
+	# S3.2: a Rare and a Magic ring told apart without colour: the frame pattern and the letter.
+	var rare := st.new_item(Item.make_equip("ring", "rare", 6))
+	var magic := st.new_item(Item.make_equip("ring", "magic", 6))
+	check(ItemMarks.letters and ItemMarks.letter(rare) == "R" and ItemMarks.letter(magic) == "M" and ItemMarks.pattern(rare) == "double" and ItemMarks.pattern(magic) != "double",
+		"S3.2 Rare and Magic rings differ by letter (R / M, on by default) and by frame (double vs single)")
+	var want := {"worn": ["dotted", "W"], "fine": ["tick", "+"], "magic": ["single2", "M"], "rare": ["double", "R"], "set": ["notched", "S"],
+		"unique": ["studded", "U"], "forging": ["ember", "F"], "frozen": ["dashed", "*"], "plain": ["single", ""], "socketed": ["single", ""]}
+	var table_ok := true
+	for q: String in want:
+		table_ok = table_ok and ItemMarks.PATTERNS.get(q) == want[q][0] and ItemMarks.LETTERS.get(q, "") == want[q][1]
+	check(table_ok, "every quality has §12's frame pattern and letter (Frozen: a drawn snowflake)")
+	# The requirement: met, then unmet with a cross (not colour only).
+	check(_card_has(GameData.text("card_req_met") % [lancet.req_level(), 6]), "the card says the requirement and your level")
+	var staff := st.new_item(Item.make_equip("driftwood_staff", "plain", 6, 0))
+	st.backpack.place(staff, Vector2i(2, 0))
+	st.level = 1
+	view.set_cursor("pack", Vector2i(2, 0))
+	await frames(3)
+	check(_card_has("✕") and _card_has(GameData.text("card_req_unmet") % [staff.req_level(), 1]), "an unmet requirement shows a cross: %s" % (GameData.text("card_req_unmet") % [staff.req_level(), 1]))
+	st.level = 6
+	# The card scrolls on RS and the wheel when it is taller than the panel.
+	var full := view.card.size
+	view.card.size = Vector2(full.x, 160)
+	view.set_cursor("pack", Vector2i(0, 0))
+	await frames(3)
+	check(view.card.max_scroll() > 0.0 and view.card.scroll == 0.0, "(setup) a short card has room to scroll")
+	await _rs(1.0, 20)
+	var down := view.card.scroll
+	check(down > 0.0, "RS down scrolls the detail card (%.0f px)" % down)
+	await _rs(-1.0, 40)
+	check(view.card.scroll == 0.0, "RS up scrolls it back to the top")
+	await _mouse_event(InventoryView.CARD_RECT.get_center(), MOUSE_BUTTON_WHEEL_DOWN)
+	check(view.card.scroll > 0.0, "the mouse wheel over the card scrolls it")
+	view.card.size = full
+	# A Cinder's ladder number; the wrong-order note; the Forging banner; the socketing preview.
+	check(ItemMarks.ladder(Item.make("cinder", "soot")) == 1 and ItemMarks.ladder(Item.make("cinder", "bale")) == 10, "Cinders carry their ladder rung (Soot 1 ... Balefire 10)")
+	var wrong := st.new_item(Item.make_equip("gutting_lancet", "plain", 6, 2))
+	wrong.socketed.append(Item.make("cinder", "soot"))
+	wrong.socketed.append(Item.make("cinder", "tallow"))
+	check(ItemCard.wrong_order(wrong) and not ItemCard.wrong_order(lancet), "two Cinders in the wrong order: the card notes no Forging (plan §6 rule 5)")
+	var host := st.new_item(Item.make_equip("gutting_lancet", "plain", 6, 2))
+	host.socketed.append(Item.make("cinder", "tallow"))
+	var soot := st.new_item(Item.make("cinder", "soot"))
+	st.backpack.place(host, Vector2i(4, 0))
+	st.backpack.place(soot, Vector2i(6, 0))
+	st.forgings_known.erase("banked_fire")
+	await _walk_to_pack(Vector2i(6, 0))
+	await pad("A")
+	await _walk_to_pack(Vector2i(4, 0))
+	check(view.held == soot and view.forging_preview() == "", "holding Soot over Tallow-in-a-lancet: an unknown Forging is not revealed")
+	st.forgings_known.append("banked_fire")
+	await frames(3)
+	check(view.forging_preview() == "banked_fire" and _card_has(GameData.text("card_completes") % GameData.text("forging_banked_fire")),
+		"once known, the card says: This completes Banked Fire")
+	await pad("A")
+	await frames(3)
+	check(host.forging == "banked_fire", "(setup) A sockets it and Banked Fire forms")
+	view.set_cursor("pack", Vector2i(4, 0))
+	await frames(3)
+	check(_card_has(GameData.text("card_forging_banner") % [GameData.text("forging_banked_fire"), "%s → %s" % [GameData.text("cinder_tallow"), GameData.text("cinder_soot")]]),
+		"the card's Forging banner: Banked Fire · Tallow → Soot")
+	await pad("B")
+	check(not strip.menu.is_open(), "(cleanup) B closes the menu")
 
 func _mouse_at(c: Control, local: Vector2, button := MOUSE_BUTTON_NONE) -> void:
 	var gp := c.get_global_transform_with_canvas() * local

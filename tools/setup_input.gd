@@ -98,6 +98,9 @@ func _actions() -> Dictionary:
 		# buttons while open), pressed twice to confirm so it is never done by accident. The mouse drops by a click
 		# outside the panel with an item held; G does the same as R3 on the keyboard.
 		"inv_drop": [_pad_button(JOY_BUTTON_RIGHT_STICK), _key(KEY_G)],
+		# UI overhaul S3: the right stick (up / down) scrolls the detail card; PageUp / PageDown and the mouse wheel too.
+		"menu_scroll_up": [_axis(JOY_AXIS_RIGHT_Y, -1.0), _key(KEY_PAGEUP)],
+		"menu_scroll_down": [_axis(JOY_AXIS_RIGHT_Y, 1.0), _key(KEY_PAGEDOWN)],
 		# Debug: cycle the crowd mode (Back now toggles item labels, as plan §3 says), the perf overlay, the minion
 		# spike (Thrall cap 16), damage numbers, and two M1b debug drops (The Last Wick; a Tallow and a Soot).
 		"debug_crowd_mode": [_key(KEY_F2)],

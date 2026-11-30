@@ -77,6 +77,10 @@ func _ready() -> void:
 	st.backpack.place(st.new_item(Loot.make_unique("the_last_wick")), Vector2i(6, 2))
 	var worn := st.new_item(Item.make_equip("skinning_knife", "worn", 2))
 	st.backpack.place(worn, Vector2i(8, 1))
+	# S3.1's check item: a Socketed Gutting Lancet with Balefire in one of its two sockets.
+	var sock := st.new_item(Item.make_equip("gutting_lancet", "plain", 4, 2))
+	sock.socketed.append(Item.make("cinder", "bale"))
+	st.backpack.place(sock, Vector2i(9, 0))
 	st.gear_changed()
 	var menu := strip.menu
 	var view := menu.inventory
@@ -98,8 +102,9 @@ func _ready() -> void:
 		await _wait(10)
 		await _shot("inventory_compare_staff")
 		view.call("set_compare", false)
-	view.set_cursor("pack", Vector2i(1, 0))
+	view.set_cursor("pack", Vector2i(9, 0))
 	await _wait(10)
+	await _shot("inventory_socketed")
 	await _shot("inventory_greyscale", true)
 	for t: Array in [[GameMenu.TAB_CHARACTER, "character"], [GameMenu.TAB_SKILLS, "skills"], [GameMenu.TAB_OPTIONS, "options"]]:
 		menu.tabs.current_tab = t[0]

@@ -66,6 +66,8 @@ var _last_cursor := {"area": "pack", "key": Vector2i.ZERO}   ## where the cursor
 var _figure: DollFigure                 ## the Leechwright behind the doll's slots (null headless: a silhouette is drawn)
 var _figure_tex: Texture2D              ## assets/ui/doll_figure.png when present
 var _figure_tried := false
+var card: ItemCard                      ## zone C (S3)
+const SCROLL_SPEED := 700.0             ## px a second while RS is held over the card
 const MAT_COLS := 8                 ## the material tab: one slot per material, 8 a row (M4a)
 var _mat_grid := InventoryGrid.new(MAT_COLS, 3)   ## empty: the cursor walks it; the counts live in the shared stash
 var _armed := false                 ## A / X / Y act only after being released once since opening (the A that
@@ -76,6 +78,12 @@ func _ready() -> void:
 	focus_mode = Control.FOCUS_ALL
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	custom_minimum_size = Vector2(1856, 880)
+	card = ItemCard.new()
+	card.name = "ItemCard"
+	card.view = self
+	card.position = CARD_RECT.position + Vector2(6, 8)
+	card.size = CARD_RECT.size - Vector2(12, 16)
+	add_child(card)
 	_build_nodes()
 
 func state() -> CharacterState:
@@ -304,6 +312,9 @@ func _process(delta: float) -> void:
 				move(DIRS[_repeat_action])
 		else:
 			_repeat_action = ""
+	var sc := Input.get_action_strength("menu_scroll_down") - Input.get_action_strength("menu_scroll_up")
+	if absf(sc) > 0.2:
+		card.scroll_by(sc * SCROLL_SPEED * delta)
 	if not _armed:
 		_armed = not (Input.is_action_pressed("inv_select") or Input.is_action_pressed("inv_quick") or Input.is_action_pressed("inv_use") or Input.is_action_pressed("inv_drop"))
 		queue_redraw()
@@ -333,6 +344,10 @@ func _gui_input(event: InputEvent) -> void:
 		if not n.is_empty():
 			cursor = {"area": n.area, "key": n.key}
 			_remember()
+		accept_event()
+	elif event is InputEventMouseButton and event.pressed and (event.button_index == MOUSE_BUTTON_WHEEL_UP or event.button_index == MOUSE_BUTTON_WHEEL_DOWN):
+		if CARD_RECT.has_point(event.position):
+			card.scroll_by(60.0 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -60.0)
 		accept_event()
 	elif event is InputEventMouseButton and event.pressed:
 		_mouse_mode = true
@@ -793,20 +808,24 @@ func _text(p: Vector2, t: String, col := UiSkin.TEXT, size := 18, width := -1.0)
 	draw_string(_font(), p, t, HORIZONTAL_ALIGNMENT_LEFT, width, size, col)
 
 ## An item in its box: the slot frame, the icon, the rarity border.
+## An item in its box (S3): the slot frame, the icon, the rarity border in its pattern with the corner letter, the socket
+## pips, a Cinder's ladder number. While a Cinder or gem is held, hosts with an empty socket get a hollow ring in the
+## corner and everything else dims (§7, socketing feedback).
 func _frame(r: Rect2, it: Item, see_through := false) -> void:
 	UiSkin.draw_slot(self, r, see_through)
-	if it:
-		ItemIcons.draw(self, it, r.grow(-7))
-		draw_rect(r.grow(-1.5), it.colour(), false, 2.0)
-		_socket_pips(r, it)
-
-## Socket pips along the item's bottom edge, left to right in socket order.
-func _socket_pips(r: Rect2, it: Item) -> void:
-	for i in it.sockets:
-		var filled := i < it.socketed.size()
-		var pr := Rect2(r.position + Vector2(6 + i * 9, r.size.y - 11), Vector2(6, 6))
-		draw_rect(pr.grow(1), Color(0.05, 0.05, 0.06))
-		draw_rect(pr, Color(1, 0.9, 0.65), filled)
+	if it == null:
+		return
+	ItemIcons.draw(self, it, r.grow(-7))
+	ItemMarks.draw_frame(self, r, it)
+	ItemMarks.draw_pips(self, r, it)
+	ItemMarks.draw_ladder(self, r, it)
+	if held and held.is_socketable():
+		if it.is_equipment() and it.empty_sockets() > 0:
+			var c := r.position + Vector2(12, 12)
+			draw_circle(c, 8.0, Color(0.02, 0.03, 0.035, 0.9))
+			draw_arc(c, 6.0, 0.0, TAU, 24, ItemMarks.BONE, 2.0, true)
+		else:
+			draw_rect(r.grow(-2), Color(0.02, 0.03, 0.035, 0.6))
 
 func _draw() -> void:
 	if world == null:
@@ -838,8 +857,9 @@ func _draw() -> void:
 			hr.position = _mouse_pos - Vector2(c, c) * 0.5
 		draw_rect(hr, Color(0.04, 0.05, 0.06, 0.85))
 		ItemIcons.draw(self, held, hr.grow(-7))
-		draw_rect(hr, held.colour(), false, 2.0)
-	_draw_tooltip()
+		ItemMarks.draw_frame(self, hr, held)
+		ItemMarks.draw_pips(self, hr, held)
+	card.queue_redraw()
 
 ## Zone B: the paper doll. The figure stands dimmed behind the slots with the hearth glow behind it (style sheet).
 func _draw_doll(st: CharacterState) -> void:
@@ -994,25 +1014,27 @@ func _draw_status(st: CharacterState) -> void:
 		UiSkin.draw_header(self, Vector2(x, STATUS_RECT.position.y + 78), cells[i][1], 28, UiSkin.HEAD)
 		x += widths[i]
 
-## Zone C: the detail card for the held item, else the one under the cursor.
-func _draw_tooltip() -> void:
-	var it := held if held else cursor_item()
-	var y := TIP_ORIGIN.y
-	var x := TIP_ORIGIN.x
-	if it == null:
-		_text(Vector2(x, y + 10), GameData.text("inv_card_empty"), UiSkin.DIM, 18)
-		return
-	var lines := it.describe()
-	for i in lines.size():
-		_text(Vector2(x, y), lines[i], it.colour() if i == 0 else UiSkin.TEXT, 24 if i == 0 else 18, CARD_RECT.size.x - 48)
-		y += 32 if i == 0 else 24
-	if strip() and side == "shop":
-		var in_shop: bool = cursor.area == "side" and held == null
-		var price := strip().shop_vendor().buy_price(it, state().level) if in_shop else Vendor.sell_price(it)
-		_text(Vector2(x, y + 8), (GameData.text("tip_price_buy") if in_shop else GameData.text("tip_price_sell")) % price, UiSkin.TEXT, 18)
-		y += 32
-	if not held and cursor.area != "doll" and it.is_equipment():
-		_draw_comparison(it, y + 16)
+## Zone C's item: the held one, else the one under the cursor.
+func card_item() -> Item:
+	return held if held else cursor_item()
+
+## Holding a Cinder over a host whose last empty socket it fills: the Forging that would form, if already known; else "".
+func forging_preview() -> String:
+	if held == null or held.kind != "cinder":
+		return ""
+	var host := cursor_item()
+	if host == null or not host.is_equipment() or host.empty_sockets() != 1:
+		return ""
+	var probe := Item.from_dict(host.to_dict())
+	probe.socketed.append(held)
+	var f := Forging.match_forging(probe)
+	return f if f != "" and state().forgings_known.has(f) else ""
+
+## What the card shows under the item: the shipped comparison with the equipped item (S4 makes it a toggle).
+func draw_card_extra(ci: ItemCard, it: Item, y: float) -> float:
+	if held or cursor.area == "doll" or not it.is_equipment():
+		return y
+	return _draw_comparison(ci, it, y + 8)
 
 # --- Hints (the menu's hint bar draws them from the live bindings) ------------------------------------
 
@@ -1084,9 +1106,12 @@ func _quick_hint(it: Item) -> String:
 		return "hint_drink"
 	return ""
 
-## The inventory's global hints (the compare toggle joins them in S4).
+## The inventory's global hints: Scroll while the card is taller than its panel (the compare toggle joins them in S4).
 func global_hints() -> Array:
-	return []
+	var g: Array = []
+	if card and card.max_scroll() > 0.0:
+		g.append([["menu_scroll_up", "menu_scroll_down"], GameData.text("hint_scroll"), "Wheel"])
+	return g
 
 
 ## Item-local values only: this is not a prediction of skill DPS or a two-hand loadout swap.
@@ -1106,24 +1131,28 @@ static func comparison_deltas(candidate: Item, worn: Item) -> Dictionary:
 	return stats
 
 
-func _draw_comparison(it: Item, top: float) -> void:
+func _draw_comparison(ci: ItemCard, it: Item, top: float) -> float:
 	var slot: String = it.base().slot
 	var slots: Array = ["ring_l", "ring_r"] if slot == "ring" else [slot]
+	var bottom := top
 	for i in slots.size():
 		var worn: Item = state().equipment.get(slots[i])
-		var x := TIP_ORIGIN.x + i * 260.0
+		var x := ItemCard.PAD + i * 260.0
 		var y := top
-		_text(Vector2(x, y), "%s: %s" % [GameData.text("tip_equipped_compare"), GameData.text("slot_" + slots[i])], UiSkin.DIM, 15, 250)
+		ci._para("%s: %s" % [GameData.text("tip_equipped_compare"), GameData.text("slot_" + slots[i])], 15, UiSkin.DIM, x, y, 250)
 		y += 22
 		var name := worn.display_name() if worn else GameData.text("tip_empty_slot")
-		_text(Vector2(x, y), name, worn.colour() if worn else UiSkin.TEXT, 16, 250)
+		ci._para(name, 16, worn.colour() if worn else UiSkin.TEXT, x, y, 250)
 		y += 22
 		var delta := comparison_deltas(it, worn)
 		if delta.is_empty():
-			_text(Vector2(x, y), GameData.text("tip_no_stat_change"), UiSkin.TEXT, 15)
+			ci._para(GameData.text("tip_no_stat_change"), 15, UiSkin.TEXT, x, y, 250)
+			y += 20
 		for key: String in delta:
 			var value := float(delta[key])
 			var label: String = key.replace("_", " ").capitalize()
 			var line := "%s %s%s  %s" % ["▲" if value > 0 else "▼", "+" if value > 0 else "", str(value), label]
-			_text(Vector2(x, y), line, UiSkin.GAIN if value > 0 else UiSkin.LOSS, 15, 250)
+			ci._para(line, 15, UiSkin.GAIN if value > 0 else UiSkin.LOSS, x, y, 250)
 			y += 20
+		bottom = maxf(bottom, y)
+	return bottom + 8

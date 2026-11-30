@@ -25,6 +25,8 @@ static func label(action: String, pad: bool) -> String:
 			match (e as InputEventJoypadMotion).axis:
 				JOY_AXIS_TRIGGER_LEFT: return "LT"
 				JOY_AXIS_TRIGGER_RIGHT: return "RT"
+				JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y: return "LS"
+				JOY_AXIS_RIGHT_X, JOY_AXIS_RIGHT_Y: return "RS"
 		if not pad and e is InputEventMouseButton:
 			return MOUSE.get((e as InputEventMouseButton).button_index, "Mouse %d" % (e as InputEventMouseButton).button_index)
 		if not pad and e is InputEventKey:
