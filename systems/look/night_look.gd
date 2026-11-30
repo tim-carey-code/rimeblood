@@ -286,6 +286,7 @@ func apply() -> void:
 		moon.shadow_enabled = true
 		moon.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 		moon.directional_shadow_max_distance = 70.0
+		fit_moon_shadow.call_deferred()        # perf: fitted to the view again (keeps the 7/14/35 m splits)
 		moon.shadow_blur = 1.5
 	if fire_light:
 		fire_light.light_color = Color(1.0, 0.54, 0.16)                   # fire #ff8a2a
@@ -353,6 +354,59 @@ func _process(delta: float) -> void:
 	if _outline_t <= 0.0:
 		_outline_t = 0.1
 		update_outlines()
+	fit_moon_shadow()
+
+# --- Perf: the moon's shadow fitted to the view (perf/world-frames, docs/PERF_RESULTS.md) -----------------------
+
+## M4a's moon: four splits over 70 m at Godot's default fractions (0.1, 0.2, 0.5), so splits end at 7, 14 and 35 m.
+## The fixed camera sees the ground only to about 23 m (31 m zoomed out), so the last split drew pines and sleeping
+## packs nobody could see. Fitted, the shadow reaches a little past the farthest visible floor and the first three
+## splits keep their 7, 14 and 35 m, so every shadow on screen is drawn from the same maps as before. A zone that can
+## be seen far below (Saltwick's valley, Drift Road's sea ice) puts that surface in the "shadow_floor" group; past
+## the horizon, or with Tuning.moon_shadow_fit off, the moon keeps its full 70 m.
+const MOON_SHADOW_MAX := 70.0
+const MOON_SPLITS := [7.0, 14.0, 35.0]
+const MOON_FADE_START := 0.8           ## Godot's default (the fade from 56 to 70 m, all of it off screen)
+var moon_shadow_depth := 0.0           ## the farthest visible floor (m along the view; tests)
+
+func fit_moon_shadow() -> void:
+	if moon == null or world.rig == null or world.rig.camera == null:
+		return
+	var reach := MOON_SHADOW_MAX
+	var fade := MOON_FADE_START
+	if Tuning.moon_shadow_fit:
+		var depth := visible_depth()
+		moon_shadow_depth = depth
+		if depth < MOON_SHADOW_MAX - 6.0:
+			reach = clampf(ceilf((depth + 4.0) / 2.0) * 2.0, MOON_SPLITS[2] + 1.0, MOON_SHADOW_MAX)
+			fade = clampf((depth + 1.0) / reach, MOON_FADE_START, 0.99)
+	if not is_equal_approx(moon.directional_shadow_max_distance, reach) or not is_equal_approx(moon.directional_shadow_split_3, MOON_SPLITS[2] / reach):
+		moon.directional_shadow_max_distance = reach
+		moon.directional_shadow_split_1 = MOON_SPLITS[0] / reach
+		moon.directional_shadow_split_2 = MOON_SPLITS[1] / reach
+		moon.directional_shadow_split_3 = MOON_SPLITS[2] / reach
+	if absf(moon.directional_shadow_fade_start - fade) > 0.005:
+		moon.directional_shadow_fade_start = fade
+
+## How far along the view the farthest visible floor is: the screen's corner rays down to the lowest surface that
+## can be on screen (1 m under the hero, or a "shadow_floor" node). A ray that never comes down: the full 70 m.
+func visible_depth() -> float:
+	var cam: Camera3D = world.rig.camera
+	var floor_y := world.player.global_position.y - 1.0
+	for n in get_tree().get_nodes_in_group("shadow_floor"):
+		if n is Node3D and (n as Node3D).is_visible_in_tree():
+			floor_y = minf(floor_y, (n as Node3D).global_position.y - 0.5)
+	var size := cam.get_viewport().get_visible_rect().size
+	var fwd := -cam.global_transform.basis.z
+	var depth := 0.0
+	for c: Vector2 in [Vector2.ZERO, Vector2(size.x, 0.0), Vector2(0.0, size.y), size]:
+		var o := cam.project_ray_origin(c)
+		var d := cam.project_ray_normal(c)
+		if d.y > -0.02:
+			return MOON_SHADOW_MAX
+		var hit := o + d * ((floor_y - o.y) / d.y)
+		depth = maxf(depth, (hit - cam.global_position).dot(fwd))
+	return depth
 
 ## The Whiteout's outlines (§8, §9): every hostile within 12 m of the hero gets one (cyan while it winds up a blow),
 ## everything beyond, and everything when the Whiteout is off, has none.

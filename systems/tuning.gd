@@ -209,3 +209,7 @@ var lod_ai_scale := true           ## AI (repath, avoidance) slows down with the
 var vat_distance := 12.0
 var vat_hysteresis := 1.5          ## m: swap back to a skeleton this much closer, so edges do not flicker
 var vat_fps := 30.0                ## baked frames per second
+
+# --- Perf (perf/world-frames, docs/PERF_RESULTS.md). Each keeps the look; off = as M4a shipped. ---
+var enemy_shadow_cull := true      ## enemies whose shadow cannot reach the screen cast none (the moon's far splits drew them all)
+var moon_shadow_fit := true        ## the moon's shadow reaches only as far as the camera sees (the first three splits unchanged)
