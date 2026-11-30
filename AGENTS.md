@@ -80,7 +80,7 @@ combiner is the **Hearth-Pot**.
   (M3's boss clip review), `player/`, `fx/`
 - `scripts/` per-feature nodes: `player/` (`Player`, `LeechwrightSkills`), `camera/` (fixed ARPG camera),
   `enemies/` (`Enemy`, `EnemyDef`), `skills/` (the M0 area burst, bench only), `world/` (`GameWorld` and its
-  `Strip` and `Arena`), `ui/` (`GameHud`, `GameMenu`, `InventoryView`, `ItemIcons`; the UI overhaul's `UiSkin` (one Theme, texture slots in `assets/ui/`, see its README), `MenuTopBar`, `HintBar`, `DollFigure` (the Leechwright rendered behind the paper doll), `ItemCard` (the detail card), `ItemMarks` (rarity patterns and letters, socket pips), `CompareTable` (the compare view's rows and totals)), `world/ground_items.gd` (drops, labels,
+  `Strip` and `Arena`), `ui/` (`GameHud`, `GameMenu`, `InventoryView`, `ItemIcons`; the UI overhaul's `UiSkin` (one Theme, texture slots in `assets/ui/`, see its README), `MenuTopBar`, `HintBar`, `DollFigure` (the Leechwright rendered behind the paper doll), `ItemCard` (the detail card), `ItemMarks` (rarity patterns and letters, socket pips), `CompareTable` (the compare view's rows and totals), `CursorView` (a cursor-driven page) and `CharacterView` (S8)), `world/ground_items.gd` (drops, labels,
   beams, sounds), `player/hero_gear.gd` (gear on the hand and head sockets, tints), `enemies/chain_lash.gd` (the
   Sledge-Hound's code-driven chain lash), `viewer/` (the hound viewer)
 - `systems/` game-wide logic: `tuning.gd` (autoload), `rules.gd`, `character_state.gd` (the saved hero: gear,
@@ -182,7 +182,7 @@ Test scenes (each runs headless: `godot --headless --audio-driver Dummy --fixed-
   S3 the detail card (sockets, Forging banner, requirement, scrolling on RS and the wheel), socket pips by shape, §12's
   rarity frame patterns and letters, the socketing preview; S4 the compare toggle (L3 / Shift / the chip; the owner's
   C1-C5: the table, remembered, never flipped by the left stick, RS picks the ring and A equips into it, a staff's
-  off-hand losses); S5 the shop in the frame (the stock under RT, the pot under Y, LT on the backpack, the other cursor
+  off-hand losses); S8 the Character sheet (zones, hold-A points pausing every 5 and stopping at 0, LT / RT columns); S5 the shop in the frame (the stock under RT, the pot under Y, LT on the backpack, the other cursor
   as a dim outline, sell / buy / prices, Y to the pot and back)
 - `tools/tests/test_boss_leash.tscn` (owner 2026-11-30): bosses (`BossLeash`, shared by the hound and Skarrow) do not
   reset when kited past their yard, leash only beyond 60 m with no hit for 8 s, walk home keeping their health, keep it

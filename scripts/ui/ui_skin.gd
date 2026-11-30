@@ -40,6 +40,14 @@ const SLOTS := {
 	"hearth_glow": {"size": Vector2i(256, 256), "margin": 0, "tile": false},
 }
 
+## S10 text size (UI_OVERHAUL_SPEC §12): 1.0, 1.25 or 1.5 of the 1080p sizes (body 18 / 22 / 27 px). Grids keep their cell
+## size; cards and long columns scroll. Set from Options (Tuning.text_size).
+static var text_scale := 1.0
+
+## A font size at the current text size.
+static func fs(base: int) -> int:
+	return int(round(base * text_scale))
+
 static var _tex := {}
 static var _theme: Theme
 static var _boxes := {}

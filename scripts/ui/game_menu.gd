@@ -17,17 +17,15 @@ var world: GameWorld
 var tabs: TabContainer
 var inventory: InventoryView
 var _shade: ColorRect
-var _char_box: VBoxContainer
+var character: CharacterView          ## S8: the Character tab
 var _skill_box: HBoxContainer
 var _opt_box: VBoxContainer
-var _stat_rows := {}
 var _skill_buttons := {}
 var _slot_buttons: Array[Button] = []
 var _chooser: VBoxContainer
 var _chooser_title: Label
 var _choosing := -1
 var _slot_note: Label
-var _summary: Label
 var _skill_points: Label
 var _crowd_button: Button
 var _feel_button: CheckButton
@@ -40,6 +38,8 @@ func bind(w: GameWorld) -> void:
 	world = w
 	if inventory:
 		inventory.world = w
+	if character:
+		character.world = w
 	_add_whiteout_toggle()
 
 ## S1 of the UI overhaul (UI_OVERHAUL_SPEC §3): one full-screen frame on a 1920 x 1080 reference (the project's
@@ -117,8 +117,11 @@ func _ready() -> void:
 	inventory.world = world
 	inventory.message.connect(show_message)
 	tabs.add_child(inventory)
-	_char_box = VBoxContainer.new()
-	tabs.add_child(_page(GameData.text("menu_character"), _char_box))
+	character = CharacterView.new()
+	character.name = GameData.text("menu_character")
+	character.menu = self
+	character.world = world
+	tabs.add_child(character)
 	var skills_root := VBoxContainer.new()
 	tabs.add_child(_page(GameData.text("menu_skills"), skills_root))
 	_build_slots(skills_root)
@@ -158,7 +161,6 @@ func _ready() -> void:
 	hint_bar.position = HINT_RECT.position
 	hint_bar.size = HINT_RECT.size
 	frame.add_child(hint_bar)
-	_build_character()
 	_build_skills()
 	_build_options()
 
@@ -176,21 +178,6 @@ func show_message(t: String) -> void:
 	_msg.text = t
 	_msg_t = MSG_TIME
 	_msg.visible = true
-
-func _build_character() -> void:
-	_summary = Label.new()
-	_char_box.add_child(_summary)
-	for stat: String in ["strength", "agility", "vitality", "spirit"]:
-		var r := HBoxContainer.new()
-		var l := Label.new()
-		l.custom_minimum_size = Vector2(260, 0)
-		r.add_child(l)
-		var b := Button.new()
-		b.text = " + "
-		b.pressed.connect(func() -> void: _place_stat(stat))
-		r.add_child(b)
-		_char_box.add_child(r)
-		_stat_rows[stat] = [l, b]
 
 ## The six skill slots (owner decision 2026-11-28): press a slot, then pick a learned skill for it (a skill
 ## already on another slot swaps). Not in combat.
@@ -322,6 +309,7 @@ func close() -> void:
 		world.ui_sound("ui_close")
 	inventory.close()
 	inventory.active = false
+	character.active = false
 	close_chooser()
 	visible = false
 	get_tree().paused = false
@@ -339,12 +327,17 @@ func _on_tab_changed(tab: int) -> void:
 	get_tree().paused = true     # every tab pauses, the Inventory too (owner 2026-11-30: single-player; plan §4.1)
 	_shade.color = Color(0, 0, 0, 0.3 if tab == TAB_INVENTORY else 0.55)
 	inventory.active = tab == TAB_INVENTORY
+	character.active = tab == TAB_CHARACTER
+	if tab == TAB_CHARACTER:
+		character.open()
 	if tab != TAB_INVENTORY:
 		inventory.cancel()
 	close_chooser()
 	_refresh()
 	if tab == TAB_INVENTORY:
 		inventory.grab_focus()
+	elif tab == TAB_CHARACTER:
+		character.grab_focus()
 	else:
 		_focus_first()
 
@@ -414,6 +407,8 @@ func _process(delta: float) -> void:
 		return
 	if tabs.current_tab == TAB_INVENTORY and not inventory.has_focus() and get_viewport().gui_get_focus_owner() == null:
 		inventory.grab_focus()
+	if tabs.current_tab == TAB_CHARACTER and get_viewport().gui_get_focus_owner() == null:
+		character.grab_focus()
 	if _msg_t > 0.0:
 		_msg_t -= delta
 		_msg.visible = _msg_t > 0.0
@@ -435,7 +430,7 @@ func refresh_frame() -> void:
 	var ctx: Array = []
 	match tabs.current_tab:
 		TAB_INVENTORY: ctx = inventory.hints()
-		TAB_CHARACTER: ctx = [["ui_accept", GameData.text("hint_add_point")]]
+		TAB_CHARACTER: ctx = character.hints()
 		TAB_SKILLS: ctx = [["ui_accept", GameData.text("hint_place_or_slot")]]
 		TAB_OPTIONS: ctx = [["ui_accept", GameData.text("hint_toggle")]]
 	var glob: Array = []
@@ -546,53 +541,7 @@ func _place_skill(id: String) -> void:
 func _refresh() -> void:
 	if world == null:
 		return
-	var p := world.player
-	var st := p.state
-	var cs := GameData.skill("clot_shards")
-	var w := st.weapon_damage()
-	var enh := (st.weapon().enhanced_damage() / 100.0) if st.weapon() else 0.0
-	var lb := p.skills.leech_bolt_sheet()
-	var lines: Array[String] = []
-	lines.append("%s, level %d    XP %d / %d    Gold %d" % [GameData.text("class_leechwright"), st.level, st.xp, Rules.xp_for_level(st.level + 1), st.gold])
-	lines.append("Life %d    %s %d (regains 2%% a second)    Defence %d (stops %d%% of a level %d blow)" % [int(p.max_life()), GameData.text("resource_warmth"), int(p.max_warmth()),
-		int(st.defence()), int(round(100.0 * Rules.defence_reduction(st.defence(), st.level))), st.level])
-	lines.append("%s (%s): %.1f-%.1f" % [GameData.skill_name("basic_attack"), st.weapon().display_name() if st.weapon() else "unarmed",
-		Rules.attack_hit(w.x, st.stat("strength"), enh, st.mod("adds_fire_min"), 0.0, st.attack_gear()),
-		Rules.attack_hit(w.y, st.stat("strength"), enh, st.mod("adds_fire_max"), 0.0, st.attack_gear())])
-	lines.append("%s: %.1f-%.1f Blood    gear x%.2f" % [GameData.skill_name("leech_bolt"), lb[0], lb[1], lb[2]])
-	if st.rank("open_vein") > 0:
-		var ov := p.skills.open_vein_sheet()
-		lines.append("%s: %.1f Blood a second, heals %.1f a second, %d %s a second    gear x%.2f" % [GameData.skill_name("open_vein"),
-			ov[0], ov[1], int(ov[2]), GameData.text("resource_warmth"), ov[3]])
-	if st.rank("clot_shards") > 0:
-		var g := st.spell_gear("physical")
-		lines.append("%s: %.1f-%.1f physical per shard    gear x%.2f" % [GameData.skill_name("clot_shards"), Rules.spell_hit(float(cs.damage[0]), float(cs.per_rank), st.rank("clot_shards"), st.synergy("clot_shards"), g),
-			Rules.spell_hit(float(cs.damage[1]), float(cs.per_rank), st.rank("clot_shards"), st.synergy("clot_shards"), g), 1.0 + g])
-	# M4b: the rest of the first-playable ten.
-	var hb := GameData.skill("heartburst")
-	if st.rank("heartburst") > 0:
-		lines.append("%s: %.1f-%.1f Blood to each within 6 m" % [GameData.skill_name("heartburst"), p.skills.heartburst_hit(float(hb.damage[0])), p.skills.heartburst_hit(float(hb.damage[1]))])
-	if st.rank("spine_wall") > 0:
-		var sw := GameData.skill("spine_wall")
-		lines.append("%s: %.1f m, %.1f-%.1f physical every 0.5 s" % [GameData.skill_name("spine_wall"), p.skills.spine_wall_length(), p.skills.spine_wall_hit(float(sw.damage[0])), p.skills.spine_wall_hit(float(sw.damage[1]))])
-	if st.rank("clot_shell") > 0:
-		lines.append("%s: absorbs %d for 20 s" % [GameData.skill_name("clot_shell"), int(p.skills.clot_shell_absorb())])
-	if st.rank("red_thaw") > 0:
-		lines.append("%s: %d%% of the corpse's life in 4 m" % [GameData.skill_name("red_thaw"), int(round(100.0 * p.skills.red_thaw_share()))])
-	if st.rank("raise_wailer") > 0 or st.rank("raise_thrall") > 0:
-		lines.append("Minions: Thralls %d of %d, Wailers %d of %d (16 at most)" % [p.skills.minion_count("raise_thrall"), p.skills.minion_limit("raise_thrall"),
-			p.skills.minion_count("raise_wailer"), p.skills.minion_limit("raise_wailer")])
-	var res: Array[String] = []
-	for r: String in ["fire", "cold", "blood", "rot"]:
-		res.append("%s %d%%" % [r.capitalize(), int(st.mod(r + "_resist") + st.mod("all_resist"))])
-	lines.append("Resistances: " + ", ".join(res) + ("    Cast speed +%d%%" % int(st.mod("cast_speed")) if st.mod("cast_speed") > 0 else ""))
-	lines.append(GameData.text("menu_points") % st.stat_points)
-	_summary.text = "\n".join(lines)
-	for stat: String in _stat_rows:
-		var r: Array = _stat_rows[stat]
-		var bonus := st.stat(stat) - int(st.stats[stat])
-		(r[0] as Label).text = "%s  %d%s" % [GameData.text("stat_" + stat), st.stat(stat), (" (+%d)" % bonus) if bonus > 0 else ""]
-		(r[1] as Button).disabled = st.stat_points <= 0
+	var st := world.player.state
 	_skill_points.text = GameData.text("menu_points") % st.skill_points
 	for i in _slot_buttons.size():
 		var id := st.slots[i]

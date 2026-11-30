@@ -256,8 +256,8 @@ func run() -> void:
 		"check 6: wielding Banked Fire it is x%.2f (its roll +%d%%; +16-24%%, x1.20 on an average roll)" % [after, roll])
 	strip.menu.switch_tab(1)
 	await frames(2)
-	var sheet: String = strip.menu._summary.text
-	check(sheet.contains("gear x%.2f" % after), "the character sheet shows it (%s)" % sheet.get_slice("\n", 3))
+	var sheet: String = CharacterView.skill_line("leech_bolt", hero)
+	check(sheet.contains("gear ×%.2f" % after), "the character sheet shows it (%s)" % sheet)
 	bought.forging_roll.damage_pct = 9
 	st.gear_changed()
 	check(is_equal_approx(hero.skills.leech_bolt_sheet()[2], 1.20), "with the average roll (+9%) the sheet reads x1.20: about 15% over the plain lancet")

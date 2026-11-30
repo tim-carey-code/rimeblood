@@ -24,6 +24,7 @@ func run() -> void:
 	await _s3_card()
 	await _s4_compare()
 	await _s5_shop()
+	await _s8_character()
 	await _buyback_cleared_on_reload()
 	CharacterState.delete_save(UI_SAVE)
 
@@ -100,7 +101,7 @@ func _s1_frame() -> void:
 	get_window().size = Vector2i(1920, 1080)
 	await frames(3)
 	# The look: one Theme, 92% panels, every texture a replaceable slot.
-	check(menu.frame.theme == UiSkin.theme() and menu.tabs.get_child(GameMenu.TAB_CHARACTER).get_theme_stylebox("panel") is StyleBoxTexture,
+	check(menu.frame.theme == UiSkin.theme() and menu.tabs.get_child(GameMenu.TAB_OPTIONS).get_theme_stylebox("panel") is StyleBoxTexture,
 		"one Theme for the frame; pages are 9-slice StyleBoxTextures")
 	var hide := UiSkin.placeholder("panel_hide")
 	check(is_equal_approx(snappedf(hide.get_pixel(128, 128).a, 0.01), 0.92), "panels are 92% opaque over the world")
@@ -642,6 +643,66 @@ func _buyback() -> void:
 	check(view.side == "buyback", "a click on the Buyback tab opens it")
 	await _mouse_event(view.item_rect("side", top).get_center(), MOUSE_BUTTON_LEFT)
 	check(st.backpack.has(top) and st.gold == 1000 - 16, "and a click on an item buys it back")
+# --- S8: the Character sheet ---------------------------------------------------------------------------
+
+func _hold_a(n: int) -> void:
+	var b := InputEventJoypadButton.new()
+	b.button_index = JOY_BUTTON_A
+	b.pressed = true
+	b.pressure = 1.0
+	b.device = DEVICE
+	Input.parse_input_event(b)
+	await frames(n)
+	var u := b.duplicate() as InputEventJoypadButton
+	u.pressed = false
+	u.pressure = 0.0
+	Input.parse_input_event(u)
+	await frames(2)
+
+func _s8_character() -> void:
+	var menu := strip.menu
+	var st := hero.state
+	var cv := menu.character
+	st.stat_points = 12
+	await pad("Start")
+	await pad("RB")
+	check(menu.tabs.current_tab == GameMenu.TAB_CHARACTER and cv.active and get_tree().paused, "(setup) RB to the Character tab")
+	var b := cv.get_global_rect().position
+	check(Rect2(CharacterView.SURVIVAL.position + b, CharacterView.SURVIVAL.size) == Rect2(32, 210, 600, 620)
+		and Rect2(CharacterView.OFFENCE.position + b, CharacterView.OFFENCE.size) == Rect2(656, 210, 640, 620)
+		and Rect2(CharacterView.ATTRS.position + b, CharacterView.ATTRS.size) == Rect2(1320, 210, 568, 460), "the zones sit where §5.3 puts them")
+	cv.set_cursor("attr", "strength")
+	await pad("down", 2)
+	check(cv.cursor.key == "vitality", "the d-pad walks the attribute rows to Vitality")
+	# S8.2: hold A on Vitality: points go in steadily, pause at each 5, stop at 0.
+	var v0 := int(st.stats.vitality)
+	await _hold_a(90)
+	check(int(st.stats.vitality) == v0 + 5 and st.stat_points == 7, "S8.2 holding A places points steadily and pauses at 5 (%d placed)" % (int(st.stats.vitality) - v0))
+	await _hold_a(10)
+	check(int(st.stats.vitality) == v0 + 6, "a short press places one")
+	await _hold_a(200)
+	check(st.stat_points == 1 and int(st.stats.vitality) == v0 + 11, "holding again places 5 more and pauses (%d left)" % st.stat_points)
+	await _hold_a(200)
+	check(st.stat_points == 0 and int(st.stats.vitality) == v0 + 12, "and the next hold stops at 0 points (%d left)" % st.stat_points)
+	await _hold_a(30)
+	check(int(st.stats.vitality) == v0 + 12, "with no points A places nothing")
+	# S8.3: LT / RT jump between the Attributes and Offence columns, each remembering its row.
+	await pad("RT")
+	check(cv.cursor.zone == "offence", "S8.3 RT jumps to the Offence column")
+	await pad("down")
+	var off_key: Variant = cv.cursor.key
+	await pad("LT")
+	check(cv.cursor.zone == "attr" and cv.cursor.key == "vitality", "LT jumps back to Attributes, to Vitality")
+	await pad("RT")
+	check(cv.cursor.zone == "offence" and cv.cursor.key == off_key, "and RT back to the Offence row it left (%s)" % str(off_key))
+	check(cv.offence_ids()[0] == st.slots[0] and CharacterView.skill_line("leech_bolt", hero).contains("gear ×"), "Offence lists the slotted skills first, in slot order, with their numbers")
+	check(menu.hint_bar.shown.has("LT / RT %s" % GameData.text("hint_columns")), "the hint bar names the column jump")
+	# The mouse: a click on a row's + places a point.
+	st.stat_points = 1
+	await _mouse_event(cv.attr_rect(3).get_center() + cv.position, MOUSE_BUTTON_LEFT)
+	check(st.stat_points == 0 and cv.cursor.key == "spirit", "a click on Spirit's row places a point there")
+	await pad("B")
+	check(not menu.is_open(), "(cleanup) B closes the menu")
 
 func _mouse_at(c: Control, local: Vector2, button := MOUSE_BUTTON_NONE) -> void:
 	var gp := c.get_global_transform_with_canvas() * local
