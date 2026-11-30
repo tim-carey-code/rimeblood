@@ -737,18 +737,24 @@ func enter_cellar(id: String) -> bool:
 		return false
 	_busy = true
 	var door := current.place("Door_" + id)
-	_cellar_return = {"zone": current.zone_id, "pos": door.global_position if door else player.global_position}
+	var back := door.global_position if door else player.global_position
 	await _fade_to(1.0)
+	await load_cellar(id, back, Vector3.INF)
+	await _fade_to(0.0)
+	_busy = false
+	return true
+
+## A cellar in as an instance over the current road zone (whose door is at `door`), the hero at `at` (its stair if INF),
+## its packs spawned. No fade: enter_cellar and the town portal fade around it.
+func load_cellar(id: String, door: Vector3, at: Vector3) -> void:
+	_cellar_return = {"zone": current.zone_id, "pos": door}
 	var c := _load_now(id)
 	_set_current(c)
-	put_hero(c.start_point())
+	put_hero(c.start_point() if at == Vector3.INF else at)
 	await navigation_ready()
 	for m in c.spawn_markers():
 		if not memory[id].spawned.has(m.name):
 			spawn_pack(c, m)
-	await _fade_to(0.0)
-	_busy = false
-	return true
 
 ## Up the cellar's stair: back to its door on the road.
 func leave_cellar() -> bool:

@@ -7,8 +7,10 @@ extends Node
 ## either (A next to it, or a click) goes through: the field one to the town, the town one back to the exact spot,
 ## which closes both. Opening a new portal replaces the old one.
 ##
-## Refused, with a short message: in a town, in a cellar, in a zone whose boss is alive (the mill before the hound, the
-## Gnawing Hall before Skarrow) and in the boss practice starts (`hound_fight`, `skarrow_fight`).
+## Refused, with a short message: in a town, inside a boss's room while the boss lives (within its leash of the zone's
+## Boss place, the line where it resets: the hound's yard, the Gnawing Hall), and in the boss practice starts
+## (`hound_fight`, `skarrow_fight`). Allowed everywhere else, cellars included (owner 2026-11-30): the way back puts you
+## in the cellar again, at the exact spot. Sounds: the slots portal_open, portal_travel, portal_close.
 ##
 ## The open portal is saved with the hero (CharacterState.portal: zone, spot, town), so it survives zone loading and a
 ## quit and reload: each zone shows its portal whenever it is in the tree.
@@ -58,14 +60,31 @@ func refusal() -> String:
 		return "msg_portal_practice"
 	if z == null:
 		return "msg_portal_here"
-	if world.in_cellar():
-		return "msg_portal_cellar"
 	if is_town_zone(z):
 		return "msg_portal_in_town"
-	var bid := str(z.data.get("boss", ""))
-	if bid != "" and not world.boss_slain(bid):
+	if in_boss_room(z, world.player.global_position):
 		return "msg_portal_boss"
 	return ""
+
+static var _leash := {}
+
+## Inside `z`'s boss room while its boss lives: within the boss's leash (data/bosses/<id>.json) of the zone's Boss place.
+## A boss zone without a Boss place counts as all room.
+func in_boss_room(z: Zone, at: Vector3) -> bool:
+	var bid := str(z.data.get("boss", ""))
+	if bid == "" or world.boss_slain(bid):
+		return false
+	var m := z.place("Boss")
+	if m == null or str(z.data.get("kind", "")) == "arena":
+		return true                      # an arena zone (the Gnawing Hall) is all boss room
+	return Overworld._xz(at).distance_to(Overworld._xz(m.global_position)) <= leash(bid)
+
+static func leash(bid: String) -> float:
+	if not _leash.has(bid):
+		var path := "res://data/bosses/%s.json" % bid
+		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
+		_leash[bid] = float((d as Dictionary).get("leash", 40.0)) if d is Dictionary else 40.0
+	return _leash[bid]
 
 # --- Channel -----------------------------------------------------------------------------------------
 
@@ -121,6 +140,11 @@ func open_here() -> void:
 	var st := state()
 	var p := world.player.global_position
 	st.portal = {"zone": world.current.zone_id, "pos": [p.x, p.y, p.z], "town": st.last_town}
+	if world.in_cellar():
+		var door: Vector3 = world._cellar_return.get("pos", p)
+		st.portal["parent"] = str(world._cellar_return.get("zone", ""))
+		st.portal["door"] = [door.x, door.y, door.z]
+	world.ui_sound("portal_open")
 	sync_all()
 	await go_to_town()
 
@@ -130,7 +154,7 @@ func go_to_town() -> bool:
 		return false
 	var town := str(state().portal.town)
 	world._busy = true
-	world.ui_sound("ui_open")
+	world.ui_sound("portal_travel")
 	await world._fade_to(1.0)
 	var z := world._switch_to(town)
 	state().find_waypoint(town)
@@ -153,11 +177,18 @@ func go_back() -> bool:
 	var to := str(pt.zone)
 	var pos := Vector3(float(pt.pos[0]), float(pt.pos[1]), float(pt.pos[2]))
 	world._busy = true
-	world.ui_sound("ui_open")
+	world.ui_sound("portal_travel")
 	await world._fade_to(1.0)
-	world._switch_to(to)
-	world.put_hero(pos)
+	if pt.has("parent"):
+		# A cellar: its road first, then the cellar over it as its door would load it, the hero at the spot.
+		world._switch_to(str(pt.parent))
+		await world.navigation_ready()
+		await world.load_cellar(to, Vector3(float(pt.door[0]), float(pt.door[1]), float(pt.door[2])), pos)
+	else:
+		world._switch_to(to)
+		world.put_hero(pos)
 	state().portal = {}
+	world.ui_sound("portal_close")
 	await world.navigation_ready()
 	world._open_neighbours_now()
 	sync_all()

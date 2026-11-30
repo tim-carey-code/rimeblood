@@ -123,8 +123,10 @@ compare on / off**, the right stick scrolls the detail card (up / down) and pick
 ring fills over the hero; moving, dodging, casting, a hit or letting go cancels it. A portal opens where he stands and
 takes him at once to the last town he visited (Saltwick Hold; Frostgate Mill once relit), where a second portal stands.
 Either portal can be used (A or a click): the field one goes to town, the town one back to the exact spot and closes
-both. A new portal replaces the old. Refused in a town, in a cellar, where a zone's boss lives, and in the boss practice
-starts. The open portal is saved with the hero, so it survives zone loading and a quit and reload (`TownPortal`).
+both (in a cellar too). A new portal replaces the old. Refused in a town, inside a boss's room while it lives (within
+its leash of the boss's place: the hound's yard, the Gnawing Hall; the rest of the zone is fine), and in the boss
+practice starts. **Backlog: the town portal needs art, VFX / animation and sound (owner, 2026-11-30);** its look is a
+placeholder ring and its sound slots (`portal_open`, `portal_travel`, `portal_close`) are stand-ins. The open portal is saved with the hero, so it survives zone loading and a quit and reload (`TownPortal`).
 
 **R3 lock rules (PROPOSED):**
 1. Lock the best target within 20 m in a 60° cone: boss, then unique, champion, normal, if the higher one is within 1.5× the nearest's distance. It gets a ring, and its name and life bar show at the top.

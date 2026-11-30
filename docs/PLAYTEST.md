@@ -38,7 +38,8 @@ On the pad:
 7. **Town portal** (owner 2026-11-30). Walk out of Saltwick's gate onto the Drift Road, hold d-pad up (T): a ring
    fills over the hero for 2 s and you arrive in Saltwick beside a portal. Use it (A or a click): you are back on the
    exact spot and it closes. Try letting go early, walking or being hit while it fills: each cancels it. Holding it in
-   Saltwick says you are already in town. (The UI check hero is never saved, so a portal kept through a quit and
+   Saltwick says you are already in town. It works in a cellar too (you come back down into it), and at Frostgate
+   Mill everywhere but the hound's yard while the hound lives. (The UI check hero is never saved, so a portal kept through a quit and
    reload is checked by the tests, not here.)
 8. **S7 Hearth-Pot.** Put the 3 Smoor in (X): Kindle Up lights and the line says "Stoke gives: Balefire Cinder". Y
    stokes. Take it out, put the Frozen block and the Tinder in: Thaw lights and the line says "a random roll".

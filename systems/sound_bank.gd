@@ -94,6 +94,10 @@ const SLOTS := {
 	"ui_close": {"files": ["kenney_interface/close_001.ogg", "kenney_interface/close_002.ogg", "kenney_interface/close_003.ogg", "kenney_interface/close_004.ogg"], "volume_db": -12.0, "peak_db": -0.9},
 	"ui_tab": {"files": ["kenney_interface/switch_002.ogg", "kenney_interface/switch_004.ogg", "kenney_interface/switch_005.ogg"], "volume_db": -6.0, "peak_db": -0.9},
 	"ui_select": {"files": ["kenney_interface/select_001.ogg", "kenney_interface/select_002.ogg", "kenney_interface/select_007.ogg", "kenney_interface/select_008.ogg"], "volume_db": -12.0, "peak_db": -1.0},
+	# The town portal (owner 2026-11-30): placeholders until it gets its own sounds (stand-ins pitched up, quiet).
+	"portal_open": {"stand_in": "sfx_amb_wind.wav", "volume_db": -6.0, "pitch": 1.8, "peak_db": -13.2},
+	"portal_travel": {"stand_in": "sfx_amb_wind.wav", "volume_db": -6.0, "pitch": 1.4, "peak_db": -13.2},
+	"portal_close": {"stand_in": "sfx_amb_wind.wav", "volume_db": -8.0, "pitch": 1.1, "peak_db": -13.2},
 	"ui_error": {"files": ["kenney_interface/error_004.ogg", "kenney_interface/error_008.ogg"], "volume_db": -9.0, "peak_db": -1.0},
 }
 const RARE_PEAK_DB := -3.1

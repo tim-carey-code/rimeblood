@@ -77,6 +77,9 @@ the owner 2026-11-28).
 | `ui_close` | The menu closes | `kenney_interface/close_001`-`004.ogg` | Interface | 0.15-0.32 s | -12 dB |
 | `ui_tab` | LB / RB to another tab, LT / RT to another side panel | `kenney_interface/switch_002.ogg`, `switch_004.ogg`, `switch_005.ogg` | Interface | 0.50-0.61 s | -6 dB |
 | `ui_select` | A stat or skill point placed; a skill-slot button pressed; a skill put on a slot | `kenney_interface/select_001.ogg`, `select_002.ogg`, `select_007.ogg`, `select_008.ogg` | Interface | 0.04-0.05 s | -12 dB |
+| `portal_open` | A town portal opens (the 2 s hold finished) | `sfx_amb_wind.wav` pitched up | Code | (stand-in) | -6 dB, pitch 1.8 · **Still needed** (owner 2026-11-30) |
+| `portal_travel` | Going through a town portal, either way | `sfx_amb_wind.wav` pitched up | Code | (stand-in) | -6 dB, pitch 1.4 · **Still needed** |
+| `portal_close` | Back through the town's portal: both portals close | `sfx_amb_wind.wav` | Code | (stand-in) | -8 dB, pitch 1.1 · **Still needed** |
 | `ui_error` | Refused: no room, not enough gold, level too low, wrong slot, no socket, nothing to stoke, a skill swap in combat | `kenney_interface/error_004.ogg`, `error_008.ogg` | Interface | 0.10-0.14 s | -9 dB |
 
 ## Loot drops (M1b; unchanged, you can tell a Rare by ear)

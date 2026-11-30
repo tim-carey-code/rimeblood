@@ -502,8 +502,16 @@ func from_dict(d: Dictionary) -> String:
 	portal = {}
 	var pd: Variant = data.get("portal", {})
 	if pd is Dictionary and (pd as Dictionary).has("zone") and (pd as Dictionary).has("town") and pd.get("pos") is Array and (pd.pos as Array).size() == 3 \
-			and GameData.zone(str(pd.zone)).get("kind", "") in ["outdoor", "dungeon", "stronghold", "arena"] and GameData.zone(str(pd.town)).get("kind", "") in ["town", "stronghold"]:
+			and GameData.zone(str(pd.zone)).get("kind", "") in ["outdoor", "dungeon", "stronghold", "arena", "cellar"] and GameData.zone(str(pd.town)).get("kind", "") in ["town", "stronghold"]:
 		portal = {"zone": str(pd.zone), "town": str(pd.town), "pos": [float(pd.pos[0]), float(pd.pos[1]), float(pd.pos[2])]}
+		if GameData.zone(str(pd.zone)).get("kind", "") == "cellar":
+			# A portal in a cellar also keeps the road it opens from and that cellar's door (owner 2026-11-30).
+			var dr: Variant = pd.get("door", [])
+			if dr is Array and (dr as Array).size() == 3 and str(pd.get("parent", "")) != "":
+				portal["parent"] = str(pd.parent)
+				portal["door"] = [float(dr[0]), float(dr[1]), float(dr[2])]
+			else:
+				portal = {}
 	quests = {}
 	var qd: Variant = data.get("quests", {})
 	if qd is Dictionary:

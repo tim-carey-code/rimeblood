@@ -185,7 +185,8 @@ Test scenes (each runs headless: `godot --headless --audio-driver Dummy --fixed-
   as a dim outline, sell / buy / prices, Y to the pot and back)
 - `tools/tests/test_portal.tscn` (owner 2026-11-30): the town portal by real pad events (hold d-pad up 2 s, to town, a
   save and reload with it open, back to the exact spot with A, both close, a new one replaces the old, letting go /
-  the left stick / a hit cancel, refused in town, where a boss lives and in the practice starts)
+  the left stick / a hit cancel, a cellar and its way back down, refused in town, inside a boss's room (its leash) while
+  it lives but not elsewhere in its zone, and in the practice starts; its sound slots)
 - `tools/tests/test_ui_check.tscn` (UI overhaul): `tools/play.sh ui`'s start: a new, never-saved level 11 hero between
   the stash and Brannoc with points unspent and the kit for every menu pad check; S6 the stash in the frame on the pad (the six
   tabs' order and fit, X to the open tab, material counts and the stored line); S7 the Hearth-Pot panel (the five

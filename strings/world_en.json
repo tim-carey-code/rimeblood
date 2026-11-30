@@ -106,7 +106,6 @@
 	"hint_portal": "To town",
 	"hint_portal_town": "Back through the portal",
 	"msg_portal_in_town": "You are already in town",
-	"msg_portal_cellar": "Not in a cellar: climb out first",
 	"msg_portal_boss": "The portal will not open while the beast here lives",
 	"msg_portal_practice": "No portal in practice",
 	"msg_portal_here": "The portal will not open here"
