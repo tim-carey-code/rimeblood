@@ -67,19 +67,34 @@ func run() -> void:
 	var eye_cell: Vector4 = base.get_shader_parameter("eye_cell") if base.get_shader_parameter("eye_cell") != null else Vector4(0.875, 0.75, 1.0, 1.0)
 	var only_eyes := true
 	var eyes_found := false
-	for s in e.mesh.mesh.get_surface_count():
-		var uv: PackedVector2Array = e.mesh.mesh.surface_get_arrays(s)[Mesh.ARRAY_TEX_UV]
+	# Perf part 2: the body itself is one surface (Tuning.enemy_one_surface), so the eyes are found on the same model's
+	# merge with one surface per source material, which keeps the "Glow" material; same vertices, same UVs.
+	var tmp: Node = e.def.model_scene.instantiate()
+	ModelPrep.merge_skinned(tmp, e.def.model_scene.resource_path, false)
+	tmp.free()
+	var src_mesh: Mesh = (ModelPrep._merged.get(e.def.model_scene.resource_path, {}) as Dictionary).get("mesh", e.mesh.mesh)
+	for s in src_mesh.get_surface_count():
+		var uv: PackedVector2Array = src_mesh.surface_get_arrays(s)[Mesh.ARRAY_TEX_UV]
 		var inside := 0
 		for u in uv:
 			if u.x >= eye_cell.x and u.y >= eye_cell.y and u.x <= eye_cell.z and u.y <= eye_cell.w:
 				inside += 1
-		var mat := e.mesh.mesh.surface_get_material(s)
+		var mat := src_mesh.surface_get_material(s)
 		var is_eyes := mat != null and mat.resource_name == "Glow"
 		if is_eyes:
 			eyes_found = inside == uv.size()
 		elif inside > 0:
 			only_eyes = false
 	check(eyes_found and only_eyes, "the glowing texture cell is the model's eyes and nothing else")
+	var in_cell := func(m: Mesh) -> int:
+		var n := 0
+		for si in m.get_surface_count():
+			for u: Vector2 in m.surface_get_arrays(si)[Mesh.ARRAY_TEX_UV]:
+				if u.x >= eye_cell.x and u.y >= eye_cell.y and u.x <= eye_cell.z and u.y <= eye_cell.w:
+					n += 1
+		return n
+	check(in_cell.call(e.mesh.mesh) == in_cell.call(src_mesh) and in_cell.call(src_mesh) > 0,
+		"the spawned body carries the same eye UVs (%d vertices in the cell)" % in_cell.call(src_mesh))
 	check(e.mesh.material_override == base, "a spawned Hollowed wears the night material")
 	# A tell at night.
 	e.aggro = true
