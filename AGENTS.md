@@ -136,6 +136,7 @@ Test scenes (each runs headless: `godot --headless --audio-driver Dummy --fixed-
 - `tools/tests/test_town_events.tscn` (M4a): Brannoc, Tova (healing, draughts, respec) and Old Hessa (gamble odds over a seeded sample, item level, prices); Keep the Cairn Lit and Free the Frozen
 - `tools/tests/test_road_bot.tscn` (M4a, about 1 minute): a new hero walks Saltwick -> Drift Road (both cellars, the cairn) -> Blackpine Wood's waypoint -> home, fighting; prints level and time per zone against §7
 - `tools/tests/test_ai_assets.tscn` (M4a): the owner's AI files (assets/art/ai/) load and are keyed, the icon switch both ways, the mask texture and its switch, the wool on the mantle, the ward banner on the navmesh without blocking it
+- `tools/tests/test_perf.tscn` (perf pass, `docs/PERF_RESULTS.md`): pines, rocks and road props merged per cell in each outdoor zone (all placed, none wider than a cell, no zone-wide MultiMesh, a drawable budget), spawns never mark a family's shared clips changed, the enemy shadow cull and the moon's fitted shadow (and both switches off)
 - `tools/tests/test_art.tscn` (M3): the pipeline's hero and hound as Godot imports them against `assets/art/manifest.json`, sockets, every clip moving the skeleton, the 3 weapons and the helm on and off through the inventory, tints on their slots only, the icons, the hound viewer's keys and the chain lash
 
 Test rules: tests extend `tools/tests/test_base.gd`, print `PASS`/`FAIL` lines and exit with the failure count.
@@ -157,6 +158,8 @@ tools/bench/run_m2_bench.sh                                       # OWNER ONLY: 
 tools/bench/run_m2_bench.sh --headless --quick                    # agent check of its logic (writes user://bench_m2_check.*)
 tools/bench/run_m4a_bench.sh                                      # OWNER ONLY: M4a's pass rule over the three zones and the bridge edge (about 15 min)
 tools/bench/run_m4a_bench.sh --headless --quick                   # agent check of its logic (writes user://bench_m4a_check.*)
+godot --headless --audio-driver Dummy --disable-vsync --path . res://tools/bench/spike_probe.tscn -- spike=12   # perf: the M4a walk, every slow frame with its cause
+# perf: draw calls per zone need a renderer: tools/bench/zone_draws.tscn and tools/capture/perf_look.tscn (ab=1, a same-run look A/B) on the virtual display below
 ```
 Presets: `a` AnimationPlayer per enemy, `a_tree` AnimationTree per enemy, `b` = a + LOD (**the game's
 default**), `c` = b + VAT far tier (in reserve), `c_only` = a + VAT, `off` no animation. Agents never run
