@@ -108,6 +108,12 @@ func run() -> void:
 	check(r == "damage" and brain.feasts[-1].stage == "channel" and dealt >= 100.0, "way 3: Open Vein held on him deals %.0f before the 2.5 s are up: denied (%s, %.1f s into it)" % [dealt, r, brain.clock - ch0])
 	check(brain.staggers == st0 + 1 and String(boss.anim_player.current_animation) == "hit", "he staggers (the whole hit clip)")
 	check(w.crowd.corpses.index_of(c) >= 0, "the corpse is still there (he can come back for it: deny him again)")
+	var fall := boss.anim_player.get_animation(&"death").length
+	w.crowd.damage_enemy(boss, boss.health + 1.0, hero)
+	await frames(120)
+	check(is_instance_valid(boss) and boss in w.crowd.dying, "Skarrow is still falling after the regular corpse cutoff")
+	await frames(ceili(fall * 60.0) + 3 - 120)
+	check(w.crowd.corpses.records.any(func(r: Dictionary) -> bool: return r.def.id == &"skarrow"), "Skarrow leaves a corpse after the full fall")
 	w.queue_free()
 	await frames(2)
 

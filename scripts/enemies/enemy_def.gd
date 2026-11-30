@@ -15,6 +15,7 @@ extends Resource
 @export var attack_impact := 0.5          ## s into attack_anim where the blow lands (synced to the tell)
 @export var idle_anim := &""
 @export var death_anim := &""
+@export var full_death_anim := false     ## finish long authored falls before baking the corpse
 @export var rise_anim := &""              ## used when this family is raised as a Thrall
 @export var health := 0.0                 ## fixed life (M0 bench enemies); 0 = use life_mult × T(L)
 @export var life_mult := 1.0

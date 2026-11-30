@@ -15,6 +15,7 @@ attack_anim = &"swipe"
 attack_impact = 0.5
 idle_anim = &"idle"
 death_anim = &"death"
+full_death_anim = true
 life_mult = 1.0
 hit_share = 0.18
 attack_interval = 1.0

@@ -481,6 +481,10 @@ func _on_killed(e: Enemy, killer: Node) -> void:
 func _finish_death(e: Enemy) -> void:
 	dying.erase(e)
 	if e.team == Enemy.Team.HOSTILE and corpses:
+		# Physics can reach the deadline before the render tick advances the clip.
+		if e.def.full_death_anim and e.anim_player.has_animation(e.def.death_anim):
+			e.anim_player.play(e.def.death_anim)
+			e.anim_player.seek(e.death_time(), true)
 		corpses.add(e.def, e.variant, e.level, e.global_position, e.model.rotation.y, e._size_mult(), e.mesh)
 	if respawn and e.team == Enemy.Team.HOSTILE:
 		e.respawn_at(_spawn_point())

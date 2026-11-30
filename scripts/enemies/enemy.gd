@@ -632,7 +632,8 @@ func start_dying() -> void:
 
 func death_time() -> float:
 	if def.death_anim != &"" and anim_player.has_animation(def.death_anim):
-		return minf(anim_player.get_animation(def.death_anim).length, 1.6)
+		var length := anim_player.get_animation(def.death_anim).length
+		return length if def.full_death_anim else minf(length, 1.6)
 	return 0.3
 
 ## A Thrall rising from a corpse: plays the rise clip, then joins the fight.
