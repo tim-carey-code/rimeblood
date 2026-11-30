@@ -358,10 +358,17 @@ static func slow_pattern(t: PackedFloat64Array, wall: PackedFloat32Array, limit 
 		out.pattern = "clustered"
 	else:
 		out.pattern = "scattered"
-	var words := {"isolated": "isolated", "periodic": "PERIODIC, a burst about every %.2f s" % float(out.gap_s),
-		"clustered": "CLUSTERED", "scattered": "scattered"}
+	if out.pattern == "isolated":
+		out.text = "isolated: %d over %d ms (%.1f ms%s)" % [n, int(limit), float(slow_w[0]),
+			(" and %.1f ms, %.1f s apart" % [float(slow_w[1]), (slow_t[1] - slow_t[0]) / 1000.0]) if n == 2 else ""]
+		return out
+	var words := {"periodic": "PERIODIC, a burst about every %.2f s" % float(out.gap_s), "clustered": "CLUSTERED", "scattered": "scattered"}
+	var gaps_text := "n/a (one burst)"
+	if starts.size() >= 4:
+		gaps_text = "median %.2f s, evenness %.2f (0 = a metronome)" % [float(out.gap_s), float(out.gap_cv)]
+	elif starts.size() >= 2:
+		gaps_text = "median %.2f s" % float(out.gap_s)
 	out.text = "%s: %d over %d ms in %d burst(s) (longest %d frames, %.0f ms; %d%% in bursts of 3+); between bursts %s; half of them inside %.1f s of the leg's %.0f s; a typical one %.1f ms" % [
 		words[out.pattern], n, int(limit), starts.size(), int(out.longest_frames), float(out.longest_ms), int(round(float(out.in_bursts) * 100.0)),
-		("median %.2f s, evenness %.2f (0 = a metronome)" % [float(out.gap_s), float(out.gap_cv)]) if float(out.gap_s) >= 0.0 else "n/a (one burst)",
-		float(out.half_s), span, float(out.slow_p50)]
+		gaps_text, float(out.half_s), span, float(out.slow_p50)]
 	return out
