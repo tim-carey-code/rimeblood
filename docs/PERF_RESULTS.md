@@ -308,3 +308,248 @@ env -u WAYLAND_DISPLAY VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json xvf
 Full headless suite (`tools/run_tests.sh`, dummy audio): after the merge 1,541 checks in 38 steps (M4c's 1,525 plus
 part 1's 16); after the `a_tree` fix 1,547; at the end **1,555 checks passed, 0 of 38 steps failed** (`test_perf` 29
 checks, `test_look` 71). `python3 tools/check_docs.py`: 0 problems.
+
+# Bench v3: a hero who plays, the pile as a stress test, every frame traced (2026-11-30)
+
+Owner decision (2026-11-30): the main benchmark must play like a real player, with a hero who can die and who kills at
+the planned rate; the worst-case pile stays as a separate stress test. Bench and tooling only: no rule, tuning default
+or pixel of the game changed. Same road (Saltwick → Drift Road → Blackpine Wood's waypoint), same §10 pass rule.
+
+Why: parts 1 and 2 measured a hero who could not die, stayed level 1-3, fought 2 s in every 3 and killed about 10 a
+minute, so every pack he passed followed him: 85-110 awake on average, up to 170. GAME_PLAN §7 plans 30-45 on screen
+at peak and about 30 kills a minute. And the "where the time goes" lines of `35f5901` paired a frame's wall time with
+GPU times of a frame two or three earlier, kept only summaries and stopped before the blit and the present.
+
+## The two modes
+
+| | Realistic (default; the pass/fail run) | Stress (`--stress`) |
+|---|---|---|
+| Hero | can die; the game's own death rule | cannot die (god mode) |
+| Kit | Drift Road: §4.1's new hero (level 1, the free Leech Bolt rank, the Plain Gutting Lancet, the starting belt), levels earned from his own kills. Blackpine Wood: at least level 5 | level 1, earns 2 levels |
+| Fighting | walks on until a foe reaches him (3 m), has hurt him (under 75% life) or has been awake in sight for 2 s; then stands and fights until nothing awake is in sight (14 m) | fights 2 s in every 3 and walks on in the third |
+| Output | `bench_m4a.txt`, `.json`, `.csv` | `bench_m4a_stress.*`, labelled STRESS |
+| Judged | §10 pass rule, and against §7 (below) | not the pass/fail run |
+
+Headless, the whole road (`--fixed-fps 60`, dummy renderer; the crowd and the kills are the game's own, the frame
+times mean nothing):
+
+| | Realistic, 48 runs (min-max, median) | Stress, one run |
+|---|---|---|
+| Drift Road: awake mean / p95 / max | 3.2-3.9 (3.4) / 10-13 (11) / 18 | 87 / 126 / 130 |
+| Blackpine Wood: awake mean / p95 / max | 3.4-4.3 (3.8) / 12-20 (12) / 20-23 (20) | 110 / 161 / 169 |
+| Enemies alive round him, most | 41 / 51 | 144 / 186 |
+| Kills, deaths, level at the end | 276, 0, 6 | 59, 0, 3 |
+| Drift Road: kills a minute while fighting / over the leg | 31.9-35.6 (33.8) / 20.7-23.1 | 11.8 / 11.5 |
+| Blackpine Wood: the same | 79.7-103.2 (95.1) / 56.1-65.8 | 8.4 / 8.4 |
+| Outdoors together, while fighting (the number judged) | 43.3-47.8 (45.5) | 10.7 |
+| Game time on the road | 7.2-8.0 min + 1.7-2.0 min | 3.7 min + 1.9 min |
+| Headless frame, Blackpine p50 / p95 (CPU only, one run each) | 0.84 / 1.31 ms | 3.78 / 5.65 ms |
+
+All 48 realistic runs finished the road and were judged representative.
+
+### The realistic hero (`tools/bench/bench_hero.gd`)
+- **Kit.** Drift Road's band is 1-3: he is the game's new hero and earns his levels (he leaves at 5, as §7's XP sum
+  and `test_road_bot` say). Blackpine's band is 4-7: if he arrived under level 5 he would be given the XP for 5 on
+  entering the leg, and the summary would say so ("arrived at N, given §7's level 5"); in 48 runs it never happened.
+  Each level: 3 Vitality and 2 Spirit (§4.1's reference character) and a skill point down a fixed plan (Leech Bolt
+  ×3, Clot Shards, Heartburst at 6, then Open Vein), which is §7's level 6 row and leads to the fight tests' level 8
+  Drain build. He drinks a Blood Draught under 45% life.
+- **Fighting.** The road bot's fighting (`test_road_bot`): the nearest awake foe, Clot Shards on two or more, Heartburst
+  with three on him, a step back when crowded, closing in when blows stop landing. Every blow, potion, level and
+  death goes through the game's code.
+- **Death.** The game's rule (§4.1): 10% of gold, 2 s, awake at the last waypoint touched, every hostile calmed. He
+  touches Drift Road's waypoint on his way (a few steps off the road's centre line; the only change to the route),
+  as a player does. Then he walks the road again from where he woke to where he had got to ("returning" in the
+  trace), fighting what wakes, and carries on. The dead stay dead. The summary counts deaths, seconds dead and
+  seconds walking back per leg.
+- **Unstuck.** Walking but not 0.4 m further in 1.5 s, he steps another way for 0.6 s (the stick), then takes the
+  road again; the summary counts it ("stepped out of a snag N times"). A road point not reached in 40 s of walking is
+  given up on and the run is marked UNREPRESENTATIVE.
+
+### Representative or not
+The summary prints, per leg, awake enemies (mean, p95, max), enemies on screen (in the camera's frustum), kills a
+minute while fighting (an enemy awake, the hero alive and not walking back) and over the leg, deaths, and the hero's
+level in and out. The run is marked **UNREPRESENTATIVE**, with the reason, when:
+- a zone's awake crowd peaks under 15 or over 90 (half and double §7's 30-45);
+- the outdoor kill rate while fighting is under 15 or over 60 a minute (half and double §7's 30; §7 calls it an
+  outdoor average, so Drift Road and Blackpine Wood are taken together);
+- the hero was dead or walking back for more than 20% of a leg;
+- a leg's road was not finished, or a road point was given up on.
+
+### What the realistic numbers say (read these before trusting the label)
+- **The awake crowd peaks at 18-23, not 30-45.** It counts as representative only by the half-to-double rule. An enemy
+  wakes at 13 m and the camera shows about 23 m of floor, so everything on screen is awake (on screen and awake read
+  the same). §7's 30-45 on screen needs three or four packs awake at once, and a level-appropriate hero who fights each
+  pack where it meets him never has that many. A hero made to gather more died 5-11 times a run in trials. **For the
+  owner:** if the pass/fail run should carry 30-45, that is a decision about the game or the plan (pack size, the
+  Whiteout's +30% in M4d, or what "peak" means), not something the bench should fake.
+- **The kill rate is on plan on Drift Road and three times it in Blackpine Wood.** 32-36 a minute while fighting on
+  Drift Road; 80-103 in Blackpine, once he has Clot Shards at level 5 (why it is so much faster there was not looked
+  into). The judged number is
+  the outdoor average (43-48). Over the leg (walking included) it is 21-23 and 56-66.
+- **He can die, and in these runs he does not.** `test_m4a_bench` kills him with a real blow and checks the rule and
+  the walk back. Earlier versions of his rules died 0-3 times a run (see below).
+
+### Two things found on the way (the game's, not fixed here)
+- **A wall corner in Saltwick traps the hero.** At about (19.5, -8.5), where two of the zone's edge walls meet beside
+  the gate road, a hero pressed into the corner cannot walk out along his path (he slides on both walls and stops).
+  The bench hero got there by stepping back from a pack all the way into town, and stood still for the rest of the
+  run (3 runs in about 130 before the unstick). Walking any other way frees him. It reproduces by placing the hero at
+  (19.52, 0, -8.47) and clicking down the road.
+- **Monsters follow into town**, and a hero who runs after a death can outrun what he calmed and build a train (one
+  run in 48 reached 142 awake before the 2 s rule). `Tuning.hostile_leash_m` stays off and untouched.
+
+## The per-frame trace (`tools/bench/frame_trace.gd`)
+Both modes write `<out>.csv` beside the summary, one row per recorded frame.
+
+A frame is one turn of Godot's main loop, from its first callback (a physics tick if the frame has one, else the
+first node's `_process`) to the next frame's first callback. Its wall time splits exactly into three parts measured
+on that same turn: **wall = game cpu + draw + after draw**.
+
+| Column | What it is |
+|---|---|
+| `frame`, `t_ms` | the main loop's turn number; the frame's start, ms since the first recorded frame |
+| `leg`, `edge` | `saltwick`, `drift_road`, `blackpine`; 1 within 60 m of the bridge |
+| `wall_ms` | the frame, wall clock. The table and the pass rule are computed from this column |
+| `game_cpu_ms` | first callback → the renderer starts: physics ticks with the navigation and physics steps, every `_process`, deferred calls |
+| `draw_ms` | `RenderingServer.frame_pre_draw` → `frame_post_draw`: culling, the viewport's render commands, the blit and the present |
+| `render_cpu_ms` | the viewport's render on the CPU (Godot's measure, `vp_begin` → `vp_end`); a part of `draw_ms` |
+| `after_draw_ms` | `frame_post_draw` → the next frame's first callback: the OS event pump, audio, a frame-cap sleep |
+| `gpu_viewport_ms` | the viewport's render on the GPU (`vp_begin` → `vp_end`) |
+| `gpu_frame_ms` | this frame's GPU timestamp → `vp_end`: the viewport plus what comes before it (skinning, particles) |
+| `gpu_interval_ms` | this frame's GPU timestamp → the next frame's: the GPU-side length of the frame, with the blit, the present and any wait for the next frame's commands |
+| `unaccounted_ms` | `wall - max(game_cpu + render_cpu, gpu_frame)`: time nobody was measured working (present, blit, compositor, swapchain or pacing waits, the OS) |
+| `awake`, `on_screen`, `alive` | hostiles hunting; hostiles in the camera's frustum; hostiles spawned |
+| `draw_calls` | of this frame's draw (read after it) |
+| `hero`, `hero_level` | `alive`, `dead`, `returning` (walking back after a death); his level |
+
+**How the lag was fixed.** Godot reads GPU timestamps back two or three frames late. Each frame now puts a GPU
+timestamp named with its own frame number (`bf<frame>`) in front of its draw. When a set comes back, that name says
+which frame it belongs to and that frame's row is filled in; nothing is paired by an assumed delay. The CPU parts
+are taken on the frame itself, and the draw-call counter is read after the frame's draw. A frame whose set comes back
+without its name keeps its GPU columns and `unaccounted_ms` empty: Godot flushes the GPU frame half way while a zone's
+meshes go up, and the name goes with it.
+
+**Checked** on a virtual display (lavapipe, 1280x720; relative, not GPU truth): 864 of 868 frames matched; on every
+row wall = game cpu + draw + after draw to rounding; and a frame's `gpu_interval_ms` is 0.9 ms from its own `wall_ms`
+on average, against 2.6 ms from the next frame's and 3.1 ms from the previous one's (562 frames of 50-66 ms), so the
+GPU times sit on the right rows. Headless there is no draw and no GPU: those columns are empty and `unaccounted_ms`
+(wall - game cpu) is the main loop's own sleep.
+
+**In the summary**, per leg: p50 / p95 / max of the parts; the mean of every part on all frames and on the frames
+over 33 ms; and a "slow frames" line built from the frames' start times. Slow frames less than 250 ms apart are one
+burst.
+
+| Pattern | Rule | It points at |
+|---|---|---|
+| PERIODIC | 5 or more bursts at even gaps (evenness ≤ 0.25; 0 is a metronome) | something on a timer: the compositor, another program, a beat against the screen's refresh (the bench never saves) |
+| CLUSTERED | half or more in bursts of 3+, or half of them inside a tenth of the leg | one event: a zone loading, one big fight, another program waking |
+| scattered | neither | load: read the parts |
+| isolated | one or two | a single hitch |
+
+### How to read a cluster of frames over 33 ms
+Take the leg's "means, frames over 33 ms" line beside its "means, all frames" line:
+1. **`game cpu` is most of the wall time:** the game's code. Look at `awake` on those rows; `spike_probe` names the part.
+2. **`gpu frame` is most of the wall time:** the GPU really rendered that long. `gpu viewport` against `gpu frame` says
+   whether it is the scene or the skinning before it; `awake`, `on_screen` and `draw_calls` say whether the crowd did it.
+3. **`game cpu` and `gpu frame` are ordinary (about what all frames show) and `unaccounted` is large:** nobody was
+   working. The main thread waited inside the draw (`draw` ≈ wall) for the present or the swapchain. Then the pattern
+   decides: PERIODIC is a timer or the display (compare the gap, and the slow frames' typical length, with the
+   refresh interval: 5.56 ms at 180 Hz, so 33.3 ms is six refreshes); CLUSTERED is one event; scattered slow frames
+   with ordinary `awake` are the machine.
+4. **`after draw` is large:** outside the renderer: the OS event pump, a frame cap (the header prints it), audio.
+5. **The GPU columns are empty on the slow rows:** Godot flushed the GPU frame there, which it does while a zone
+   loads. Look at `leg`, `edge` and `game cpu`.
+
+On the CSV itself (`f=~/.local/share/godot/app_userdata/Rimeblood/bench_m4a_v3_a.csv`):
+```
+# the slow frames, every column
+awk -F, 'NR==1 || $5>33' "$f" | column -s, -t | less -S
+# what they are made of, per leg
+awk -F, 'NR>1 && $5>33 {n[$3]++; w[$3]+=$5; g[$3]+=$6; d[$3]+=$8; gf[$3]+=$11; u[$3]+=$13; a[$3]+=$14}
+  END {for (l in n) printf "%s: %d slow; wall %.1f, game cpu %.1f, draw %.1f, gpu frame %.1f, unaccounted %.1f, awake %.0f\n",
+  l, n[l], w[l]/n[l], g[l]/n[l], d[l]/n[l], gf[l]/n[l], u[l]/n[l], a[l]/n[l]}' "$f"
+# the gap from each slow frame to the next, in seconds, commonest first: one value far ahead of the rest is a timer
+awk -F, 'NR>1 && $5>33 {if (p) printf "%.1f\n", ($2-p)/1000; p=$2}' "$f" | sort -n | uniq -c | sort -rn | head
+```
+
+## The header
+The resolution field now reads the real window size (it read the viewport's visible rect, which stays 1920x1080
+whatever the window is). The "Real window size" line and its VALID / INVALID verdict are as before. New in the header:
+the mode, deaths, the screen's refresh rate and the fps cap. The wrapper prints branch and commit as before.
+
+## For the owner: the runs
+In a quiet session: no agents running, no other program on the GPU, nothing else on screen. Back to back, from this
+branch (`perf/world-frames`):
+```
+cd ~/.local/share/openclaw/rimeblood/wt-perf
+tools/bench/run_m4a_bench.sh --out=bench_m4a_v3_a
+tools/bench/run_m4a_bench.sh --out=bench_m4a_v3_b
+tools/bench/run_m4a_bench.sh --stress --out=bench_m4a_v3_stress
+tools/bench/run_m4a_bench.sh --tune=enemy_one_surface:0 --out=bench_m4a_v3_twosurf
+```
+Each opens one window, plays no sound and closes itself; paste the part between the "copy" lines of each. A realistic
+run walks about 10 minutes of road and a stress run about 6, plus the import and the load: allow 15 minutes each.
+The CSVs stay in `~/.local/share/godot/app_userdata/Rimeblood/` (path printed at the end).
+
+A run counts only if its summary says "Real window size ... VALID", "script errors: 0", and, for the realistic runs,
+"Representative".
+
+| Run | Pass / fail | What it answers |
+|---|---|---|
+| 1 and 2, realistic | **§10: "Whole run: PASS" and the edge PASS.** This is the milestone's verdict | Does the game hold the frame rule with the crowd a player meets. The noise check: the two agree if each leg's p95 is within 10% (or 1 ms) and their counts over 33 ms are both 0, or of the same order with the same slow-frame pattern. If they disagree, the difference is the machine or the session, not the game: read the patterns |
+| 3, stress | no verdict | The same pile as the 22:36 and 22:43 runs. If its frames over 33 ms come back, the "means, frames over 33 ms" line and the pattern say what they were: GPU load (`gpu frame` near the wall time, `awake` high), or a stall (`unaccounted` large, steps 3-5 above) |
+| 4, realistic, two surfaces | §10 as runs 1 and 2 | Whether `enemy_one_surface` earns its keep: Blackpine's `draws` and its mean `gpu viewport` against runs 1 and 2. It counts as a gain only if the difference is larger than the difference between runs 1 and 2 |
+
+## What only the owner's GPU can tell
+- Every GPU number, and whether a realistic run has any frame over 33 ms at all. Headless it has none, and its CPU
+  frame is about a quarter of the stress run's (Blackpine p95 1.3 against 5.7 ms).
+- If slow frames remain: whether they are the GPU, the game, or time nobody worked (present, pacing), and whether they
+  are periodic. The 915 and 644 frames of the last pair of runs are still unexplained; run 3 is the one that can
+  repeat them with the trace on.
+- Whether the display paces the present with V-Sync off. The header prints the screen's refresh rate (about 180 Hz
+  on the owner's monitor, not 60), so compare the slow frames' length and gaps with 5.56 ms steps.
+- Whether the frame names survive on NVIDIA as they do on lavapipe: the last summary line gives "GPU times matched
+  to their frame on N" of the rows.
+- `enemy_one_surface` on NVIDIA (run 4).
+
+## Uncertainty
+- The realistic crowd peaks at 18-23 awake, under §7's 30-45. If the game should be benchmarked at 30-45, the stress
+  run overshoots (130-170) and nothing in between exists yet.
+- Where `frame_post_draw` falls relative to the present is read from Godot's source and from lavapipe (there `draw`
+  holds nearly the whole GPU time, as it must if the present is inside it). Not verified on NVIDIA. If the present
+  returned early there, a present wait would show under `after draw` or the next frame's `draw` instead; `unaccounted`
+  would still catch it.
+- `unaccounted` assumes the CPU and GPU overlap fully (the larger of the two is the measured part). When they do not,
+  it under-reads.
+- The trace's own cost (a loop over the enemies each frame for `awake` and `on_screen`, one row appended) is inside
+  `game cpu`. It was not measured separately; the whole headless frame is 0.7 ms.
+- No agent ran this bench on a real GPU. Realistic mode has only run headless and on lavapipe.
+- The headless runs are close to deterministic (276 kills every time). The owner's windowed runs have real frame
+  pacing, so the hero's fights will differ more.
+- The realistic route has one more point than the stress route (Drift Road's waypoint), so their route counts read
+  20 and 19.
+
+## Likely merge conflicts with M4d
+`tools/bench/m4a_bench.gd` is largely rewritten here (modes, the trace, `_finish`); M4d's Whiteout line and `info`
+field go in by hand beside the "Mode:" line. `run_m4a_bench.sh`: both add options (`--whiteout`; `--stress`). The
+Whiteout adds 30% density to Blackpine, which should move the realistic crowd toward §7's peak: rerun runs 1 and 2
+with `--whiteout` after the merge.
+
+## Tools and tests (bench v3)
+```
+tools/bench/run_m4a_bench.sh [--stress] [--tune=...] [--out=...]            # OWNER ONLY
+tools/bench/run_m4a_bench.sh --headless --quick [--stress]                  # agent check: bench_m4a_check.* / bench_m4a_stress_check.*
+godot --headless --audio-driver Dummy --fixed-fps 60 --disable-vsync --path . res://tools/bench/m4a_bench.tscn -- out=bench_m4a_dev [mode=stress]   # the whole road in about 30 s
+tools/run_tests.sh m4a_bench                                                 # 51 checks, about 25 s
+```
+`tools/tests/test_m4a_bench.tscn` (51 checks): the realistic hero on a short road (the kit, the awake crowd bounded by
+the plan's peak, 15-60 kills a minute, the summary and the verdict); a real blow kills him at 1 life (the gold
+penalty, awake at Saltwick's fire, the walk back, the road finished, the trace's `dead` and `returning` rows); out of
+Saltwick's wall corner; stress on the same road (god mode, level 1-3, a pile over the plan's peak and at least twice
+the realistic one, its own file name and label); the trace in both modes (columns, whole rows, frames in order, wall
+= game cpu + draw + after draw on every row, each frame starting where the last ended, the table's frame counts equal
+to the rows); the slow-frame patterns and the judge on made-up data.
+
+Full headless suite (`tools/run_tests.sh`, dummy audio): **1,606 checks passed, 0 of 39 steps failed** (part 2's 1,555
+in 38 steps plus `test_m4a_bench`'s 51).
