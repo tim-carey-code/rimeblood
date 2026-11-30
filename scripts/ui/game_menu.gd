@@ -42,6 +42,22 @@ func bind(w: GameWorld) -> void:
 		inventory.world = w
 	_add_whiteout_toggle()
 
+## S1 of the UI overhaul (UI_OVERHAUL_SPEC §3): one full-screen frame on a 1920 x 1080 reference (the project's
+## canvas_items stretch scales it to the window, so 2560 x 1440 is the same layout, only sharper): the top bar, the body
+## (32, 100, 1856, 880), a message strip and the hint bar (0, 1000, 1920, 80), all in one Theme (UiSkin).
+const REF := Vector2(1920, 1080)
+const BODY := Rect2(32, 100, 1856, 880)
+const HINT_RECT := Rect2(0, 1000, 1920, 80)
+const MSG_RECT := Rect2(0, 958, 1920, 38)
+const MSG_TIME := 2.5
+
+var frame: Control                 ## the 1920 x 1080 reference frame, centred in the viewport
+var top_bar: MenuTopBar
+var hint_bar: HintBar
+var _frost: NinePatchRect
+var _msg: Label
+var _msg_t := 0.0
+
 func _ready() -> void:
 	layer = 20
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -52,29 +68,60 @@ func _ready() -> void:
 	_shade.mouse_filter = Control.MOUSE_FILTER_STOP
 	_shade.gui_input.connect(_on_shade_input)
 	add_child(_shade)
-	var panel := PanelContainer.new()
-	panel.set_anchors_preset(Control.PRESET_CENTER)
-	panel.custom_minimum_size = Vector2(1680, 900)
-	panel.position = Vector2(-840, -450)
-	add_child(panel)
-	var col := VBoxContainer.new()
-	panel.add_child(col)
+	# Rime frost in the outer margin, under the panels (it never lies over text or slots).
+	_frost = NinePatchRect.new()
+	_frost.name = "Frost"
+	_frost.texture = UiSkin.texture("frost_edge")
+	var fm := int(UiSkin.SLOTS.frost_edge.margin)
+	_frost.patch_margin_left = fm
+	_frost.patch_margin_right = fm
+	_frost.patch_margin_top = fm
+	_frost.patch_margin_bottom = fm
+	_frost.draw_center = false
+	_frost.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_frost.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_frost)
+	frame = Control.new()
+	frame.name = "Frame"
+	frame.theme = UiSkin.theme()
+	frame.set_anchors_preset(Control.PRESET_CENTER)
+	frame.offset_left = -REF.x * 0.5
+	frame.offset_top = -REF.y * 0.5
+	frame.offset_right = REF.x * 0.5
+	frame.offset_bottom = REF.y * 0.5
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(frame)
+	top_bar = MenuTopBar.new()
+	top_bar.name = "TopBar"
+	top_bar.position = Vector2.ZERO
+	top_bar.size = Vector2(REF.x, MenuTopBar.H)
+	top_bar.live_text = GameData.text("menu_live")
+	top_bar.tab_clicked.connect(func(i: int) -> void:
+		if world:
+			world.ui_sound("ui_tab")
+		tabs.current_tab = i)
+	frame.add_child(top_bar)
+	var body := Control.new()
+	body.name = "Body"
+	body.position = BODY.position
+	body.size = BODY.size
+	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_child(body)
 	tabs = TabContainer.new()
-	tabs.custom_minimum_size = Vector2(1660, 830)
+	tabs.tabs_visible = false
+	tabs.set_anchors_preset(Control.PRESET_FULL_RECT)
 	tabs.get_tab_bar().focus_mode = Control.FOCUS_NONE
 	tabs.tab_changed.connect(_on_tab_changed)
-	col.add_child(tabs)
+	body.add_child(tabs)
 	inventory = InventoryView.new()
 	inventory.name = GameData.text("menu_inventory")
 	inventory.world = world
-	inventory.message.connect(func(t: String) -> void: last_message = t)
+	inventory.message.connect(show_message)
 	tabs.add_child(inventory)
 	_char_box = VBoxContainer.new()
-	_char_box.name = GameData.text("menu_character")
-	tabs.add_child(_char_box)
+	tabs.add_child(_page(GameData.text("menu_character"), _char_box))
 	var skills_root := VBoxContainer.new()
-	skills_root.name = GameData.text("menu_skills")
-	tabs.add_child(skills_root)
+	tabs.add_child(_page(GameData.text("menu_skills"), skills_root))
 	_build_slots(skills_root)
 	_skill_points = Label.new()
 	skills_root.add_child(_skill_points)
@@ -82,10 +129,11 @@ func _ready() -> void:
 	_skill_box.add_theme_constant_override("separation", 24)
 	skills_root.add_child(_skill_box)
 	_opt_box = VBoxContainer.new()
-	_opt_box.name = GameData.text("menu_options")
-	tabs.add_child(_opt_box)
+	_opt_box.add_theme_constant_override("separation", 8)
+	tabs.add_child(_page(GameData.text("menu_options"), _opt_box))
 	var row := HBoxContainer.new()
-	col.add_child(row)
+	row.add_theme_constant_override("separation", 16)
+	_opt_box.add_child(row)
 	var resume := Button.new()
 	resume.text = GameData.text("menu_resume")
 	resume.pressed.connect(close)
@@ -94,9 +142,41 @@ func _ready() -> void:
 	quit.text = GameData.text("menu_save_quit")
 	quit.pressed.connect(_save_quit)
 	row.add_child(quit)
+	_msg = Label.new()
+	_msg.name = "Message"
+	_msg.position = MSG_RECT.position
+	_msg.size = MSG_RECT.size
+	_msg.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_msg.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_msg.add_theme_font_size_override("font_size", 20)
+	_msg.add_theme_color_override("font_color", UiSkin.HEAD)
+	_msg.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	_msg.add_theme_constant_override("outline_size", 6)
+	_msg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_child(_msg)
+	hint_bar = HintBar.new()
+	hint_bar.name = "HintBar"
+	hint_bar.position = HINT_RECT.position
+	hint_bar.size = HINT_RECT.size
+	frame.add_child(hint_bar)
 	_build_character()
 	_build_skills()
 	_build_options()
+
+## A tab page that is not custom-drawn: its content on a hide panel filling the body.
+func _page(title: String, content: Control) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.name = title
+	p.add_child(content)
+	p.draw.connect(func() -> void: UiSkin.draw_corners(p, Rect2(Vector2.ZERO, p.size), p.name == GameData.text("menu_character"), 64.0))
+	return p
+
+## The message strip above the hint bar (2.5 s; spec §3).
+func show_message(t: String) -> void:
+	last_message = t
+	_msg.text = t
+	_msg_t = MSG_TIME
+	_msg.visible = true
 
 func _build_character() -> void:
 	_summary = Label.new()
@@ -142,7 +222,7 @@ func _build_slots(parent: Control) -> void:
 func _build_skills() -> void:
 	for tab: Dictionary in GameData.tabs():
 		var c := VBoxContainer.new()
-		c.custom_minimum_size = Vector2(330, 0)
+		c.custom_minimum_size = Vector2(560, 0)
 		var title := Label.new()
 		title.text = GameData.text("tab_" + str(tab.id))
 		title.add_theme_font_size_override("font_size", 22)
@@ -150,7 +230,8 @@ func _build_skills() -> void:
 		for id: String in tab.skills:
 			var b := Button.new()
 			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-			b.custom_minimum_size = Vector2(320, 56)
+			b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			b.custom_minimum_size = Vector2(560, 56)
 			b.pressed.connect(func() -> void: _place_skill(id))
 			c.add_child(b)
 			_skill_buttons[id] = b
@@ -329,9 +410,42 @@ func _unhandled_input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 				return
 
-func _process(_delta: float) -> void:
-	if visible and tabs.current_tab == TAB_INVENTORY and not inventory.has_focus() and get_viewport().gui_get_focus_owner() == null:
+func _process(delta: float) -> void:
+	if not visible:
+		return
+	if tabs.current_tab == TAB_INVENTORY and not inventory.has_focus() and get_viewport().gui_get_focus_owner() == null:
 		inventory.grab_focus()
+	if _msg_t > 0.0:
+		_msg_t -= delta
+		_msg.visible = _msg_t > 0.0
+	refresh_frame()
+
+func use_pad() -> bool:
+	return world == null or world.player.device == Player.Device.PAD
+
+## The top bar and the hint bar follow the tab, the cursor and the live bindings (called every frame while open).
+func refresh_frame() -> void:
+	var names: Array[String] = [GameData.text("menu_inventory"), GameData.text("menu_character"), GameData.text("menu_skills"), GameData.text("menu_options")]
+	var badges := {}
+	var inf := ""
+	if world:
+		var st := world.player.state
+		badges = {TAB_CHARACTER: st.stat_points, TAB_SKILLS: st.skill_points}
+		inf = GameData.text("menu_level_gold") % [st.level, st.gold]
+	top_bar.set_state(names, tabs.current_tab, badges, tabs.current_tab == TAB_INVENTORY, inf, use_pad())
+	var ctx: Array = []
+	match tabs.current_tab:
+		TAB_INVENTORY: ctx = inventory.hints()
+		TAB_CHARACTER: ctx = [["ui_accept", GameData.text("hint_add_point")]]
+		TAB_SKILLS: ctx = [["ui_accept", GameData.text("hint_place_or_slot")]]
+		TAB_OPTIONS: ctx = [["ui_accept", GameData.text("hint_toggle")]]
+	var glob: Array = []
+	if tabs.current_tab == TAB_INVENTORY:
+		glob = inventory.global_hints()
+	glob.append([["menu_prev_tab", "menu_next_tab"], GameData.text("hint_tabs")])
+	glob.append(["ui_cancel", GameData.text("hint_back")])
+	glob.append(["pause", GameData.text("hint_close")])
+	hint_bar.set_hints(ctx, glob, use_pad())
 
 # --- Skill slots --------------------------------------------------------------------------------
 
@@ -379,14 +493,14 @@ func assign(i: int, skill_id: String) -> bool:
 	if world.player.is_in_combat():
 		_slot_note.text = GameData.text("msg_in_combat")
 		world.ui_sound("ui_error")
-		last_message = _slot_note.text
+		show_message(_slot_note.text)
 		close_chooser()
 		return false
 	var ok := world.player.state.assign_slot(i, skill_id)
 	if ok:
 		world.ui_sound("ui_select")
 		_slot_note.text = GameData.text("msg_slot_set") % [GameData.skill_name(skill_id) if skill_id != "" else GameData.text("slots_empty"), _slot_label(i)]
-		last_message = _slot_note.text
+		show_message(_slot_note.text)
 	close_chooser()
 	_refresh()
 	if _slot_buttons.size() > i:
@@ -407,14 +521,14 @@ func cycle_filter() -> void:
 	st.filter = order[wrapi(order.find(st.filter) + 1, 0, order.size())]
 	world.ground.preset = st.filter
 	world.ground.refilter()
-	last_message = GameData.text("msg_filter") % GameData.text("filter_" + st.filter)
+	show_message(GameData.text("msg_filter") % GameData.text("filter_" + st.filter))
 	if world.hud:
 		world.hud.show_message(last_message)
 
 func toggle_labels() -> void:
 	var st := world.player.state
 	st.labels = not st.labels
-	last_message = GameData.text("msg_labels") % ("on" if st.labels else "off")
+	show_message(GameData.text("msg_labels") % ("on" if st.labels else "off"))
 	if world.hud:
 		world.hud.show_message(last_message)
 

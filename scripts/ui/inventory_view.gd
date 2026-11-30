@@ -782,12 +782,6 @@ func _draw() -> void:
 		ItemIcons.draw(self, held, hr.grow(-6))
 		draw_rect(hr, held.colour(), false, 2.0)
 	_draw_tooltip()
-	var help := GameData.text("inv_help_pad") if world.player.device == Player.Device.PAD else GameData.text("inv_help_kbm")
-	if sides.has("shop") and world.player.device == Player.Device.PAD:
-		help = help.replace("LT / RT side panel", GameData.text("inv_shop_triggers")).replace("Y stoke or drink", GameData.text("inv_shop_use"))
-	_text(Vector2(24, 740), help, Color(0.6, 0.6, 0.62), 14)
-	if _msg_t > 0.0:
-		_text(Vector2(24, 770), last_message, Color(1, 0.9, 0.6), 18)
 
 func _draw_grid(area: String) -> void:
 	var g := grid(area)
@@ -849,6 +843,81 @@ func _draw_tooltip() -> void:
 			"%s: %s" % [GameData.text("opt_filter"), GameData.text("filter_" + st.filter)]]:
 		_text(Vector2(TIP_ORIGIN.x, sy), l, Color(0.75, 0.73, 0.7), 15)
 		sy += 22
+
+
+# --- Hints (the menu's hint bar draws them from the live bindings) ------------------------------------
+
+## The contextual actions for what is under the cursor (at most 6): [action(s), text(, mouse label)].
+func hints() -> Array:
+	var h: Array = []
+	if world == null:
+		return h
+	var it := cursor_item()
+	var t := func(id: String) -> String: return GameData.text(id)
+	if held:
+		if cursor.area == "side" and side == "shop":
+			h.append(["inv_select", t.call("hint_sell"), "LMB"])
+		elif held.is_socketable() and it and it.is_equipment() and it.empty_sockets() > 0:
+			h.append(["inv_select", t.call("hint_socket"), "LMB"])
+		elif cursor.area == "doll":
+			h.append(["inv_select", t.call("hint_equip"), "LMB"])
+		else:
+			h.append(["inv_select", t.call("hint_place"), "LMB"])
+		h.append(["inv_quick", t.call("hint_drop"), "RMB"])
+		h.append(["inv_drop", t.call("hint_drop_feet")])
+	else:
+		match cursor.area:
+			"stoke":
+				h.append(["inv_select", t.call("hint_stoke"), "LMB"])
+			"doll":
+				if it:
+					h.append(["inv_select", t.call("hint_take_off"), "LMB"])
+					h.append(["inv_quick", t.call("hint_to_backpack"), "RMB"])
+					h.append(["inv_drop", t.call("hint_drop_feet")])
+			"pack", "side":
+				if it:
+					if cursor.area == "side" and side == "shop":
+						h.append(["inv_select", t.call("hint_buy"), "LMB"])
+					else:
+						h.append(["inv_select", t.call("hint_pick_up"), "LMB"])
+					var q := _quick_hint(it)
+					if q != "":
+						h.append(["inv_quick", t.call(q), "RMB"])
+					if it.kind == "potion" and not (cursor.area == "side" and side == "shop"):
+						h.append(["inv_use", t.call("hint_drink")])
+					if droppable_at_cursor():
+						h.append(["inv_drop", t.call("hint_drop_feet")])
+	if not held and side == "pot" and not h.any(func(e: Array) -> bool: return e[0] == "inv_use"):
+		h.append(["inv_use", t.call("hint_stoke")])
+	elif side == "shop":
+		h.append(["inv_use", t.call("panel_pot")])
+	if sides.has("shop"):
+		h.append([["inv_prev_panel", "inv_next_panel"], t.call("hint_shop_pair")])
+	elif sides.size() > 1:
+		h.append([["inv_prev_panel", "inv_next_panel"], t.call("hint_side_panel")])
+	return h.slice(0, 6)
+
+## What X does to the item under the cursor ("" for nothing).
+func _quick_hint(it: Item) -> String:
+	if cursor.area == "side":
+		if side == "shop":
+			return "hint_buy"
+		return "hint_to_backpack"
+	match side:
+		"shop": return "hint_sell"
+		"stash", "shared_1", "shared_2", "shared_3": return "hint_stash"
+		"materials": return "hint_stash" if SharedStash.key_for(it) != "" else ""
+	if it.is_equipment():
+		return "hint_equip"
+	if side == "pot" and (it.is_socketable() or it.kind == "frozen" or it.kind == "tinder"):
+		return "hint_to_pot"
+	if it.kind == "potion":
+		return "hint_drink"
+	return ""
+
+## The inventory's global hints (the compare toggle joins them in S4).
+func global_hints() -> Array:
+	return []
 
 
 ## Item-local values only: this is not a prediction of skill DPS or a two-hand loadout swap.

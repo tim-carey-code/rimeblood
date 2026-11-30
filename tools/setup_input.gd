@@ -126,6 +126,9 @@ func _actions() -> Dictionary:
 		"viewer_clip_8": [_key(KEY_8)],
 		# Menus: B (or Escape) cancels. In play B dodges; menus pause play, so they never collide.
 		"ui_cancel": [_key(KEY_ESCAPE), _pad_button(JOY_BUTTON_B)],
+		# UI overhaul S1: A presses the focused button (Character's +, the skill slots, Options). Godot's built-in
+		# ui_accept has only Enter, keypad Enter and Space, so on a real pad A did nothing there (the tests added it).
+		"ui_accept": [_key(KEY_ENTER), _key(KEY_KP_ENTER), _key(KEY_SPACE), _pad_button(JOY_BUTTON_A)],
 	}
 
 func _init() -> void:
