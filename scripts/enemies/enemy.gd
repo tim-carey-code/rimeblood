@@ -323,6 +323,9 @@ func _hostile_tick(dt: float, map: RID) -> int:
 		else:
 			_stand()
 			return 0
+	if Tuning.hostile_leash_m > 0.0 and pack >= 0 and global_position.distance_squared_to(home) > Tuning.hostile_leash_m * Tuning.hostile_leash_m:
+		give_up()
+		return _walk_to(home, 0.8, dt, map, true)
 	retarget_t -= dt
 	if retarget_t <= 0.0 or not _foe_ok(foe):
 		retarget_t = 0.5
@@ -331,6 +334,15 @@ func _hostile_tick(dt: float, map: RID) -> int:
 		_stand()
 		return 0
 	return _fight(dt, map)
+
+## Stops chasing and walks home (Tuning.hostile_leash_m; Crowd.calm_all when the hero dies). A hit wakes it again.
+func give_up() -> void:
+	aggro = false
+	returning = true
+	foe = null
+	if state == State.WINDUP or state == State.RECOVER:
+		set_glow(0)
+		state = State.CHASE
 
 func _ally_tick(dt: float, map: RID) -> int:
 	var hero: Node3D = crowd.player

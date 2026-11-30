@@ -76,6 +76,8 @@ func _ready() -> void:
 				out_name = kv[1]
 			elif kv.size() == 2 and kv[0] == "expect":
 				_expect = kv[1]
+			elif kv.size() == 2 and kv[0] == "tune":
+				_tune(kv[1])
 	var headless := DisplayServer.get_name() == "headless"
 	if out_name == "" or ((quick or headless) and out_name == OWNER_OUT):
 		out_name = CHECK_OUT if quick or headless else OWNER_OUT
@@ -217,6 +219,27 @@ func _record(leg: String, ms: float) -> void:
 	g.gpu += RenderingServer.viewport_get_measured_render_time_gpu(_vp)
 	g.enemies += world.crowd.enemies.size()
 
+## tune=<name>:<value>[,<name>:<value>]: Tuning values for an A/B run (perf part 2: hostile_leash_m, lod_near ...).
+## Printed with the results; the route and the pass rule are unchanged.
+var tuned := {}
+func _tune(spec: String) -> void:
+	for pair in spec.split(",", false):
+		var nv := pair.split(":", true, 1)
+		if nv.size() != 2 or not (nv[0] in Tuning):
+			push_error("m4a_bench: unknown tune %s" % pair)
+			continue
+		var cur: Variant = Tuning.get(nv[0])
+		var v: Variant = nv[1]
+		match typeof(cur):
+			TYPE_BOOL:
+				v = nv[1] in ["1", "true", "on"]
+			TYPE_INT:
+				v = int(nv[1])
+			TYPE_FLOAT:
+				v = float(nv[1])
+		Tuning.set(nv[0], v)
+		tuned[nv[0]] = v
+
 func _diag_phys(last: bool) -> void:
 	var now := Time.get_ticks_usec()
 	if last:
@@ -323,7 +346,7 @@ func _finish() -> void:
 		"date": Time.get_datetime_string_from_system(), "wall_seconds": (Time.get_ticks_usec() - _started_us) / 1e6,
 		"kills": world.crowd.kills, "level": world.player.state.level, "fades": world.fades, "crossed": crossed, "routes": reached, "quick": quick,
 		"window": ",".join(_win_sizes.keys()), "window_expected": _expect,
-		"window_ok": _win_sizes.size() == 1 and _win_sizes.has(_expect),
+		"window_ok": _win_sizes.size() == 1 and _win_sizes.has(_expect), "tuned": tuned,
 	}
 	var lines: Array[String] = []
 	lines.append("Rimeblood M4a bench (the road out: Saltwick -> Drift Road -> Blackpine Wood), %s" % info.date)
@@ -331,6 +354,8 @@ func _finish() -> void:
 		"off" if info.vsync_off else "ON", info.display_server])
 	lines.append("CPU: %s | %d kills, hero level %d | crossed the bridge: %s, edge fades: %d | routes %s | output %s" % [info.cpu,
 		info.kills, info.level, "yes" if crossed else "NO", info.fades, str(reached), out_name])
+	if not tuned.is_empty():
+		lines.append("Tuning changed for this run: %s" % str(tuned))
 	lines.append("%-16s %6s %7s %7s %7s %7s %7s %6s %5s %6s %7s %s" % ["leg", "frames", "fps_avg", "p50_ms", "p95_ms",
 		"p99_ms", "max_ms", ">16.6", ">33", "draws", "gpu_ms", "pass"])
 	for r: Dictionary in results:

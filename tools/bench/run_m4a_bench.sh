@@ -14,6 +14,8 @@
 # Agent checks only (numbers meaningless): --quick (short legs), --headless (no window, dummy renderer). Both
 # write user://bench_m4a_check.* and never the owner's bench_m4a.* files.
 # Anything after "--" is passed to Godot as extra engine arguments.
+# A/B runs (perf part 2): --tune=<name>:<value>[,...] sets Tuning values for the run (printed with the results), e.g.
+#   tools/bench/run_m4a_bench.sh --tune=hostile_leash_m:40 --out=bench_m4a_leash40
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 GODOT=${GODOT:-godot}
@@ -27,6 +29,7 @@ while [ $# -gt 0 ]; do
 		--quick) user_args+=(quick=1) ;;
 		--headless) headless=1 ;;
 		--out=*) user_args+=("out=${1#*=}") ;;
+		--tune=*) user_args+=("tune=${1#*=}") ;;
 		--) shift; engine_args+=("$@"); break ;;
 		*) echo "unknown option: $1 (see the top of $0)" >&2; exit 2 ;;
 	esac

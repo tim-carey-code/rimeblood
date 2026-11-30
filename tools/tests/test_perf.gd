@@ -32,6 +32,8 @@ func run() -> void:
 	await _check_spawn_clips(w)
 	await _check_tree_spawns(w)
 	await _check_shadow_cull(w)
+	await _check_leash(w)
+	await _check_crowd_cpu(w)
 	# The moon with the switch off: M4a's 70 m and Godot's default split fractions.
 	Tuning.moon_shadow_fit = false
 	await frames(3)
@@ -154,6 +156,60 @@ func _check_tree_spawns(w: Overworld) -> void:
 	await frames(2)
 	check(changed[0] == 0, "a_tree: 5 more spawns and a preset switch over %d enemies never mark the shared attack clip changed (%d signals)" % [w.crowd.enemies.size(), changed[0]])
 	w.crowd.set_preset(was)
+	await frames(2)
+
+## Part 2: Tuning.hostile_leash_m (PROPOSED, off). Off, a woken pack monster chases however far it is from home (M4c);
+## on, past the leash it gives up and walks home, and a hit wakes it again.
+func _check_leash(w: Overworld) -> void:
+	var def := GameData.enemy_def("hollowed")
+	var map := w.get_world_3d().navigation_map
+	var hero := w.player.global_position
+	var e := w.crowd.spawn_enemy(def, w.crowd.ground(NavigationServer3D.map_get_closest_point(map, hero + Vector3(3, 0, 0))), {"level": 4, "aggro": false, "pack": 9001})
+	await frames(2)
+	e.home = w.crowd.ground(NavigationServer3D.map_get_closest_point(map, hero + w.rig.ground_forward() * -48.0))
+	var far := e.global_position.distance_to(e.home)
+	w.crowd.wake(e)
+	check(Tuning.hostile_leash_m == 0.0, "hostile_leash_m is off by default (M4c's chase)")
+	await frames(30)
+	check(e.aggro and not e.returning, "leash off: a woken monster %.0f m from home keeps chasing" % far)
+	Tuning.hostile_leash_m = 40.0
+	await frames(20)
+	check(not e.aggro and e.returning and e.foe == null, "leash 40 m: %.0f m from home it gives up and walks home" % far)
+	w.crowd.damage_enemy(e, 0.5)
+	check(e.aggro and not e.returning, "leash 40 m: a hit wakes it again")
+	Tuning.hostile_leash_m = 0.0
+	await frames(2)
+
+## Part 2: a fighting crowd's CPU, the bench's worst case: 140 awake enemies piled on the hero (the god-mode bench hero
+## gathered 108-144 in Blackpine). The crowd's own clocks (animation, AI, movement and path queries) per frame, one
+## physics tick a frame (--fixed-fps 60). Measured on the owner's CPU (2026-11-30): 3.0 ms a frame on average, worst 4.9 ms.
+const CROWD_CPU_MEAN_MS := 6.0
+const CROWD_CPU_MAX_MS := 16.0
+func _check_crowd_cpu(w: Overworld) -> void:
+	var map := w.get_world_3d().navigation_map
+	var hero := w.player.global_position
+	var defs := [GameData.enemy_def("hollowed"), GameData.enemy_def("frostjaw_hound")]
+	var n := 0
+	for i in 140:
+		var a := TAU * i / 140.0
+		var r := 4.0 + 10.0 * fmod(i * 0.618, 1.0)
+		var p := NavigationServer3D.map_get_closest_point(map, hero + Vector3(cos(a) * r, 0, sin(a) * r))
+		if w.crowd.spawn_enemy(defs[i % 2] if defs[i % 2] else defs[0], w.crowd.ground(p), {"level": 4, "aggro": true}):
+			n += 1
+	await frames(30)
+	var costs := PackedFloat32Array()
+	for k in 240:
+		await frames(1)
+		costs.append((w.crowd.anim_us + w.crowd.ai_us + w.crowd.move_us + w.crowd.nav_query_us) / 1000.0)
+	var total := 0.0
+	var worst := 0.0
+	for c in costs:
+		total += c
+		worst = maxf(worst, c)
+	var mean := total / costs.size()
+	check(n >= 130 and mean < CROWD_CPU_MEAN_MS and worst < CROWD_CPU_MAX_MS,
+			"%d awake enemies on the hero: the crowd's CPU %.2f ms a frame on average (budget %.0f), worst %.2f ms (budget %.0f)" % [n, mean, CROWD_CPU_MEAN_MS, worst, CROWD_CPU_MAX_MS])
+	w.crowd.clear_hostiles()
 	await frames(2)
 
 func _check_shadow_cull(w: Overworld) -> void:
