@@ -197,7 +197,7 @@ func _end(success: bool) -> void:
 		var lvl := z.monster_level(z.layout.progress(Vector2(at.x, at.z)), Tuning.world_tier + 1)
 		var drops := []
 		for k in int(c.reward_picks):
-			drops.append_array(Loot.roll_source(str(c.reward_tc), lvl, "normal", world.player.state.mod("magic_find"), world.loot_rng, world.frozen_chance("normal")))
+			drops.append_array(Loot.roll_source(str(c.reward_tc), lvl, "normal", world.player.state.mod("magic_find"), world.loot_rng, world.frozen_chance("normal", world.whiteout_active())))
 		world.scatter(drops, at + Vector3(0, 0, 2.0))
 		world.player.gain_xp(float(c.xp))
 		world.xp_gained += float(c.xp)

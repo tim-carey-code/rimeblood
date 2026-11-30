@@ -3,11 +3,11 @@ extends RefCounted
 ## The hero's persistent state: level, XP, stats, points, skill ranks, belt and gold (M1a); equipment, the
 ## backpack, the stash, the Hearth-Pot's contents, the six skill slots, the start chest and the loot filter
 ## (M1b); where the hero is (the last waypoint, or the town), the waypoints found and the map explored per zone
-## (M4a). Saved as JSON with save_version and a chain of migrations (plan §10): written to a temporary file,
+## (M4a); the Whiteout's clock (M4d, WhiteoutClock: play time, so it is saved). Saved as JSON with save_version and a chain of migrations (plan §10): written to a temporary file,
 ## then renamed, keeping 3 backups. One slot. Life and Warmth are not saved (you load at the fire, full).
 ## The shared stash and the material tab are a separate file (systems/items/shared_stash.gd).
 
-const SAVE_VERSION := 4
+const SAVE_VERSION := 5
 const TOWN := "saltwick"                      ## M4a: where a new hero starts and where every old save wakes
 const DEFAULT_PATH := "user://saves/character.json"
 const BACKUPS := 3
@@ -49,6 +49,7 @@ var location := TOWN                          ## M4a: the zone of the last waypo
 var waypoints: Array[String] = [TOWN]         ## M4a: waypoints found (by zone id), in the order found
 var explored := {}                            ## M4a: zone id -> PackedByteArray, one bit per map cell (WorldMap.CELL m)
 var quests := {}                              ## M4b: quest id -> true when done (sledge_hound_slain, frostgate_relit)
+var whiteout := WhiteoutClock.fresh()         ## M4d: Blackpine Wood's storm, its phase and seconds left in play time
 ## Ranks a scene lends the hero without saving them (M2's look test makes Open Vein usable at any level).
 ## They count as a rank, like item "+skills", never as placed points, so they add no synergy.
 var granted := {}
@@ -79,6 +80,7 @@ func reset_new(start_gold: int) -> void:
 	waypoints = [TOWN]
 	explored = {}
 	quests = {}
+	whiteout = WhiteoutClock.fresh()
 	# The starting kit (M1a's stub weapon, now an item): a Plain Gutting Lancet, no sockets.
 	equipment["main_hand"] = new_item(Item.make_equip("gutting_lancet", "plain", 1, 0))
 	gear_changed()
@@ -416,7 +418,7 @@ func to_dict() -> Dictionary:
 		"slots": slots.duplicate(), "chest_opened": chest_opened, "filter": filter, "labels": labels,
 		"forgings_known": forgings_known.duplicate(), "next_uid": next_uid,
 		"location": location, "waypoints": waypoints.duplicate(), "explored": _explored_out(),
-		"quests": quests.duplicate(),
+		"quests": quests.duplicate(), "whiteout": whiteout.to_dict(),
 	}
 
 func _explored_out() -> Dictionary:
@@ -494,6 +496,7 @@ func from_dict(d: Dictionary) -> String:
 		for q: String in (qd as Dictionary):
 			if bool(qd[q]):
 				quests[q] = true
+	whiteout = WhiteoutClock.from_dict(data.get("whiteout", {}))
 	explored = {}
 	var ex: Variant = data.get("explored", {})
 	if ex is Dictionary:
@@ -538,7 +541,16 @@ static func migrate(d: Dictionary) -> Dictionary:
 	if v == 3:
 		out = _migrate_from_3(out)
 		v = 4
+	if v == 4:
+		out = _migrate_from_4(out)
+		v = 5
 	return out
+
+## Version 4 (M4b-M4c) -> 5 (M4d): the Whiteout's clock starts as a new hero's (clear, the full 10 minutes to go).
+static func _migrate_from_4(d: Dictionary) -> Dictionary:
+	d["whiteout"] = WhiteoutClock.fresh().to_dict()
+	d["save_version"] = 5
+	return d
 
 ## Version 3 (M4a) -> 4 (M4b): no quests done yet (the Sledge-Hound alive, Frostgate Mill's fire cold).
 static func _migrate_from_3(d: Dictionary) -> Dictionary:

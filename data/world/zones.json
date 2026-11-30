@@ -1,6 +1,14 @@
 {
 	"_comment": "M4a zones (M4b adds Frostgate Mill, a stronghold: §2 level 7, §7 density 60 trash and the Sledge-Hound; the pass from Blackpine Wood is open; relighting its fire after the boss gives the waypoint, the second town and a quest skill point) (GAME_PLAN.md §2 'Region 1, trimmed to the first playable', §7 'Density', §8, §10 data/world/zones). levels: the monster level per world tier as [first, last]; packs rise from first to last along the road (by their place on it), so item level = monster level holds per pack. Only Tier I is in play (Tuning.world_tier); Tiers II and III are §2's region 1 bands (38-44, 60-63) split along the road, placeholders until M5. edges: the narrow joins (kind gate, bridge or pass); 'closed' means it is a hook for a later stage. families: the trash families §7 places outdoors (the Barrow-Kin and Rimelice are the Barrows', M4c). M4c adds the Thaw Barrows (kind dungeon: 3 generated floors, levels 8 / 9 / 10, §7's 80 trash and 1 unique a floor; entered by the Barrow Door in the mill's yard once the hound is slain; waypoints on floors 1 and 3) and the Gnawing Hall (kind arena, level 11, Skarrow); which zone gets the Rime-Callers is our call (§8's Free the Frozen puts them in Blackpine Wood). density: §7's table. night_look: §9's night (M2), per zone.",
 	"tiers": ["dusk", "long_night", "black_rime"],
+	"whiteout": {
+		"_comment": "M4d (GAME_PLAN.md §8, PROPOSED test values): Blackpine Wood only, 20 minutes on and 10 off in play time (WhiteoutClock: it runs only while the game does, never offline or paused). A new hero (and a save from before M4d) starts clear with the full 10 minutes to go. Monster level = hero + 2, at least the pack's own level, at most the tier cap + 2 (tier caps 40 / 62 / 70, so 42 / 64 / 72); packs +30% (extra members), XP +25%, Cinders x1.5, Frozen 8% (items.json), a Whiteout elite every 2 minutes of storm in the wood. Ice Cores and the rotation are M5.",
+		"zone": "blackpine", "on_s": 1200, "off_s": 600, "first_phase": "off",
+		"level_over_hero": 2, "tier_caps": [40, 62, 70], "cap_over": 2,
+		"density": 1.3, "xp": 1.25, "cinders": 1.5,
+		"elite_every_s": 120, "elite_ring": [18, 28], "elite_affixes": [["swift", "shattering"], ["iceskin", "swift"], ["shattering", "iceskin"], ["heatless", "swift"]],
+		"elite_families": ["hollowed", "frostjaw_hound"]
+	},
 	"zones": {
 		"saltwick": {
 			"kind": "town", "name": "zone_saltwick", "scene": "res://scenes/zones/saltwick.tscn", "layout": "res://scripts/world/zones/saltwick_layout.gd",
@@ -24,7 +32,7 @@
 			"waypoint": "blackpine", "families": ["hollowed", "frostjaw_hound", "rime_caller"],
 			"density": {"trash": 250, "champion_packs": 5, "uniques": 2},
 			"cellars": ["cellar_blackpine_1", "cellar_blackpine_2"], "event": "free_the_frozen", "night_look": true,
-			"whiteout": "M4d: the Whiteout rule runs here (20 minutes on, 10 off); the zone leaves room for it and does not build it"
+			"whiteout": "M4d: the Whiteout runs here (the top-level \"whiteout\" block)"
 		},
 		"frostgate_mill": {
 			"kind": "stronghold", "name": "zone_frostgate_mill", "scene": "res://scenes/zones/frostgate_mill.tscn", "layout": "res://scripts/world/zones/frostgate_mill_layout.gd",

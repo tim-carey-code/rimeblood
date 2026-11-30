@@ -189,6 +189,8 @@ func _on_enemy_died(e: Enemy, killer: Node) -> void:
 	# XP for the hero's kills and his Thralls' kills.
 	if killer == player or killer is Enemy:
 		var xp := Rules.monster_xp(maxi(e.level, 1), e.def.xp_mult, e.def.boss_xp if e.variant == "boss" and e.def.boss_xp > 0.0 else float(Rules.VARIANTS[e.variant].xp), player.state.level)
+		if whiteout_enemy(e):
+			xp *= whiteout_xp()
 		xp_gained += xp
 		player.gain_xp(xp)
 		if not e.summoned:
@@ -204,8 +206,9 @@ func _on_enemy_died(e: Enemy, killer: Node) -> void:
 ## find and the source bonus; drops scatter round the body.
 func drop_loot(e: Enemy) -> void:
 	loot_rolls += 1
+	var wo := whiteout_enemy(e)
 	var drops := Loot.roll_source(e.def.boss_tc if e.variant == "boss" and e.def.boss_tc != "" else Loot.tc_for_variant(e.variant), maxi(e.level, 1), e.variant,
-			player.state.mod("magic_find"), loot_rng, frozen_chance(e.variant))
+			player.state.mod("magic_find"), loot_rng, frozen_chance(e.variant, wo), whiteout_cinders() if wo else 1.0)
 	scatter(drops, e.global_position)
 
 ## Whether the Whiteout's rules (§8: levels, density, drops, XP) hold where the hero is now. Only the Overworld's
@@ -213,9 +216,21 @@ func drop_loot(e: Enemy) -> void:
 func whiteout_active() -> bool:
 	return false
 
-## The §6 Frozen chance of one equipment roll from this source here (0 with Tuning.frozen_drops off).
-func frozen_chance(variant: String) -> float:
-	return Loot.frozen_rate(variant, whiteout_active()) if Tuning.frozen_drops else 0.0
+## Whether this enemy came under the Whiteout's rules (spawned in the storm): its kill gives the storm's XP and drops.
+func whiteout_enemy(e: Enemy) -> bool:
+	return e != null and e.has_meta("whiteout")
+
+## The Whiteout's Cinder and XP multipliers (§8: x1.5, +25%).
+func whiteout_cinders() -> float:
+	return float(WhiteoutClock.data().get("cinders", 1.5))
+
+func whiteout_xp() -> float:
+	return float(WhiteoutClock.data().get("xp", 1.25))
+
+## The §6 Frozen chance of one equipment roll from this source (0 with Tuning.frozen_drops off); `whiteout`: the
+## roll is under the storm's rules (8%; bosses keep 10%).
+func frozen_chance(variant: String, whiteout := false) -> float:
+	return Loot.frozen_rate(variant, whiteout) if Tuning.frozen_drops else 0.0
 
 ## Puts drops on the ground round `at` (a small ring, so labels do not stack).
 func scatter(drops: Array, at: Vector3) -> void:

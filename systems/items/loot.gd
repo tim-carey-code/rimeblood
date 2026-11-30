@@ -33,8 +33,9 @@ static func roll_pick(tc: Dictionary, rng: RandomNumberGenerator) -> String:
 
 ## Every pick of a source. Returns drops: {"kind": "gold", "amount": n} or {"kind": "item", "item": Item}.
 ## variant: normal, minion, champion, unique (the treasure class and the source bonus follow it).
-static func roll_source(tc_id: String, monster_level: int, variant: String, mf: float, rng: RandomNumberGenerator, frozen_chance := 0.0) -> Array:
-	var tc: Dictionary = db().treasure.get(tc_id, {})
+## cinder_mult (M4d, the Whiteout's x1.5): scales the row's Cinder weight, taken out of NoDrop (cinder_row).
+static func roll_source(tc_id: String, monster_level: int, variant: String, mf: float, rng: RandomNumberGenerator, frozen_chance := 0.0, cinder_mult := 1.0) -> Array:
+	var tc: Dictionary = cinder_row(db().treasure.get(tc_id, {}), cinder_mult)
 	var out := []
 	var ilvl := maxi(1, monster_level)
 	var source := "normal" if variant == "minion" else variant
@@ -51,6 +52,17 @@ static func roll_source(tc_id: String, monster_level: int, variant: String, mf: 
 				if c:
 					out.append({"kind": "item", "item": c})
 			"gem": out.append({"kind": "item", "item": roll_gem(ilvl, rng)})
+	return out
+
+## A treasure class row with its Cinder weight times `mult`; the added weight comes out of NoDrop so the other picks
+## keep their odds (a row with too little NoDrop scales what it can and leaves the rest to the total).
+static func cinder_row(tc: Dictionary, mult: float) -> Dictionary:
+	if is_equal_approx(mult, 1.0) or tc.is_empty():
+		return tc
+	var out := tc.duplicate()
+	var add := float(tc.get("cinder", 0.0)) * (mult - 1.0)
+	out["cinder"] = float(tc.get("cinder", 0.0)) + add
+	out["nodrop"] = maxf(0.0, float(tc.get("nodrop", 0.0)) - add)
 	return out
 
 static func tc_for_variant(variant: String) -> String:

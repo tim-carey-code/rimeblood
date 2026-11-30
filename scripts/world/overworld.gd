@@ -17,6 +17,13 @@ extends Strip
 ## - **Saves:** the character (with the zone of the last waypoint touched) and the shared stash, separate files.
 ##   Quitting anywhere and loading puts you at that waypoint (or the town) with everything you carry.
 ## - Events (Keep the Cairn Lit, Free the Frozen) run in ZoneEvents.
+## - **The Whiteout** (M4d, §8): Blackpine Wood's storm, 20 minutes on and 10 off in play time (WhiteoutClock, saved with
+##   the hero). Packs that spawn in the wood while it is on are the hero's level + 2 (clamped), 30% bigger, give 25%
+##   more XP, 1.5x Cinders and 8% Frozen; one Whiteout elite comes every 2 minutes of storm in the wood. A phase change
+##   touches nothing already spawned (engaged enemies stay, cleared packs stay cleared); the night look's Whiteout
+##   (fog, outlines within 12 m) follows the hero in and out of the storm. The map shows the state and time left.
+##   `-- whiteout=on|off`, `whiteout_left=S` and `whiteout_speed=N` set the clock for QA; `tools/play.sh whiteout` starts a
+##   practice hero in the storm.
 ## Started by `tools/play.sh road` (M4a's own save slot, user://saves/m4a/: a new hero the first time, then he loads;
 ## `-- fresh` starts it over; the M1-M3 hero is not touched), `tools/play.sh world` (the owner's main save, migrated to
 ## v3) or `-- new` (a new hero, never saved).
@@ -60,6 +67,13 @@ var _pack_counter := 1000
 var _spawn_queue: Array = []
 var _autosave_t := AUTOSAVE_S
 var _wp_was_near := false
+var whiteout_speed := 1.0             ## M4d QA: the Whiteout clock runs this many times faster (`-- whiteout_speed=N`)
+var whiteout_practice := false        ## M4d `tools/play.sh whiteout`: a level 6 hero at Blackpine's waypoint in the storm, unsaved
+var whiteout_log: Array[String] = []  ## phases begun, in order (tests)
+var whiteout_elites: Array[Enemy] = [] ## Whiteout elites alive (tests: no duplicates)
+var _wo_look := false                 ## the look's Whiteout as last set by the storm (F10 can still flip it by hand)
+var _wo_arg_phase := ""
+var _wo_arg_left := -1.0
 
 func _init() -> void:
 	night_look = true
@@ -80,7 +94,15 @@ func _ready() -> void:
 			skarrow_fight = true
 		elif a == "barrows_start":
 			barrows_start = true
-	if hound_fight or skarrow_fight:
+		elif a == "whiteout":
+			whiteout_practice = true
+		elif a.begins_with("whiteout="):
+			_wo_arg_phase = a.trim_prefix("whiteout=")
+		elif a.begins_with("whiteout_left="):
+			_wo_arg_left = float(a.trim_prefix("whiteout_left="))
+		elif a.begins_with("whiteout_speed="):
+			whiteout_speed = maxf(0.0, float(a.trim_prefix("whiteout_speed=")))
+	if hound_fight or skarrow_fight or whiteout_practice:
 		new_hero = true                                  # `tools/play.sh hound_fight` / `skarrow_fight`: a practice hero, never saved
 	if fresh and (save_path.begins_with("user://saves/m4a/") or save_path.begins_with("user://saves/m4b/") or save_path.begins_with("user://saves/m4c/")):
 		CharacterState.delete_save(save_path)          # `tools/play.sh road -- fresh`: start the M4a slot over
@@ -101,6 +123,8 @@ func _ready() -> void:
 		start = "frostgate_mill"
 	if skarrow_fight:
 		start = "gnawing_hall"
+	if whiteout_practice:
+		start = WhiteoutClock.zone_id()
 	# M4c `tools/play.sh barrows`: the M4c slot's first start is a level 8 hero at the mill with the hound slain.
 	var barrows_new := barrows_start and not (save_enabled and load_on_start and FileAccess.file_exists(save_path))
 	if barrows_new:
@@ -124,11 +148,17 @@ func _ready() -> void:
 		_setup_skarrow_fight()
 	if barrows_new:
 		_setup_barrows_start()
+	if whiteout_practice:
+		_setup_whiteout_practice()
+	if _wo_arg_phase != "" or _wo_arg_left > 0.0:
+		var wc := player.state.whiteout
+		wc.set_phase(_wo_arg_phase if _wo_arg_phase != "" else wc.phase, _wo_arg_left)
 	player.revive_at(respawn_point())
 	rig.snap()
 	_open_neighbours_now()
 	await navigation_ready()
 	_light_waypoints()
+	_sync_whiteout_look()
 	ready_done = true
 
 var hound_fight := false              ## M4b `tools/play.sh hound_fight`: practise the Sledge-Hound (a level 8 hero, unsaved)
@@ -257,6 +287,7 @@ func _process(delta: float) -> void:
 	if current == null or not ready_done:
 		return
 	_tick_loads()
+	_tick_whiteout(delta)
 	if not _busy:
 		_tick_edges()
 		_tick_spawns()
@@ -440,6 +471,9 @@ func pack_members(z: Zone, m: Marker3D) -> Array:
 	var radius: float = m.get_meta("radius")
 	var title: String = m.get_meta("title")
 	var level := z.monster_level(float(m.get_meta("progress")), Tuning.world_tier + 1)
+	var storm := whiteout_in(z.zone_id)
+	if storm:
+		level = whiteout_level(level)
 	var members := []
 	var fams := mix.keys()
 	fams.sort()
@@ -451,6 +485,17 @@ func pack_members(z: Zone, m: Marker3D) -> Array:
 		for f: String in fams:
 			for i in int(mix[f]):
 				members.append([f, variant])
+	# The Whiteout's +30%: extra members after the pack's own (their indices follow, so the zone memory still knows
+	# who died); a pack whose own members are all dead stays cleared.
+	var own := members.size()
+	if storm:
+		var all_dead := true
+		for i in own:
+			if not dead.has(i):
+				all_dead = false
+		if not all_dead:
+			for j in whiteout_extra(own):
+				members.append(members[j % own])
 	var pack := _pack_counter
 	_pack_counter += 1
 	var map := get_world_3d().navigation_map
@@ -466,6 +511,8 @@ func pack_members(z: Zone, m: Marker3D) -> Array:
 		p = crowd.ground(NavigationServer3D.map_get_closest_point(map, p))
 		var role: String = members[i][1]
 		var opts := {"level": level, "variant": role, "pack": pack, "aggro": false}
+		if storm:
+			opts["whiteout"] = true
 		if role == "unique":
 			opts["affixes"] = affixes
 			if title != "":
@@ -481,6 +528,8 @@ func _spawn_member(spec: Array) -> Enemy:
 	e.set_meta("zone", spec[0])
 	e.set_meta("pack_name", spec[1])
 	e.set_meta("idx", spec[2])
+	if (spec[5] as Dictionary).get("whiteout", false):
+		e.set_meta("whiteout", true)
 	return e
 
 func _despawn_zone(id: String) -> void:
@@ -508,6 +557,7 @@ func _on_enemy_died(e: Enemy, killer: Node) -> void:
 		events.on_enemy_died(e)
 	if e == boss:
 		_on_boss_died()
+	whiteout_elites.erase(e)
 
 ## How many members a zone's packs have, alive or dead (tests: density).
 func pack_total(z: Zone, variant := "") -> int:
@@ -916,6 +966,7 @@ func rest() -> void:
 func reset_area() -> void:
 	_drop_boss()
 	crowd.clear_hostiles()
+	whiteout_elites.clear()
 	crowd.corpses.clear()
 	projectiles.clear()
 	_spawn_queue.clear()
@@ -1132,5 +1183,116 @@ func _setup_barrows_start() -> void:
 		st.find_waypoint(id)
 	st.location = "frostgate_mill"
 	st.belt = ["blood", "blood", "warmth", "warmth"]
+	st.gear_changed()
+	player.refill()
+
+# --- M4d: the Whiteout ---------------------------------------------------------------------------------------------
+
+## Whether the storm is over zone `zid` now (packs spawning there take its rules).
+func whiteout_in(zid: String) -> bool:
+	return player != null and player.state.whiteout.is_on() and zid == WhiteoutClock.zone_id()
+
+## The storm's rules hold where the hero stands: in the wood (not in one of its cellars) while it is on.
+func whiteout_active() -> bool:
+	return current != null and whiteout_in(current.zone_id)
+
+## §8: the hero's level + 2, at least `area_level`, at most the tier cap + 2.
+func whiteout_level(area_level: int) -> int:
+	var d := WhiteoutClock.data()
+	var caps: Array = d.get("tier_caps", [40, 62, 70])
+	var cap := int(caps[clampi(Tuning.world_tier, 0, caps.size() - 1)])
+	return Rules.whiteout_level(player.state.level, area_level, cap, int(d.get("level_over_hero", 2)), int(d.get("cap_over", 2)))
+
+## The extra members the storm adds to a pack of `n` (+30%, rounded; at least one for a pack of 2 or more).
+static func whiteout_extra(n: int) -> int:
+	var dens := float(WhiteoutClock.data().get("density", 1.3))
+	return maxi(1 if n >= 2 else 0, int(round(n * (dens - 1.0))))
+
+func _tick_whiteout(delta: float) -> void:
+	if get_tree().paused:
+		return                           # play time only (the world may be set to process while paused)
+	var wc := player.state.whiteout
+	var dt := delta * whiteout_speed
+	for ph: String in wc.tick(dt):
+		whiteout_log.append(ph)
+		if hud:
+			hud.show_message(GameData.text("whiteout_begins" if ph == "on" else "whiteout_ends"), 4.0)
+	_sync_whiteout_look()
+	whiteout_elites = whiteout_elites.filter(func(x: Enemy) -> bool: return is_instance_valid(x) and not x.is_queued_for_deletion())
+	if whiteout_active() and not _busy and player.alive and wc.tick_elite(dt):
+		if spawn_whiteout_elite() == null:
+			wc.elites -= 1
+			wc.elite_left = 5.0          # no spot on the ground near the hero: try again shortly
+
+## The night look's Whiteout follows the storm where the hero is (only when that changes, so F10 still flips it).
+func _sync_whiteout_look() -> void:
+	var on := whiteout_active()
+	if on != _wo_look:
+		_wo_look = on
+		if look:
+			look.set_whiteout(on)
+		else:
+			Tuning.whiteout = on
+
+## A Whiteout elite (§8): a unique-strength monster with two affixes from the storm's table, at the storm's level,
+## 18-28 m from the hero on the wood's navmesh, already coming for him. It is no pack's member, so nothing respawns it:
+## it is gone with the zone, a rest or a reload (the timer, saved, decides when the next comes). Null if no spot.
+func spawn_whiteout_elite() -> Enemy:
+	var z := current
+	if z == null or not whiteout_active():
+		return null
+	var d := WhiteoutClock.data()
+	var wc := player.state.whiteout
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash("whiteout_elite_%d_%d" % [wc.cycles, wc.elites])
+	var map := get_world_3d().navigation_map
+	var hero := player.global_position
+	var ring: Array = d.get("elite_ring", [18, 28])
+	var at := Vector3.INF
+	for attempt in 32:
+		var a := rng.randf() * TAU
+		var r := rng.randf_range(float(ring[0]), float(ring[1]))
+		var p := hero + Vector3(cos(a) * r, 0.0, sin(a) * r)
+		var q := NavigationServer3D.map_get_closest_point(map, p)
+		if z.contains(q) and _flat_dist(q, p) < 3.0 and _flat_dist(q, hero) > float(ring[0]) * 0.7:
+			at = crowd.ground(q)
+			break
+	if at == Vector3.INF:
+		return null
+	var fams: Array = d.get("elite_families", ["hollowed"])
+	var fam := str(fams[rng.randi() % fams.size()])
+	var affs: Array = d.get("elite_affixes", [[]])
+	var aff: Array = affs[rng.randi() % affs.size()]
+	var lvl := whiteout_level(z.monster_level(z.layout.progress(Vector2(at.x, at.z)), Tuning.world_tier + 1))
+	var opts := {"level": lvl, "variant": "unique", "pack": _pack_counter, "aggro": true, "affixes": aff.duplicate(),
+		"name": GameData.text("whiteout_elite") % GameData.text("enemy_" + fam)}
+	_pack_counter += 1
+	warm_family(fam)
+	var e := crowd.spawn_enemy(GameData.enemy_def(fam), at, opts)
+	e.facing = (hero - at).normalized()
+	e.set_meta("zone", z.zone_id)
+	e.set_meta("whiteout", true)
+	e.set_meta("whiteout_elite", true)
+	whiteout_elites.append(e)
+	return e
+
+## The map's line for the storm: where it is and how long is left.
+func whiteout_status() -> String:
+	var wc := player.state.whiteout
+	var zname := GameData.text(str(GameData.zone(WhiteoutClock.zone_id()).get("name", "")))
+	return GameData.text("whiteout_map_on" if wc.is_on() else "whiteout_map_off") % [zname, WhiteoutClock.clock_text(wc.left)]
+
+## `tools/play.sh whiteout`: a level 6 hero (stats placed the reference way, skill points to place) at Blackpine Wood's
+## waypoint with the storm just begun. Never saved.
+func _setup_whiteout_practice() -> void:
+	var st := player.state
+	st.add_xp(Rules.xp_for_level(6) - st.xp)
+	st.stats["vitality"] = int(Rules.BASE_STATS.vitality) + 3 * 5
+	st.stats["spirit"] = int(Rules.BASE_STATS.spirit) + 2 * 5
+	st.stat_points = 0
+	for id: String in ["saltwick", "drift_road", WhiteoutClock.zone_id()]:
+		st.find_waypoint(id)
+	st.location = WhiteoutClock.zone_id()
+	st.whiteout.set_phase("on")
 	st.gear_changed()
 	player.refill()

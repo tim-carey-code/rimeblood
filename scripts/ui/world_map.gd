@@ -295,6 +295,13 @@ func _draw_mini_overlay() -> void:
 	_mini_overlay.draw_rect(clip, Color(0.6, 0.5, 0.35, 0.8), false, 2.0)
 	_mini_overlay.draw_string(ThemeDB.fallback_font, Vector2(8, MINI.y - 8), GameData.text(str(world.current.data.name)), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.9, 0.88, 0.8))
 	_mini_overlay.draw_string(ThemeDB.fallback_font, Vector2(0, MINI.y + 20), hint(), HORIZONTAL_ALIGNMENT_RIGHT, MINI.x, 15, Color(0.85, 0.82, 0.75))
+	_mini_overlay.draw_string(ThemeDB.fallback_font, Vector2(0, MINI.y + 40), whiteout_line(), HORIZONTAL_ALIGNMENT_RIGHT, MINI.x, 14, WHITEOUT_COLOR)
+
+const WHITEOUT_COLOR := Color(0.75, 0.88, 1.0)
+
+## M4d: the Whiteout's state and time left (both maps).
+func whiteout_line() -> String:
+	return world.whiteout_status() if world else ""
 
 ## The button hint under the corner map ("Back: map" on a gamepad, "Tab: map" on keyboard and mouse).
 func hint() -> String:
@@ -325,6 +332,7 @@ func _draw_full() -> void:
 	var font := ThemeDB.fallback_font
 	_full.draw_string(font, Vector2(80, 60), GameData.text(str(z.data.name)) + "   " + GameData.text("map_explored") % int(round(explored_share(z.zone_id) * 100.0)),
 			HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Color(1, 0.88, 0.6))
+	_full.draw_string(font, Vector2(80, 86), whiteout_line(), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, WHITEOUT_COLOR)
 	var legend := GameData.text("map_legend")
 	_full.draw_string(font, Vector2(80, vp.y - 60), legend, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(0.8, 0.78, 0.72))
 	var pad := world.player.device == Player.Device.PAD

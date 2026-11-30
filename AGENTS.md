@@ -88,7 +88,9 @@ combiner is the **Hearth-Pot**.
   values in `Tuning`)
 - M4c: `scripts/world/zones/barrow_layout.gd` (the Barrows generator: `generate(seed)` is pure; one floor per instance) and
   `gnawing_hall_layout.gd`; `scripts/enemies/skarrow.gd` (Skarrow's fight, numbers in `data/bosses/skarrow.json`; the
-  Overworld keeps the hound's brain in `boss_brain` and Skarrow's in `skarrow_brain`); `data/enemies/barrow_kin.tres`,
+  Overworld keeps the hound's brain in `boss_brain` and Skarrow's in `skarrow_brain`); M4d: `systems/whiteout_clock.gd` (Blackpine's Whiteout clock, saved
+  with the hero; numbers in `data/world/zones.json` "whiteout"; the Overworld applies it) and the Hearth-Pot's Thaw
+  (`systems/items/hearth_pot.gd`; Frozen rates in `Loot.frozen_rate`, switch `Tuning.frozen_drops`); `data/enemies/barrow_kin.tres`,
   `rimelice.tres`, `skarrow.tres`; `tools/art/build_skarrow.py` (`skarrow.json`) and `tools/capture/capture_m4c.tscn`
 - `scripts/world/` M4a: `overworld.gd` (the world: zone loading, edges, packs, waypoints, cellars, saves), `zone.gd` (one
   loaded zone), `zone_dressing.gd` (what you see, built in steps), `zone_events.gd` (the two events), `zones/*_layout.gd`
@@ -167,6 +169,10 @@ Test scenes (each runs headless: `godot --headless --audio-driver Dummy --fixed-
   gambling or the pot), seed determinism, every thaw's output space, the Thaw recipe (no Tinder, two blocks, exactly one
   burned), the stored roll through a save, blocks can't be worn or socketed but stash, beam and cue, the pot on the pad and
   the mouse, Banked Fire on a thawed lancet
+- `tools/tests/test_whiteout.tscn` (M4d): Blackpine's Whiteout: the clock (20 on / 10 off in play time, the first cycle,
+  paused, saved, the v4 fixture migrated and the v5 one), the level rule and the Cinder row, a phase change that spawns
+  and deletes nothing, storm packs (level + 2, +30%, XP, Cinders, Frozen), the look and outlines following the hero, the
+  elite every 2 minutes with no duplicate after a zone change or a reload, the map's line, the `whiteout` practice start
 - `tools/tests/test_art.tscn` (M3): the pipeline's hero and hound as Godot imports them against `assets/art/manifest.json`, sockets, every clip moving the skeleton, the 3 weapons and the helm on and off through the inventory, tints on their slots only, the icons, the hound viewer's keys and the chain lash
 
 Test rules: tests extend `tools/tests/test_base.gd`, print `PASS`/`FAIL` lines and exit with the failure count.

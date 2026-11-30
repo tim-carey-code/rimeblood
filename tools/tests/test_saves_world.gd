@@ -50,7 +50,7 @@ func _fixtures() -> void:
 	check(v3.load_from("res://tools/tests/fixtures/save_v3.json") == "" and v3.location == "blackpine" and v3.waypoints.size() == 3 and (v3.explored.drift_road as PackedByteArray).size() == 5,
 		"the v3 fixture loads: Blackpine Wood, 3 waypoints, explored map bits")
 	# M4b: version 4 adds the quests (the Sledge-Hound slain, Frostgate Mill relit); a v3 hero has done none.
-	check(v3.quests.is_empty() and v3.to_dict().save_version == 4, "v3 -> v4: no quests done, saved as v4")
+	check(v3.quests.is_empty() and v3.to_dict().save_version == CharacterState.SAVE_VERSION, "v3 -> v4 -> v5: no quests done, saved as the current version")
 	var v4 := CharacterState.new()
 	check(v4.load_from("res://tools/tests/fixtures/save_v4.json") == "" and v4.location == "frostgate_mill" and v4.waypoints.has("frostgate_mill")
 		and v4.quests.get("frostgate_relit", false) and v4.quests.get("sledge_hound_slain", false) and v4.level == 8 and v4.rank("open_vein") == 3,

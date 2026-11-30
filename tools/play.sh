@@ -19,6 +19,10 @@
 #                                  #   the fire); then he loads. `tools/play.sh barrows -- fresh` starts that slot over.
 #   tools/play.sh skarrow_fight    # M4c: practise Skarrow: a geared level 10 Drain hero with skills already slotted at the
 #                                  #   Gnawing Hall's door; he wakes there after a death; never saved
+#   tools/play.sh whiteout         # M4d: a new level 6 hero at Blackpine Wood's waypoint with the Whiteout just begun (20
+#                                  #   minutes of storm, then 10 clear); never saved. QA: `tools/play.sh whiteout -- whiteout_left=60
+#                                  #   whiteout_speed=10` ends the storm in a minute, then runs the clock 10x. Any slot also
+#                                  #   takes `-- whiteout=on|off whiteout_left=S whiteout_speed=N`.
 # Extra arguments go to Godot, e.g. `tools/play.sh -- save=off` to play without touching your save.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -42,6 +46,10 @@ case "${1:-}" in
 		set -- -- "${extra[@]}" ;;
 	skarrow_fight) scene=(res://scenes/main/world.tscn); shift
 		extra=(skarrow_fight save=off)
+		if [ "${1:-}" = "--" ]; then shift; extra+=("$@"); fi
+		set -- -- "${extra[@]}" ;;
+	whiteout) scene=(res://scenes/main/world.tscn); shift
+		extra=(whiteout save=off)
 		if [ "${1:-}" = "--" ]; then shift; extra+=("$@"); fi
 		set -- -- "${extra[@]}" ;;
 	hound_fight) scene=(res://scenes/main/world.tscn); shift
