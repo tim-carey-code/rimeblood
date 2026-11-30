@@ -1,6 +1,5 @@
 {
 	"_comment": "The UI overhaul's frame, hints, detail card and compare view (docs/planning/UI_OVERHAUL_SPEC.md).",
-	"menu_live": "Live: the game is running",
 	"menu_level_gold": "Level %d  ·  %d gold",
 	"hint_tabs": "Tabs",
 	"hint_back": "Back",

@@ -47,10 +47,9 @@ func _s1_frame() -> void:
 	await pad("LB")
 	check(menu.tabs.current_tab == GameMenu.TAB_OPTIONS and menu.top_bar.current == GameMenu.TAB_OPTIONS, "S1.1 LB wraps back to Options and the top bar follows")
 	await pad("RB")
-	check(menu.top_bar.names.size() == 4 and menu.top_bar.live, "the top bar shows 4 tabs and the Live chip on the Inventory tab")
+	check(menu.top_bar.names.size() == 4 and not "live" in menu.top_bar, "the top bar shows 4 tabs and no Live chip (owner playtest)")
 	await _mouse_at(menu.top_bar, menu.top_bar.tab_rect(GameMenu.TAB_SKILLS).get_center(), MOUSE_BUTTON_LEFT)
 	check(menu.tabs.current_tab == GameMenu.TAB_SKILLS, "a click on a tab in the top bar switches to it")
-	check(not menu.top_bar.live, "the Live chip only shows on the Inventory tab (the others pause)")
 	st.skill_points = 2
 	await frames(2)
 	check(int(menu.top_bar.badges.get(GameMenu.TAB_SKILLS, 0)) == 2, "unspent skill points show as a badge on the Skills tab")
@@ -152,6 +151,18 @@ func _s2_inventory() -> void:
 		"the rings sit either side of the belt")
 	check(d.call("gloves").position.y >= d.call("main_hand").end.y and d.call("gloves").end.x <= body.position.x
 		and d.call("boots").position.y >= d.call("off_hand").end.y and d.call("boots").position.x >= body.end.x, "gloves bottom left, boots bottom right")
+	# Owner playtest: empty and filled slots never look alike (empty: name and a faint outline; filled: the icon, no name).
+	for sl: String in st.equipment.keys():
+		st.unequip(sl)
+	var hood := st.new_item(Item.make_equip("wool_hood", "plain", 1))
+	st.equip(hood, "helm")
+	await frames(3)
+	var hd: Dictionary = view.doll_drawn.get("helm", {})
+	var bd: Dictionary = view.doll_drawn.get("body", {})
+	check(hd.get("label") == false and hd.get("icon") == "full" and hd.get("border") == hood.colour() and hood.colour().v > 0.85,
+		"a filled slot (a Plain hood): the icon, no name, a bone-white border (%s)" % str(hd))
+	check(bd.get("label") == true and bd.get("icon") == "outline" and ItemMarks.GLYPH_ALPHA <= 0.2, "an empty slot (body): its name and a faint outline glyph only (%s)" % str(bd))
+	st.unequip("helm")
 	# The figure behind the slots: headless runs draw the silhouette; the live render builds from the hero's own model.
 	check(view._figure == null, "headless: no viewport render (the silhouette is drawn)")
 	var fig := DollFigure.new()

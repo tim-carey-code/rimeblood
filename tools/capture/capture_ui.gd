@@ -2,7 +2,7 @@ extends Node
 ## Renders the UI overhaul's menu screens to PNG (UI_OVERHAUL_SPEC §13, slices S1-S7) on a virtual display, never the
 ## owner's desktop, with the hero `tools/play.sh ui` starts (a never-saved level 11 hero in Saltwick Hold with the check
 ## kit): the inventory with compare off and on (Banked Fire against the worn Steaming lancet), a ring compare, the staff
-## compare (the vessel's lines lost), the Balefire lancet's card and a greyscale copy, Brannoc's shop, the stash (personal
+## compare (the vessel's lines lost), the Balefire lancet's card and a greyscale copy, empty slots beside filled ones, Brannoc's shop, the stash (personal
 ## and material tabs), the Hearth-Pot with 3 Smoor, and the character, skills and options tabs. Silent; the owner's save is
 ## never touched. Run at 1920 x 1080 under Xvfb with software Vulkan, frames outside the repo:
 ##   env -u WAYLAND_DISPLAY VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json \
@@ -130,6 +130,16 @@ func _ready() -> void:
 	view.set_cursor("side", Vector2i(0, 0))
 	await _wait(10)
 	await _shot("hearth_pot")
+	# Owner playtest: empty slots (name, faint outline) against filled ones (icon, rarity border, no name).
+	var keep := {}
+	for sl: String in ["helm", "body", "off_hand", "gloves", "ring_l"]:
+		keep[sl] = st.equipment.get(sl)
+		st.unequip(sl)
+	await _wait(10)
+	await _shot("inventory_empty_slots")
+	for sl: String in keep:
+		if keep[sl]:
+			st.equip(keep[sl], sl)
 	for t: Array in [[GameMenu.TAB_CHARACTER, "character"], [GameMenu.TAB_SKILLS, "skills"], [GameMenu.TAB_OPTIONS, "options"]]:
 		menu.tabs.current_tab = t[0]
 		await _wait(10)

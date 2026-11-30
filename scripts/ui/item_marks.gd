@@ -34,9 +34,9 @@ static func draw_frame(ci: CanvasItem, r: Rect2, it: Item) -> void:
 		"dotted":
 			UiSkin.draw_dashed_rect(ci, b, c, 2.0, 3.0, 1.5)
 		"single":
-			ci.draw_rect(b, c, false, 1.5)
+			ci.draw_rect(b, c, false, 2.0)
 		"tick":
-			ci.draw_rect(b, c, false, 1.5)
+			ci.draw_rect(b, c, false, 2.0)
 			ci.draw_line(Vector2(b.end.x - 10, b.position.y + 1), Vector2(b.end.x - 1, b.position.y + 10), c, 2.5)
 		"single2":
 			ci.draw_rect(b, c, false, 2.5)
@@ -168,3 +168,67 @@ static func draw_ladder(ci: CanvasItem, r: Rect2, it: Item) -> void:
 	var box := Rect2(Vector2(r.end.x - tw - 9, r.end.y - 19), Vector2(tw + 6, 16))
 	ci.draw_rect(box, Color(0.03, 0.04, 0.05, 0.9))
 	ci.draw_string(UiSkin.font(), Vector2(box.position.x + 3, box.end.y - 3), t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UiSkin.HEAD)
+
+# --- Empty doll slots (owner playtest 2026-11-30) ---------------------------------------------------------
+
+## The alpha of an empty slot's outline glyph: faint, so an empty slot never reads as holding an item.
+const GLYPH_ALPHA := 0.18
+static var _outlines := {}
+
+## An empty slot's faint outline of its item type: the edge of the item's icon (from its texture's alpha), or for
+## bases drawn in code (ring, amulet, vessel) a few lines. Never a painted icon.
+static func draw_slot_glyph(ci: CanvasItem, r: Rect2, base_id: String) -> void:
+	var col := Color(BONE, GLYPH_ALPHA)
+	var tex := _outline(base_id)
+	if tex:
+		var k := minf(r.size.x / tex.get_width(), r.size.y / tex.get_height())
+		var sz := Vector2(tex.get_width(), tex.get_height()) * k
+		ci.draw_texture_rect(tex, Rect2(r.get_center() - sz * 0.5, sz), false, col)
+		return
+	var c := r.get_center()
+	var s := minf(r.size.x, r.size.y)
+	match base_id:
+		"ring":
+			ci.draw_arc(c + Vector2(0, s * 0.06), s * 0.26, 0.0, TAU, 32, col, 2.0, true)
+			ci.draw_arc(c + Vector2(0, -s * 0.24), s * 0.08, 0.0, TAU, 16, col, 2.0, true)
+		"amulet":
+			ci.draw_arc(c + Vector2(0, -s * 0.1), s * 0.3, PI * 0.15, PI * 0.85, 16, col, 1.5, true)
+			ci.draw_arc(c + Vector2(0, s * 0.22), s * 0.13, 0.0, TAU, 20, col, 2.0, true)
+		_:
+			var w := r.size.x * 0.6
+			var h := r.size.y * 0.5
+			var pts := PackedVector2Array([c + Vector2(-w * 0.5, -h * 0.5), c + Vector2(w * 0.5, -h * 0.5), c + Vector2(w * 0.35, h * 0.5),
+				c + Vector2(-w * 0.35, h * 0.5), c + Vector2(-w * 0.5, -h * 0.5)])
+			ci.draw_polyline(pts, col, 2.0, true)
+
+## A white outline texture of a base's icon (its alpha edge, 2 px), cached; null if the base has no icon texture.
+static func _outline(base_id: String) -> Texture2D:
+	var key := base_id + (":ai" if Tuning.ai_icons else "")
+	if _outlines.has(key):
+		return _outlines[key]
+	var src := ItemIcons.texture(Item.make_equip(base_id))
+	var out: Texture2D = null
+	if src:
+		var img := src.get_image()
+		if img:
+			if img.is_compressed():
+				img.decompress()
+			img.convert(Image.FORMAT_RGBA8)
+			var w := img.get_width()
+			var h := img.get_height()
+			var edge := Image.create(w, h, false, Image.FORMAT_RGBA8)
+			var solid := func(x: int, y: int) -> bool: return x >= 0 and y >= 0 and x < w and y < h and img.get_pixel(x, y).a > 0.35
+			for y in h:
+				for x in w:
+					if not solid.call(x, y):
+						continue
+					var near := false
+					for d: Vector2i in [Vector2i(2, 0), Vector2i(-2, 0), Vector2i(0, 2), Vector2i(0, -2), Vector2i(1, 1), Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1)]:
+						if not solid.call(x + d.x, y + d.y):
+							near = true
+							break
+					if near:
+						edge.set_pixel(x, y, Color.WHITE)
+			out = ImageTexture.create_from_image(edge)
+	_outlines[key] = out
+	return out

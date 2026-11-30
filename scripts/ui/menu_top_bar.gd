@@ -1,7 +1,7 @@
 class_name MenuTopBar
 extends Control
 ## The menu's top bar (UI_OVERHAUL_SPEC §3): the LB glyph, the four tabs, the RB glyph; a red badge on a tab while it
-## has unspent points; on the right the "Live" chip (the Inventory tab does not pause the game) and level and gold. The
+## has unspent points; on the right level and gold (the "Live" chip was removed after the owner's playtest). The
 ## glyphs come from the bindings; on keyboard and mouse each tab shows its own key (I, C, K) instead. Tabs are clickable.
 
 signal tab_clicked(index: int)
@@ -12,22 +12,19 @@ const TAB_KEYS := ["inventory", "character", "skills_menu", ""]
 var names: Array[String] = []
 var current := 0
 var badges := {}                 ## tab index -> unspent points (shown while > 0)
-var live := false
 var info := ""
-var live_text := ""
 var pad := true
 var _tab_rects: Array[Rect2] = []
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
-func set_state(n: Array[String], cur: int, b: Dictionary, is_live: bool, inf: String, use_pad: bool) -> void:
-	if n == names and cur == current and b == badges and is_live == live and inf == info and use_pad == pad:
+func set_state(n: Array[String], cur: int, b: Dictionary, inf: String, use_pad: bool) -> void:
+	if n == names and cur == current and b == badges and inf == info and use_pad == pad:
 		return
 	names = n
 	current = cur
 	badges = b
-	live = is_live
 	info = inf
 	pad = use_pad
 	queue_redraw()
@@ -70,20 +67,12 @@ func _draw() -> void:
 			draw_string(UiSkin.font(), c + Vector2(-UiSkin.text_width(t, 15) * 0.5, 5.5), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, UiSkin.HEAD)
 	if pad and not _tab_rects.is_empty():
 		UiSkin.draw_glyph(self, Vector2(_tab_rects[-1].end.x + 24, gy), Bindings.label("menu_next_tab", true), 34.0)
-	# right: Live chip, level and gold
+	# right: level and gold
 	var x := size.x - 40.0
 	if info != "":
 		var w := UiSkin.text_width(info, 20) + 40.0
 		x -= w
 		UiSkin.draw_chip(self, Rect2(x, 20, w, 44), info, false, 20)
-	if live:
-		var t := live_text
-		var w := UiSkin.text_width(t, 18) + 52.0
-		x -= w + 16.0
-		var r := Rect2(x, 20, w, 44)
-		draw_style_box(UiSkin.box("chip"), r)
-		draw_circle(Vector2(r.position.x + 20, r.get_center().y), 5.0, UiSkin.COLD)
-		UiSkin.draw_text(self, Vector2(r.position.x + 34, r.get_center().y + 6.5), t, UiSkin.TEXT, 18)
 
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:

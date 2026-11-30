@@ -95,7 +95,6 @@ func _ready() -> void:
 	top_bar.name = "TopBar"
 	top_bar.position = Vector2.ZERO
 	top_bar.size = Vector2(REF.x, MenuTopBar.H)
-	top_bar.live_text = GameData.text("menu_live")
 	top_bar.tab_clicked.connect(func(i: int) -> void:
 		if world:
 			world.ui_sound("ui_tab")
@@ -432,7 +431,7 @@ func refresh_frame() -> void:
 		var st := world.player.state
 		badges = {TAB_CHARACTER: st.stat_points, TAB_SKILLS: st.skill_points}
 		inf = GameData.text("menu_level_gold") % [st.level, st.gold]
-	top_bar.set_state(names, tabs.current_tab, badges, tabs.current_tab == TAB_INVENTORY, inf, use_pad())
+	top_bar.set_state(names, tabs.current_tab, badges, inf, use_pad())
 	var ctx: Array = []
 	match tabs.current_tab:
 		TAB_INVENTORY: ctx = inventory.hints()

@@ -67,6 +67,7 @@ var _figure: DollFigure                 ## the Leechwright behind the doll's slo
 var _figure_tex: Texture2D              ## assets/ui/doll_figure.png when present
 var _figure_tried := false
 var card: ItemCard                      ## zone C (S3)
+var doll_drawn := {}                    ## slot -> how it was last drawn: {label, icon: "full" / "outline"} (tests)
 ## S4: the compare toggle (L3 / Shift / the card's chip). A mode, not a layer: B never turns it off; it stays on across
 ## tabs, panels and menu openings for the session (D2: remember), unless Options says "always start off".
 var compare := false
@@ -965,14 +966,20 @@ func _draw_doll(st: CharacterState) -> void:
 	for s: String in DOLL:
 		var r := doll_rect(s)
 		var it: Item = st.equipment.get(s, null)
-		_frame(r, it, true)
+		# Owner playtest 2026-11-30: empty and filled slots must never look alike. Empty: a dark recessed box, its name
+		# and a faint outline of the item type. Filled: an opaque box, the icon at full brightness, a clear rarity
+		# border, no name.
+		if it == null:
+			UiSkin.draw_slot(self, r)
+			draw_rect(r.grow(-3), Color(0.015, 0.02, 0.025, 0.82))
+			ItemMarks.draw_slot_glyph(self, r.grow(-12), DOLL_HINT[s])
+			_text(r.position + Vector2(6, 17), GameData.text("slot_" + s), Color(UiSkin.DIM, 0.9), 13, r.size.x - 8)
+			doll_drawn[s] = {"label": true, "icon": "outline"}
+		else:
+			_frame(r, it)
+			doll_drawn[s] = {"label": false, "icon": "full", "border": it.colour()}
 		if not cmp.is_empty() and (s == cmp.slot or (cmp.removed as Array).slice(1).has(it) and it != null):
 			UiSkin.draw_focus(self, r, true)
-		if it == null:
-			var ghost := Item.make_equip(DOLL_HINT[s])
-			ItemIcons.draw(self, ghost, r.grow(-10))
-			draw_rect(r.grow(-3), Color(0.035, 0.05, 0.06, 0.72))
-			_text(r.position + Vector2(6, 17), GameData.text("slot_" + s), Color(UiSkin.DIM, 0.85), 13, r.size.x - 8)
 
 ## The figure behind the slots: assets/ui/doll_figure.png if present, else the live render of the hero's model, else
 ## (headless, or a hero without a model) a plain hooded silhouette.
