@@ -231,7 +231,7 @@ func _rebuild_animator(e: Enemy) -> void:
 		t.anim_player = t.get_path_to(e.anim_player)
 		t.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 		e.anim_player.stop()
-		e.anim_player.get_animation(e.def.attack_anim).loop_mode = Animation.LOOP_LINEAR
+		Enemy.set_loop_once(e.anim_player.get_animation(e.def.attack_anim))
 		e.anim_tree = t
 		t.active = true
 	else:

@@ -30,6 +30,7 @@ func run() -> void:
 		_check_dressing(w, id)
 		_check_moon(w, id, false)
 	await _check_spawn_clips(w)
+	await _check_tree_spawns(w)
 	await _check_shadow_cull(w)
 	# The moon with the switch off: M4a's 70 m and Godot's default split fractions.
 	Tuning.moon_shadow_fit = false
@@ -122,6 +123,38 @@ func _check_spawn_clips(w: Overworld) -> void:
 		w.crowd.spawn_enemy(def, at + Vector3(k, 0, 1), {"level": 4, "aggro": false})
 	await frames(2)
 	check(clips.size() == 2 and changed[0] == 0, "spawning 5 more of a family never marks its shared clips changed (%d signals): no cache rebuild for the crowd" % changed[0])
+
+## Part 2: under preset a_tree every spawn gets its AnimationTree (eda41c0 had put the tree behind the attack clip's
+## loop_mode test, so only the first enemy of a family got one), and neither the spawns nor the preset switch mark the
+## shared attack clip changed once it loops.
+func _check_tree_spawns(w: Overworld) -> void:
+	var def := GameData.enemy_def("hollowed")
+	var at := w.player.global_position + Vector3(-4, 0, 2)
+	var was: String = w.crowd.preset
+	w.crowd.set_preset("a_tree")
+	await frames(2)
+	var attack: Animation = null
+	var changed := [0]
+	var list: Array[Enemy] = []
+	for k in 6:
+		var e := w.crowd.spawn_enemy(def, at + Vector3(k * 0.8, 0, 0), {"level": 4, "aggro": false})
+		list.append(e)
+		if attack == null:
+			attack = e.anim_player.get_animation(def.attack_anim)
+			attack.changed.connect(func() -> void: changed[0] += 1)
+	await frames(3)
+	var with_tree := 0
+	for e in list:
+		if is_instance_valid(e) and e.anim_tree != null and e.anim_tree.active and e.anim_tree.get_parent() == e.model:
+			with_tree += 1
+	check(with_tree == list.size(), "a_tree: each of %d enemies spawned in a row has its own active AnimationTree (%d do)" % [list.size(), with_tree])
+	w.crowd.set_preset("b")
+	await frames(1)
+	w.crowd.set_preset("a_tree")
+	await frames(2)
+	check(changed[0] == 0, "a_tree: 5 more spawns and a preset switch over %d enemies never mark the shared attack clip changed (%d signals)" % [w.crowd.enemies.size(), changed[0]])
+	w.crowd.set_preset(was)
+	await frames(2)
 
 func _check_shadow_cull(w: Overworld) -> void:
 	var def := GameData.enemy_def("hollowed")

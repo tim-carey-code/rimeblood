@@ -123,8 +123,8 @@ func setup(enemy_def: EnemyDef, owner_crowd: Node, use_tree: bool, merge: bool, 
 	for a: StringName in [def.walk_anim, def.idle_anim]:
 		if a != &"" and anim_player.has_animation(a) and anim_player.get_animation(a).loop_mode != Animation.LOOP_LINEAR:
 			anim_player.get_animation(a).loop_mode = Animation.LOOP_LINEAR
-	if use_tree and anim_player.get_animation(def.attack_anim).loop_mode != Animation.LOOP_LINEAR:
-		anim_player.get_animation(def.attack_anim).loop_mode = Animation.LOOP_LINEAR
+	if use_tree:
+		set_loop_once(anim_player.get_animation(def.attack_anim))
 		anim_tree = AnimationTree.new()
 		anim_tree.name = "AnimationTree"
 		anim_tree.tree_root = crowd.shared_tree_root(def)
@@ -144,6 +144,12 @@ func setup(enemy_def: EnemyDef, owner_crowd: Node, use_tree: bool, merge: bool, 
 	vat_offset = randf() * 2.0
 	if team == Team.ALLY or not aggro:
 		state = State.IDLE
+
+## Sets a shared clip to loop only when it does not already (any write emits `changed`, which clears the caches of every
+## AnimationPlayer using it: perf/world-frames).
+static func set_loop_once(a: Animation) -> void:
+	if a != null and a.loop_mode != Animation.LOOP_LINEAR:
+		a.loop_mode = Animation.LOOP_LINEAR
 
 ## M4c: the Barrow-Kin's shield: a round iron-rimmed board on the left hand (looks only; the block is a rule in
 ## Crowd.damage_enemy, by the projectile's direction).
