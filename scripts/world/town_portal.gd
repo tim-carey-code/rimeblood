@@ -135,8 +135,9 @@ func go_to_town() -> bool:
 	var z := world._switch_to(town)
 	state().find_waypoint(town)
 	state().location = town              # arriving in town is like touching its waypoint: a quit and reload wakes here
+	world.put_hero(z.start_point())
+	await world.navigation_ready()       # the town's navmesh first: the portal's spot is snapped to it
 	world.put_hero(town_spot(z) + Vector3(0, 0, -1.6))
-	await world.navigation_ready()
 	world._open_neighbours_now()
 	sync_all()
 	world.save_game()
@@ -171,7 +172,8 @@ func town_spot(z: Zone) -> Vector3:
 	var map := world.get_world_3d().navigation_map
 	if NavigationServer3D.map_get_iteration_id(map) > 0:
 		var q := NavigationServer3D.map_get_closest_point(map, p)
-		if q != Vector3.ZERO:
+		# Only a near snap: while a zone is still joining the map the closest point can lie in another zone.
+		if q != Vector3.ZERO and Overworld._xz(q).distance_to(Overworld._xz(p)) < 1.5:
 			p = Vector3(q.x, z.start_point().y, q.z)
 	return p
 

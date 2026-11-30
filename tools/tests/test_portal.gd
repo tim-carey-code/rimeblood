@@ -87,8 +87,10 @@ func run() -> void:
 	button(JOY_BUTTON_DPAD_UP, false)
 	await settle()
 	check(w.portal.is_open() and str(st.portal.zone) == "drift_road" and str(st.portal.town) == "saltwick", "after 2 s a portal opens on the Drift Road to Saltwick (%s)" % str(st.portal))
+	var gate: Vector2 = w.current.layout.edges[0].at
+	check(Overworld._xz(w.player.global_position).distance_to(gate) > 15.0, "he arrives well inside the town, not at its gate (%.1f m from it)" % Overworld._xz(w.player.global_position).distance_to(gate))
 	check(w.current.zone_id == "saltwick" and w.current.place("Portal") != null and str(w.current.place("Portal").get_meta("kind")) == "portal_town",
-		"and the hero is in Saltwick beside its portal")
+		"and the hero is in Saltwick beside its portal (zone %s)" % w.current.zone_id)
 	# Save and reload with the portal open.
 	w.save_game()
 	w.queue_free()
