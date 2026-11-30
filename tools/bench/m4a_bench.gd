@@ -43,6 +43,23 @@ var _stats := {}                      ## leg -> {draws, gpu, enemies, frames}
 var _warm := 2.0
 var _expect := "1920x1080"        ## expect=WxH: the window size this run must render at
 var _win_sizes := {}                  ## real window sizes seen on recorded frames
+## Part 2 diagnostics (perf/world-frames): each recorded frame's game CPU (the process callbacks, first node to last,
+## plus this frame's physics callbacks), the render CPU and the GPU time Godot measures (both of a frame a little
+## earlier). Printed under the table; they change neither the route, the table nor the pass rule.
+var _diag := {}                       ## leg -> Array of [frame ms, game cpu ms, render cpu ms, gpu ms, gpu frame ms, gpu pre ms]
+var _rd: RenderingDevice
+var _d_first := 0
+var _d_phys := 0
+var _d_phys_first := 0
+var _d_prev := 0
+
+class _Mark extends Node:
+	var bench: Node
+	var last := false
+	func _process(_d: float) -> void:
+		bench.call("_diag_mark", last)
+	func _physics_process(_d: float) -> void:
+		bench.call("_diag_phys", last)
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -73,6 +90,15 @@ func _ready() -> void:
 	add_child(world)
 	_vp = get_viewport().get_viewport_rid()
 	RenderingServer.viewport_set_measure_render_time(_vp, true)
+	for last: bool in [false, true]:
+		var m := _Mark.new()
+		m.bench = self
+		m.last = last
+		m.name = "DiagLast" if last else "DiagFirst"
+		m.process_priority = 1000000 if last else -1000000
+		m.process_physics_priority = 1000000 if last else -1000000
+		m.process_mode = Node.PROCESS_MODE_ALWAYS
+		get_tree().root.add_child.call_deferred(m)
 	var layer := CanvasLayer.new()
 	layer.layer = 30
 	add_child(layer)
@@ -191,6 +217,90 @@ func _record(leg: String, ms: float) -> void:
 	g.gpu += RenderingServer.viewport_get_measured_render_time_gpu(_vp)
 	g.enemies += world.crowd.enemies.size()
 
+func _diag_phys(last: bool) -> void:
+	var now := Time.get_ticks_usec()
+	if last:
+		_d_phys += now - _d_phys_first
+	else:
+		_d_phys_first = now
+
+func _diag_mark(last: bool) -> void:
+	var now := Time.get_ticks_usec()
+	if not last:
+		_d_first = now
+		# A GPU timestamp at the head of the frame: with the viewport's own (vp_begin/vp_end) it gives the whole frame's
+		# GPU time, including the work Godot does before the viewport (skinning, particles), which the viewport's
+		# measured GPU time leaves out.
+		if _rd == null and DisplayServer.get_name() != "headless":
+			_rd = RenderingServer.get_rendering_device()
+		if _rd:
+			_rd.capture_timestamp("bench_frame")
+		return
+	var frame := (now - _d_prev) / 1000.0 if _d_prev > 0 else 0.0
+	_d_prev = now
+	var game := (now - _d_first + _d_phys) / 1000.0
+	_d_phys = 0
+	if world == null or not world.ready_done or world._busy or _leg < 0 or _leg >= _legs.size() or frame <= 0.0:
+		return
+	var leg: String = _legs[_leg]
+	if not _diag.has(leg):
+		_diag[leg] = []
+	var gpu_frame := 0.0
+	var gpu_pre := 0.0
+	if _rd:
+		var t0 := -1
+		var tb := -1
+		var te := -1
+		for i in _rd.get_captured_timestamps_count():
+			var nm := _rd.get_captured_timestamp_name(i)
+			if nm == "bench_frame":
+				t0 = _rd.get_captured_timestamp_gpu_time(i)
+			elif nm.begins_with("vp_begin") and tb < 0:
+				tb = _rd.get_captured_timestamp_gpu_time(i)
+			elif nm.begins_with("vp_end"):
+				te = _rd.get_captured_timestamp_gpu_time(i)
+		if t0 >= 0 and te > t0:
+			gpu_frame = (te - t0) / 1e6
+			gpu_pre = maxf(0.0, (tb - t0) / 1e6) if tb >= 0 else 0.0
+	(_diag[leg] as Array).append([frame, game, RenderingServer.viewport_get_measured_render_time_cpu(_vp),
+			RenderingServer.viewport_get_measured_render_time_gpu(_vp), gpu_frame, gpu_pre])
+
+## Per leg: p50 / p95 / max of the game CPU, render CPU and GPU, and on the frames over 33 ms their means.
+func diag_lines() -> Array[String]:
+	var out: Array[String] = ["Where the time goes (ms, p50 / p95 / max; GPU and render CPU are Godot's measures):"]
+	for leg: String in ["saltwick", "drift_road", "blackpine"]:
+		var rows: Array = _diag.get(leg, [])
+		if rows.is_empty():
+			continue
+		var cols := []
+		for k in 6:
+			var a := PackedFloat32Array()
+			for r: Array in rows:
+				if k < 4 or float(r[4]) > 0.0:       # the whole-frame GPU columns: only frames whose timestamps were read
+					a.append(float(r[k]))
+			if a.is_empty():
+				a.append(0.0)
+			a.sort()
+			cols.append(a)
+		var q := func(a: PackedFloat32Array, f: float) -> float: return a[clampi(int(ceil(a.size() * f)) - 1, 0, a.size() - 1)]
+		var slow := rows.filter(func(r: Array) -> bool: return float(r[0]) > 33.0)
+		var sm := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+		var timed := 0
+		for r: Array in slow:
+			for k in 6:
+				if k < 4 or float(r[4]) > 0.0:
+					sm[k] += float(r[k])
+			if float(r[4]) > 0.0:
+				timed += 1
+		for k in 6:
+			sm[k] /= maxf(1.0, slow.size() if k < 4 else timed)
+		var f3 := func(c: int) -> String: return "%5.2f / %5.2f / %6.2f" % [q.call(cols[c], 0.5), q.call(cols[c], 0.95), cols[c][cols[c].size() - 1]]
+		out.append("%-16s game cpu %s | render cpu %s | gpu (viewport) %s | gpu (whole frame) %s, of it before the viewport (skinning, particles) %s" % [
+			{"saltwick": "Saltwick Hold", "drift_road": "Drift Road", "blackpine": "Blackpine Wood"}[leg], f3.call(1), f3.call(2), f3.call(3), f3.call(4), f3.call(5)])
+		out.append("%-16s frames over 33 ms: %d; on them, means: frame %.1f, game cpu %.1f, render cpu %.1f, gpu (viewport) %.1f, gpu (whole frame) %.1f, before the viewport %.1f" % [
+			"", slow.size(), sm[0], sm[1], sm[2], sm[3], sm[4], sm[5]])
+	return out
+
 func _finish() -> void:
 	var all := PackedFloat32Array()
 	for leg: String in ["saltwick", "drift_road", "blackpine", "edge"]:
@@ -232,6 +342,7 @@ func _finish() -> void:
 		"PASS" if total.pass else "FAIL", "PASS" if edge.pass and crossed and world.fades == 0 else "FAIL"])
 	lines.append("Real window size (every recorded frame): %s, expected %s: %s" % [info.window, _expect,
 		"VALID" if info.window_ok else "INVALID RUN, the numbers are not comparable"])
+	lines.append_array(diag_lines())
 	summary_text = "\n".join(lines)
 	json_path = "user://%s.json" % out_name
 	txt_path = "user://%s.txt" % out_name
