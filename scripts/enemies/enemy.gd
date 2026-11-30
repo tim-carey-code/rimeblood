@@ -108,8 +108,10 @@ func setup(enemy_def: EnemyDef, owner_crowd: Node, use_tree: bool, merge: bool, 
 	var s := def.model_scale * _size_mult()
 	model.scale = Vector3.ONE * s
 	add_child(model)
+	_mats = crowd.materials_for(def, variant) if crowd.has_method("materials_for") else []
 	if merge:
-		mesh = ModelPrep.merge_skinned(model, def.model_scene.resource_path)
+		# One material over the whole body: its surfaces merged into one (Tuning.enemy_one_surface; same pixels).
+		mesh = ModelPrep.merge_skinned(model, def.model_scene.resource_path, _mats.size() >= 3 and Tuning.enemy_one_surface)
 	if mesh == null:
 		var parts := ModelPrep.skinned_parts(model)
 		mesh = parts[0] if parts.size() > 0 else null
@@ -138,7 +140,6 @@ func setup(enemy_def: EnemyDef, owner_crowd: Node, use_tree: bool, merge: bool, 
 	move_speed = def.get_speed() * _speed_mult()
 	var vm: Dictionary = Rules.VARIANTS[variant]
 	xp_value = (5.0 + 3.0 * maxi(level, 1)) * def.xp_mult * (def.boss_xp if variant == "boss" and def.boss_xp > 0.0 else float(vm.xp))
-	_mats = crowd.materials_for(def, variant) if crowd.has_method("materials_for") else []
 	if _mats.size() >= 3 and mesh:
 		mesh.material_override = _mats[0]
 	vat_offset = randf() * 2.0

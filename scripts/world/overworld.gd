@@ -364,9 +364,10 @@ func warm_family(f: String) -> void:
 		return
 	_warm[f] = true
 	var def := GameData.enemy_def(f)
-	var model := def.model_scene.instantiate()
-	ModelPrep.merge_skinned(model, def.model_scene.resource_path)
-	model.free()
+	for one: bool in [false, true]:
+		var model := def.model_scene.instantiate()
+		ModelPrep.merge_skinned(model, def.model_scene.resource_path, one)
+		model.free()
 	for v: String in ["normal", "champion", "unique", "minion"]:
 		crowd.materials_for(def, v)
 		crowd.materials_for(def, v, true)

@@ -7,7 +7,7 @@ extends Node
 ##     res://tools/capture/perf_look.tscn -- out=$HOME/.cache/openclaw/project-scratch/rimeblood-look [tag=new] [toggle=1] [ref=<dir>]
 ## toggle=1: each view twice in the same run, the perf switches (Tuning.enemy_shadow_cull, moon_shadow_fit) off then on,
 ## and their difference. ref=<dir>: compares each frame with the same name in <dir> (an earlier run, e.g. of the
-## commit before); perf=0 takes the shots with both switches off. Prints PERF_LOOK lines (mean and max channel difference, share of pixels off by more than 8/255).
+## commit before); perf=0 takes the shots with both switches off. enemies=1 (part 2): bodies one merged surface against one per material. Prints PERF_LOOK lines (mean and max channel difference, share of pixels off by more than 8/255).
 
 const S := preload("res://scripts/world/zones/zone_shape.gd")
 const VIEWS := [
@@ -30,6 +30,7 @@ var ref_dir := ""
 var only := ""
 var ab := false                       ## ab=1: in one run, a control pair (same frame twice), the perf switches off/on, and M4a's dressing (zone-wide MultiMeshes, kit nodes) against the merged cells
 var perf := true                      ## perf=0: both perf switches off for the shots (a cross-run comparison of the dressing)
+var enemies := false                  ## enemies=1 (part 2): enemies of each family in view, their bodies one merged surface against one per material (same skeleton, same pose), with a control pair
 
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
@@ -44,6 +45,7 @@ func _ready() -> void:
 			"only": only = kv[1]
 			"perf": perf = kv[1] != "0"
 			"ab": ab = kv[1] == "1"
+			"enemies": enemies = kv[1] == "1"
 	if out_dir == "":
 		push_error("perf_look: out=<dir> is required (outside the repo)")
 		get_tree().quit(1)
@@ -97,11 +99,22 @@ func _run() -> void:
 		await _frames(2)
 		world.rig.snap()
 		print("PERF_LOOK_AT %s hero %s (%.2f m from the view's point)" % [v[0], world.player.global_position, world.player.global_position.distance_to(want)])
+		if enemies:
+			_stand_enemies(map)
+			await _frames(20)
 		_hide_random()
-		if not toggle:
+		if not toggle and not enemies:
 			_hide_play()
 		get_tree().paused = true
-		if ab:
+		if enemies:
+			var one1 := await _shot(str(v[0]) + "_one_a", true)
+			var one2 := await _shot(str(v[0]) + "_one_b", true)
+			lines.append(_compare(str(v[0]) + " control", one1, one2, "%s/%s_control_diff.png" % [out_dir, v[0]]))
+			var swapped := _swap_surfaces(false)
+			var per := await _shot(str(v[0]) + "_per_material", true)
+			_swap_surfaces(true)
+			lines.append(_compare(str(v[0]) + " one/per-material (%d bodies)" % swapped, per, one2, "%s/%s_surfaces_diff.png" % [out_dir, v[0]]))
+		elif ab:
 			_hide_play()
 			var c0 := await _shot(str(v[0]) + "_c0", true)
 			var c1 := await _shot(str(v[0]) + "_c1", true)
@@ -192,6 +205,31 @@ func _legacy_dressing() -> Callable:
 			n.visible = true
 
 ## A cross-run comparison: what moves with play (enemies, drops and their beams, the HUD) differs run to run. Hidden.
+## Part 2: a dozen sleeping enemies of four families stood 3-9 m in front of the hero (the world then pauses).
+func _stand_enemies(map: RID) -> void:
+	var fwd := world.rig.ground_forward()
+	var side := fwd.cross(Vector3.UP)
+	var fams := ["hollowed", "rime_caller", "frostjaw_hound", "rimelice", "barrow_kin"]
+	var hero := world.player.global_position
+	for i in 15:
+		var d := GameData.enemy_def(fams[i % fams.size()])
+		if d == null:
+			continue
+		var p := hero + fwd * (3.0 + 2.0 * (i / 5)) + side * (float(i % 5) - 2.0) * 1.8
+		world.crowd.spawn_enemy(d, world.crowd.ground(NavigationServer3D.map_get_closest_point(map, p)), {"level": 4, "aggro": false})
+
+## Puts every enemy's body on the per-material merge (one=false) or the one-surface merge (one=true), in place.
+func _swap_surfaces(one: bool) -> int:
+	var n := 0
+	for e in world.crowd.enemies:
+		var key := e.def.model_scene.resource_path
+		var data: Dictionary = ModelPrep._merged.get(key + ":one" if one else key, {})
+		var mi := e.mesh as MeshInstance3D
+		if mi and not data.is_empty() and mi.material_override != null:
+			mi.mesh = data.mesh
+			n += 1
+	return n
+
 func _hide_play() -> void:
 	for e in world.crowd.enemies + world.crowd.dying + world.crowd.allies:
 		e.visible = false
@@ -212,8 +250,9 @@ func _shot(n: String, perf_on: bool) -> Image:
 	await _frames(45)
 	var img := get_viewport().get_texture().get_image()
 	img.save_png("%s/%s.png" % [out_dir, n])
-	print("PERF_LOOK_SHOT %s moon %.0f m (depth %.1f) enemies %d shadowless %d" % [n, world.sun.directional_shadow_max_distance,
-		world.look.moon_shadow_depth if world.look else 0.0, world.crowd.enemies.size(), world.crowd.shadow_culled])
+	print("PERF_LOOK_SHOT %s moon %.0f m (depth %.1f) enemies %d shadowless %d draws %d primitives %d" % [n, world.sun.directional_shadow_max_distance,
+		world.look.moon_shadow_depth if world.look else 0.0, world.crowd.enemies.size(), world.crowd.shadow_culled,
+		Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)])
 	return img
 
 func _compare(label: String, a: Image, b: Image, diff_path: String) -> String:

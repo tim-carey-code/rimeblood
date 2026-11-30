@@ -31,6 +31,7 @@ func run() -> void:
 		_check_moon(w, id, false)
 	await _check_spawn_clips(w)
 	await _check_tree_spawns(w)
+	await _check_one_surface(w)
 	await _check_shadow_cull(w)
 	await _check_leash(w)
 	await _check_crowd_cpu(w)
@@ -157,6 +158,27 @@ func _check_tree_spawns(w: Overworld) -> void:
 	check(changed[0] == 0, "a_tree: 5 more spawns and a preset switch over %d enemies never mark the shared attack clip changed (%d signals)" % [w.crowd.enemies.size(), changed[0]])
 	w.crowd.set_preset(was)
 	await frames(2)
+
+## Part 2: a body drawn with one override material (the night look) is one surface, so each pass draws it once; the
+## switch off gives M4c's one surface per source material (2 for the Hollowed). Same pixels: perf_look enemies=1.
+func _check_one_surface(w: Overworld) -> void:
+	var def := GameData.enemy_def("hollowed")
+	var at := w.player.global_position + Vector3(0, 0, -3)
+	var e := w.crowd.spawn_enemy(def, at, {"level": 4, "aggro": false})
+	Tuning.enemy_one_surface = false
+	var old := w.crowd.spawn_enemy(def, at + Vector3(1, 0, 0), {"level": 4, "aggro": false})
+	Tuning.enemy_one_surface = true
+	await frames(2)
+	var one: MeshInstance3D = e.mesh
+	var per: MeshInstance3D = old.mesh
+	check(one.material_override != null and one.mesh.get_surface_count() == 1 and per.mesh.get_surface_count() == 2,
+			"a Hollowed under its night material is 1 surface (switch off: %d, one per source material)" % per.mesh.get_surface_count())
+	var tri := func(m: Mesh) -> int:
+		var n := 0
+		for i in m.get_surface_count():
+			n += m.surface_get_array_index_len(i)
+		return n
+	check(tri.call(one.mesh) == tri.call(per.mesh) and one.skin == per.skin, "the same triangles (%d indices) and the same skin" % tri.call(one.mesh))
 
 ## Part 2: Tuning.hostile_leash_m (PROPOSED, off). Off, a woken pack monster chases however far it is from home (M4c);
 ## on, past the leash it gives up and walks home, and a hit wakes it again.
