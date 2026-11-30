@@ -71,7 +71,7 @@ and `m4a_6_stash_material_tab.png`.
 | **Focus memory** | Every zone remembers its last cell: doll, backpack, each side panel id (`pot`, `stash`, `materials`, `shared_1..3`, `shop`, `bore`), each skill tree, the character columns. Restored on tab switch and when the menu reopens in the same session. The shop's pair (*Shipped* `_shop_pack` / `_shop_stock`) becomes one case of this rule. Not saved to disk. |
 | **Back (B / Esc)** | One step at a time, innermost first: 1) put the held item back (*Shipped*); 2) close a dialog, the chooser or the slot-assign prompt (*Shipped* for the chooser); 3) cancel an armed R3 drop; 4) close the menu (*Shipped*). **B never turns compare off**: compare is a mode, not a layer. |
 | **Close** | Start closes from any depth, after putting the held item back (*Shipped*: `close()` calls `cancel()`). I / C / K close their own tab if it is showing (*Shipped*, "Diablo IV's toggle"). |
-| **Pause** | The Inventory tab doesn't pause the game; the others do (*Shipped*; *Plan* §4.1). The frame shows a small "Live — the game is running" chip on the Inventory tab, because the new full-screen frame hides more of the world than today's panel. |
+| **Pause** | **Every tab pauses the game, the Inventory included** (owner 2026-11-30, single-player; this replaces the shipped rule that the Inventory kept the game running, and the "Live" chip is gone). Shops and the stash open in the same frame, so they pause too. |
 | **Mouse** | Hover moves the cursor, left click = A, right click = X (*Shipped*). Tabs, side-panel tabs, the compare chip, the Stoke button and every + button are clickable. The mouse wheel scrolls the detail card. |
 
 ---

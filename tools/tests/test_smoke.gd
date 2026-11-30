@@ -76,8 +76,8 @@ func run() -> void:
 	check(strip.loot_enabled and strip.loot_rolls == strip.crowd.kills and strip.crowd.kills > 0,
 		"every kill rolled the §6 drop table (%d kills, %d rolls, %d drops on the ground)" % [strip.crowd.kills, strip.loot_rolls, strip.ground.count()])
 	await press("pause")
-	check(strip.menu.is_open() and not get_tree().paused and strip.menu.tabs.current_tab == GameMenu.TAB_INVENTORY and hero.input_locked,
-		"Start / Esc opens the menu on the inventory, which does not pause (plan §4.1) but takes the buttons from play")
+	check(strip.menu.is_open() and get_tree().paused and strip.menu.tabs.current_tab == GameMenu.TAB_INVENTORY and hero.input_locked,
+		"Start / Esc opens the menu on the inventory, which pauses (owner 2026-11-30) and takes the buttons from play")
 	await press("menu_next_tab")
 	check(strip.menu.tabs.current_tab == GameMenu.TAB_CHARACTER and get_tree().paused, "RB / LB switch tabs; the character sheet pauses")
 	# A skill button held while the menu closes (A or B close menus on a gamepad) must not fire in the game.

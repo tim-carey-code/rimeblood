@@ -86,8 +86,9 @@ func run() -> void:
 
 	heard()
 	await pad("Start")
-	check(strip.menu.is_open() and strip.menu.tabs.current_tab == GameMenu.TAB_INVENTORY and not get_tree().paused, "Start opens the inventory (the game keeps running)")
+	check(strip.menu.is_open() and strip.menu.tabs.current_tab == GameMenu.TAB_INVENTORY and get_tree().paused, "Start opens the inventory (it pauses the game, owner 2026-11-30)")
 	check(heard().has("ui_open"), "sound: opening the menu plays ui_open")
+	check(strip.feel._players.all(func(p: AudioStreamPlayer) -> bool: return p.can_process()), "the sound players still run while the menu pauses the game")
 	check(view.cursor.area == "pack" and at() == Vector2i(0, 0), "the cursor starts on the backpack's first cell")
 	# Move: right steps one cell (the lancet is 1 wide), then onto the hood.
 	await pad("right")
@@ -254,7 +255,7 @@ func run() -> void:
 	await pad("LB")
 	check(strip.menu.tabs.current_tab == GameMenu.TAB_OPTIONS and get_tree().paused, "LB goes to the previous tab (Options, which pauses)")
 	await pad("RB")
-	check(strip.menu.tabs.current_tab == GameMenu.TAB_INVENTORY and not get_tree().paused, "RB comes back to the inventory")
+	check(strip.menu.tabs.current_tab == GameMenu.TAB_INVENTORY and get_tree().paused, "RB comes back to the inventory (still paused)")
 	await pad("B")
 	check(not strip.shop_open and not strip.menu.is_open(), "closing the menu leaves the shop")
 

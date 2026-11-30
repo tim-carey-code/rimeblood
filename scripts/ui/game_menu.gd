@@ -4,7 +4,7 @@ extends CanvasLayer
 ## backpack and a side panel: Hearth-Pot, stash or the smith; scripts/ui/inventory_view.gd), Character (stats
 ## with + buttons, life, Warmth, Defence, damage per skill), Skills (the six skill slots, then the three tabs;
 ## every point is placed by hand, no hints), Options. Works on a gamepad: LB / RB switch tabs, d-pad or stick
-## moves, A presses, B (or Start) closes. The inventory does not pause the game (plan §4.1); the other tabs do.
+## moves, A presses, B (or Start) closes. Every tab pauses the game, the inventory too (owner 2026-11-30; plan §4.1).
 ## While the menu is open it has the buttons: the hero does not act.
 
 const TAB_INVENTORY := 0
@@ -336,7 +336,7 @@ func is_open() -> bool:
 func _on_tab_changed(tab: int) -> void:
 	if not visible:
 		return
-	get_tree().paused = tab != TAB_INVENTORY     # the inventory does not pause the game (plan §4.1)
+	get_tree().paused = true     # every tab pauses, the Inventory too (owner 2026-11-30: single-player; plan §4.1)
 	_shade.color = Color(0, 0, 0, 0.3 if tab == TAB_INVENTORY else 0.55)
 	inventory.active = tab == TAB_INVENTORY
 	if tab != TAB_INVENTORY:

@@ -45,7 +45,7 @@
 | 4 | **Fights that make sense** | Bosses that fight; a mid-boss hits harder than trash; R3 target lock | Bosses with phases and 6+ moves. A strict damage ladder (§7). Readable tells. R3 lock is core |
 | 5 | **Blood is heat** | The theme of blood and evil | Every system uses the world's language. The Leechwright drinks warmth, Cinders are coals, loot comes Frozen, and the evil stole the sun |
 
-**Non-goals:** no multiplayer or online play; no "AAA" detail (3D §1 rules it out; we aim for dark, moody and readable); no monster scaling in normal areas (only the Whiteout lifts monsters to your level + 2, clamped, §8); no rotating camera. More in §12.
+**Non-goals:** no multiplayer or online play (owner 2026-11-30: single-player confirmed; co-op may be revisited after the core game, not planned now); no "AAA" detail (3D §1 rules it out; we aim for dark, moody and readable); no monster scaling in normal areas (only the Whiteout lifts monsters to your level + 2, clamped, §8); no rotating camera. More in §12.
 
 ---
 
@@ -204,7 +204,7 @@ Play-time factor: the first playable has about 25 minutes of killing in a 60–7
 
 **A boss can still run you dry** (Skarrow, reference player at level 10): he lands about one hit per 6 s averaging 25% of R(10) = 45, so about **1,450** over 193 s. Life (175) plus Open Vein healing (10% × 49.6 × 0.7 × 193 ≈ 670) covers 845. The gap is about **600, or 6 Medium Blood Draughts**; a 2-row belt with 2 Blood columns holds 4 (400). Dodge better or wear a bigger belt, or you run dry.
 
-**Auto-pickup (PROPOSED):** gold and potions only. The inventory doesn't pause the game.
+**Auto-pickup (PROPOSED):** gold and potions only. Every menu screen pauses the game, the inventory included (owner 2026-11-30; it used to keep running).
 
 ### 4.2 Damage rules (the only definition)
 

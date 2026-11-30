@@ -35,7 +35,7 @@ func _s1_frame() -> void:
 	st.backpack.clear()
 	st.backpack.place(lancet, Vector2i(0, 0))
 	await pad("Start")
-	check(menu.is_open() and menu.tabs.current_tab == GameMenu.TAB_INVENTORY, "S1.1 Start opens the menu on the Inventory tab")
+	check(menu.is_open() and menu.tabs.current_tab == GameMenu.TAB_INVENTORY and get_tree().paused, "S1.1 Start opens the menu on the Inventory tab (paused, owner 2026-11-30)")
 	check(menu.frame.size == GameMenu.REF and menu.top_bar.get_rect() == Rect2(0, 0, 1920, 84) and menu.hint_bar.get_rect() == GameMenu.HINT_RECT,
 		"the frame is the 1920 x 1080 reference: top bar (0, 0, 1920, 84), hint bar (0, 1000, 1920, 80)")
 	check(menu.tabs.get_parent().get_rect() == GameMenu.BODY and not menu.tabs.tabs_visible, "the body is (32, 100, 1856, 880); the old tab strip is hidden")
