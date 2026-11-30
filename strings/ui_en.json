@@ -80,5 +80,11 @@
 	"hint_compare_off": "Compare off",
 	"opt_compare_start_off": "Compare: always start off (else it is remembered)",
 	"panel_personal": "Personal",
-	"card_stored": "In the material tab: %d (up to %d)"
+	"card_stored": "In the material tab: %d (up to %d)",
+	"recipe_pierce": "Pierce: an unsocketed Plain or Fine item, a Char and a Cut gem add a socket (later)",
+	"recipe_recast": "Recast: a Rare and 3 Cut gems make a new Rare on the same base (later)",
+	"pot_gives": "Stoke gives: %s",
+	"pot_gives_random": "a random roll",
+	"pot_gives_empty": "Put ingredients in, then Stoke.",
+	"pot_gives_none": "No recipe matches these."
 }

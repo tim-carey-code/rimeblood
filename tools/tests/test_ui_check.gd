@@ -2,7 +2,8 @@ extends "res://tools/tests/test_base_m4a.gd"
 ## `tools/play.sh ui` (the UI overhaul's owner pad checks): the world started with `ui_check` gives a new level 11 hero,
 ## never saved, standing in Saltwick Hold between the stash and Brannoc with points unspent, gold and a kit that covers
 ## every check of S1-S7. Then, with that hero and the real joypad events of the tests' private pad, the slices that
-## need the world: S6 the stash in the frame (the six tabs' order on LT / RT, X to the open tab, the material counts).
+## need the world: S6 the stash in the frame (the six tabs' order on LT / RT, X to the open tab, the material counts);
+## S7 the Hearth-Pot panel (the lit recipe and the "Stoke gives" line, deterministic recipes only).
 ## Run:
 ##   godot --headless --audio-driver Dummy --fixed-fps 60 --path . res://tools/tests/test_ui_check.tscn
 
@@ -79,6 +80,7 @@ func run() -> void:
 	bind_test_pad()
 	await _start()
 	await _s6_stash()
+	await _s7_pot()
 
 func _start() -> void:
 	Tuning.hit_stop = false
@@ -178,3 +180,46 @@ func _s6_stash() -> void:
 		check(view.card.lines_drawn.has(GameData.text("card_stored") % [0, SharedStash.MATERIAL_MAX]), "an empty material slot's card names it and says none are stored")
 	await pad("B")
 	check(not menu.is_open(), "(cleanup) B closes the stash")
+
+# --- S7: the Hearth-Pot panel ---------------------------------------------------------------------------
+
+func _s7_pot() -> void:
+	var st := w.player.state
+	var menu := w.menu
+	st.pot.clear()
+	await pad("Start")
+	check(menu.is_open() and view.side == "pot", "(setup) Start opens the inventory with the Hearth-Pot")
+	var ids: Array = view.recipe_rows().map(func(r: Array) -> String: return r[0])
+	check(ids.slice(0, 5) == ["kindle_up", "brighten", "thaw", "pierce", "recast"] and view.recipe_rows()[3][2] and view.recipe_rows()[4][2]
+		and ids.slice(5).all(func(i: String) -> bool: return i == ""), "the recipe list: the five recipes (Pierce and Recast marked later), then the known Forgings")
+	check(view.pot_preview().recipe == "" and view.pot_preview().text == GameData.text("pot_gives_empty"), "an empty pot says: put ingredients in, then Stoke")
+	# S7.1: 3 Smoor in: Kindle Up lights and says "Stoke gives: Balefire".
+	for i in 3:
+		var sm := pack_find(func(it: Item) -> bool: return it.kind == "cinder" and it.id == "smoor")
+		await walk_pack(st.backpack.pos_of(sm))
+		await pad("X")
+	var pv := view.pot_preview()
+	check(st.pot.count() == 3 and pv.recipe == "kindle_up" and pv.text == GameData.text("pot_gives") % Item.make("cinder", "bale").display_name() and pv.text.contains("Balefire"),
+		"S7.1 3 Smoor in the pot: Kindle Up lights and the line says '%s'" % pv.text)
+	# S7.2: Y stokes.
+	await pad("Y")
+	check(st.pot.count() == 1 and (st.pot.items()[0] as Item).id == "bale", "S7.2 Y stokes: a Balefire Cinder")
+	check(view.pot_preview().recipe == "" and view.pot_preview().text == GameData.text("pot_gives_none"), "one Balefire alone matches nothing (and says so)")
+	view.set_cursor("side", st.pot.pos_of(st.pot.items()[0]))
+	await pad("X")
+	check(st.pot.count() == 0, "(setup) X takes the Balefire back to the backpack")
+	# S7.3: a Frozen block with Tinder says "a random roll" (Thaw is not deterministic: nothing is revealed).
+	var fz := pack_find(func(it: Item) -> bool: return it.kind == "frozen")
+	await walk_pack(st.backpack.pos_of(fz))
+	await pad("X")
+	check(view.pot_preview().recipe == "" and view.pot_preview().text == GameData.text("msg_thaw_need_tinder"), "a block alone: the line says it needs Tinder")
+	var tinder := pack_find(func(it: Item) -> bool: return it.kind == "tinder")
+	await walk_pack(st.backpack.pos_of(tinder))
+	await pad("X")
+	pv = view.pot_preview()
+	check(st.pot.count() == 2 and pv.recipe == "thaw" and pv.text == GameData.text("pot_gives") % GameData.text("pot_gives_random"),
+		"S7.3 a Frozen block with Tinder: Thaw lights and the line says '%s'" % pv.text)
+	await pad("Y")
+	check(st.pot.items().any(func(it: Item) -> bool: return it.kind == "equip"), "and Y thaws it as before")
+	await pad("B")
+	check(not menu.is_open(), "(cleanup) B closes the menu")

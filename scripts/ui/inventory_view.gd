@@ -1039,24 +1039,66 @@ func _draw_side() -> void:
 		UiSkin.draw_chip(self, sr, GameData.text("pot_stoke"), true, 22)
 		if pad:
 			UiSkin.draw_glyph(self, sr.position + Vector2(10, (sr.size.y - 30) * 0.5), Bindings.label("inv_use", true), 30.0)
-		var rx := SIDE_ORIGIN.x + CharacterState.POT.x * C + 28
-		var ry := SIDE_ORIGIN.y + 18
-		UiSkin.draw_header(self, Vector2(rx, ry), GameData.text("pot_recipes"), 20)
-		var lines := [GameData.text("recipe_kindle_up"), GameData.text("recipe_brighten"), GameData.text("recipe_thaw")]
-		for f: String in state().forgings_known:
-			var fd: Dictionary = GameData.items().forgings[f]
-			var order: Array[String] = []
-			for c: String in fd.order:
-				order.append(GameData.text("cinder_" + c))
-			lines.append(GameData.text("recipe_forging") % [GameData.text("forging_" + f), " -> ".join(order)])
-		var w := SIDE_RECT.end.x - 20 - rx
-		for l: String in lines:
-			ry += 14
-			var para := TextParagraph.new()
-			para.width = w
-			para.add_string(l, _font(), 15)
-			para.draw(get_canvas_item(), Vector2(rx, ry), UiSkin.TEXT)
-			ry += para.get_size().y + 4
+		_draw_pot_panel()
+
+## S7 (§5.7): the recipe list beside the pot grid (read-only, not a cursor stop): the five recipes (Pierce and Recast
+## marked as later), then each known Forging with its Cinder order; the one the contents match is lit. Under it the
+## "Stoke gives" line: the result for deterministic recipes only (Kindle Up, Brighten), "a random roll" for Thaw.
+func _draw_pot_panel() -> void:
+	var rx := SIDE_ORIGIN.x + CharacterState.POT.x * C + 28
+	var ry := SIDE_ORIGIN.y + 18
+	var w := SIDE_RECT.end.x - 20 - rx
+	UiSkin.draw_header(self, Vector2(rx, ry), GameData.text("pot_recipes"), 20)
+	ry += 12
+	var pv := pot_preview()
+	for row: Array in recipe_rows():
+		var para := TextParagraph.new()
+		para.width = w - 14
+		para.add_string(row[1], _font(), 15)
+		var h := para.get_size().y
+		var box := Rect2(rx - 6, ry, w + 6, h + 10)
+		var lit: bool = row[0] != "" and row[0] == pv.recipe
+		if lit:
+			draw_style_box(UiSkin.box("panel_inset"), box)
+			draw_rect(Rect2(box.position, Vector2(4, box.size.y)), UiSkin.FOCUS)
+			draw_rect(box, Color(UiSkin.FOCUS, 0.7), false, 1.5)
+		var col := UiSkin.HEAD if lit else (UiSkin.DIM if row[2] else UiSkin.TEXT)
+		para.draw(get_canvas_item(), Vector2(rx + 4, ry + 5), col)
+		ry += h + 14
+	var y := maxf(stoke_rect().end.y, ry) + 14.0
+	var line := TextParagraph.new()
+	line.width = SIDE_RECT.size.x - 64
+	line.add_string(pv.text, _font(), 18)
+	var lb := Rect2(SIDE_ORIGIN.x, y, SIDE_RECT.size.x - 40, line.get_size().y + 20)
+	draw_style_box(UiSkin.box("panel_inset"), lb)
+	line.draw(get_canvas_item(), lb.position + Vector2(12, 10), UiSkin.HEAD if pv.recipe != "" else UiSkin.DIM)
+
+## The recipe list: [recipe id ("" for a Forging row), text, later?].
+func recipe_rows() -> Array:
+	var rows: Array = [["kindle_up", GameData.text("recipe_kindle_up"), false], ["brighten", GameData.text("recipe_brighten"), false],
+		["thaw", GameData.text("recipe_thaw"), false], ["pierce", GameData.text("recipe_pierce"), true], ["recast", GameData.text("recipe_recast"), true]]
+	for f: String in state().forgings_known:
+		var fd: Dictionary = GameData.items().forgings[f]
+		var order: Array[String] = []
+		for c: String in fd.order:
+			order.append(GameData.text("cinder_" + c))
+		rows.append(["", GameData.text("recipe_forging") % [GameData.text("forging_" + f), " → ".join(order)], false])
+	return rows
+
+## What Stoke would do with the pot as it is: {"recipe": the matched recipe id or "", "text": the line to show}. Pure:
+## HearthPot.match_recipe only names a result for the deterministic recipes; Thaw's is rolled on Stoke, so it says
+## "a random roll" and reveals nothing (D12).
+func pot_preview() -> Dictionary:
+	var contents := state().pot.items()
+	if contents.is_empty():
+		return {"recipe": "", "text": GameData.text("pot_gives_empty")}
+	var m := HearthPot.match_recipe(contents)
+	if m.is_empty():
+		var why := HearthPot.thaw_problem(contents)
+		return {"recipe": "", "text": GameData.text("msg_thaw_" + why) if why != "" else GameData.text("pot_gives_none")}
+	if str(m.recipe) == "thaw":
+		return {"recipe": "thaw", "text": GameData.text("pot_gives") % GameData.text("pot_gives_random")}
+	return {"recipe": str(m.recipe), "text": GameData.text("pot_gives") % (m.out as Item).display_name()}
 
 func _draw_grid(area: String) -> void:
 	var g := grid(area)

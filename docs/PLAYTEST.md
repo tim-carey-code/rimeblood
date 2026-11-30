@@ -2,7 +2,7 @@
 
 Each milestone ends with something for the owner to run. Newest first.
 
-## UI overhaul: the menu frame, inventory, detail card, compare (S1-S4; S5-S7 as they land)
+## UI overhaul: the menu frame, inventory, detail card, compare, shop, stash, Hearth-Pot (S1-S7)
 
 The menu is one full-screen frame now (`docs/planning/UI_OVERHAUL_SPEC.md`, the look from `UI_STYLE_SHEET.md` with
 placeholder textures). For the checks, start the UI check hero: a new level 11 hero in Saltwick Hold between the stash
@@ -30,6 +30,13 @@ On the pad:
 4. **S4 compare.** L3 on the Banked Fire lancet shows the table; L3 again hides it. Close and reopen: it remembers.
    Push the left stick around for 10 s: compare never flips. On the Rare ring, RS right picks the right ring and A
    equips into it. The staff shows the vessel's Warmth as lost.
+5. **S5 shop.** At Brannoc: LT goes to the backpack, RT to the stock, each to its last cell, and a dim dashed outline
+   shows where the other one would land. X quick-sells, A buys, the card shows the price and your gold. Y opens the
+   Hearth-Pot; LT / RT come back to the shop pair.
+6. **S6 stash.** At the stash: LT / RT cycle Personal, Materials, Shared I, II, III, Hearth-Pot in that order. X moves
+   the item under the cursor to the open tab; on Materials, X puts a Smoor in and its count goes up.
+7. **S7 Hearth-Pot.** Put the 3 Smoor in (X): Kindle Up lights and the line says "Stoke gives: Balefire Cinder". Y
+   stokes. Take it out, put the Frozen block and the Tinder in: Thaw lights and the line says "a random roll".
 
 ## M4d: Frozen loot, Tinder and the Whiteout (the full run: about 75-90 minutes)
 

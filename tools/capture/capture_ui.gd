@@ -16,7 +16,16 @@ var only: Array[String] = []
 var world: Overworld
 
 func _ready() -> void:
-	Player.only_pad_device = 7     # a controller on this PC must not steer the capture (the glyphs keep the pad bindings)
+	# A controller on this PC must not steer the capture: every pad binding moves to a device id no pad has (the hints
+	# still read them, so the glyphs show), and the hero ignores every other pad.
+	Player.only_pad_device = 7
+	for action in InputMap.get_actions():
+		for e in InputMap.action_get_events(action):
+			if e is InputEventJoypadButton or e is InputEventJoypadMotion:
+				var c := e.duplicate() as InputEvent
+				c.device = 7
+				InputMap.action_erase_event(action, e)
+				InputMap.action_add_event(action, c)
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("out="):
 			out_dir = a.trim_prefix("out=")
