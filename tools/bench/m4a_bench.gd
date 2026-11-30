@@ -206,6 +206,7 @@ func _finish() -> void:
 		"display_server": DisplayServer.get_name(), "vsync_off": DisplayServer.window_get_vsync_mode() == DisplayServer.VSYNC_DISABLED,
 		"date": Time.get_datetime_string_from_system(), "wall_seconds": (Time.get_ticks_usec() - _started_us) / 1e6,
 		"kills": world.crowd.kills, "level": world.player.state.level, "fades": world.fades, "crossed": crossed, "routes": reached, "quick": quick,
+		"whiteout": world.player.state.whiteout.to_dict(), "whiteout_log": world.whiteout_log.duplicate(),
 	}
 	var lines: Array[String] = []
 	lines.append("Rimeblood M4a bench (the road out: Saltwick -> Drift Road -> Blackpine Wood), %s" % info.date)
@@ -213,6 +214,8 @@ func _finish() -> void:
 		"off" if info.vsync_off else "ON", info.display_server])
 	lines.append("CPU: %s | %d kills, hero level %d | crossed the bridge: %s, edge fades: %d | routes %s | output %s" % [info.cpu,
 		info.kills, info.level, "yes" if crossed else "NO", info.fades, str(reached), out_name])
+	lines.append("Whiteout (M4d) at the end: %s, %s left; phases begun during the run: %s" % [info.whiteout.phase,
+		WhiteoutClock.clock_text(float(info.whiteout.left)), str(info.whiteout_log)])
 	lines.append("%-16s %6s %7s %7s %7s %7s %7s %6s %5s %6s %7s %s" % ["leg", "frames", "fps avg", "ms p50", "ms p95",
 		"ms p99", "ms max", ">16.6", ">33", "draws", "gpu ms", "pass"])
 	for r: Dictionary in results:

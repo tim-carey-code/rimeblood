@@ -11,6 +11,8 @@
 # (95th-percentile frame under 16.6 ms, no frame over 33 ms). Your save is never read or written. The summary is
 # saved as user://bench_m4a.txt and .json (path printed at the end). Leave the window alone while it runs.
 #
+#   tools/bench/run_m4a_bench.sh --whiteout      # M4d: the same with Blackpine Wood's Whiteout on for the whole run
+#
 # Agent checks only (numbers meaningless): --quick (short legs), --headless (no window, dummy renderer). Both
 # write user://bench_m4a_check.* and never the owner's bench_m4a.* files.
 # Anything after "--" is passed to Godot as extra engine arguments.
@@ -25,6 +27,7 @@ while [ $# -gt 0 ]; do
 	case "$1" in
 		--1440) res=2560x1440 ;;
 		--quick) user_args+=(quick=1) ;;
+		--whiteout) user_args+=(whiteout=on whiteout_left=1200) ;;
 		--headless) headless=1 ;;
 		--out=*) user_args+=("out=${1#*=}") ;;
 		--) shift; engine_args+=("$@"); break ;;
