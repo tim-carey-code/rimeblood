@@ -2,6 +2,35 @@
 
 Each milestone ends with something for the owner to run. Newest first.
 
+## UI overhaul: the menu frame, inventory, detail card, compare (S1-S4; S5-S7 as they land)
+
+The menu is one full-screen frame now (`docs/planning/UI_OVERHAUL_SPEC.md`, the look from `UI_STYLE_SHEET.md` with
+placeholder textures). For the checks, start the UI check hero: a new level 11 hero in Saltwick Hold between the stash
+and Brannoc, with stat and skill points unspent, 5000 gold, and a kit for every check below. He is **never saved**.
+
+The branch is local only (not pushed); your checkout shares it:
+```
+cd ~/Projects/rimeblood && git checkout --detach ui/overhaul && tools/play.sh ui
+```
+
+What he carries: worn, a Steaming Gutting Lancet with Smoor, a clay vessel off-hand, a Magic ring (left), hood, coat,
+gloves, boots, belt; in the backpack, a Gutting Lancet with Balefire in one of two sockets (it needs level 12, so its
+card shows the unmet requirement with a cross), a Banked Fire lancet, a two-handed Driftwood Staff, a Rare ring, a Worn
+knife, The Last Wick (unique), 3 Smoor, Tinder, a Frozen block and a draught.
+
+On the pad:
+1. **S1 frame.** Start opens; LB / RB cycle Inventory, Character, Skills, Options and wrap. (Remapping a button and
+   2560 x 1440 are checked by the tests; at 1440p the layout should look the same, only sharper.)
+2. **S2 zones and memory.** Move to the backpack's bottom-right, RB to Character and LB back: the cursor is where you
+   left it. A, X, Y, B, R3 twice and LT / RT all still work as before. The paper doll: helm on the head, body on the
+   chest, weapons left and right, rings either side of the belt, gloves bottom left, boots bottom right, the masked
+   Leechwright dim behind the slots.
+3. **S3 card and marks.** The Balefire lancet shows a coal pip and a hollow ring (readable in black and white); the
+   Rare and Magic rings show R and M and different frames.
+4. **S4 compare.** L3 on the Banked Fire lancet shows the table; L3 again hides it. Close and reopen: it remembers.
+   Push the left stick around for 10 s: compare never flips. On the Rare ring, RS right picks the right ring and A
+   equips into it. The staff shows the vessel's Warmth as lost.
+
 ## M4d: Frozen loot, Tinder and the Whiteout (the full run: about 75-90 minutes)
 
 Equipment now sometimes drops as a **Frozen block** (a cold-blue beam and a crack): 4% from monsters and chests, 8% in

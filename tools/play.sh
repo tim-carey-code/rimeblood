@@ -23,6 +23,10 @@
 #                                  #   minutes of storm, then 10 clear); never saved. QA: `tools/play.sh whiteout -- whiteout_left=60
 #                                  #   whiteout_speed=10` ends the storm in a minute, then runs the clock 10x. Any slot also
 #                                  #   takes `-- whiteout=on|off whiteout_left=S whiteout_speed=N`.
+#   tools/play.sh ui               # UI overhaul: a new level 11 hero in Saltwick Hold between the stash and Brannoc, with
+#                                  #   stat and skill points unspent, 5000 gold and a kit for every menu pad check (S1-S7: the
+#                                  #   Balefire lancet, Magic and Rare rings, the staff with a vessel worn, Banked Fire, a Worn
+#                                  #   knife, a unique, 3 Smoor, Tinder, a Frozen block); never saved (docs/PLAYTEST.md)
 # Extra arguments go to Godot, e.g. `tools/play.sh -- save=off` to play without touching your save.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -50,6 +54,10 @@ case "${1:-}" in
 		set -- -- "${extra[@]}" ;;
 	whiteout) scene=(res://scenes/main/world.tscn); shift
 		extra=(whiteout save=off)
+		if [ "${1:-}" = "--" ]; then shift; extra+=("$@"); fi
+		set -- -- "${extra[@]}" ;;
+	ui) scene=(res://scenes/main/world.tscn); shift
+		extra=(ui_check save=off)
 		if [ "${1:-}" = "--" ]; then shift; extra+=("$@"); fi
 		set -- -- "${extra[@]}" ;;
 	hound_fight) scene=(res://scenes/main/world.tscn); shift

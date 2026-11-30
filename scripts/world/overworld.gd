@@ -96,13 +96,15 @@ func _ready() -> void:
 			barrows_start = true
 		elif a == "whiteout":
 			whiteout_practice = true
+		elif a == "ui_check":
+			ui_check = true
 		elif a.begins_with("whiteout="):
 			_wo_arg_phase = a.trim_prefix("whiteout=")
 		elif a.begins_with("whiteout_left="):
 			_wo_arg_left = float(a.trim_prefix("whiteout_left="))
 		elif a.begins_with("whiteout_speed="):
 			whiteout_speed = maxf(0.0, float(a.trim_prefix("whiteout_speed=")))
-	if hound_fight or skarrow_fight or whiteout_practice:
+	if hound_fight or skarrow_fight or whiteout_practice or ui_check:
 		new_hero = true                                  # `tools/play.sh hound_fight` / `skarrow_fight`: a practice hero, never saved
 	if fresh and (save_path.begins_with("user://saves/m4a/") or save_path.begins_with("user://saves/m4b/") or save_path.begins_with("user://saves/m4c/")):
 		CharacterState.delete_save(save_path)          # `tools/play.sh road -- fresh`: start the M4a slot over
@@ -150,10 +152,12 @@ func _ready() -> void:
 		_setup_barrows_start()
 	if whiteout_practice:
 		_setup_whiteout_practice()
+	if ui_check:
+		setup_ui_check()
 	if _wo_arg_phase != "" or _wo_arg_left > 0.0:
 		var wc := player.state.whiteout
 		wc.set_phase(_wo_arg_phase if _wo_arg_phase != "" else wc.phase, _wo_arg_left)
-	player.revive_at(respawn_point())
+	player.revive_at(ui_check_point() if ui_check else respawn_point())
 	rig.snap()
 	_open_neighbours_now()
 	await navigation_ready()
@@ -164,6 +168,8 @@ func _ready() -> void:
 var hound_fight := false              ## M4b `tools/play.sh hound_fight`: practise the Sledge-Hound (a level 8 hero, unsaved)
 var skarrow_fight := false            ## M4c `tools/play.sh skarrow_fight`: practise Skarrow (a level 10 hero in the Gnawing Hall, unsaved)
 var barrows_start := false            ## M4c `tools/play.sh barrows`: a new M4c slot starts at the mill, the hound slain
+var ui_check := false                 ## UI overhaul `tools/play.sh ui`: a level 11 hero by Brannoc and the stash with a kit for
+                                      ## every menu check (S1-S7); never saved
 var stairs_taken := 0                 ## M4c: stairs and barrow doors taken (tests)
 var ready_done := false               ## set once the start zone is in and the hero stands in it (tests wait on it)
 
@@ -1277,6 +1283,67 @@ func spawn_whiteout_elite() -> Enemy:
 	return e
 
 ## The map's line for the storm: where it is and how long is left.
+## `tools/play.sh ui`: where the UI check hero stands, in Saltwick's square between the stash and Brannoc (a few steps
+## from each).
+func ui_check_point() -> Vector3:
+	var a := current.place("Stash")
+	var b := current.place("Brannoc")
+	if a == null or b == null:
+		return respawn_point()
+	var p := a.global_position.lerp(b.global_position, 0.5) + Vector3(0, 0, 1.5)
+	p.y = respawn_point().y
+	return p
+
+## `tools/play.sh ui` (UI overhaul, docs/planning/UI_OVERHAUL_SPEC.md §13): a new level 11 hero, never saved, with stat
+## and skill points unspent, gold, and gear and a backpack that cover every owner pad check for S1-S7: worn a Steaming
+## Gutting Lancet with Smoor, a clay vessel off-hand, a Magic ring (left), hood, coat, gloves, boots, belt; carried a
+## Socketed Gutting Lancet with Balefire in one of two sockets, a Rare ring, a two-handed Driftwood Staff, a Banked Fire
+## lancet, a Worn knife, The Last Wick (unique), 3 Smoor, Tinder, a Frozen block and a draught.
+func setup_ui_check() -> void:
+	var st := player.state
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1130
+	st.add_xp(Rules.xp_for_level(11) - st.xp)
+	st.gold = 5000
+	st.location = CharacterState.TOWN
+	st.find_waypoint("saltwick")
+	var steaming := st.new_item(Item.make_equip("gutting_lancet", "magic", 11, 1))
+	steaming.affixes = [{"id": "steaming", "rank": 0, "value": 7}]
+	steaming.socketed.append(st.new_item(Item.make("cinder", "smoor")))
+	st.equipment["main_hand"] = steaming
+	st.equipment["off_hand"] = st.new_item(Item.make_equip("clay_vessel", "plain", 8))
+	var ring := st.new_item(Item.make_equip("ring", "magic", 8))
+	ring.affixes = [{"id": "of_marrow", "rank": 0, "value": 3}]
+	st.equipment["ring_l"] = ring
+	for pair: Array in [["helm", "wool_hood"], ["body", "quilted_coat"], ["gloves", "mittens"], ["boots", "fur_boots"]]:
+		st.equipment[pair[0]] = st.new_item(Loot.make_item(pair[1], "magic", 8, rng))
+	st.equipment["belt"] = st.new_item(Item.make_equip("rope_belt", "plain", 8))
+	st.backpack.clear()
+	var socketed := st.new_item(Item.make_equip("gutting_lancet", "plain", 11, 2))
+	socketed.socketed.append(st.new_item(Item.make("cinder", "bale")))
+	st.backpack.place(socketed, Vector2i(0, 0))
+	var bf := st.new_item(Item.make_equip("gutting_lancet", "plain", 11, 2))
+	Forging.insert(bf, st.new_item(Item.make("cinder", "tallow")), rng)
+	Forging.insert(bf, st.new_item(Item.make("cinder", "soot")), rng)
+	if not st.forgings_known.has("banked_fire"):
+		st.forgings_known.append("banked_fire")
+	st.backpack.place(bf, Vector2i(1, 0))
+	var staff := st.new_item(Item.make_equip("driftwood_staff", "plain", 11, 2))
+	st.backpack.place(staff, Vector2i(2, 0))
+	var rare := st.new_item(Item.make_equip("ring", "rare", 11))
+	rare.affixes = [{"id": "of_marrow", "rank": 0, "value": 6}]
+	rare.rare_name = [rng.randi_range(0, 30), rng.randi_range(0, 30)]
+	st.backpack.place(rare, Vector2i(3, 0))
+	st.backpack.place(st.new_item(Item.make_equip("skinning_knife", "worn", 6)), Vector2i(4, 0))
+	st.backpack.place(st.new_item(Loot.make_unique("the_last_wick")), Vector2i(5, 0))
+	for i in 3:
+		st.backpack.place(st.new_item(Item.make("cinder", "smoor")), Vector2i(7 + i, 0))
+	st.backpack.place(st.new_item(Item.make("tinder", "tinder", 5)), Vector2i(7, 1))
+	st.backpack.place(st.new_item(Loot.make_frozen("ring", 10, 0.0, "normal")), Vector2i(8, 1))
+	st.backpack.place(st.new_item(Item.make("potion", CharacterState.potion_item_id("blood"))), Vector2i(9, 1))
+	st.gear_changed()
+	player.refill()
+
 func whiteout_status() -> String:
 	var wc := player.state.whiteout
 	var zname := GameData.text(str(GameData.zone(WhiteoutClock.zone_id()).get("name", "")))
