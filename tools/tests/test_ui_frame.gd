@@ -148,6 +148,28 @@ func _s2_inventory() -> void:
 	var pl := view.grid_lines("pack")
 	check(aligned and pl.x.has(coat_r.position.x) and pl.x.has(coat_r.end.x) and pl.y.has(coat_r.position.y) and pl.y.has(coat_r.end.y),
 		"the grid's lines are the cells' edges, and a 2 x 3 coat's frame lies on them")
+	# Owner playtest (second report): at a scaled window every line and item edge falls on a whole screen pixel.
+	for win: Vector2i in [Vector2i(1650, 928), Vector2i(1100, 619), Vector2i(1366, 768)]:
+		get_window().size = win
+		await frames(3)
+		var t := view.screen_transform()
+		var whole := true
+		for area: String in ["pack", "side"]:
+			var gl2 := view.grid_lines(area)
+			for x: float in gl2.x:
+				var sx := (t * Vector2(x, 0)).x
+				whole = whole and absf(sx - roundf(sx)) < 0.01
+			for y: float in gl2.y:
+				var sy := (t * Vector2(0, y)).y
+				whole = whole and absf(sy - roundf(sy)) < 0.01
+		var cr2 := view.item_rect("pack", st.backpack.item_at(Vector2i(3, 1)))
+		var gl3 := view.grid_lines("pack")
+		var on_lines: bool = gl3.x.any(func(v: float) -> bool: return is_equal_approx(v, cr2.position.x)) and gl3.x.any(func(v: float) -> bool: return is_equal_approx(v, cr2.end.x)) \
+			and gl3.y.any(func(v: float) -> bool: return is_equal_approx(v, cr2.position.y)) and gl3.y.any(func(v: float) -> bool: return is_equal_approx(v, cr2.end.y))
+		check(whole and on_lines and absf(view.px() * t.get_scale().x - 1.0) < 0.001,
+			"at a %dx%d window every grid line sits on a whole screen pixel (1 px wide) and the coat's frame on the lines" % [win.x, win.y])
+	get_window().size = Vector2i(1920, 1080)
+	await frames(3)
 	st.backpack.clear()
 	# The paper doll in the D2 / PoE arrangement (UI_STYLE_SHEET "Paper doll slots").
 	var d := func(sl: String) -> Rect2: return InventoryView.doll_rect(sl)
@@ -822,7 +844,9 @@ func _s8_character() -> void:
 	var b := cv.get_global_rect().position
 	check(Rect2(CharacterView.SURVIVAL.position + b, CharacterView.SURVIVAL.size) == Rect2(32, 210, 600, 620)
 		and Rect2(CharacterView.OFFENCE.position + b, CharacterView.OFFENCE.size) == Rect2(656, 210, 640, 620)
-		and Rect2(CharacterView.ATTRS.position + b, CharacterView.ATTRS.size) == Rect2(1320, 210, 568, 460), "the zones sit where §5.3 puts them")
+		and Rect2(CharacterView.ATTRS.position + b, CharacterView.ATTRS.size) == Rect2(1320, 210, 568, 400), "the zones sit where §5.3 puts them (Attributes 60 px shorter for Respec)")
+	await frames(2)
+	check(cv.respec_bottom > CharacterView.RESPEC.position.y and cv.respec_bottom <= CharacterView.RESPEC.end.y - 8.0, "the Respec text, body size, fits its box (ends at %.0f of %.0f)" % [cv.respec_bottom, CharacterView.RESPEC.end.y])
 	cv.set_cursor("attr", "strength")
 	await pad("down", 2)
 	check(cv.cursor.key == "vitality", "the d-pad walks the attribute rows to Vitality")

@@ -12,8 +12,10 @@ extends CursorView
 const HEADER := Rect2(0, 0, 1856, 90)
 const SURVIVAL := Rect2(0, 110, 600, 620)
 const OFFENCE := Rect2(624, 110, 640, 620)
-const ATTRS := Rect2(1288, 110, 568, 460)
-const RESPEC := Rect2(1288, 590, 568, 140)
+const ATTRS := Rect2(1288, 110, 568, 400)
+## Owner playtest 2026-11-30: the Respec text was hard to read (dim 14-15 px in a 140 px box). Body-size text in the body
+## colour, in a taller box; Attributes gives up 60 px and the columns still end on one line.
+const RESPEC := Rect2(1288, 530, 568, 200)
 const STATS: Array[String] = ["strength", "agility", "vitality", "spirit"]
 const HOLD_DELAY := 0.4
 const HOLD_EVERY := 0.12
@@ -24,7 +26,8 @@ var _offence_h := 0.0
 var _hold_t := 0.0
 var _hold_count := 0
 var _hold_paused := false
-var placed_by_hold := 0                   ## points the last hold placed (tests)
+var placed_by_hold := 0
+var respec_bottom := 0.0                  ## where the Respec text ended (tests: it stays in its box)                   ## points the last hold placed (tests)
 
 func _ready() -> void:
 	super._ready()
@@ -296,13 +299,14 @@ func _draw_attrs(st: CharacterState) -> void:
 
 func _draw_respec(_st: CharacterState) -> void:
 	UiSkin.draw_header(self, RESPEC.position + Vector2(28, 40), GameData.text("char_respec"), UiSkin.fs(20))
-	var y := _wrap(RESPEC.position + Vector2(28, 52), GameData.text("char_respec_where") % Healer.RESPEC_FREE_UNTIL, 15, RESPEC.size.x - 56)
-	_wrap(Vector2(RESPEC.position.x + 28, y + 2), GameData.text("char_respec_m5"), 14, RESPEC.size.x - 56)
+	var y := _wrap(RESPEC.position + Vector2(28, 56), GameData.text("char_respec_where") % Healer.RESPEC_FREE_UNTIL, 18, RESPEC.size.x - 56, UiSkin.TEXT)
+	_wrap(Vector2(RESPEC.position.x + 28, y + 8), GameData.text("char_respec_m5"), 17, RESPEC.size.x - 56, UiSkin.TEXT)
 
 ## Wrapped text with its top at `p`; returns the y under it.
-func _wrap(p: Vector2, t: String, size: int, w: float) -> float:
+func _wrap(p: Vector2, t: String, size: int, w: float, c := UiSkin.DIM) -> float:
 	var para := TextParagraph.new()
 	para.width = w
 	para.add_string(t, UiSkin.font(), UiSkin.fs(size))
-	para.draw(get_canvas_item(), p, UiSkin.DIM)
+	para.draw(get_canvas_item(), p, c)
+	respec_bottom = maxf(respec_bottom, p.y + para.get_size().y)
 	return p.y + para.get_size().y

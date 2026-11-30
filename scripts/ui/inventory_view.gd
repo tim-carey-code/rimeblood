@@ -170,14 +170,36 @@ static func doll_rect(slot: String) -> Rect2:
 func stoke_rect() -> Rect2:
 	return Rect2(SIDE_ORIGIN + Vector2(0, CharacterState.POT.y * C + 20), STOKE_SIZE)
 
-func cell_rect(area: String, cell: Vector2i) -> Rect2:
+## Owner playtest 2026-11-30 (second report): at a window that is not 1920 wide the frame is scaled (0.86 at his ~1650 px),
+## so cell edges fell between screen pixels: a 1 px line half on a pixel was smeared to almost nothing while its
+## neighbour stayed bright, and the grid read as uneven against the item frames. Cells, items and lines are snapped to
+## whole screen pixels, from one transform, so they always coincide.
+func screen_transform() -> Transform2D:
+	return get_viewport().get_final_transform() * get_global_transform_with_canvas()
+
+## `p` (this view's coordinates) moved to the nearest whole screen pixel.
+func snap_px(p: Vector2) -> Vector2:
+	if not is_inside_tree():
+		return p
+	var t := screen_transform()
+	var sp := t * p
+	return t.affine_inverse() * Vector2(roundf(sp.x), roundf(sp.y))
+
+## One screen pixel in this view's units.
+func px() -> float:
+	return 1.0 / screen_transform().get_scale().x if is_inside_tree() else 1.0
+
+func _span(area: String, from: Vector2i, size: Vector2i) -> Rect2:
 	var c := cs(area)
-	return Rect2(_origin(area) + Vector2(cell) * c, Vector2(c, c))
+	var a := snap_px(_origin(area) + Vector2(from) * c)
+	var b := snap_px(_origin(area) + Vector2(from + size) * c)
+	return Rect2(a, b - a)
+
+func cell_rect(area: String, cell: Vector2i) -> Rect2:
+	return _span(area, cell, Vector2i.ONE)
 
 func item_rect(area: String, it: Item) -> Rect2:
-	var g := grid(area)
-	var c := cs(area)
-	return Rect2(_origin(area) + Vector2(g.pos_of(it)) * c, Vector2(it.size()) * c)
+	return _span(area, grid(area).pos_of(it), it.size())
 
 ## In a shop (§5.5), the cursor LT or RT would jump to: the backpack's remembered cell while on the stock, the stock's
 ## while on the backpack (the first cell if none yet). {} elsewhere. Drawn as a dim outline.
@@ -1161,10 +1183,12 @@ func _draw_grid(area: String) -> void:
 	var lines := grid_lines(area)
 	var whole := Rect2(Vector2(lines.x[0], lines.y[0]), Vector2(lines.x[-1] - lines.x[0], lines.y[-1] - lines.y[0]))
 	draw_rect(whole, Color(0.02, 0.028, 0.033, 0.96))
+	# Each line exactly one screen pixel wide, starting on a whole pixel (the cells' edges): every line equally crisp.
+	var one := px()
 	for x: float in lines.x:
-		draw_line(Vector2(x, whole.position.y), Vector2(x, whole.end.y), Color(UiSkin.IRON, 0.55), 1.0)
+		draw_rect(Rect2(x, whole.position.y, one, whole.size.y), Color(UiSkin.IRON, 0.7))
 	for y: float in lines.y:
-		draw_line(Vector2(whole.position.x, y), Vector2(whole.end.x, y), Color(UiSkin.IRON, 0.55), 1.0)
+		draw_rect(Rect2(whole.position.x, y, whole.size.x, one), Color(UiSkin.IRON, 0.7))
 	draw_rect(whole.grow(1), Color(UiSkin.IRON, 0.9), false, 2.0)
 	for e: Dictionary in g.entries():
 		var it: Item = e.item
@@ -1191,7 +1215,7 @@ func _draw_materials() -> void:
 	var keys := SharedStash.material_keys()
 	for i in keys.size():
 		var cell := Vector2i(i % MAT_COLS, i / MAT_COLS)
-		var r := Rect2(SIDE_ORIGIN + Vector2(cell) * C, Vector2(C, C))
+		var r := cell_rect("side", cell)
 		var n := sh.count(keys[i]) if sh else 0
 		UiSkin.draw_slot(self, r)
 		var it := SharedStash.item_for(keys[i])
