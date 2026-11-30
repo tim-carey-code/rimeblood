@@ -397,8 +397,15 @@ static func from_dict(d: Dictionary) -> Item:
 		"tinder":
 			it.count = clampi(int(d.get("count", 1)), 1, it.stack_max())
 		"frozen":
-			it.frozen = (d.get("frozen", {}) as Dictionary).duplicate()
-			it.ilvl = int(d.get("ilvl", 1))
+			# The stored roll (§6 Frozen rule 3), typed again (JSON keeps numbers as floats); a type this build has
+			# no base for names nothing.
+			var f: Dictionary = d.get("frozen", {}) if d.get("frozen") is Dictionary else {}
+			var t := str(f.get("type", it.id))
+			if not db.bases.values().any(func(b: Dictionary) -> bool: return str(b.type) == t):
+				return null
+			it.id = t
+			it.ilvl = int(f.get("ilvl", d.get("ilvl", 1)))
+			it.frozen = {"type": t, "ilvl": it.ilvl, "mf": float(f.get("mf", 0.0)), "source": str(f.get("source", "normal"))}
 	return it
 
 func duplicate_item() -> Item:

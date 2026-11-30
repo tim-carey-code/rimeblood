@@ -96,11 +96,24 @@ static func pick_type(ilvl: int, rng: RandomNumberGenerator) -> String:
 static func roll_frozen(chance: float, rng: RandomNumberGenerator) -> bool:
 	return chance > 0.0 and rng.randf() < chance
 
+## The Frozen chance of one equipment roll from a monster or chest (§6 Frozen rule 1): bosses 10%, in the Whiteout
+## 8%, else 4%. Vendors, gambling, the Hearth-Pot and a boss's guaranteed Rare never call the roll with a chance
+## (they build items with make_item), so they are never Frozen.
+static func frozen_rate(variant: String, whiteout := false) -> float:
+	var f: Dictionary = db().frozen
+	if variant == "boss":
+		return float(f.boss)
+	return float(f.whiteout) if whiteout else float(f.normal)
+
+const MAX_ILVL := 83
+
+## A Frozen block (§6 Frozen rule 3): it stores the type, ilvl + 3 (at most 83), the magic find at the drop and the
+## source, and thawing rolls from these, never from the hero's gear at the time.
 static func make_frozen(item_type: String, ilvl: int, mf: float, source: String) -> Item:
 	var it := Item.make("frozen", item_type)
-	var bonus := int(db().frozen.ilvl_bonus)
-	it.ilvl = ilvl + bonus
-	it.frozen = {"type": item_type, "ilvl": ilvl + bonus, "mf": mf, "source": source}
+	var stored := mini(ilvl + int(db().frozen.ilvl_bonus), MAX_ILVL)
+	it.ilvl = stored
+	it.frozen = {"type": item_type, "ilvl": stored, "mf": mf, "source": source}
 	return it
 
 ## Step 4: the base of that type from the level window (equal weights within the type).
@@ -310,7 +323,8 @@ static func roll_equipment(ilvl: int, mf: float, source: String, rng: RandomNumb
 	return make_item(bid, roll_quality(mf, source, rng), ilvl, rng)
 
 ## Thawing a Frozen item (§6 Frozen rule 4-5): base, quality, affixes and sockets roll from the stored values; a
-## Plain result becomes Fine with a 50% socket chance in the top half of its range. (The Thaw recipe is M4.)
+## Plain result becomes Fine with a 50% socket chance in the top half of its range. The Hearth-Pot's Thaw recipe
+## (HearthPot.stoke) calls this; it never rolls Frozen again.
 static func thaw(fz: Item, rng: RandomNumberGenerator) -> Item:
 	var f := fz.frozen
 	var ilvl := int(f.get("ilvl", fz.ilvl))
@@ -319,10 +333,13 @@ static func thaw(fz: Item, rng: RandomNumberGenerator) -> Item:
 		return null
 	var raw := roll_quality(float(f.get("mf", 0.0)), str(f.get("source", "normal")), rng)
 	var it := make_item(bid, raw, ilvl, rng)
-	if it.quality == "plain" and not db().bases[bid].get("no_fine", false):
-		it.quality = "fine"
-		var fr: Array = db().quality.fine_range
-		it.fine = rng.randi_range(int(fr[0]), int(fr[1]))
+	# Frozen whites (rule 5): Plain and Fine results alike come out Fine, with the white socket rule (M4d: a Fine roll
+	# keeps its enhancement but takes this socket rule too, so at ilvl 13+ a thawed white is never 1-2 sockets).
+	if (it.quality == "plain" or it.quality == "fine") and not db().bases[bid].get("no_fine", false):
+		if it.quality == "plain":
+			it.quality = "fine"
+			var fr: Array = db().quality.fine_range
+			it.fine = rng.randi_range(int(fr[0]), int(fr[1]))
 		it.sockets = 0
 		var cap := socket_cap(bid, "fine", ilvl)
 		if cap > 0 and rng.randf() < 0.5:

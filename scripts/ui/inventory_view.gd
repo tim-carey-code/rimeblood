@@ -341,7 +341,8 @@ func move(dir: Vector2i) -> void:
 
 # --- Actions ------------------------------------------------------------------------------------
 
-const REFUSALS := ["msg_no_room", "msg_not_material", "msg_no_gold", "msg_need_level", "msg_wrong_slot", "msg_no_socket", "msg_stoke_nothing"]
+const REFUSALS := ["msg_no_room", "msg_not_material", "msg_no_gold", "msg_need_level", "msg_wrong_slot", "msg_no_socket", "msg_stoke_nothing",
+	"msg_thaw_need_tinder", "msg_thaw_one_block"]
 
 func sound(slot: String) -> void:
 	if world:
@@ -552,7 +553,7 @@ func quick() -> void:
 					held_from = {}
 				sound("ui_equip")
 				_after_gear()
-			elif it.is_socketable() and side == "pot":
+			elif (it.is_socketable() or it.kind == "frozen" or it.kind == "tinder") and side == "pot":
 				_move(it, st.backpack, st.pot)
 			elif it.kind == "potion":
 				_drink(it, st.backpack)
@@ -584,9 +585,10 @@ func use_action() -> void:
 func stoke() -> void:
 	if side != "pot":
 		return
-	var r := HearthPot.stoke(state().pot, state().new_uid)
+	var why := HearthPot.thaw_problem(state().pot.items())
+	var r := HearthPot.stoke(state().pot, state().new_uid, world.loot_rng if world else null)
 	if r == "":
-		say("msg_stoke_nothing")
+		say("msg_thaw_" + why if why != "" else "msg_stoke_nothing")
 	else:
 		var outs: Array[String] = []
 		for it: Item in state().pot.items():
@@ -724,7 +726,7 @@ func _draw() -> void:
 		_text(sr.position + Vector2(36, 29), GameData.text("pot_stoke"), Color(1, 0.85, 0.6), 18)
 		var ry := SIDE_ORIGIN.y + 10
 		_text(Vector2(SIDE_ORIGIN.x + 170, ry), GameData.text("pot_recipes"), Color(0.95, 0.9, 0.8), 17)
-		var lines := [GameData.text("recipe_kindle_up"), GameData.text("recipe_brighten")]
+		var lines := [GameData.text("recipe_kindle_up"), GameData.text("recipe_brighten"), GameData.text("recipe_thaw")]
 		for f: String in st.forgings_known:
 			var fd: Dictionary = GameData.items().forgings[f]
 			var order: Array[String] = []

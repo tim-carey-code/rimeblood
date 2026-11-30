@@ -174,7 +174,7 @@ var beam_light := 1.1              ## red light at the target end
 var beam_pulse_every := 0.45       ## s between the beam's sound pulses
 
 # --- Loot (plan §6; the tables are data/items/items.json) ---
-var frozen_chance := 0.0           ## §6 says 4% from normal monsters; 0 in M1b because thawing (the Thaw recipe) is M4
+var frozen_drops := true           ## M4d: §6's Frozen drops (rates in items.json "frozen", Loot.frozen_rate); false: none
 
 # --- The M0 test skill (bench only): an area burst around the player. ---
 var skill_radius := 6.0

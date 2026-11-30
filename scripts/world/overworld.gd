@@ -713,7 +713,7 @@ func open_cellar_chest() -> void:
 	mem.chest = true
 	ui_sound("ui_chest_open")
 	var lvl := current.monster_level(0.5, Tuning.world_tier + 1)
-	var drops := Loot.roll_source("cellar", lvl, "normal", player.state.mod("magic_find"), loot_rng, Tuning.frozen_chance)
+	var drops := Loot.roll_source("cellar", lvl, "normal", player.state.mod("magic_find"), loot_rng, frozen_chance("normal"))
 	scatter(drops, current.place("Chest").global_position + Vector3(0, 0, 1.4))
 	if hud:
 		hud.show_message(GameData.text("msg_cellar_chest"))

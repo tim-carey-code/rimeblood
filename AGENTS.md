@@ -163,6 +163,10 @@ Test scenes (each runs headless: `godot --headless --audio-driver Dummy --fixed-
   the hero wakes at floor 3's waypoint, the save is valid
 - `tools/tests/test_skarrow_feast.tscn` (M4c): the feast heals 4%; denied by Raise Thrall and Red Thaw (used up), by a
   fire bowl (burned), by 101 damage in the channel (Open Vein; he staggers), and not by 90
+- `tools/tests/test_frozen.tscn` (M4d): Frozen loot and Tinder: the 4 / 8 / 10% rates per equipment roll (never vendors,
+  gambling or the pot), seed determinism, every thaw's output space, the Thaw recipe (no Tinder, two blocks, exactly one
+  burned), the stored roll through a save, blocks can't be worn or socketed but stash, beam and cue, the pot on the pad and
+  the mouse, Banked Fire on a thawed lancet
 - `tools/tests/test_art.tscn` (M3): the pipeline's hero and hound as Godot imports them against `assets/art/manifest.json`, sockets, every clip moving the skeleton, the 3 weapons and the helm on and off through the inventory, tints on their slots only, the icons, the hound viewer's keys and the chain lash
 
 Test rules: tests extend `tools/tests/test_base.gd`, print `PASS`/`FAIL` lines and exit with the failure count.

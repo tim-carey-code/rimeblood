@@ -205,8 +205,17 @@ func _on_enemy_died(e: Enemy, killer: Node) -> void:
 func drop_loot(e: Enemy) -> void:
 	loot_rolls += 1
 	var drops := Loot.roll_source(e.def.boss_tc if e.variant == "boss" and e.def.boss_tc != "" else Loot.tc_for_variant(e.variant), maxi(e.level, 1), e.variant,
-			player.state.mod("magic_find"), loot_rng, Tuning.frozen_chance)
+			player.state.mod("magic_find"), loot_rng, frozen_chance(e.variant))
 	scatter(drops, e.global_position)
+
+## Whether the Whiteout's rules (§8: levels, density, drops, XP) hold where the hero is now. Only the Overworld's
+## Blackpine Wood has them (M4d); the M2 look toggle (F10) changes the picture only.
+func whiteout_active() -> bool:
+	return false
+
+## The §6 Frozen chance of one equipment roll from this source here (0 with Tuning.frozen_drops off).
+func frozen_chance(variant: String) -> float:
+	return Loot.frozen_rate(variant, whiteout_active()) if Tuning.frozen_drops else 0.0
 
 ## Puts drops on the ground round `at` (a small ring, so labels do not stack).
 func scatter(drops: Array, at: Vector3) -> void:
