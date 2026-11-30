@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="EnemyDef" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_def.gd" id="1_def"]
+[ext_resource type="PackedScene" path="res://assets/characters/kaykit_skeletons/Skeleton_Minion.glb" id="2_model"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"barrow_kin"
+name_id = "enemy_barrow_kin"
+model_scene = ExtResource("2_model")
+model_scale = 0.95
+tint = Color(0.5, 0.46, 0.4, 1)
+walk_anim = &"Walking_B"
+walk_anim_speed = 1.1
+attack_anim = &"1H_Melee_Attack_Chop"
+attack_impact = 0.5
+idle_anim = &"Blocking"
+death_anim = &"Death_A"
+rise_anim = &"Spawn_Ground"
+life_mult = 1.6
+hit_share = 0.07
+attack_interval = 2.2
+tell = 0.6
+attack_range = 1.7
+speed = 3.0
+radius = 0.5
+xp_mult = 1.5
+front_block = 0.5
+front_arc_deg = 120.0
+shield_bone = &"handslot.l"
+vat_path = "res://assets/vat/skeleton_minion_vat.res"

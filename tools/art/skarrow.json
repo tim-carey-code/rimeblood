@@ -1,0 +1,35 @@
+{
+ "_comment": "Skarrow Hollowbelly (M4c, GAME_PLAN.md §7: 'a starved giant who slams, throws ice and eats corpses'; 'humanoid at 2.5x'). The body is the Quaternius Universal Base Character (CC0) reshaped by script: gaunt limbs, a hunched swollen belly on its own deform bone ('belly', scaled by the game for the Belly Roar's tell: §7's 'Belly swell: a scaled bone'), ice along the spine, cold eyes. It is built at human size; the game scales it 2.5x (data/enemies/skarrow.tres). Clips: the owner's Mixamo downloads (FBX Binary, without skin, Y Bot) read in place from mixamo_dir (RIMEBLOOD_MIXAMO overrides it) and retargeted through bonemaps/mixamo_to_ubc.json; never committed raw. game name <- file. Grab And Slam is the owner's substitute for Mutant Grabbing. Zombie Reaction Hit feeds both the stagger (played whole) and the light hit (its first part, played by the game): there is no separate Zombie Hit. No 360 fallback for the slam (owner).",
+ "body_source": "quaternius_ubc/extracted/Universal Base Characters[Standard]/Base Characters/Godot - UE/Superhero_Male_FullBody.gltf",
+ "body_mesh": "SuperHero_Male",
+ "drop_objects": ["Eyes", "Eyebrows", "Icosphere"],
+ "mixamo_dir": "~/Downloads/mixamo/skarrow",
+ "mixamo_bonemap": "bonemaps/mixamo_to_ubc.json",
+ "mixamo_clips": [
+  {"name": "idle", "file": "Zombie Idle.fbx", "loop": true, "in_place": true},
+  {"name": "walk", "file": "Mutant Walking.fbx", "loop": true, "in_place": true},
+  {"name": "run", "file": "Mutant Run.fbx", "loop": true, "in_place": true},
+  {"name": "swipe", "file": "Mutant Swiping.fbx", "loop": false, "in_place": true},
+  {"name": "slam", "file": "Mutant Jump Attack.fbx", "loop": false, "in_place": true},
+  {"name": "throw", "file": "Throw.fbx", "loop": false, "in_place": true},
+  {"name": "roar", "file": "Mutant Roaring.fbx", "loop": false, "in_place": true},
+  {"name": "feast", "file": "Zombie Biting.fbx", "loop": true, "in_place": true},
+  {"name": "hit", "file": "Zombie Reaction Hit.fbx", "loop": false, "in_place": true},
+  {"name": "death", "file": "Zombie Dying.fbx", "loop": false, "in_place": true},
+  {"name": "grab", "file": "Grab And Slam.fbx", "loop": false, "in_place": true}
+ ],
+ "shape": {
+  "_comment": "limb_thin: limbs pulled this share of the way to their bone (gaunt). belly: the swelling's forward push (m), its band of heights (armature space) and its half width. hunch is left to the clips.",
+  "limb_thin": 0.28,
+  "belly_push": 0.22,
+  "belly_z": [0.86, 1.30],
+  "belly_half_width": 0.2
+ },
+ "colors": {
+  "skin": [0.115, 0.125, 0.15],
+  "belly": [0.2, 0.12, 0.13],
+  "rags": [0.05, 0.042, 0.036],
+  "ice": [0.42, 0.6, 0.78],
+  "eye_glow": [0.45, 0.88, 1.0]
+ }
+}

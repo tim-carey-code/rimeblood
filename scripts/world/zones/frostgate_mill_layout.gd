@@ -11,6 +11,7 @@ const YARD := Vector2(-95.0, -1056.0)      ## the yard's middle: the boss's home
 const YARD_RADIUS := 30.0                  ## no trash pack stands within this of the yard's middle
 const FIRE := Vector2(-95.0, -1080.0)      ## the mill's great fire (cold until relit)
 const WHEEL := Vector2(-70.5, -1046.0)     ## the water wheel, against the mill house
+const BARROW_DOOR := Vector2(-88.0, -1087.0) ## M4c: the barrow mound's door behind the fire (the Thaw Barrows)
 
 func _init() -> void:
 	id = "frostgate_mill"
@@ -33,6 +34,8 @@ func _init() -> void:
 		{"kind": "boss", "at": YARD},
 		{"kind": "stash", "at": Vector2(-84.0, -1072.0)},
 		{"kind": "edda", "at": Vector2(-106.0, -1066.0)},
+		# M4c: the way down into the Thaw Barrows (open once the hound is slain).
+		{"kind": "barrow_door", "at": BARROW_DOOR, "to": "barrows_1", "arrive": "Start"},
 	]
 	tree_count = 420
 	tree_spacing = 2.8
@@ -65,6 +68,7 @@ func _keep_clear() -> Array:
 		out.append([e.at, 14.0])
 	out.append([waypoint, 6.0])
 	out.append([FIRE, 6.0])
+	out.append([BARROW_DOOR, 5.0])
 	return out
 
 ## The yard stays clear of packs: only the hound fights there.

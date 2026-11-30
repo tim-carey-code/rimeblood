@@ -15,6 +15,7 @@ tools/art/test_pipeline.sh         # the pipeline script test: rebuild into scra
 | Gear models (in socket space) | `build_gear.py` | `gear.json` | `assets/art/gear/<base id>.glb` |
 | The Sledge-Hound | `build_hound.py` | `hound.json`, `bonemaps/wolf_to_hound.json` | `assets/art/hound/sledge_hound.glb` |
 | Item icons | `render_icons.py` | `gear.json` (`icons`) | `assets/art/icons/<base id>.png` |
+| Skarrow Hollowbelly (M4c) | `build_skarrow.py` | `skarrow.json`, `bonemaps/mixamo_to_ubc.json` | `assets/art/skarrow/skarrow.glb` |
 | The ward banner prop (M4a) | `build_banner.py` | (none; the cloth texture is the AI canvas in `assets/art/ai/`, laid on by the game) | `assets/art/props/ward_banner.glb` |
 | All of it, plus the manifest | `build.py` (`build.sh`) | | `assets/art/manifest.json` |
 | Evidence renders (not shipped) | `render_views.py`, `render_hound.py` | | wherever you point them |
@@ -65,3 +66,17 @@ Large From Front), `idle_hurt` (Injured Idle). Unused for now: Dying Backwards, 
 Standing 1H Magic Attack 01, Standing Melee Attack Horizontal. Review frames:
 `blender -b --factory-startup --python "$PWD/tools/art/render_hero_clips.py" -- <out_dir>`.
 Mixamo's terms allow using its animations in games; the raw files stay out of the repo (plan question #1).
+
+## M4c: Skarrow
+
+`skarrow.json` builds Skarrow Hollowbelly from the same UBC body as the hero, reshaped by script into a starved giant
+(limbs pulled towards their bones, a swollen belly, ice on the spine and shoulders, small cold eyes, rags), at human size:
+the game scales him 2.5x (`data/enemies/skarrow.tres`). The belly is skinned to its own deform bone, `belly`, which the
+game scales for the Belly Roar's tell (§7: "Belly swell: a scaled bone"); the export samples every bone, so the game drops
+the belly's keys from his clips when it loads him. Sockets: `socket_hand_r`, `socket_hand_l` (the hurled ice, the
+grab's pin), `socket_mouth` (the feast). Clips are the owner's eleven Mixamo files in `~/Downloads/mixamo/skarrow`
+(`RIMEBLOOD_MIXAMO_SKARROW` overrides it), read in place and never committed: `idle` (Zombie Idle), `walk` (Mutant
+Walking), `run` (Mutant Run: the frenzy run), `swipe` (Mutant Swiping), `slam` (Mutant Jump Attack), `throw` (Throw),
+`roar` (Mutant Roaring), `feast` (Zombie Biting, looped), `hit` (Zombie Reaction Hit: the whole clip is the stagger,
+its first part the light hit), `death` (Zombie Dying), `grab` (Grab And Slam, the owner's substitute for Mutant
+Grabbing). Review frames: `blender -b --factory-startup --python "$PWD/tools/art/render_skarrow.py" -- <out_dir>`.

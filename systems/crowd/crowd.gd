@@ -64,6 +64,7 @@ var nav_query_us := 0                 ## added to by Enemy.ai_tick
 var nav_queries := 0
 var last_avoidance_cb_us := 0         ## when the navigation server last delivered an avoidance result
 
+var shot_dir := Vector3.ZERO         ## M4c: the flight of the projectile whose hit is being dealt (ZERO: not a projectile)
 var _tree_roots := {}
 var _materials := {}
 var _vat := {}                        ## def id -> {"data", "mm", "mmi", "buf"}
@@ -421,6 +422,10 @@ func enemy_strike(e: Enemy, foe: Node3D) -> void:
 func damage_enemy(e: Enemy, amount: float, source: Node = null, kind := "") -> bool:
 	if not is_instance_valid(e) or not e.alive:
 		return false
+	# M4c: a Barrow-Kin's shield takes part of a projectile that comes at its front (Projectiles sets shot_dir).
+	if shot_dir != Vector3.ZERO and e.shield_faces(shot_dir):
+		amount *= 1.0 - e.def.front_block
+		e.blocked += 1
 	amount = e.taken(amount, kind)
 	var killed := e.take_hit(amount)
 	enemy_damaged.emit(e, amount, source)
@@ -476,6 +481,10 @@ func _on_killed(e: Enemy, killer: Node) -> void:
 func _finish_death(e: Enemy) -> void:
 	dying.erase(e)
 	if e.team == Enemy.Team.HOSTILE and corpses:
+		# Physics can reach the deadline before the render tick advances the clip.
+		if e.def.full_death_anim and e.anim_player.has_animation(e.def.death_anim):
+			e.anim_player.play(e.def.death_anim)
+			e.anim_player.seek(e.death_time(), true)
 		corpses.add(e.def, e.variant, e.level, e.global_position, e.model.rotation.y, e._size_mult(), e.mesh)
 	if respawn and e.team == Enemy.Team.HOSTILE:
 		e.respawn_at(_spawn_point())

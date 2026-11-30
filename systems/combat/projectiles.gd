@@ -163,7 +163,9 @@ func _physics_process(delta: float) -> void:
 				s.hits[e] = true
 				s.hit_count += 1
 				if s.on_hit.is_valid():
+					crowd.shot_dir = s.dir           # M4c: the Barrow-Kin's shields block by the shot's direction
 					s.on_hit.call(s, e)
+					crowd.shot_dir = Vector3.ZERO
 				if not s.pierce:
 					end = s.pos + s.dir * float(f[0])
 					s.done = true

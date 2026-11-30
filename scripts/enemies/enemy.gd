@@ -113,6 +113,8 @@ func setup(enemy_def: EnemyDef, owner_crowd: Node, use_tree: bool, merge: bool, 
 	if mesh == null:
 		var parts := ModelPrep.skinned_parts(model)
 		mesh = parts[0] if parts.size() > 0 else null
+	if def.front_block > 0.0:
+		_add_shield()
 	anim_player = model.find_children("*", "AnimationPlayer")[0]
 	anim_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	# The clips are shared by every enemy of the family: setting loop_mode again (even to the same value) marks them
@@ -135,13 +137,52 @@ func setup(enemy_def: EnemyDef, owner_crowd: Node, use_tree: bool, merge: bool, 
 	hit_damage = def.hit_at(level, variant)
 	move_speed = def.get_speed() * _speed_mult()
 	var vm: Dictionary = Rules.VARIANTS[variant]
-	xp_value = (5.0 + 3.0 * maxi(level, 1)) * def.xp_mult * float(vm.xp)
+	xp_value = (5.0 + 3.0 * maxi(level, 1)) * def.xp_mult * (def.boss_xp if variant == "boss" and def.boss_xp > 0.0 else float(vm.xp))
 	_mats = crowd.materials_for(def, variant) if crowd.has_method("materials_for") else []
 	if _mats.size() >= 3 and mesh:
 		mesh.material_override = _mats[0]
 	vat_offset = randf() * 2.0
 	if team == Team.ALLY or not aggro:
 		state = State.IDLE
+
+## M4c: the Barrow-Kin's shield: a round iron-rimmed board on the left hand (looks only; the block is a rule in
+## Crowd.damage_enemy, by the projectile's direction).
+static var _shield_mesh: Mesh
+var blocked := 0                      ## projectile hits its shield took (tests)
+func _add_shield() -> void:
+	var skel := model.find_children("*", "Skeleton3D")
+	if skel.is_empty() or (skel[0] as Skeleton3D).find_bone(String(def.shield_bone)) < 0:
+		return
+	var att := BoneAttachment3D.new()
+	att.name = "Shield"
+	att.bone_name = String(def.shield_bone)
+	(skel[0] as Skeleton3D).add_child(att)
+	if _shield_mesh == null:
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.42
+		cm.bottom_radius = 0.42
+		cm.height = 0.08
+		cm.radial_segments = 12
+		cm.rings = 1
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(0.2, 0.17, 0.14)
+		m.metallic = 0.4
+		m.roughness = 0.7
+		cm.material = m
+		_shield_mesh = cm
+	var mi := MeshInstance3D.new()
+	mi.name = "Board"
+	mi.mesh = _shield_mesh
+	mi.rotation = Vector3(0, 0, PI * 0.5)
+	mi.position = Vector3(0.12, 0, 0)
+	att.add_child(mi)
+
+## True when a shot travelling along `dir` meets the shield (it comes at the body's front).
+func shield_faces(dir: Vector3) -> bool:
+	var d := Vector3(-dir.x, 0, -dir.z)
+	if def.front_block <= 0.0 or d.length() < 0.01 or not alive:
+		return false
+	return rad_to_deg(facing.angle_to(d.normalized())) <= def.front_arc_deg * 0.5
 
 func _size_mult() -> float:
 	if variant == "boss":
@@ -594,7 +635,8 @@ func start_dying() -> void:
 
 func death_time() -> float:
 	if def.death_anim != &"" and anim_player.has_animation(def.death_anim):
-		return minf(anim_player.get_animation(def.death_anim).length, 1.6)
+		var length := anim_player.get_animation(def.death_anim).length
+		return length if def.full_death_anim else minf(length, 1.6)
 	return 0.3
 
 ## A Thrall rising from a corpse: plays the rise clip, then joins the fight.

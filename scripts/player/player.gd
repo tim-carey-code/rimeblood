@@ -548,6 +548,12 @@ func _physics_process(delta: float) -> void:
 	if not alive:
 		velocity = Vector3.ZERO
 		return
+	slow_t = maxf(0.0, slow_t - delta)
+	if held:
+		velocity = Vector3.ZERO
+		global_position = held_at
+		still_time = 0.0
+		return
 	var move := Vector3.ZERO
 	match mode:
 		Mode.DODGING:
@@ -604,7 +610,7 @@ func _physics_process(delta: float) -> void:
 					move_to_screen_point(_mouse_pos)
 			move = _follow_path()
 			move = skills.approach_move(move)
-	var speed := Tuning.player_speed * (Tuning.crowd_wade_slow if _wade >= 3 else 1.0)
+	var speed := Tuning.player_speed * (Tuning.crowd_wade_slow if _wade >= 3 else 1.0) * speed_mult()
 	velocity = move * speed
 	if _knock_t > 0.0:
 		_knock_t -= delta
@@ -737,7 +743,7 @@ func _end_special() -> void:
 ## The dodge roll: 4 m in 0.35 s along the left stick, or towards the cursor on keyboard and mouse (never
 ## the lock), no damage for the first 0.2 s, 2 charges each back 2.5 s after use. It cancels a cast.
 func dodge() -> bool:
-	if not alive or dodge_charges <= 0 or mode == Mode.DODGING or mode == Mode.MISTING:
+	if not alive or held or dodge_charges <= 0 or mode == Mode.DODGING or mode == Mode.MISTING:
 		return false
 	var dir := movement_direction()
 	dodge_charges -= 1
@@ -897,9 +903,50 @@ func _end_shell() -> void:
 	if _shell_node:
 		_shell_node.visible = false
 
-## A slow on the hero (none of M4b's enemies slow him yet); Clot Shell refuses every slow while it holds (§5).
-func apply_slow(_amount: float, _time: float) -> bool:
-	return not has_shell()
+## A slow on the hero (M4c: Skarrow's cracked ice and Belly Roar); Clot Shell refuses every slow while it holds (§5).
+## The strongest slow running wins; returns whether it landed.
+func apply_slow(amount: float, time: float) -> bool:
+	if has_shell():
+		return false
+	slow_amount = maxf(slow_amount if slow_t > 0.0 else 0.0, clampf(amount, 0.0, 0.9))
+	slow_t = maxf(slow_t, time)
+	return true
+
+var slow_amount := 0.0                ## M4c: share of speed lost while slow_t > 0
+var slow_t := 0.0
+
+func speed_mult() -> float:
+	return 1.0 - slow_amount if slow_t > 0.0 else 1.0
+
+# --- M4c: held in Skarrow's fist (§7's Grab: "hero hidden, pinned to the hand bone") ----------------------------
+
+var held := false                     ## pinned: no moving, casting or dodging; the model hidden
+var held_at := Vector3.ZERO           ## where the holder's hand is (set each frame by the holder)
+var times_held := 0
+
+func grab_hold(at: Vector3) -> void:
+	if not alive:
+		return
+	held = true
+	times_held += 1
+	held_at = at
+	skills.end_channel("grabbed")
+	mode = Mode.NORMAL
+	_mode_t = 0.0
+	_knock_t = 0.0
+	path = PackedVector3Array()
+	velocity = Vector3.ZERO
+	if _model:
+		_model.visible = false
+
+func grab_release(at: Vector3) -> void:
+	if not held:
+		return
+	held = false
+	global_position = at
+	reset_physics_interpolation()
+	if _model:
+		_model.visible = true
 
 ## A shove (the Sledge Drag's knockback): `dist` metres along `dir` over 0.25 s; walls stop it. Not while dodging.
 func knock_back(dir: Vector3, dist: float) -> void:
@@ -919,6 +966,11 @@ func die() -> void:
 	if not alive:
 		return
 	alive = false
+	if held:
+		held = false
+		if _model:
+			_model.visible = true
+	slow_t = 0.0
 	skills.end_channel("died")
 	_end_shell()
 	_knock_t = 0.0
@@ -934,6 +986,8 @@ func die() -> void:
 	died.emit()
 
 func revive_at(pos: Vector3) -> void:
+	held = false
+	slow_t = 0.0
 	global_position = pos
 	reset_physics_interpolation()
 	alive = true

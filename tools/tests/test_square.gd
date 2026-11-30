@@ -125,6 +125,9 @@ func run() -> void:
 			await press("dodge")
 		if i == 600:
 			Input.action_release("skill_1")
+			# A picks up a drop within reach instead of swinging (§3, by design); the kills' drops land round the hero at
+			# random, so a pick-up could eat the whole press (a rare flake seen in M4c's suite runs). Clear them first.
+			sq.ground.clear()
 			await press("basic_attack", 20)
 			Input.action_press("skill_1")
 		if i == 700:

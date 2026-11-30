@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="EnemyDef" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_def.gd" id="1_def"]
+[ext_resource type="PackedScene" path="res://assets/art/skarrow/skarrow.glb" id="2_model"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"skarrow"
+name_id = "enemy_skarrow"
+model_scene = ExtResource("2_model")
+model_scale = 2.5
+walk_anim = &"walk"
+walk_anim_speed = 1.0
+attack_anim = &"swipe"
+attack_impact = 0.5
+idle_anim = &"idle"
+death_anim = &"death"
+full_death_anim = true
+life_mult = 1.0
+hit_share = 0.18
+attack_interval = 1.0
+tell = 0.6
+attack_range = 3.6
+speed = 3.6
+radius = 1.4
+xp_mult = 1.0
+boss_life = 90.0
+boss_xp = 65.0
+boss_tc = "act_boss"

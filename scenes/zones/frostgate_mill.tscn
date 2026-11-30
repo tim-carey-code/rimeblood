@@ -391,6 +391,12 @@ metadata/kind = "stash"
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -106, 0, -1066)
 metadata/kind = "edda"
 
+[node name="Barrow Door" type="Marker3D" parent="Places" unique_id=2048498541]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -88, 0, -1087)
+metadata/kind = "barrow_door"
+metadata/to = "barrows_1"
+metadata/arrive = "Start"
+
 [node name="Spawns" type="Node3D" parent="." unique_id=1530318879]
 
 [node name="Pack00" type="Marker3D" parent="Spawns" unique_id=251318671]

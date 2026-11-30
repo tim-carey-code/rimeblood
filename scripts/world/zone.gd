@@ -21,7 +21,7 @@ func _ready() -> void:
 	region = $NavRegion
 	data = GameData.zone(zone_id)
 	var script: GDScript = load(str(data.layout))
-	layout = script.new(zone_id) if data.kind == "cellar" else script.new()
+	layout = script.new(zone_id) if data.kind in ["cellar", "dungeon"] else script.new()
 	_contain_poly = Geometry2D.offset_polygon(layout.walk, 2.0)[0]
 
 ## Starts the dressing; `budget_ms` > 0 spreads it over frames (call step_dressing() each frame), 0 builds it now.
@@ -66,6 +66,11 @@ func is_stronghold() -> bool:
 
 func is_cellar() -> bool:
 	return data.kind == "cellar"
+
+## M4c: the Thaw Barrows' floors and the Gnawing Hall: instances reached by stairs (no edges; the rest of the world is
+## freed while you are below).
+func is_below() -> bool:
+	return data.kind == "dungeon" or data.kind == "arena"
 
 ## Opens (or closes) an edge: its cap stops blocking and its navigation link joins the neighbour's mesh.
 func set_edge_open(edge_id: String, open: bool) -> void:

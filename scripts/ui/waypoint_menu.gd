@@ -5,7 +5,7 @@ extends CanvasLayer
 ## click outside closes. Keyboard: arrows and Enter, Escape closes. Opening it takes the buttons from play
 ## (Player.input_locked); the A that opened it must be let go before A can travel.
 
-const ORDER := ["saltwick", "drift_road", "blackpine", "frostgate_mill"]   ## M4b: the mill (once its fire is relit)
+const ORDER := ["saltwick", "drift_road", "blackpine", "frostgate_mill", "barrows_1", "barrows_3"]   ## M4b: the mill (once its fire is relit); M4c: the Barrows' first and third floors
 const ROW := Vector2(520, 64)
 const ORIGIN := Vector2(700, 330)
 

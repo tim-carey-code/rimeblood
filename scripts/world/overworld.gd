@@ -76,9 +76,13 @@ func _ready() -> void:
 			fresh = true
 		elif a == "hound_fight":
 			hound_fight = true
-	if hound_fight:
-		new_hero = true                                  # `tools/play.sh hound_fight`: a level 8 hero at the mill, never saved
-	if fresh and (save_path.begins_with("user://saves/m4a/") or save_path.begins_with("user://saves/m4b/")):
+		elif a == "skarrow_fight":
+			skarrow_fight = true
+		elif a == "barrows_start":
+			barrows_start = true
+	if hound_fight or skarrow_fight:
+		new_hero = true                                  # `tools/play.sh hound_fight` / `skarrow_fight`: a practice hero, never saved
+	if fresh and (save_path.begins_with("user://saves/m4a/") or save_path.begins_with("user://saves/m4b/") or save_path.begins_with("user://saves/m4c/")):
 		CharacterState.delete_save(save_path)          # `tools/play.sh road -- fresh`: start the M4a slot over
 		SharedStash.delete_save(SharedStash.path_for(save_path))
 	if new_hero:
@@ -91,9 +95,15 @@ func _ready() -> void:
 		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(save_path))
 		if d is Dictionary:
 			var m := CharacterState.migrate(d)
-			if not m.is_empty() and GameData.zone(str(m.get("location", ""))).get("kind", "") in ["town", "outdoor", "stronghold"]:
+			if not m.is_empty() and GameData.zone(str(m.get("location", ""))).get("kind", "") in ["town", "outdoor", "stronghold", "dungeon"]:
 				start = str(m.location)
 	if hound_fight:
+		start = "frostgate_mill"
+	if skarrow_fight:
+		start = "gnawing_hall"
+	# M4c `tools/play.sh barrows`: the M4c slot's first start is a level 8 hero at the mill with the hound slain.
+	var barrows_new := barrows_start and not (save_enabled and load_on_start and FileAccess.file_exists(save_path))
+	if barrows_new:
 		start = "frostgate_mill"
 	_load_now(start)
 	_set_current(zones[start])
@@ -110,6 +120,10 @@ func _ready() -> void:
 	add_child(events)
 	if hound_fight:
 		_setup_hound_fight()
+	if skarrow_fight:
+		_setup_skarrow_fight()
+	if barrows_new:
+		_setup_barrows_start()
 	player.revive_at(respawn_point())
 	rig.snap()
 	_open_neighbours_now()
@@ -118,6 +132,9 @@ func _ready() -> void:
 	ready_done = true
 
 var hound_fight := false              ## M4b `tools/play.sh hound_fight`: practise the Sledge-Hound (a level 8 hero, unsaved)
+var skarrow_fight := false            ## M4c `tools/play.sh skarrow_fight`: practise Skarrow (a level 10 hero in the Gnawing Hall, unsaved)
+var barrows_start := false            ## M4c `tools/play.sh barrows`: a new M4c slot starts at the mill, the hound slain
+var stairs_taken := 0                 ## M4c: stairs and barrow doors taken (tests)
 var ready_done := false               ## set once the start zone is in and the hero stands in it (tests wait on it)
 
 func _make_ui() -> void:
@@ -467,7 +484,7 @@ func _spawn_member(spec: Array) -> Enemy:
 	return e
 
 func _despawn_zone(id: String) -> void:
-	if boss_brain and boss_zone == id:
+	if (boss_brain or skarrow_brain) and boss_zone == id:
 		_drop_boss()
 	_spawn_queue = _spawn_queue.filter(func(spec: Array) -> bool: return spec[0] != id)
 	for list: Array in [crowd.enemies, crowd.dying]:
@@ -547,6 +564,19 @@ func travel_to(id: String) -> bool:
 	_busy = true
 	travels += 1
 	await _fade_to(1.0)
+	var z := _switch_to(id)
+	player.state.location = id
+	put_hero(_arrival_point(z))
+	_wp_was_near = true
+	await navigation_ready()
+	_open_neighbours_now()
+	save_game()
+	await _fade_to(0.0)
+	_busy = false
+	return true
+
+## Frees every zone but `id`, loads it and makes it current, with no hostiles left from before (a travel, a stair).
+func _switch_to(id: String) -> Zone:
 	_leave_cellar_silently()
 	for zid: String in zones.keys():
 		if zid != id:
@@ -562,15 +592,44 @@ func travel_to(id: String) -> bool:
 	_spawn_queue.clear()
 	for zz: String in memory:
 		memory[zz].spawned = {}
-	player.state.location = id
-	put_hero(_arrival_point(z))
+	return z
+
+## M4c: the Barrow Door in the mill's yard (open once the hound is slain), the Barrows' stairs and the Gnawing Hall's door.
+func use_stair(m: Marker3D) -> bool:
+	if m == null:
+		return false
+	if str(m.get_meta("kind", "")) == "barrow_door" and not boss_slain("sledge_hound"):
+		if hud:
+			hud.show_message(GameData.text("msg_barrow_sealed"), 3.0)
+		return false
+	return await take_stair(str(m.get_meta("to")), str(m.get_meta("arrive", "Start")))
+
+## Down (or up) a stair: a fade, every other zone freed, `to` in, the hero at its `arrive` place. Corpses stay behind.
+func take_stair(to: String, arrive := "Start") -> bool:
+	if _busy:
+		return false
+	_busy = true
+	stairs_taken += 1
+	await _fade_to(1.0)
+	var z := _switch_to(to)
+	crowd.corpses.clear()
+	projectiles.clear()
+	put_hero(_stair_arrival(z, arrive))
 	_wp_was_near = true
 	await navigation_ready()
-	_open_neighbours_now()
 	save_game()
 	await _fade_to(0.0)
 	_busy = false
 	return true
+
+## Where a stair puts you: a few metres from its `arrive` place, towards the zone's start (or the start itself).
+func _stair_arrival(z: Zone, arrive: String) -> Vector3:
+	var m := z.place(arrive)
+	if arrive == "Start" or m == null:
+		return z.start_point()
+	var dir := z.start_point() - m.global_position
+	dir.y = 0.0
+	return m.global_position + (dir.normalized() * 3.0 if dir.length() > 0.1 else Vector3.ZERO)
 
 ## Moves the hero (a travel or a cellar stair) without healing him: only death and the start refill.
 func put_hero(pos: Vector3) -> void:
@@ -763,6 +822,8 @@ func _places() -> Array:
 				continue
 		elif kind == "boss":
 			continue
+		elif kind in ["barrow_door", "stair_up", "stair_down", "hall_door"]:
+			reach = 3.2                   # M4c: the Barrows' doors and stairs
 		elif (kind == "stash" or kind == "edda") and current.is_stronghold() and not mill_relit():
 			continue
 		elif m.name.begins_with("Door_"):
@@ -794,6 +855,7 @@ func use(what: Dictionary) -> bool:
 		"cellar_chest": open_cellar_chest()
 		"brannoc", "tova", "hessa", "edda": open_keeper(str(what.kind))
 		"relight": relight_mill()
+		"barrow_door", "stair_up", "stair_down", "hall_door": use_stair(what.marker as Marker3D)
 		"waypoint":
 			touch_waypoint(current.zone_id)
 			if waypoint_menu:
@@ -829,7 +891,8 @@ func interact_point(_p: Vector3) -> bool:
 const HINTS := {"fire": "msg_rest_hint", "chest": "hint_chest", "stash": "hint_stash", "brannoc": "hint_brannoc",
 	"item": "hint_pickup", "tova": "hint_tova", "hessa": "hint_hessa", "waypoint": "hint_waypoint",
 	"cellar_door": "hint_cellar", "cellar_exit": "hint_cellar_exit", "cellar_chest": "hint_chest", "event": "hint_event",
-	"relight": "hint_relight", "edda": "hint_edda"}
+	"relight": "hint_relight", "edda": "hint_edda", "barrow_door": "hint_barrow_door", "stair_up": "hint_stair_up",
+	"stair_down": "hint_stair_down", "hall_door": "hint_hall_door"}
 
 func _hint_for(kind: String) -> String:
 	return GameData.text(HINTS.get(kind, "hint_pickup"))
@@ -905,12 +968,13 @@ static func _xz(p: Vector3) -> Vector2:
 # --- M4b: the Sledge-Hound and the mill's fire ------------------------------------------------------------------
 
 var boss: Enemy                       ## the Sledge-Hound while spawned
-var boss_brain: SledgeHound
+var boss_brain: SledgeHound           ## the Sledge-Hound's fight while it is spawned
+var skarrow_brain: Skarrow            ## M4c: Skarrow's fight while he is spawned
 var boss_zone := ""
 const BOSS_SPAWN_M := 60.0            ## the hound is put in its yard when the hero comes this near
 
-func boss_slain() -> bool:
-	return bool(player.state.quests.get("sledge_hound_slain", false))
+func boss_slain(id := "sledge_hound") -> bool:
+	return bool(player.state.quests.get(id + "_slain", false))
 
 func mill_relit() -> bool:
 	return player != null and bool(player.state.quests.get("frostgate_relit", false))
@@ -919,11 +983,11 @@ func mill_relit() -> bool:
 func _tick_boss() -> void:
 	if boss and not is_instance_valid(boss):
 		boss = null                     # dead and gone; its brain stays until the zone goes (it owns the sledge prop)
-	if boss or boss_slain():
+	if boss:
 		return
 	for z: Zone in zones.values():
 		var bid := str(z.data.get("boss", ""))
-		if bid == "" or not z.dressed or z.is_cellar() != current.is_cellar():
+		if bid == "" or boss_slain(bid) or not z.dressed or z.is_cellar() != current.is_cellar():
 			continue
 		var m := z.place("Boss")
 		if m and _flat_dist(m.global_position, player.global_position) < BOSS_SPAWN_M:
@@ -940,11 +1004,23 @@ func spawn_boss(z: Zone) -> Enemy:
 	boss_zone = z.zone_id
 	if boss_brain:
 		boss_brain.cleanup()
+		boss_brain = null
+	if skarrow_brain:
+		skarrow_brain.cleanup()
+		skarrow_brain = null
 	boss.facing = Vector3(0, 0, 1)
-	boss_brain = SledgeHound.new(boss, self, at)
+	if str(z.data.boss) == "skarrow":
+		skarrow_brain = Skarrow.new(boss, self, at, z.layout)
+	else:
+		boss_brain = SledgeHound.new(boss, self, at)
 	return boss
 
 func _drop_boss() -> void:
+	if skarrow_brain:
+		if boss and is_instance_valid(boss):
+			skarrow_brain.reset()
+		skarrow_brain.cleanup()
+		skarrow_brain = null
 	if boss_brain:
 		if boss and is_instance_valid(boss):
 			boss_brain.reset()
@@ -957,11 +1033,15 @@ func _drop_boss() -> void:
 	boss_brain = null
 
 func _on_boss_died() -> void:
-	player.state.quests["sledge_hound_slain"] = true
+	var id := String(boss.def.id)
+	player.state.quests[id + "_slain"] = true
 	if boss_brain:
 		boss_brain._clear_decals()
+	if skarrow_brain:
+		skarrow_brain._clear_decals()
+		skarrow_brain._release_hero()
 	if hud:
-		hud.show_message(GameData.text("msg_boss_slain"), 4.0)
+		hud.show_message(GameData.text("msg_skarrow_slain" if id == "skarrow" else "msg_boss_slain"), 4.0)
 	save_game()
 
 ## Relighting the mill's fire (§2: a stronghold relit becomes a waypoint or a town): the waypoint wakes (found, and where
@@ -1006,4 +1086,51 @@ func _setup_hound_fight() -> void:
 	st.gear_changed()
 	for m in current.spawn_markers():
 		memory[current.zone_id].spawned[m.name] = true
+	player.refill()
+
+# --- M4c: the Barrows' play steps -----------------------------------------------------------------------------------
+
+## Skarrow practice: a geared level 10 Drain hero at the hall door. Nothing is saved.
+func _setup_skarrow_fight() -> void:
+	var st := player.state
+	st.add_xp(Rules.xp_for_level(10) - st.xp)
+	st.stats["vitality"] = int(Rules.BASE_STATS.vitality) + 3 * 9
+	st.stats["spirit"] = int(Rules.BASE_STATS.spirit) + 2 * 9
+	st.stat_points = 0
+	st.quests["sledge_hound_slain"] = true
+	st.quests["frostgate_relit"] = true
+	st.ranks = {"open_vein": 4, "heartburst": 2, "red_mist": 1, "leech_bolt": 1, "raise_thrall": 1, "red_thaw": 1}
+	st.skill_points = 0
+	st.slots = ["basic_attack", "leech_bolt", "open_vein", "heartburst", "raise_thrall", "red_thaw"]
+	for id: String in ["saltwick", "drift_road", "blackpine", "frostgate_mill", "barrows_1", "barrows_3"]:
+		st.find_waypoint(id)
+	st.location = "gnawing_hall"
+	# Use real equipment so the damage bonuses are visible and survive a gear refresh.
+	var lancet := Item.make_equip("gutting_lancet", "magic", 10, 2)
+	lancet.affixes = [{"id": "steaming", "rank": 0, "value": 5}]
+	lancet.socketed.append(st.new_item(Item.make("cinder", "flint")))
+	lancet.socketed.append(st.new_item(Item.make("cinder", "char")))
+	st.equipment["main_hand"] = st.new_item(lancet)
+	st.equipment["belt"] = st.new_item(Item.make_equip("rope_belt", "plain", 10))
+	st.belt = ["blood", "blood", "warmth", "warmth", "blood", "blood", "warmth", "warmth"]
+	st.gear_changed()
+	player.refill()
+
+## `tools/play.sh barrows` the first time (or with `-- fresh`): a level 8 hero just after the hound (slain, the mill
+## relit, its quest point), stat points placed the reference way, skill points to place, every waypoint to the mill
+## found, standing by the mill's fire with the Barrow Door behind it. Saved in the M4c slot from then on.
+func _setup_barrows_start() -> void:
+	var st := player.state
+	st.add_xp(Rules.xp_for_level(8) - st.xp)
+	st.stats["vitality"] = int(Rules.BASE_STATS.vitality) + 3 * 7
+	st.stats["spirit"] = int(Rules.BASE_STATS.spirit) + 2 * 7
+	st.stat_points = 0
+	st.quests["sledge_hound_slain"] = true
+	st.quests["frostgate_relit"] = true
+	st.skill_points += 1
+	for id: String in ["saltwick", "drift_road", "blackpine", "frostgate_mill"]:
+		st.find_waypoint(id)
+	st.location = "frostgate_mill"
+	st.belt = ["blood", "blood", "warmth", "warmth"]
+	st.gear_changed()
 	player.refill()

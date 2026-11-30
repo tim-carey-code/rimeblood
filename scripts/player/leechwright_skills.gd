@@ -156,7 +156,7 @@ func cast(id: String, target: Enemy = null) -> bool:
 	if not hero.alive or not can_use(id):
 		last_fail = "unusable"
 		return false
-	if hero.mode == Player.Mode.DODGING or hero.mode == Player.Mode.MISTING:
+	if hero.mode == Player.Mode.DODGING or hero.mode == Player.Mode.MISTING or hero.held:
 		last_fail = "busy"
 		return false
 	if cooldown_left(id) > 0.0:
