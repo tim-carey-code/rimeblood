@@ -181,7 +181,8 @@ Test scenes (each runs headless: `godot --headless --audio-driver Dummy --fixed-
   S3 the detail card (sockets, Forging banner, requirement, scrolling on RS and the wheel), socket pips by shape, §12's
   rarity frame patterns and letters, the socketing preview; S4 the compare toggle (L3 / Shift / the chip; the owner's
   C1-C5: the table, remembered, never flipped by the left stick, RS picks the ring and A equips into it, a staff's
-  off-hand losses)
+  off-hand losses); S5 the shop in the frame (the stock under RT, the pot under Y, LT on the backpack, the other cursor
+  as a dim outline, sell / buy / prices, Y to the pot and back)
 - `tools/tests/test_ui_check.tscn` (UI overhaul): `tools/play.sh ui`'s start: a new, never-saved level 11 hero between
   the stash and Brannoc with points unspent and the kit for every menu pad check
 - `tools/tests/test_art.tscn` (M3): the pipeline's hero and hound as Godot imports them against `assets/art/manifest.json`, sockets, every clip moving the skeleton, the 3 weapons and the helm on and off through the inventory, tints on their slots only, the icons, the hound viewer's keys and the chain lash

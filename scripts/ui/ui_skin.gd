@@ -213,11 +213,15 @@ static func _see_through_slot() -> StyleBoxTexture:
 	return _boxes["slot_frame:see"]
 
 ## The focus: a hearth-orange rim with a dashed, ember-flecked outline outside it (style sheet 6).
+## dim = a remembered spot (the shop's other cursor, the compared doll slot): a dashed outline only, so it reads as
+## "where you would land", never as the cursor.
 static func draw_focus(ci: CanvasItem, r: Rect2, dim := false) -> void:
-	var c := FOCUS if not dim else Color(FOCUS, 0.45)
-	ci.draw_rect(r.grow(1), c, false, 2.0 if dim else 3.0)
-	if not dim:
-		draw_dashed_rect(ci, r.grow(5), Color(FOCUS, 0.75), 6.0, 5.0, 1.5)
+	if dim:
+		ci.draw_rect(r.grow(2), Color(0.02, 0.03, 0.035, 0.7), false, 4.0)
+		draw_dashed_rect(ci, r.grow(2), Color(FOCUS, 0.85), 5.0, 4.0, 2.0)
+		return
+	ci.draw_rect(r.grow(1), FOCUS, false, 3.0)
+	draw_dashed_rect(ci, r.grow(5), Color(FOCUS, 0.75), 6.0, 5.0, 1.5)
 
 static func draw_dashed_rect(ci: CanvasItem, r: Rect2, c: Color, dash := 6.0, gap := 4.0, w := 1.0) -> void:
 	var pts := [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y), r.position]

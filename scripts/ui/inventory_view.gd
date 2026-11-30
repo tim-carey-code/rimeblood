@@ -171,6 +171,26 @@ func item_rect(area: String, it: Item) -> Rect2:
 	var c := cs(area)
 	return Rect2(_origin(area) + Vector2(g.pos_of(it)) * c, Vector2(it.size()) * c)
 
+## In a shop (§5.5), the cursor LT or RT would jump to: the backpack's remembered cell while on the stock, the stock's
+## while on the backpack (the first cell if none yet). {} elsewhere. Drawn as a dim outline.
+func other_cursor() -> Dictionary:
+	if not sides.has("shop") or side != "shop":
+		return {}
+	if cursor.area == "pack":
+		return _memory.get("shop", {"area": "side", "key": Vector2i.ZERO})
+	if cursor.area == "side":
+		return _memory.get("pack", {"area": "pack", "key": Vector2i.ZERO})
+	return {}
+
+## The box a cursor spot covers (the whole item under it, if any).
+func rect_of(c: Dictionary) -> Rect2:
+	match c.area:
+		"doll": return doll_rect(c.key)
+		"stoke": return stoke_rect()
+	var g := grid(c.area)
+	var it := g.item_at(c.key) if g else null
+	return item_rect(c.area, it) if it else cell_rect(c.area, c.key)
+
 func cursor_rect() -> Rect2:
 	match cursor.area:
 		"doll": return doll_rect(cursor.key)
@@ -401,14 +421,38 @@ func side_tab_at(p: Vector2) -> String:
 
 const TAB_FS := 15
 
-## A side panel's tab in column A's header (between the LT and RT glyphs).
+## The side tabs in the order column A shows them. In a shop (§5.5) the stock comes first under its RT glyph and the
+## Hearth-Pot after it under Y (Y opens it; LT / RT come back to the shop pair).
+func tab_order() -> Array[String]:
+	if not sides.has("shop"):
+		return sides
+	var out: Array[String] = ["shop"]
+	for sd in sides:
+		if sd != "shop":
+			out.append(sd)
+	return out
+
+## The glyph inside a side tab ("" for none): in a shop RT on the stock and Y on the pot. Its room is kept on keyboard
+## and mouse too (where it is not drawn), so the tabs do not move under the mouse when the device changes.
+func tab_glyph(sd: String) -> String:
+	if not sides.has("shop"):
+		return ""
+	if sd == "shop":
+		return Bindings.label("inv_next_panel", true)
+	if sd == "pot":
+		return Bindings.label("inv_use", true)
+	return ""
+
+## A side panel's tab in column A's header (between the LT and RT glyphs; in a shop each tab carries its own glyph).
 func side_tab_rect(sd: String) -> Rect2:
-	var x := SIDE_RECT.position.x + 20.0 + (UiSkin.glyph_width("LT", 28.0) + 12.0 if sides.size() > 1 else 0.0)
-	for other: String in sides:
-		var w := UiSkin.text_width(panel_name(other), TAB_FS) + 12.0
+	var shop := sides.has("shop")
+	var x := SIDE_RECT.position.x + 20.0 + (UiSkin.glyph_width("LT", 28.0) + 12.0 if sides.size() > 1 and not shop else 0.0)
+	for other: String in tab_order():
+		var g := tab_glyph(other)
+		var w := UiSkin.text_width(panel_name(other), TAB_FS) + 12.0 + (UiSkin.glyph_width(g, 24.0) + 6.0 if g != "" else 0.0)
 		if other == sd:
 			return Rect2(Vector2(x, SIDE_RECT.position.y + 14), Vector2(w, 34))
-		x += 2 + w
+		x += (12.0 if shop else 2.0) + w
 	return Rect2()
 
 func node_at(p: Vector2) -> Dictionary:
@@ -864,7 +908,10 @@ func _draw() -> void:
 	UiSkin.draw_panel(self, CARD_RECT)
 	UiSkin.draw_panel(self, STATUS_RECT)
 	_draw_doll(st)
-	UiSkin.draw_header(self, PACK_RECT.position + Vector2(20, 28), GameData.text("panel_backpack"), 22)
+	var hx := 20.0
+	if sides.has("shop") and world.player.device == Player.Device.PAD:
+		hx += UiSkin.draw_glyph(self, PACK_RECT.position + Vector2(20, 7), Bindings.label("inv_prev_panel", true), 28.0) + 10.0
+	UiSkin.draw_header(self, PACK_RECT.position + Vector2(hx, 28), GameData.text("panel_backpack"), 22)
 	var free := st.backpack.width * st.backpack.height
 	for e: Dictionary in st.backpack.entries():
 		free -= (e.item as Item).size().x * (e.item as Item).size().y
@@ -874,6 +921,9 @@ func _draw() -> void:
 	_draw_side()
 	_draw_status(st)
 	# The cursor and the held item.
+	var other := other_cursor()
+	if not other.is_empty():
+		UiSkin.draw_focus(self, rect_of(other), true)
 	var cr := cursor_rect()
 	UiSkin.draw_focus(self, cr)
 	if held:
@@ -952,16 +1002,22 @@ func _ensure_figure() -> void:
 ## Zone A: the side panel (Hearth-Pot, stash tabs, the shop), its tabs between the LT and RT glyphs.
 func _draw_side() -> void:
 	var pad := world.player.device == Player.Device.PAD
-	if sides.size() > 1 and pad:
+	if sides.size() > 1 and pad and not sides.has("shop"):
 		UiSkin.draw_glyph(self, SIDE_RECT.position + Vector2(18, 17), Bindings.label("inv_prev_panel", true), 28.0)
 		var rt := Bindings.label("inv_next_panel", true)
 		UiSkin.draw_glyph(self, Vector2(SIDE_RECT.end.x - 18 - UiSkin.glyph_width(rt, 28.0), SIDE_RECT.position.y + 17), rt, 28.0)
-	for sd in sides:
+	for sd in tab_order():
 		var r := side_tab_rect(sd)
 		if sd == side:
 			draw_style_box(UiSkin.box("panel_inset"), r)
 			draw_line(Vector2(r.position.x + 6, r.end.y - 2), Vector2(r.end.x - 6, r.end.y - 2), UiSkin.FOCUS, 2.0)
-		_text(Vector2(r.position.x + 6, r.position.y + 23), panel_name(sd), UiSkin.HEAD if sd == side else UiSkin.DIM, TAB_FS)
+		var tx := r.position.x + 6
+		var g := tab_glyph(sd)
+		if g != "":
+			if pad:
+				UiSkin.draw_glyph(self, Vector2(tx, r.position.y + 5), g, 24.0)
+			tx += UiSkin.glyph_width(g, 24.0) + 6.0
+		_text(Vector2(tx, r.position.y + 23), panel_name(sd), UiSkin.HEAD if sd == side else UiSkin.DIM, TAB_FS)
 	_draw_grid("side")
 	if side == "pot":
 		var sr := stoke_rect()

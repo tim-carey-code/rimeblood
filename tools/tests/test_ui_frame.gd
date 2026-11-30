@@ -5,7 +5,8 @@ extends "res://tools/tests/test_inventory.gd"
 ## D2 / PoE paper doll and focus memory (test_inventory drives every shipped action on the new layout); S3 the detail
 ## card, socket pips that differ by shape, the rarity frame patterns and letters; S4 the compare toggle (the owner's
 ## checks C1-C5: L3 shows and hides the table, it is remembered, the left stick never flips it, RS picks the ring and A
-## equips into it, a staff shows the off-hand's lines as lost). Uses only
+## equips into it, a staff shows the off-hand's lines as lost); S5 the shop in the frame (LT / RT memory with the other
+## cursor as a dim outline, X sells, A buys, prices, Y to the pot and back). Uses only
 ## user://test_* saves. Run:
 ##   godot --headless --audio-driver Dummy --fixed-fps 60 --path . res://tools/tests/test_ui_frame.tscn
 
@@ -22,6 +23,7 @@ func run() -> void:
 	await _s2_inventory()
 	await _s3_card()
 	await _s4_compare()
+	await _s5_shop()
 	CharacterState.delete_save(UI_SAVE)
 
 # --- S1: the frame shell ------------------------------------------------------------------------------
@@ -467,6 +469,66 @@ func _s4_compare() -> void:
 	await pad("B")
 	check(not menu.is_open() and view.compare, "(cleanup) B closes the menu; compare stays on (B never turns it off)")
 	view.compare = false
+
+# --- S5: the shop in the frame --------------------------------------------------------------------------
+
+func _s5_shop() -> void:
+	var menu := strip.menu
+	var st := hero.state
+	st.level = 6
+	st.gold = 2000
+	st.backpack.clear()
+	var junk := st.new_item(Item.make_equip("wool_hood", "plain", 2))
+	st.backpack.place(junk, Vector2i(6, 2))
+	view.compare = false
+	strip.open_shop()
+	await frames(3)
+	check(menu.is_open() and view.side == "shop" and view.tab_order()[0] == "shop" and view.tab_order().has("pot"), "the shop opens in column A: the stock first, then the Hearth-Pot")
+	var stock := view.grid("side")
+	check(view.cs("side") == 56.0 and view.cell_rect("side", Vector2i(stock.width - 1, stock.height - 1)).end.x <= InventoryView.SIDE_RECT.end.x
+		and view.cell_rect("side", Vector2i(stock.width - 1, stock.height - 1)).end.y <= InventoryView.SIDE_RECT.end.y, "the 10 x 8 stock is 56 px cells (560 x 448) inside column A")
+	check(view.tab_glyph("shop") == "RT" and view.tab_glyph("pot") == "Y", "the stock's tab carries RT and the pot's Y")
+	# S5.1: LT to the backpack, RT to the stock, each to its last cell; the dim outline shows the other.
+	await _walk_to_pack(Vector2i(6, 2))
+	await pad("RT")
+	check(view.cursor.area == "side" and at() == Vector2i(0, 0), "RT jumps to the stock (its first cell the first time)")
+	check(view.other_cursor().get("area") == "pack" and view.other_cursor().get("key") == Vector2i(6, 2), "on the stock, the dim outline marks the backpack's cell (6, 2)")
+	await pad("right", 3)
+	await pad("down", 2)
+	var stock_at: Vector2i = at()
+	await pad("LT")
+	check(view.cursor.area == "pack" and at() == Vector2i(6, 2), "S5.1 LT goes back to the backpack's last cell")
+	check(view.other_cursor().get("area") == "side" and view.other_cursor().get("key") == stock_at, "on the backpack, the dim outline marks the stock's cell %s" % str(stock_at))
+	await pad("RT")
+	check(view.cursor.area == "side" and at() == stock_at, "S5.1 RT goes back to the stock's last cell")
+	# S5.2: X quick-sells, A buys, prices show.
+	await pad("LT")
+	var g0 := st.gold
+	check(_card_has(GameData.text("tip_price_sell") % Vendor.sell_price(junk)) and _card_has(GameData.text("card_gold_have") % st.gold), "the card shows the sell price and your gold")
+	await pad("X")
+	check(not st.backpack.has(junk) and st.gold == g0 + Vendor.sell_price(junk), "S5.2 X quick-sells (+%d gold)" % Vendor.sell_price(junk))
+	await pad("RT")
+	view.set_cursor("side", stock.pos_of(stock.items()[0]))
+	await frames(3)
+	var offer: Item = view.cursor_item()
+	var price := strip.shop_vendor().buy_price(offer, st.level)
+	check(_card_has(GameData.text("tip_price_buy") % price), "on the stock the card shows the buy price (%d)" % price)
+	var g1 := st.gold
+	await pad("A")
+	check(st.backpack.has(offer) and st.gold == g1 - price, "S5.2 A buys it for %d" % price)
+	# S5.3: Y opens the pot; LT / RT come back to the shop pair.
+	var before: Vector2i = at()
+	await pad("Y")
+	check(view.side == "pot", "S5.3 Y opens the Hearth-Pot")
+	await pad("RT")
+	check(view.side == "shop" and view.cursor.area == "side" and at() == before, "RT from the pot comes back to the stock's cell")
+	await pad("Y")
+	await pad("LT")
+	check(view.side == "shop" and view.cursor.area == "pack", "LT from the pot comes back to the backpack")
+	check(menu.hint_bar.shown.has("LT / RT %s" % GameData.text("hint_shop_pair")) and menu.hint_bar.shown.has("Y %s" % GameData.text("panel_pot")),
+		"the hint bar says LT / RT Backpack / Stock and Y Hearth-Pot (%s)" % str(menu.hint_bar.shown))
+	await pad("B")
+	check(not menu.is_open() and not strip.shop_open, "(cleanup) B closes the menu and leaves the shop")
 
 func _mouse_at(c: Control, local: Vector2, button := MOUSE_BUTTON_NONE) -> void:
 	var gp := c.get_global_transform_with_canvas() * local
