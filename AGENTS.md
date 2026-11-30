@@ -144,7 +144,7 @@ Test scenes (each runs headless: `godot --headless --audio-driver Dummy --fixed-
 - `tools/tests/test_town_events.tscn` (M4a): Brannoc, Tova (healing, draughts, respec) and Old Hessa (gamble odds over a seeded sample, item level, prices); Keep the Cairn Lit and Free the Frozen
 - `tools/tests/test_road_bot.tscn` (M4a, about 1 minute): a new hero walks Saltwick -> Drift Road (both cellars, the cairn) -> Blackpine Wood's waypoint -> home, fighting; prints level and time per zone against §7
 - `tools/tests/test_ai_assets.tscn` (M4a): the owner's AI files (assets/art/ai/) load and are keyed, the icon switch both ways, the mask texture and its switch, the wool on the mantle, the ward banner on the navmesh without blocking it
-- `tools/tests/test_perf.tscn` (perf pass, `docs/PERF_RESULTS.md`): pines, rocks and road props merged per cell in each outdoor zone (all placed, none wider than a cell, no zone-wide MultiMesh, a drawable budget), spawns never mark a family's shared clips changed, the enemy shadow cull and the moon's fitted shadow (and both switches off)
+- `tools/tests/test_perf.tscn` (perf pass, `docs/PERF_RESULTS.md`): pines, rocks and road props merged per cell in each outdoor zone (all placed, none wider than a cell, no zone-wide MultiMesh, a drawable budget), spawns never mark a family's shared clips changed, the enemy shadow cull and the moon's fitted shadow (and both switches off); part 2: every `a_tree` spawn has its tree, a night-look body is one surface, the proposed leash (off by default), a 140-enemy crowd's CPU budget, the barrows' walls merged per cell
 - `tools/tests/test_skills_m4b.tscn` (M4b): §5's data for the five M4b skills, gates and points, each skill's behaviour, the
   minion cap, all ten from a button, the Mixamo hero clips
 - `tools/tests/test_minions.tscn` (M4b): §5's minion rules for Thralls and Wailers
@@ -186,6 +186,8 @@ tools/bench/run_m2_bench.sh --headless --quick                    # agent check 
 tools/bench/run_m4a_bench.sh                                      # OWNER ONLY: M4a's pass rule over the three zones and the bridge edge (about 15 min)
 tools/bench/run_m4a_bench.sh --headless --quick                   # agent check of its logic (writes user://bench_m4a_check.*)
 godot --headless --audio-driver Dummy --disable-vsync --path . res://tools/bench/spike_probe.tscn -- spike=12   # perf: the M4a walk, every slow frame with its cause
+godot --headless --audio-driver Dummy --path . res://tools/bench/spike_probe.tscn -- uncap=1 spike=8 barrows=1   # perf part 2: no 6.9 ms headless sleep, the barrows too, a PROFILE table
+tools/bench/run_m4a_bench.sh --tune=hostile_leash_m:40 --out=bench_m4a_leash40   # OWNER ONLY: an A/B run with Tuning values set (printed with the results)
 # perf: draw calls per zone need a renderer: tools/bench/zone_draws.tscn and tools/capture/perf_look.tscn (ab=1, a same-run look A/B) on the virtual display below
 ```
 Presets: `a` AnimationPlayer per enemy, `a_tree` AnimationTree per enemy, `b` = a + LOD (**the game's
