@@ -536,36 +536,48 @@ func _barrow_floor() -> void:
 	add_child(sky)
 
 ## Walls of piled stone along the walkable edge, and stone pillars.
+## Perf (perf/world-frames, part 2): the wall boxes and pillars are merged into one mesh per TREE_CELL square (they share
+## one material), as the outdoor zones' pines and rocks are, so the camera and each of the moon's shadow splits draw
+## only the cells they see: a floor's ~150-200 wall and pillar nodes become a few dozen. Same shapes, same places.
+var barrow_wall_pieces := 0           ## wall boxes and pillars placed (tests)
 func _barrow_walls() -> void:
 	var wall_mat := _prop_material(Color(0.19, 0.19, 0.22), 0.25, 0.85, 0.7)
+	var cells := {}                   # Vector2i -> SurfaceTool
+	var add := func(m: Mesh, xf: Transform3D) -> void:
+		var c := Vector2i(floori(xf.origin.x / TREE_CELL), floori(xf.origin.z / TREE_CELL))
+		if not cells.has(c):
+			var st := SurfaceTool.new()
+			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			cells[c] = st
+		var centre := Vector3((c.x + 0.5) * TREE_CELL, 0.0, (c.y + 0.5) * TREE_CELL)
+		(cells[c] as SurfaceTool).append_from(m, 0, Transform3D(xf.basis, xf.origin - centre))
+		barrow_wall_pieces += 1
 	var w: PackedVector2Array = zl.walk
 	for i in w.size():
 		var a: Vector2 = w[i]
 		var b: Vector2 = w[(i + 1) % w.size()]
 		if a.distance_to(b) < 0.3:
 			continue
-		var mi := MeshInstance3D.new()
 		var bm := BoxMesh.new()
 		bm.size = Vector3(a.distance_to(b) + 0.8, 3.6, 0.8)
-		mi.mesh = bm
-		mi.material_override = wall_mat
 		var mid := (a + b) * 0.5
-		mi.position = Vector3(mid.x, 1.8, mid.y)
-		mi.rotation.y = -atan2(b.y - a.y, b.x - a.x)
-		add_child(mi)
+		add.call(bm, Transform3D(Basis(Vector3.UP, -atan2(b.y - a.y, b.x - a.x)), Vector3(mid.x, 1.8, mid.y)))
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.6
+	cm.bottom_radius = 0.75
+	cm.height = 3.4
 	for ob: Dictionary in zl.obstacles:
 		if str(ob.model) != "pillar":
 			continue
 		var at: Vector2 = ob.at
-		var pil := MeshInstance3D.new()
-		var cm := CylinderMesh.new()
-		cm.top_radius = 0.6
-		cm.bottom_radius = 0.75
-		cm.height = 3.4
-		pil.mesh = cm
-		pil.material_override = wall_mat
-		pil.position = Vector3(at.x, 1.7, at.y)
-		add_child(pil)
+		add.call(cm, Transform3D(Basis.IDENTITY, Vector3(at.x, 1.7, at.y)))
+	for c: Vector2i in cells:
+		var mi := MeshInstance3D.new()
+		mi.name = "Walls_%d_%d" % [c.x, c.y]
+		mi.mesh = (cells[c] as SurfaceTool).commit()
+		mi.material_override = wall_mat
+		mi.position = Vector3((c.x + 0.5) * TREE_CELL, 0.0, (c.y + 0.5) * TREE_CELL)
+		add_child(mi)
 
 ## Torches, the stairs (a cold light falls down the way up; a warm glow climbs from below), the hall's fire bowls.
 func _barrow_props() -> void:

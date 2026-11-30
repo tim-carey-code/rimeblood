@@ -38,6 +38,12 @@ func run() -> void:
 	check(is_equal_approx(sun.directional_shadow_max_distance, 70.0) and is_equal_approx(sun.directional_shadow_split_3, 0.5)
 			and is_equal_approx(sun.directional_shadow_split_1, 0.1), "moon_shadow_fit off: the moon's shadow back to 70 m, splits 0.1/0.2/0.5")
 	Tuning.moon_shadow_fit = true
+	# M4c's barrows (merged in part 2): the walls and pillars merged per cell; the floor is flat, nothing far below.
+	w.player.state.find_waypoint("barrows_3")
+	await w.travel_to("barrows_3")
+	await frames(30)
+	_check_barrow(w, "barrows_3")
+	_check_moon(w, "barrows_3", false)
 	w.queue_free()
 	await frames(2)
 
@@ -64,6 +70,28 @@ func _check_dressing(w: Overworld, id: String) -> void:
 			"%s: %d merged pieces, the widest %.1f m (a cell is %.0f m): the camera and the shadow splits cull them by area" % [id, merged, widest, ZoneDressing.TREE_CELL])
 	check(wide_mm == 0, "%s: no zone-wide MultiMesh of pines or rocks left (%d)" % [id, wide_mm])
 	check(drawables <= int(DRESSING_BUDGET[id]), "%s: %d drawable instances in the dressing (budget %d)" % [id, drawables, DRESSING_BUDGET[id]])
+
+## Part 2: a barrow floor's wall boxes and pillars (one node each in M4c: 8 + segments + pillars) are merged per cell.
+const BARROW_BUDGET := 120
+func _check_barrow(w: Overworld, id: String) -> void:
+	var d: ZoneDressing = (w.zones[id] as Zone).dressing
+	var merged := 0
+	var widest := 0.0
+	var drawables := 0
+	var loose := 0
+	for n in d.find_children("*", "GeometryInstance3D", true, false):
+		drawables += 1
+		var g := n as GeometryInstance3D
+		if str(g.name).begins_with("Walls_"):
+			merged += 1
+			var box := (g as MeshInstance3D).get_aabb()
+			widest = maxf(widest, maxf(box.size.x, box.size.z))
+		elif g is MeshInstance3D and ((g as MeshInstance3D).mesh is BoxMesh or (g as MeshInstance3D).mesh is CylinderMesh) and g.get_parent() == d:
+			loose += 1
+	check(d.barrow_wall_pieces > 0 and merged > 0 and merged < d.barrow_wall_pieces and loose == 0,
+			"%s: %d wall boxes and pillars merged into %d cells (%d left as their own node)" % [id, d.barrow_wall_pieces, merged, loose])
+	check(widest <= ZoneDressing.TREE_CELL * 2.0 + 2.0, "%s: the widest merged wall piece %.1f m (a cell is %.0f m, a room side at most 24 m)" % [id, widest, ZoneDressing.TREE_CELL])
+	check(drawables <= BARROW_BUDGET, "%s: %d drawable instances in the dressing (budget %d; %d before the merge)" % [id, drawables, BARROW_BUDGET, drawables - merged + d.barrow_wall_pieces])
 
 func _check_moon(w: Overworld, id: String, full: bool) -> void:
 	var sun := w.sun
