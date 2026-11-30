@@ -67,6 +67,10 @@ var _figure: DollFigure                 ## the Leechwright behind the doll's slo
 var _figure_tex: Texture2D              ## assets/ui/doll_figure.png when present
 var _figure_tried := false
 var card: ItemCard                      ## zone C (S3)
+## S4: the compare toggle (L3 / Shift / the card's chip). A mode, not a layer: B never turns it off; it stays on across
+## tabs, panels and menu openings for the session (D2: remember), unless Options says "always start off".
+var compare := false
+var _ring_choice := ""                  ## "ring_l" / "ring_r" chosen with RS; forgotten when the menu closes
 const SCROLL_SPEED := 700.0             ## px a second while RS is held over the card
 const MAT_COLS := 8                 ## the material tab: one slot per material, 8 a row (M4a)
 var _mat_grid := InventoryGrid.new(MAT_COLS, 3)   ## empty: the cursor walks it; the counts live in the shared stash
@@ -202,6 +206,8 @@ func open(panel := "pot") -> void:
 	elif panel == "stash" or panel == "shop":
 		sides.append(panel)
 	side = panel if sides.has(panel) else "pot"
+	if Tuning.compare_start_off:
+		compare = false
 	_armed = false
 	drop_armed = null
 	_build_nodes()
@@ -216,6 +222,7 @@ func open(panel := "pot") -> void:
 func close() -> void:
 	cancel()
 	_last_cursor = cursor.duplicate()
+	_ring_choice = ""
 	if _figure:
 		_figure.set_live(false)
 	if active and (side == "stash" or side == "materials" or side.begins_with("shared_")):
@@ -312,6 +319,12 @@ func _process(delta: float) -> void:
 				move(DIRS[_repeat_action])
 		else:
 			_repeat_action = ""
+	if Input.is_action_just_pressed("menu_compare"):
+		toggle_compare()
+	if compare and Input.is_action_just_pressed("menu_ring_left"):
+		choose_ring(-1)
+	if compare and Input.is_action_just_pressed("menu_ring_right"):
+		choose_ring(1)
 	var sc := Input.get_action_strength("menu_scroll_down") - Input.get_action_strength("menu_scroll_up")
 	if absf(sc) > 0.2:
 		card.scroll_by(sc * SCROLL_SPEED * delta)
@@ -352,6 +365,9 @@ func _gui_input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton and event.pressed:
 		_mouse_mode = true
 		_mouse_pos = event.position
+		if event.button_index == MOUSE_BUTTON_LEFT and card_click(event.position):
+			accept_event()
+			return
 		var n := node_at(event.position)
 		if n.is_empty():
 			var tab := side_tab_at(event.position)
@@ -468,6 +484,12 @@ func say(id_or_text: String, args: Array = []) -> void:
 
 ## A: pick up, place, swap, equip, socket, buy, sell, stoke.
 func select() -> void:
+	if compare and held == null and cursor.area == "pack":
+		var it := cursor_item()
+		if it and it.is_equipment():
+			_equip_from_pack(it, compare_slot(it))
+			queue_redraw()
+			return
 	match cursor.area:
 		"stoke": stoke()
 		"doll": _select_doll(cursor.key)
@@ -649,23 +671,27 @@ func quick() -> void:
 			elif side.begins_with("shared_"):
 				_move(it, st.backpack, grid("side"))
 			elif it.is_equipment():
-				var slot := st.best_slot(it)
-				var why := st.can_equip(it, slot)
-				if why != "":
-					_say_equip(why, it)
-					return
-				st.backpack.remove(it)
-				var old := st.equip(it, slot)
-				if old and not st.backpack.add(old):
-					held = old
-					held_from = {}
-				sound("ui_equip")
-				_after_gear()
+				_equip_from_pack(it, compare_slot(it) if compare else st.best_slot(it))
 			elif (it.is_socketable() or it.kind == "frozen" or it.kind == "tinder") and side == "pot":
 				_move(it, st.backpack, st.pot)
 			elif it.kind == "potion":
 				_drink(it, st.backpack)
 	queue_redraw()
+
+## Wears a backpack item in `slot`; the item that was there goes to the backpack (or the hand when it is full).
+func _equip_from_pack(it: Item, slot: String) -> void:
+	var st := state()
+	var why := st.can_equip(it, slot)
+	if why != "":
+		_say_equip(why, it)
+		return
+	st.backpack.remove(it)
+	var old := st.equip(it, slot)
+	if old and not st.backpack.add(old):
+		held = old
+		held_from = {}
+	sound("ui_equip")
+	_after_gear()
 
 func _move(it: Item, from: InventoryGrid, to: InventoryGrid) -> void:
 	from.remove(it)
@@ -870,10 +896,13 @@ func _draw_doll(st: CharacterState) -> void:
 	var gs := 420.0
 	draw_texture_rect(UiSkin.texture("hearth_glow"), Rect2(centre - Vector2(gs, gs) * 0.5, Vector2(gs, gs)), false)
 	_draw_figure()
+	var cmp := compare_view()
 	for s: String in DOLL:
 		var r := doll_rect(s)
 		var it: Item = st.equipment.get(s, null)
 		_frame(r, it, true)
+		if not cmp.is_empty() and (s == cmp.slot or (cmp.removed as Array).slice(1).has(it) and it != null):
+			UiSkin.draw_focus(self, r, true)
 		if it == null:
 			var ghost := Item.make_equip(DOLL_HINT[s])
 			ItemIcons.draw(self, ghost, r.grow(-10))
@@ -1030,11 +1059,96 @@ func forging_preview() -> String:
 	var f := Forging.match_forging(probe)
 	return f if f != "" and state().forgings_known.has(f) else ""
 
-## What the card shows under the item: the shipped comparison with the equipped item (S4 makes it a toggle).
-func draw_card_extra(ci: ItemCard, it: Item, y: float) -> float:
-	if held or cursor.area == "doll" or not it.is_equipment():
-		return y
-	return _draw_comparison(ci, it, y + 8)
+## What the card shows under the item (nothing since S4: the compare view replaces the always-on comparison).
+func draw_card_extra(_ci: ItemCard, _it: Item, y: float) -> float:
+	return y
+
+# --- Compare (S4, UI_OVERHAUL_SPEC §6) --------------------------------------------------------------
+
+func set_compare(on: bool) -> void:
+	if on != compare:
+		compare = on
+		sound("ui_tab")
+	queue_redraw()
+
+func toggle_compare() -> void:
+	set_compare(not compare)
+
+## The item compare shows: the held one, else the one under the cursor, when it can be worn and is not on the doll
+## (with an item held over a doll slot, the held item against that slot); null when there is nothing to compare.
+func compare_subject() -> Item:
+	var it := held if held else cursor_item()
+	if it == null or not it.is_equipment():
+		return null
+	if held == null and cursor.area == "doll":
+		return null
+	return it
+
+## The doll slot `it` is compared with (and A / X equip into while compare is on): the hovered doll slot when holding
+## it over one it fits; for a ring the one chosen with RS, else the empty ring slot, else the left; else its slot.
+func compare_slot(it: Item) -> String:
+	if held == it and cursor.area == "doll" and state().slot_for(it).has(cursor.key):
+		return cursor.key
+	var s: String = it.base().slot
+	if s == "ring":
+		if _ring_choice != "":
+			return _ring_choice
+		var eq := state().equipment
+		return "ring_r" if eq.has("ring_l") and not eq.has("ring_r") else "ring_l"
+	return s
+
+## What wearing `it` in `slot` takes off: [the slot's item or null] and, for a two-handed weapon, the off-hand (D4);
+## for an off-hand under a two-handed weapon, that weapon.
+func compare_removed(it: Item, slot: String) -> Array:
+	var eq := state().equipment
+	var out: Array = [eq.get(slot, null)]
+	if it.base().get("two_handed", false) and eq.has("off_hand"):
+		out.append(eq.off_hand)
+	elif slot == "off_hand" and eq.has("main_hand") and (eq.main_hand as Item).base().get("two_handed", false):
+		out.append(eq.main_hand)
+	return out
+
+## RS left / right (or a click on a ring tab): compare with the left or right ring.
+func choose_ring(step: int) -> void:
+	var it := compare_subject()
+	if it == null or it.base().slot != "ring":
+		return
+	var want := "ring_l" if step < 0 else "ring_r"
+	if want != _ring_choice:
+		_ring_choice = want
+		sound("ui_tab")
+	queue_redraw()
+
+## Everything the card's compare view draws, or {} when compare is off or there is nothing to compare.
+func compare_view() -> Dictionary:
+	if not compare:
+		return {}
+	var it := compare_subject()
+	if it == null:
+		return {}
+	var slot := compare_slot(it)
+	var removed := compare_removed(it, slot)
+	return {"item": it, "slot": slot, "removed": removed, "rows": CompareTable.rows(it, removed), "totals": CompareTable.totals(state(), it, removed)}
+
+## Where the compared item is, for the card's "Selected" header.
+func subject_place() -> String:
+	if held:
+		return GameData.text("cmp_in_hand")
+	if cursor.area == "pack":
+		return GameData.text("panel_backpack")
+	return panel_name(side)
+
+## A left click on the card: the compare chip or a ring tab. Returns true if it hit one.
+func card_click(p: Vector2) -> bool:
+	var local := p - card.position
+	if card.chip_rect.has_point(local):
+		toggle_compare()
+		return true
+	for s: String in card.ring_tabs:
+		if (card.ring_tabs[s] as Rect2).has_point(local):
+			choose_ring(-1 if s == "ring_l" else 1)
+			return true
+	return false
 
 # --- Hints (the menu's hint bar draws them from the live bindings) ------------------------------------
 
@@ -1078,7 +1192,13 @@ func hints() -> Array:
 						h.append(["inv_use", t.call("hint_drink")])
 					if droppable_at_cursor():
 						h.append(["inv_drop", t.call("hint_drop_feet")])
-	if not held and side == "pot" and not h.any(func(e: Array) -> bool: return e[0] == "inv_use"):
+	if compare and not held and cursor.area == "pack" and it and it.is_equipment():
+		h[0] = ["inv_select", GameData.text("hint_equip_to") % GameData.text("slot_" + compare_slot(it)), "LMB"]
+		if h.size() > 1 and str(h[1][0]) == "inv_quick":
+			h[1] = ["inv_quick", GameData.text("hint_quick_equip"), "RMB"]
+	if compare and compare_subject() and compare_subject().base().slot == "ring":
+		h.append([["menu_ring_left", "menu_ring_right"], GameData.text("hint_other_ring"), "Click a tab"])
+	if not held and side == "pot" and not h.any(func(e: Array) -> bool: return str(e[0]) == "inv_use"):
 		h.append(["inv_use", t.call("hint_stoke")])
 	elif side == "shop":
 		h.append(["inv_use", t.call("panel_pot")])
@@ -1109,6 +1229,10 @@ func _quick_hint(it: Item) -> String:
 ## The inventory's global hints: Scroll while the card is taller than its panel (the compare toggle joins them in S4).
 func global_hints() -> Array:
 	var g: Array = []
+	if compare:
+		g.append(["menu_compare", GameData.text("hint_compare_off"), "Click the chip"])
+	elif compare_subject():
+		g.append(["menu_compare", GameData.text("hint_compare"), "Click the chip"])
 	if card and card.max_scroll() > 0.0:
 		g.append([["menu_scroll_up", "menu_scroll_down"], GameData.text("hint_scroll"), "Wheel"])
 	return g
@@ -1129,30 +1253,3 @@ static func comparison_deltas(candidate: Item, worn: Item) -> Dictionary:
 		stats["weapon_min"] = snappedf(dmg.x - old_dmg.x, 0.01)
 		stats["weapon_max"] = snappedf(dmg.y - old_dmg.y, 0.01)
 	return stats
-
-
-func _draw_comparison(ci: ItemCard, it: Item, top: float) -> float:
-	var slot: String = it.base().slot
-	var slots: Array = ["ring_l", "ring_r"] if slot == "ring" else [slot]
-	var bottom := top
-	for i in slots.size():
-		var worn: Item = state().equipment.get(slots[i])
-		var x := ItemCard.PAD + i * 260.0
-		var y := top
-		ci._para("%s: %s" % [GameData.text("tip_equipped_compare"), GameData.text("slot_" + slots[i])], 15, UiSkin.DIM, x, y, 250)
-		y += 22
-		var name := worn.display_name() if worn else GameData.text("tip_empty_slot")
-		ci._para(name, 16, worn.colour() if worn else UiSkin.TEXT, x, y, 250)
-		y += 22
-		var delta := comparison_deltas(it, worn)
-		if delta.is_empty():
-			ci._para(GameData.text("tip_no_stat_change"), 15, UiSkin.TEXT, x, y, 250)
-			y += 20
-		for key: String in delta:
-			var value := float(delta[key])
-			var label: String = key.replace("_", " ").capitalize()
-			var line := "%s %s%s  %s" % ["▲" if value > 0 else "▼", "+" if value > 0 else "", str(value), label]
-			ci._para(line, 15, UiSkin.GAIN if value > 0 else UiSkin.LOSS, x, y, 250)
-			y += 20
-		bottom = maxf(bottom, y)
-	return bottom + 8

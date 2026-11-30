@@ -100,19 +100,24 @@ Fixed monster levels per world tier (Systems §6, structure A). *Reason: "item l
 
 **Camera.** Fixed angle (Decided, OB). **PROPOSED numbers:** 55° pitch, 45° diagonal yaw, about 16 m away, field of view 45°, one zoom. *Reason: the diagonal shows two faces of each building.* Anything between camera and hero dithers out.
 
-**Gamepad (Decided, OB 2026-11-28, as a start; remappable; PlayStation in brackets):**
+**Gamepad (Decided, OB 2026-11-28, as a start; remappable; PlayStation in brackets). Updated 2026-11-30 to the shipped
+bindings (UI overhaul decision D11; `tools/setup_input.gd` is the source):**
 
 | Input | Action |
 |---|---|
 | Left stick / right stick | Move / aim. A firm flick while locked switches target |
 | **R3** | **Target lock on/off** |
-| A (✕) | Pick up or talk if something is highlighted; otherwise the **basic attack** |
-| X, Y, B, RB, RT | Skills 1–5. The movement skill is on RB |
-| Hold LB + X / Y / B / RB / RT | Skills 6–10 |
-| LT (L2) | Dodge |
-| D-pad | Belt slots 1–4 |
+| A (✕) | Pick up or talk if something is highlighted; otherwise the **Basic** slot (the basic attack) |
+| X, Y, RB, LT, RT | The other five of the **six skill slots** (owner decision 2026-11-28): Core, then slots 1–4. Assigned on the Skills tab |
+| B (○) | Dodge |
+| LB (L1) | Drink the next draught in the belt |
+| D-pad | Not bound in play (the belt is drunk with LB, left to right) |
 | View | Full map (open / close; M4a owner playtest). Item labels: Options tab, L on the keyboard. A corner map is always shown |
 | Start | Menu (LB/RB switch tabs) |
+
+**In menus** (UI overhaul, `docs/planning/UI_OVERHAUL_SPEC.md` §4): d-pad / left stick move the cursor, A select, X quick
+move, Y use or Stoke, B back, R3 drop (twice), LB / RB tabs, LT / RT side panel (in a shop: backpack / stock), **L3
+compare on / off**, the right stick scrolls the detail card (up / down) and picks the ring to compare (left / right).
 
 **R3 lock rules (PROPOSED):**
 1. Lock the best target within 20 m in a 60° cone: boss, then unique, champion, normal, if the higher one is within 1.5× the nearest's distance. It gets a ring, and its name and life bar show at the top.
@@ -120,7 +125,11 @@ Fixed monster levels per world tier (Systems §6, structure A). *Reason: "item l
 3. R3 again or 25 m breaks it. On a kill it jumps to the next enemy within 8 m (a setting).
 4. With no lock, skills soft-aim at the nearest enemy within 30° and 15 m.
 
-**Keyboard and mouse:** left click moves or basic-attacks; right click, Q, W, E, R, D, F and Shift + 1–4 are skill slots; middle click locks. Space dodges, 1–4 the belt, Alt labels, Tab map, I / C / K screens, Z filter, Esc menu.
+**Keyboard and mouse (shipped bindings, D11):** left click moves, interacts or basic-attacks (hold Shift to attack in
+place); right click is the Core slot and 1–4 the other four slots; middle click locks. Space dodges, Q drinks, F
+interacts, Alt shows labels (L toggles them), Tab map, I / C / K screens, Z filter, Esc menu. In menus: arrows, Enter,
+Backspace (quick move), Delete (use), G twice (drop), Shift (compare), PageUp / PageDown (scroll the card), [ / ] (the
+ring to compare), and the mouse (click, right click, wheel).
 
 **UI screens:**
 
@@ -129,7 +138,7 @@ Fixed monster levels per world tier (Systems §6, structure A). *Reason: "item l
 | Inventory | 10 × 4 grid with paper doll. Sizes: ring, amulet, Cinder, gem, potion, Tinder 1×1; lancet, dagger 1×2; hand axe 1×3; staff 1×4; helm, gloves, boots, shield, vessel 2×2; belt 2×1; body 2×3; Ice Core 1×2 | M1b |
 | Character sheet | Stats with + buttons, life, Warmth, Defence, resistances, damage per skill (from §4.2), magic find. No spending hints | M1a |
 | Skill trees | 3 tabs with prerequisite arrows, current and next level, synergies. An unspent-points badge and nothing else | M1a |
-| Stash | Personal 10 × 10 tab; a material tab (Cinders, gems, Tinder, Ice Cores, stacks to 999); 3 shared tabs | M1b / M4 |
+| Stash | Personal 10 × 10 tab; a material tab (Cinders, gems, Tinder, stacks to 999); 3 shared tabs. Ice Cores go in the grid tabs only (each has its own depth and modifiers; UI overhaul decision D10, from M5) | M1b / M4 |
 | Hearth-Pot | 3 × 4 grid, a **Stoke** button, a recipe list | M1b |
 | Loot filter / Map | Presets then an editor / corner map then a full map | M1b–M4 |
 

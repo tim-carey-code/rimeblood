@@ -123,6 +123,7 @@ var hero_mask_glow := 0.45
 var pine_rim := 0.35
 
 ## M4a, the owner's AI images (assets/art/ai/, logged in assets/AI_ASSETS.md): each use has its own switch.
+var compare_start_off := false        ## UI overhaul D2: the inventory's compare toggle is remembered; on = always start off (Options)
 var ai_icons := true                  ## inventory icons: the AI set (true) or M3's pipeline renders (false); Options
 var hero_mask_ai := false             ## the AI face texture on the mask (off: M3's plain porcelain read better at 40 px; see M4A_RESULTS)
 var hero_cloth_ai := true             ## the AI wool as a low-contrast detail on the mantle

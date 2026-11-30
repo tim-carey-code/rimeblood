@@ -3,7 +3,9 @@ extends "res://tools/tests/test_inventory.gd"
 ## private pad (the pad helpers are test_inventory's): S1 the frame shell (top bar, hint bar from the bindings, the
 ## 1920 x 1080 reference scaled to the window, 92% panels, the texture slots); S2 the inventory's zones at 64 px, the
 ## D2 / PoE paper doll and focus memory (test_inventory drives every shipped action on the new layout); S3 the detail
-## card, socket pips that differ by shape, the rarity frame patterns and letters. Uses only
+## card, socket pips that differ by shape, the rarity frame patterns and letters; S4 the compare toggle (the owner's
+## checks C1-C5: L3 shows and hides the table, it is remembered, the left stick never flips it, RS picks the ring and A
+## equips into it, a staff shows the off-hand's lines as lost). Uses only
 ## user://test_* saves. Run:
 ##   godot --headless --audio-driver Dummy --fixed-fps 60 --path . res://tools/tests/test_ui_frame.tscn
 
@@ -19,6 +21,7 @@ func run() -> void:
 	await _s1_frame()
 	await _s2_inventory()
 	await _s3_card()
+	await _s4_compare()
 	CharacterState.delete_save(UI_SAVE)
 
 # --- S1: the frame shell ------------------------------------------------------------------------------
@@ -303,6 +306,167 @@ func _s3_card() -> void:
 		"the card's Forging banner: Banked Fire · Tallow → Soot")
 	await pad("B")
 	check(not strip.menu.is_open(), "(cleanup) B closes the menu")
+
+# --- S4: the compare toggle ----------------------------------------------------------------------------
+
+## One press of a pad button on the test pad (L3 is not in test_inventory's table).
+func _button(index: JoyButton) -> void:
+	for pressed in [true, false]:
+		var b := InputEventJoypadButton.new()
+		b.button_index = index
+		b.pressed = pressed
+		b.pressure = 1.0 if pressed else 0.0
+		b.device = DEVICE
+		Input.parse_input_event(b)
+		await frames(2)
+
+func _stick(axis: JoyAxis, value: float, n := 2) -> void:
+	var m := InputEventJoypadMotion.new()
+	m.axis = axis
+	m.axis_value = value
+	m.device = DEVICE
+	Input.parse_input_event(m)
+	await frames(n)
+
+func _row(key: String) -> Dictionary:
+	var cmp := view.compare_view()
+	for r: Dictionary in cmp.get("rows", []):
+		if r.key == key:
+			return r
+	return {}
+
+func _s4_compare() -> void:
+	var menu := strip.menu
+	var st := hero.state
+	st.level = 12
+	st.backpack.clear()
+	for sl: String in st.equipment.keys():
+		st.unequip(sl)
+	var steaming := st.new_item(Item.make_equip("gutting_lancet", "magic", 6, 1))
+	steaming.affixes = [{"id": "steaming", "rank": 0, "value": 7}]
+	steaming.socketed.append(Item.make("cinder", "smoor"))
+	st.equip(steaming, "main_hand")
+	var bf := st.new_item(Item.make_equip("gutting_lancet", "plain", 6, 2))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	Forging.insert(bf, Item.make("cinder", "tallow"), rng)
+	Forging.insert(bf, Item.make("cinder", "soot"), rng)
+	st.backpack.place(bf, Vector2i(0, 0))
+	st.gear_changed()
+	await pad("Start")
+	view.set_compare(false)
+	view.set_cursor("pack", Vector2i(0, 0))
+	await frames(3)
+	check(not view.compare and not view.card.showing_compare and view.card.chip_text == GameData.text("cmp_chip_off"), "compare starts off: the plain card with the L3 Compare chip")
+	check(menu.hint_bar.shown.has("L3 %s" % GameData.text("hint_compare")), "the hint bar offers L3 Compare (%s)" % str(menu.hint_bar.shown))
+	# C1: L3 on a lancet in the backpack shows the table; L3 again hides it.
+	await _button(JOY_BUTTON_LEFT_STICK)
+	await frames(2)
+	check(view.compare and view.card.showing_compare and _card_has(GameData.text("cmp_col_change")) and view.card.chip_text == GameData.text("cmp_chip_on"),
+		"C1 L3 on a lancet in the backpack shows the compare table")
+	var lost := _row("aff:blood_damage")
+	var forg := _row("forg:damage_pct")
+	var s1 := _row("sock1")
+	check(lost.get("change") == "lost" and lost.get("delta", "").begins_with("▼") and forg.get("change") == "new" and forg.get("delta", "").begins_with("▲")
+		and s1.get("old") == GameData.text("cinder_smoor") and s1.get("new") == GameData.text("cinder_tallow") and s1.get("change") == "changed",
+		"the rows: Steaming's Blood damage ▼ lost, the Forging's damage ▲ new, socket 1 Smoor → Tallow changed")
+	var dmg := _row("damage")
+	var keys: Array = view.compare_view().rows.map(func(r: Dictionary) -> String: return r.key)
+	check(dmg.get("change") == "same" and keys[0] == "damage" and keys.find("imp:blood_damage") < keys.find("aff:blood_damage") and keys.find("aff:blood_damage") < keys.find("forg:damage_pct")
+		and keys.find("forg:damage_pct") < keys.find("sock1"), "§6.2's order: damage first (=), then implicit, affixes, Forging, sockets (%s)" % str(keys))
+	var t: Dictionary = view.compare_view().totals
+	check(t.has("life") and t.has("warmth") and t.has("defence") and float(t.gear[1]) > float(t.gear[0]) and is_equal_approx(float(t.gear[0]), 1.0 + st.spell_gear("blood")),
+		"the four totals: Life, Warmth, Defence and Blood gear ×%.2f → ×%.2f (D3)" % [t.gear[0], t.gear[1]])
+	check(menu.hint_bar.shown.has("A %s" % (GameData.text("hint_equip_to") % GameData.text("slot_main_hand"))) and menu.hint_bar.shown.has("L3 %s" % GameData.text("hint_compare_off")),
+		"the hints say A Equip to Main hand and L3 Compare off")
+	await _button(JOY_BUTTON_LEFT_STICK)
+	check(not view.compare and not view.card.showing_compare, "C1 L3 again hides it")
+	# The keyboard (Shift) and the mouse (the chip) toggle it too; B never turns it off.
+	await press_key_action("menu_compare")
+	check(view.compare, "Shift turns compare on")
+	await _mouse_event(view.card.position + view.card.chip_rect.get_center(), MOUSE_BUTTON_LEFT)
+	check(not view.compare, "a click on the card's chip turns it off")
+	await _button(JOY_BUTTON_LEFT_STICK)
+	await pad("A")
+	check(view.compare and st.equipment.get("main_hand") == bf and st.backpack.has(steaming), "with compare on, A equips into the compared slot (Main hand); the old lancet goes to the backpack")
+	# C2: close and reopen the menu: it remembers.
+	await pad("B")
+	check(not menu.is_open(), "(setup) B closes the menu")
+	await pad("Start")
+	check(view.compare, "C2 close and reopen: compare is still on (remembered, D2)")
+	Tuning.compare_start_off = true
+	await pad("B")
+	await pad("Start")
+	check(not view.compare, "with Options' 'always start off' it opens off")
+	Tuning.compare_start_off = false
+	await _button(JOY_BUTTON_LEFT_STICK)
+	# Nothing to compare: a Cinder.
+	var cinder := st.new_item(Item.make("cinder", "soot"))
+	st.backpack.place(cinder, Vector2i(9, 3))
+	view.set_cursor("pack", Vector2i(9, 3))
+	await frames(3)
+	check(view.compare and not view.card.showing_compare and view.card.chip_text == GameData.text("cmp_chip_nothing") and _card_has(GameData.text("card_cinder") % 1),
+		"on a Cinder the card stays the plain card with 'Compare: nothing to compare'")
+	# C3: push the left stick around for 10 s in the backpack: compare never flips by itself.
+	view.set_cursor("pack", Vector2i(4, 1))
+	var flips := 0
+	var was := view.compare
+	for i in 300:
+		var a := i * 0.21
+		await _stick(JOY_AXIS_LEFT_X, cos(a), 0)
+		await _stick(JOY_AXIS_LEFT_Y, sin(a * 1.3), 2)
+		if view.compare != was:
+			flips += 1
+			was = view.compare
+	await _stick(JOY_AXIS_LEFT_X, 0.0, 0)
+	await _stick(JOY_AXIS_LEFT_Y, 0.0, 2)
+	check(flips == 0 and view.compare, "C3 600 frames (10 s) of left-stick pushes in the backpack: compare never flipped (%d)" % flips)
+	# C4: on a ring, RS right switches to the right ring; A equips into it.
+	var left := st.new_item(Item.make_equip("ring", "magic", 3))
+	left.affixes = [{"id": "of_marrow", "rank": 0, "value": 2}]
+	var right := st.new_item(Item.make_equip("ring", "magic", 3))
+	right.affixes = [{"id": "of_marrow", "rank": 0, "value": 3}]
+	st.equip(left, "ring_l")
+	st.equip(right, "ring_r")
+	var rare := st.new_item(Item.make_equip("ring", "rare", 6))
+	rare.affixes = [{"id": "of_marrow", "rank": 0, "value": 5}]
+	st.backpack.place(rare, Vector2i(8, 3))
+	view.set_cursor("pack", Vector2i(8, 3))
+	await frames(3)
+	check(view.compare_view().slot == "ring_l" and view.card.ring_tabs.size() == 2, "a ring with both rings worn compares with the left one by default (tabs shown)")
+	check(menu.hint_bar.shown.has("RS %s" % GameData.text("hint_other_ring")), "the hint bar says RS Other ring")
+	await _stick(JOY_AXIS_RIGHT_X, 1.0)
+	await _stick(JOY_AXIS_RIGHT_X, 0.0)
+	check(view.compare_view().slot == "ring_r" and view.compare_view().removed[0] == right, "C4 RS right switches to the right ring")
+	await pad("A")
+	check(st.equipment.get("ring_r") == rare and st.equipment.get("ring_l") == left and st.backpack.has(right), "C4 A equips into it (the right ring goes to the backpack)")
+	st.backpack.remove(right)
+	st.backpack.place(right, Vector2i(8, 3))
+	view.set_cursor("pack", Vector2i(8, 3))
+	await frames(2)
+	check(view.compare_view().slot == "ring_r", "the ring choice is remembered while the menu is open")
+	await _mouse_event(view.card.position + (view.card.ring_tabs.ring_l as Rect2).get_center(), MOUSE_BUTTON_LEFT)
+	check(view.compare_view().slot == "ring_l", "a click on the Left ring tab picks it")
+	view.set_cursor("pack", Vector2i(8, 3))
+	await pad("X")
+	check(st.equipment.get("ring_l") == right and st.backpack.has(left), "X (quick equip) also goes into the chosen ring")
+	# C5: a staff shows the vessel's Warmth as lost (D4).
+	var vessel := st.new_item(Item.make_equip("clay_vessel", "plain", 3))
+	st.equip(vessel, "off_hand")
+	var staff := st.new_item(Item.make_equip("driftwood_staff", "plain", 6, 0))
+	st.backpack.clear()
+	st.backpack.place(staff, Vector2i(0, 0))
+	view.set_cursor("pack", Vector2i(0, 0))
+	await frames(3)
+	var cv := view.compare_view()
+	var vw := _row("off:imp:warmth")
+	check(cv.removed.size() == 2 and cv.removed[1] == vessel and vw.get("change") == "lost" and vw.get("delta", "").begins_with("▼") and str(vw.get("label", "")).contains(GameData.text("resource_warmth")),
+		"C5 a staff shows the vessel's Warmth as lost (%s)" % str(vw))
+	check(float(cv.totals.warmth[1]) < float(cv.totals.warmth[0]) and _card_has("▼ " + GameData.text("cmp_also_removes") % vessel.display_name()),
+		"and the Warmth total drops; the Equipped side says it also takes off the vessel")
+	await pad("B")
+	check(not menu.is_open() and view.compare, "(cleanup) B closes the menu; compare stays on (B never turns it off)")
+	view.compare = false
 
 func _mouse_at(c: Control, local: Vector2, button := MOUSE_BUTTON_NONE) -> void:
 	var gp := c.get_global_transform_with_canvas() * local

@@ -101,6 +101,12 @@ func _actions() -> Dictionary:
 		# UI overhaul S3: the right stick (up / down) scrolls the detail card; PageUp / PageDown and the mouse wheel too.
 		"menu_scroll_up": [_axis(JOY_AXIS_RIGHT_Y, -1.0), _key(KEY_PAGEUP)],
 		"menu_scroll_down": [_axis(JOY_AXIS_RIGHT_Y, 1.0), _key(KEY_PAGEDOWN)],
+		# UI overhaul S4: compare on / off (L3; Shift on the keyboard, which only means "stand still" in play; or click the
+		# card's chip), and in compare with a ring, the right stick left / right (or [ and ], or a click on a tab) picks
+		# the left or right ring.
+		"menu_compare": [_pad_button(JOY_BUTTON_LEFT_STICK), _key(KEY_SHIFT)],
+		"menu_ring_left": [_axis(JOY_AXIS_RIGHT_X, -1.0), _key(KEY_BRACKETLEFT)],
+		"menu_ring_right": [_axis(JOY_AXIS_RIGHT_X, 1.0), _key(KEY_BRACKETRIGHT)],
 		# Debug: cycle the crowd mode (Back now toggles item labels, as plan §3 says), the perf overlay, the minion
 		# spike (Thrall cap 16), damage numbers, and two M1b debug drops (The Last Wick; a Tallow and a Soot).
 		"debug_crowd_mode": [_key(KEY_F2)],

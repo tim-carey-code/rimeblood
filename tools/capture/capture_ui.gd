@@ -51,7 +51,9 @@ func _ready() -> void:
 	var steaming := st.new_item(Item.make_equip("gutting_lancet", "magic", 4, 1))
 	steaming.affixes = [{"id": "steaming", "rank": 0, "value": 7}]
 	steaming.socketed.append(Item.make("cinder", "smoor"))
+	st.level = maxi(st.level, steaming.req_level())     # Smoor asks a higher level than the hero's 9
 	st.equip(steaming, "main_hand")
+	st.equip(st.new_item(Item.make_equip("clay_vessel", "plain", 3)), "off_hand")
 	for b: String in ["wool_hood", "quilted_coat", "fur_boots"]:
 		st.equip(st.new_item(Loot.make_item(b, "magic", 4, rng)), st.best_slot(Item.make_equip(b)))
 	var ring_l := st.new_item(Item.make_equip("ring", "magic", 3))

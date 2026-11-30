@@ -241,7 +241,7 @@ func _build_options() -> void:
 	var opts := [
 		["opt_damage_numbers", "damage_numbers"], ["opt_hit_stop", "hit_stop"],
 		["opt_lock_jump", "lock_jump_on_kill"], ["opt_thrall_spike", "thrall_debug_full"],
-		["opt_ai_icons", "ai_icons"],
+		["opt_ai_icons", "ai_icons"], ["opt_compare_start_off", "compare_start_off"],
 	]
 	for o: Array in opts:
 		var cb := CheckButton.new()
