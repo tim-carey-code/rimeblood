@@ -106,8 +106,9 @@ func _s1_frame() -> void:
 	var slots_ok := true
 	for slot: String in UiSkin.SLOTS:
 		var t := UiSkin.texture(slot)
-		slots_ok = slots_ok and t != null and Vector2i(t.get_size()) == UiSkin.SLOTS[slot].size and not UiSkin.is_override(slot)
-	check(slots_ok, "every texture slot (%d) has its code placeholder at its documented size" % UiSkin.SLOTS.size())
+		slots_ok = slots_ok and t != null and Vector2i(t.get_size()) == UiSkin.SLOTS[slot].size \
+			and UiSkin.placeholder(slot).get_size() == UiSkin.SLOTS[slot].size
+	check(slots_ok, "every texture slot (%d) is at its documented size (the art file where there is one) and has its code placeholder" % UiSkin.SLOTS.size())
 	await pad("B")
 	check(not menu.is_open(), "(cleanup) B closes the menu")
 

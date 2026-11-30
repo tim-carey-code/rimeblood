@@ -108,7 +108,7 @@ the zips stay in `~/.local/share/openclaw/rimeblood/downloads/`. Which slot uses
 | `assets/sounds/kenney_interface/switch_004.ogg` | Kenney Interface Sounds (100 OGG) | Kenney (www.kenney.nl) | https://kenney.nl/assets/interface-sounds | CC0 1.0 ([License.txt](sounds/kenney_interface/License.txt)) | 2026-11-28, downloaded by the owner (kenney_interface-sounds.zip, sha256 f2193d07…1232) |
 | `assets/sounds/kenney_interface/switch_005.ogg` | Kenney Interface Sounds (100 OGG) | Kenney (www.kenney.nl) | https://kenney.nl/assets/interface-sounds | CC0 1.0 ([License.txt](sounds/kenney_interface/License.txt)) | 2026-11-28, downloaded by the owner (kenney_interface-sounds.zip, sha256 f2193d07…1232) |
 
-## AI-generated (M4a; logged in [AI_ASSETS.md](AI_ASSETS.md))
+## AI-generated (M4a and the UI pass; logged in [AI_ASSETS.md](AI_ASSETS.md))
 
 | File | Made with | By | Date | Licence | Used for |
 |---|---|---|---|---|---|
@@ -116,3 +116,6 @@ the zips stay in `~/.local/share/openclaw/rimeblood/downloads/`. Which slot uses
 | `assets/art/ai/cloth_wool.png` | AI-generated: Google Gemini (Hydrogen max, as reported by the owner) | the owner, processed by an agent | 2026-11-29 | the owner's own | A detail texture on the hero's mantle |
 | `assets/art/ai/icons/*.png` (8) | AI-generated: Google Gemini (Hydrogen max, as reported by the owner) | the owner, processed by an agent | 2026-11-29 | the owner's own | Inventory icons for the 8 M3 bases (switch, on by default; the pipeline's icons remain) |
 | `assets/art/ai/ward_banner.png` | AI-generated: Google Gemini (Hydrogen max, as reported by the owner) | the owner, processed by an agent | 2026-11-29 | the owner's own | The cloth of the ward banner prop (`assets/art/props/ward_banner.glb`, modelled by script) in Saltwick Hold |
+| `assets/ui/panel_hide.png`, `bar_hide.png`, `panel_inset.png`, `slot_frame.png`, `chip.png`, `chip_primary.png` | AI-generated: Google Gemini (as reported by the owner) | the owner, processed by an agent (`tools/art/process_ui_textures.py`) | 2026-11-30 | the owner's own | The menu's hide panels, top and hint bars, inset boxes, item slot frames and buttons (UI texture slots) |
+| `assets/ui/corner_bone.png`, `corner_bone_vein.png` | AI-generated: Google Gemini (as reported by the owner) | the owner, processed by an agent | 2026-11-30 | the owner's own | The bone and antler panel corners (the vein one is the screen's one red accent) |
+| `assets/ui/frost_edge.png` | AI-generated: Google Gemini (as reported by the owner) | the owner, processed by an agent | 2026-11-30 | the owner's own | The rime frost in the menu's outer margin |

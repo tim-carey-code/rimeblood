@@ -29,14 +29,14 @@ const PANEL_ALPHA := 0.92                ## panels over the world (spec §12: te
 ## slot -> {size, margin (9-slice, px; 0 = not 9-slice), tile (tile the centre)}
 const SLOTS := {
 	"panel_hide": {"size": Vector2i(256, 256), "margin": 28, "tile": true},
-	"panel_inset": {"size": Vector2i(128, 128), "margin": 10, "tile": true},
+	"panel_inset": {"size": Vector2i(128, 128), "margin": 14, "tile": true},
 	"slot_frame": {"size": Vector2i(64, 64), "margin": 12, "tile": false},
 	"chip": {"size": Vector2i(96, 48), "margin": 14, "tile": false},
 	"chip_primary": {"size": Vector2i(96, 48), "margin": 14, "tile": false},
 	"bar_hide": {"size": Vector2i(256, 84), "margin": 20, "tile": true},
 	"corner_bone": {"size": Vector2i(72, 72), "margin": 0, "tile": false},
 	"corner_bone_vein": {"size": Vector2i(72, 72), "margin": 0, "tile": false},
-	"frost_edge": {"size": Vector2i(480, 270), "margin": 110, "tile": false},
+	"frost_edge": {"size": Vector2i(1920, 1080), "margin": 240, "tile": false},   # full screen: nothing stretches
 	"hearth_glow": {"size": Vector2i(256, 256), "margin": 0, "tile": false},
 }
 
@@ -72,7 +72,10 @@ static func placeholder(slot: String) -> Image:
 		"chip_primary": return _chip(SLOTS.chip_primary.size, PRIMARY, Color(0.16, 0.09, 0.06))
 		"corner_bone": return _bone_corner(SLOTS.corner_bone.size, false)
 		"corner_bone_vein": return _bone_corner(SLOTS.corner_bone_vein.size, true)
-		"frost_edge": return _frost(SLOTS.frost_edge.size, SLOTS.frost_edge.margin)
+		"frost_edge":   # drawn at a quarter size (it is soft noise) and scaled up
+			var q := _frost(SLOTS.frost_edge.size / 4, SLOTS.frost_edge.margin / 4)
+			q.resize(SLOTS.frost_edge.size.x, SLOTS.frost_edge.size.y, Image.INTERPOLATE_BILINEAR)
+			return q
 		"hearth_glow": return _glow(SLOTS.hearth_glow.size)
 	push_error("UiSkin: no slot " + slot)
 	return Image.create(4, 4, false, Image.FORMAT_RGBA8)
