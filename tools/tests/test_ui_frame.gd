@@ -292,6 +292,12 @@ func _s3_card() -> void:
 	view.card.size = full
 	# A Cinder's ladder number; the wrong-order note; the Forging banner; the socketing preview.
 	check(ItemMarks.ladder(Item.make("cinder", "soot")) == 1 and ItemMarks.ladder(Item.make("cinder", "bale")) == 10, "Cinders carry their ladder rung (Soot 1 ... Balefire 10)")
+	var rung_cinder := st.new_item(Item.make("cinder", "char"))
+	st.backpack.place(rung_cinder, Vector2i(9, 3))
+	view.set_cursor("pack", Vector2i(9, 3))
+	await frames(3)
+	check(_card_has(GameData.text("card_cinder") % ItemMarks.ladder(rung_cinder)), "the card names a Cinder's rung (Char: rung %d); the tile does not (owner: it read as a count)" % ItemMarks.ladder(rung_cinder))
+	st.backpack.remove(rung_cinder)
 	var wrong := st.new_item(Item.make_equip("gutting_lancet", "plain", 6, 2))
 	wrong.socketed.append(Item.make("cinder", "soot"))
 	wrong.socketed.append(Item.make("cinder", "tallow"))
@@ -524,6 +530,8 @@ func _s5_shop() -> void:
 	var offer: Item = view.cursor_item()
 	var price := strip.shop_vendor().buy_price(offer, st.level)
 	check(_card_has(GameData.text("tip_price_buy") % price), "on the stock the card shows the buy price (%d)" % price)
+	check(menu.hint_bar.shown.has("A %s" % GameData.text("hint_buy")) and menu.hint_bar.shown.has("X %s" % GameData.text("hint_quick_buy")),
+		"on the stock the hints say A Buy and X Quick buy (%s)" % str(menu.hint_bar.shown))
 	var g1 := st.gold
 	await pad("A")
 	check(st.backpack.has(offer) and st.gold == g1 - price, "S5.2 A buys it for %d" % price)

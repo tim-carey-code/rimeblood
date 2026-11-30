@@ -895,7 +895,7 @@ func _text(p: Vector2, t: String, col := UiSkin.TEXT, size := 18, width := -1.0)
 
 ## An item in its box: the slot frame, the icon, the rarity border.
 ## An item in its box (S3): the slot frame, the icon, the rarity border in its pattern with the corner letter, the socket
-## pips, a Cinder's ladder number. While a Cinder or gem is held, hosts with an empty socket get a hollow ring in the
+## pips. While a Cinder or gem is held, hosts with an empty socket get a hollow ring in the
 ## corner and everything else dims (§7, socketing feedback).
 func _frame(r: Rect2, it: Item, see_through := false) -> void:
 	UiSkin.draw_slot(self, r, see_through)
@@ -904,7 +904,7 @@ func _frame(r: Rect2, it: Item, see_through := false) -> void:
 	ItemIcons.draw(self, it, r.grow(-7))
 	ItemMarks.draw_frame(self, r, it)
 	ItemMarks.draw_pips(self, r, it)
-	ItemMarks.draw_ladder(self, r, it)
+	# A Cinder's ladder rung is on the card only (owner 2026-11-30: in the corner it read as a count).
 	if held and held.is_socketable():
 		if it.is_equipment() and it.empty_sockets() > 0:
 			var c := r.position + Vector2(12, 12)
@@ -1354,7 +1354,7 @@ func hints() -> Array:
 func _quick_hint(it: Item) -> String:
 	if cursor.area == "side":
 		if side == "shop":
-			return "hint_buy"
+			return "hint_quick_buy"
 		return "hint_to_backpack"
 	match side:
 		"shop": return "hint_sell"

@@ -71,7 +71,7 @@ and `m4a_6_stash_material_tab.png`.
 | **Focus memory** | Every zone remembers its last cell: doll, backpack, each side panel id (`pot`, `stash`, `materials`, `shared_1..3`, `shop`, `bore`), each skill tree, the character columns. Restored on tab switch and when the menu reopens in the same session. The shop's pair (*Shipped* `_shop_pack` / `_shop_stock`) becomes one case of this rule. Not saved to disk. |
 | **Back (B / Esc)** | One step at a time, innermost first: 1) put the held item back (*Shipped*); 2) close a dialog, the chooser or the slot-assign prompt (*Shipped* for the chooser); 3) cancel an armed R3 drop; 4) close the menu (*Shipped*). **B never turns compare off**: compare is a mode, not a layer. |
 | **Close** | Start closes from any depth, after putting the held item back (*Shipped*: `close()` calls `cancel()`). I / C / K close their own tab if it is showing (*Shipped*, "Diablo IV's toggle"). |
-| **Pause** | **Every tab pauses the game, the Inventory included** (owner 2026-11-30, single-player; this replaces the shipped rule that the Inventory kept the game running, and the "Live" chip is gone). Shops and the stash open in the same frame, so they pause too. |
+| **Pause** | **Every tab pauses the game, the Inventory included** (owner 2026-11-30, single-player; this replaces the shipped rule that the Inventory kept the game running). Shops and the stash open in the same frame, so they pause too. |
 | **Mouse** | Hover moves the cursor, left click = A, right click = X (*Shipped*). Tabs, side-panel tabs, the compare chip, the Stoke button and every + button are clickable. The mouse wheel scrolls the detail card. |
 
 ---
@@ -304,8 +304,8 @@ the "Left ring | Right ring" tabs on RS, with Gleaner's Ring equipped against Sa
   their corner and those without are dimmed; A on a valid host inserts it (*Shipped*). A one-line preview names the
   Forging that will form when the order is right ("This completes Banked Fire"), because the recipe is known once
   made (*Shipped* `forgings_known`). Unknown Forgings aren't revealed (discovery stays).
-- **Cinders as items:** a 1 × 1 tile with the coal icon and its **ladder number** (1–10 now, 1–30 later) in the
-  corner, so Kindle Up chains read at a glance. The card shows the three slot bonuses (*Shipped* `tip_weapon` /
+- **Cinders as items:** a 1 × 1 tile with the coal icon. Its **ladder rung** (1–10 now, 1–30 later) is shown **on the
+  card only** ("Cinder · rung 6"; owner 2026-11-30: in the tile's corner it read as a stack count). The card shows the three slot bonuses (*Shipped* `tip_weapon` /
   `tip_armour` / `tip_offhand`).
 
 ---
@@ -473,3 +473,11 @@ the shop's LT / RT memory, the rarity second cue, the hint bar from bindings.
 - **HUD action bar showing under the menu:** leave it; the owner finds it doesn't get in the way.
 - **Smithed (orange) letter: C** ("crafted"; owner pick). Smithed items arrive after M5.
 - **Saving the Options compare switch to disk:** later, together with a settings file.
+
+## 17. Owner answers after S5–S7 (2026-11-30)
+- **No "Live" chip:** every tab pauses (§2.1), so the top bar has no Live chip (§3 lists only level and gold, the tier
+  and Whiteout chips).
+- **X on shop stock** reads **"Quick buy"** in the hint bar (A is "Buy").
+- **A Cinder's ladder rung** shows on the card only, never in the tile's corner (it read as a count).
+- **Every menu tab pauses**, the Inventory included; single-player is confirmed in the plan's non-goals.
+- **The town portal** (Diablo IV's, free, hold 2 s) is an owner decision; see GAME_PLAN §3.

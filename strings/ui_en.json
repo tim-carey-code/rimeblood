@@ -85,5 +85,6 @@
 	"pot_gives": "Stoke gives: %s",
 	"pot_gives_random": "a random roll",
 	"pot_gives_empty": "Put ingredients in, then Stoke.",
-	"pot_gives_none": "No recipe matches these."
+	"pot_gives_none": "No recipe matches these.",
+	"hint_quick_buy": "Quick buy"
 }
