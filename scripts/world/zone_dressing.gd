@@ -56,16 +56,26 @@ func steps(w: Node3D, layout: ZoneLayout) -> Array[Callable]:
 		out.append(_outdoor_ground)
 		# The trees are placed in their own step (the seeded scatter takes a few ms), then built in chunks.
 		var chunk := 150
+		var cell_chunk := 70              # perf: merging costs about 22 us a tree; ~1.5 ms a step
 		out.append(func() -> void: _near_list = zl.near_trees())
 		out.append(func() -> void: _tree_list = zl.wide_trees())
 		out.append(func() -> void: _tree_list = zl.merge_trees(_near_list, _tree_list))
-		for i in range(0, zl.tree_count + zl.near_tree_count, chunk):
-			out.append(func() -> void: _trees(_tree_list.slice(i, i + chunk), i / chunk))
-		out.append(_rocks)
+		# Perf (perf/world-frames): the pines are merged per square cell of the ground (TREE_CELL), so the camera and
+		# each of the moon's shadow splits draw only the cells they see, two or three draws a cell. The same number
+		# of steps as before, each building cells until it has placed about `cell_chunk` trees.
+		out.append(func() -> void: _tree_cells = _cells_of(_tree_list))
+		var n_steps := ceili(float(zl.tree_count + zl.near_tree_count) / cell_chunk)
+		for i in n_steps:
+			out.append(_tree_step.bind(cell_chunk, i == n_steps - 1))
+		out.append(func() -> void: _rock_cells = _cells_of(zl.rocks()))
+		for i in ceili(float(zl.rock_count) / cell_chunk):
+			out.append(_rock_step.bind(cell_chunk))
+		out.append(_rock_step.bind(1 << 30))
 		for h: Array in zl.huts:
 			out.append(_house.bind(h))
 		for i in range(0, zl.obstacles.size(), OBSTACLE_CHUNK):
 			out.append(_obstacles.bind(i))
+		out.append(_merged_obstacles)
 		out.append(_drifts)
 		out.append(_streams)
 		if zl.sea_side != 0:
@@ -126,8 +136,13 @@ func _outdoor_ground() -> void:
 	ground.material_override = ground_material
 	add_child(ground)
 
-## Pines (black and close in Blackpine Wood): a MultiMesh per model for this chunk.
-func _trees(list: Array, chunk: int) -> void:
+## Pines (black and close in Blackpine Wood): merged per cell (perf/world-frames; was a MultiMesh per model per
+## chunk of 150, each as wide as the zone, so every pine was drawn in every pass wherever the camera was).
+const TREE_CELL := 24.0               ## m: the side of a merged cell of pines or rocks
+var _tree_cells: Array = []           ## [[cell, [tree...]], ...] still to build
+var tree_cells := 0                   ## merged cells built (tests)
+
+func _pine_materials() -> void:
 	if zl.mood == "wood" and not _materials.has("_wood_done"):
 		_materials["leafsDark"] = _prop_material(Color(0.045, 0.085, 0.09), 1.0, 0.18, 0.82)
 		_materials["leafs"] = _prop_material(Color(0.05, 0.10, 0.10), 1.0, 0.18, 0.82)
@@ -138,27 +153,76 @@ func _trees(list: Array, chunk: int) -> void:
 			if _materials.has(m):
 				(_materials[m] as ShaderMaterial).set_shader_parameter("rim", Tuning.pine_rim)
 		_materials["_rim_done"] = true
-	var by_model := {}
-	for p: Array in list:
-		var k: int = p[2]
-		if not by_model.has(k):
-			by_model[k] = []
-		by_model[k].append(p)
-	for k: int in by_model:
-		_multimesh(PINE_MODELS[k], by_model[k], "Trees%d_%d" % [chunk, k])
-		trees_placed += (by_model[k] as Array).size()
+
+## Builds cells of pines until about `chunk` trees are placed (all that are left when `last`).
+func _tree_step(chunk: int, last: bool) -> void:
+	_pine_materials()
+	var placed := 0
+	while not _tree_cells.is_empty() and (last or placed < chunk):
+		var c: Array = _tree_cells.pop_front()
+		_merged_cell(PINE_MODELS, c[1], c[0], "Trees_%d_%d" % [(c[0] as Vector2i).x, (c[0] as Vector2i).y])
+		placed += (c[1] as Array).size()
+		trees_placed += (c[1] as Array).size()
+		tree_cells += 1
 	pine_count = trees_placed
 
-func _rocks() -> void:
-	var by_model := {}
-	for p: Array in zl.rocks():
-		var k: int = p[2]
-		if not by_model.has(k):
-			by_model[k] = []
-		by_model[k].append(p)
-	for k: int in by_model:
-		_multimesh(ROCK_MODELS[k], by_model[k], "Rocks%d" % k)
-		rocks_placed += (by_model[k] as Array).size()
+## Pines or rocks [x, z, model, scale, rotation] by cell, in a stable order (along x, then z).
+func _cells_of(list: Array) -> Array:
+	var by_cell := {}
+	for p: Array in list:
+		var k := Vector2i(floori(float(p[0]) / TREE_CELL), floori(float(p[1]) / TREE_CELL))
+		if not by_cell.has(k):
+			by_cell[k] = []
+		by_cell[k].append(p)
+	var keys := by_cell.keys()
+	keys.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.x < b.x or (a.x == b.x and a.y < b.y))
+	var out := []
+	for k: Vector2i in keys:
+		out.append([k, by_cell[k]])
+	return out
+
+## One cell's models merged into one mesh, a surface per material (the prop shader reads only world position and
+## normals, so a merged pine looks the same as an instanced one). The mesh sits at the cell's centre.
+func _merged_cell(models: Array, list: Array, cell: Vector2i, n: String, y := NAN) -> MeshInstance3D:
+	var base_y := y_offset if is_nan(y) else y
+	var centre := Vector3((cell.x + 0.5) * TREE_CELL, 0.0, (cell.y + 0.5) * TREE_CELL)
+	var tools := {}                   # material -> SurfaceTool
+	var order: Array[Material] = []
+	for p: Array in list:
+		var t := Transform3D(Basis(Vector3.UP, float(p[4])).scaled(Vector3.ONE * float(p[3])),
+				Vector3(float(p[0]) - centre.x, base_y, float(p[1]) - centre.z))
+		for part: Array in kit(models[int(p[2])]):
+			var mesh: Mesh = part[0]
+			var xf := t * (part[1] as Transform3D)
+			for si in mesh.get_surface_count():
+				var mat := mesh.surface_get_material(si)
+				if not tools.has(mat):
+					var st := SurfaceTool.new()
+					st.begin(Mesh.PRIMITIVE_TRIANGLES)
+					tools[mat] = st
+					order.append(mat)
+				(tools[mat] as SurfaceTool).append_from(mesh, si, xf)
+	var am := ArrayMesh.new()
+	for mat in order:
+		(tools[mat] as SurfaceTool).commit(am)
+		am.surface_set_material(am.get_surface_count() - 1, mat)
+	var mi := MeshInstance3D.new()
+	mi.name = n
+	mi.mesh = am
+	mi.position = centre
+	add_child(mi)
+	return mi
+
+var _rock_cells: Array = []
+
+## Builds cells of rocks until about `chunk` rocks are placed.
+func _rock_step(chunk: int) -> void:
+	var placed := 0
+	while not _rock_cells.is_empty() and placed < chunk:
+		var c: Array = _rock_cells.pop_front()
+		_merged_cell(ROCK_MODELS, c[1], c[0], "Rocks_%d_%d" % [(c[0] as Vector2i).x, (c[0] as Vector2i).y])
+		placed += (c[1] as Array).size()
+		rocks_placed += (c[1] as Array).size()
 
 func _multimesh(model: String, list: Array, n: String) -> void:
 	for part: Array in kit(model):
@@ -197,7 +261,27 @@ func _obstacles(from := 0) -> void:
 			"pillar":
 				pass
 			_:
-				place(str(o.model), pos, float(o.rot), float(o.scale), holder)
+				# Perf: merged per cell with the others of its kind at the end (_merged_obstacles).
+				_obstacle_list.append([at.x, at.y, str(o.model), float(o.scale), float(o.rot)])
+
+## Perf (perf/world-frames): the road's pines, logs and rocks (a node per kit mesh before) merged per cell.
+var _obstacle_list: Array = []
+
+func _merged_obstacles() -> void:
+	if _obstacle_list.is_empty():
+		return
+	var holder := get_node("Obstacles") as Node3D
+	var models: Array = []
+	var list := []
+	for o: Array in _obstacle_list:
+		if not models.has(o[2]):
+			models.append(o[2])
+		list.append([o[0], o[1], models.find(o[2]), o[3], o[4]])
+	for c: Array in _cells_of(list):
+		var mi := _merged_cell(models, c[1], c[0], "Road_%d_%d" % [(c[0] as Vector2i).x, (c[0] as Vector2i).y], 0.0)
+		mi.reparent(holder, false)
+		pieces += (c[1] as Array).size()
+	_obstacle_list.clear()
 
 ## Snow mounds on the road (no collider): squashed spheres in the snow's colour.
 func _drifts() -> void:
@@ -258,6 +342,7 @@ func _sea() -> void:
 	mi.material_override = mat
 	mi.position = Vector3(-260.0, -14.0, -260.0)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.add_to_group("shadow_floor")             # seen far below the road: the moon's shadow reaches it (NightLook)
 	add_child(mi)
 	# The rock lip along the walk's sea side (the second half of the corridor polygon).
 	var n := zl.walk.size() / 2
@@ -273,7 +358,8 @@ func _sea() -> void:
 		for s in steps_n:
 			var p := a.lerp(b, (s + rng.randf()) / steps_n) + outv * rng.randf_range(0.6, 1.6)
 			list.append([p.x, p.y, 0, rng.randf_range(1.4, 2.4), rng.randf() * TAU])
-	_multimesh("nature/cliff_block_rock", list, "SeaLip")
+	for c: Array in _cells_of(list):
+		_merged_cell(["nature/cliff_block_rock"], c[1], c[0], "SeaLip_%d_%d" % [(c[0] as Vector2i).x, (c[0] as Vector2i).y])
 
 # --- Town extras, cellars, edges, waypoints, doors, events -------------------------------------------
 

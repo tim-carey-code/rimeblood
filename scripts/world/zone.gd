@@ -39,9 +39,16 @@ func add_step(c: Callable) -> void:
 ## Runs dressing steps for up to `budget_us` microseconds (at least one). True when all are done.
 func step_dressing(budget_us: int) -> bool:
 	var t0 := Time.get_ticks_usec()
+	var last := 0
 	while not _steps.is_empty():
+		# Perf: no second step that would likely overrun the budget (the last step's time as the guess).
+		var now := Time.get_ticks_usec() - t0
+		if now > 0 and now + last > budget_us:
+			break
 		var s: Callable = _steps.pop_front()
+		var ts := Time.get_ticks_usec()
 		s.call()
+		last = Time.get_ticks_usec() - ts
 		if Time.get_ticks_usec() - t0 >= budget_us:
 			break
 	dressed = _steps.is_empty()
