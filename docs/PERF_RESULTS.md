@@ -303,3 +303,8 @@ env -u WAYLAND_DISPLAY VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json xvf
   `run_m4a_bench.sh --whiteout` after the merge.
 - `systems/tuning.gd`: different lines (M4d changes `frozen_chance` in the Loot block; this branch appends at the end).
 - No M4d change touches `enemy.gd`, `crowd.gd`, `model_prep.gd`, `corpses.gd` or `zone_dressing.gd`.
+
+## Suite (part 2)
+Full headless suite (`tools/run_tests.sh`, dummy audio): after the merge 1,541 checks in 38 steps (M4c's 1,525 plus
+part 1's 16); after the `a_tree` fix 1,547; at the end **1,555 checks passed, 0 of 38 steps failed** (`test_perf` 29
+checks, `test_look` 71). `python3 tools/check_docs.py`: 0 problems.
