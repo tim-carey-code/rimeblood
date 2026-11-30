@@ -1,8 +1,8 @@
 # AI-made assets
 
-For the Steam AI disclosure. **Allowed since 2026-11-29 (owner, plan question #28, for M3) for three things only:**
-textures (including the mask's face texture and material textures), inventory icons, and one test prop. Not allowed:
-AI-made characters, rigs or animation; any AI 3D tool that needs a sign-up or payment.
+For the Steam AI disclosure. **AI art is allowed for any game asset (owner, 2026-11-30)**, widening the 2026-11-29
+decision (plan question #28: textures, inventory icons and one test prop). Still not allowed without the owner's
+approval: any paid or sign-up AI tool. Steam requires disclosing AI content players see, so every file is logged below.
 
 Every AI-made file in the repo gets a row here (path, tool and model, prompt, date, edited afterwards or not) **and**
 a row in [CREDITS.md](CREDITS.md) marked "AI-generated". Files go in assets/art/ai/.

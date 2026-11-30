@@ -21,7 +21,7 @@
 - Classes Hearthkeeper, Rimebreaker and Leechwright; **the Leechwright first**. The Hollowed, the Hearthkeeper and the Hearth-Pot are the owner's renames.
 - **The D2 departures and gamepad (OB 2026-11-28):** no misses; no durability, repairs or ethereal items; level cap 70 for now; D2-style potions with a small kill refill; a dodge roll for every class; death costs some gold plus a little XP on harder tiers, no corpse run; mana is called Warmth; no hirelings, charms or weapon swap for now; the §3 gamepad layout as a start.
 - Project at `~/Projects/rimeblood`, private repo. Blender 5.3.0 installed (Flatpak; `blender` runs headless).
-- **No spending:** free CC0 kits and free animation libraries until the owner sees the look test and approves a budget. AI art in the shipped game: not decided.
+- **No spending:** free CC0 kits and free animation libraries until the owner sees the look test and approves a budget. AI art in the shipped game: **allowed for any asset** (owner, 2026-11-30), logged in `assets/AI_ASSETS.md` for the Steam disclosure.
 
 **First playable:**
 - **Class:** the Leechwright with a basic attack, a free Leech Bolt rank, 10 skills (all unlocked by level 6), a movement skill and a dodge.

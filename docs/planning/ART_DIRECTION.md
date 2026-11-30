@@ -1,4 +1,4 @@
-> Copied 2026-11-28 from the owner-approved art notes (`~/.local/share/openclaw/arpg-next/art/ART_DIRECTION.md`). The ten concept JPGs it discusses are **reference only and are not in this repo** (shipping AI art is an open owner question, plan §14 #28). Nothing in the game uses them.
+> Copied 2026-11-28 from the owner-approved art notes (`~/.local/share/openclaw/arpg-next/art/ART_DIRECTION.md`). The ten concept JPGs it discusses are **reference only and are not in this repo** (AI art is allowed in the game since 2026-11-30, owner; the concepts themselves stay out of the repo as reference).
 
 # Rimeblood art direction — approved concept sheets
 
