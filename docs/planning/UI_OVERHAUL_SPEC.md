@@ -403,6 +403,7 @@ See D10.
 | Set | green | single with notched corners | S |
 | Unique | gold | thick with four corner studs | U |
 | Forging | pale red | single with ember ticks along the edges | F |
+| Smithed | orange | thick single | C |
 | Frozen (a state) | cold blue | dashed | ❄ |
 
 ---
@@ -470,5 +471,5 @@ the shop's LT / RT memory, the rarity second cue, the hint bar from bindings.
 ## 16. Owner answers after S1–S4 (2026-11-30)
 - **A in compare mode:** keep it as specced (A equips while compare is on).
 - **HUD action bar showing under the menu:** leave it; the owner finds it doesn't get in the way.
-- **Smithed (orange) letter:** pending the owner's pick (recommended **C**, "crafted"). Smithed items arrive after M5.
+- **Smithed (orange) letter: C** ("crafted"; owner pick). Smithed items arrive after M5.
 - **Saving the Options compare switch to disk:** later, together with a settings file.

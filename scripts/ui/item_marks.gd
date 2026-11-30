@@ -14,7 +14,7 @@ const PATTERNS := {
 	"set": "notched", "unique": "studded", "forging": "ember", "smithed": "single2", "frozen": "dashed",
 	"material": "single", "potion": "single", "gold": "single",
 }
-const LETTERS := {"worn": "W", "fine": "+", "magic": "M", "rare": "R", "set": "S", "unique": "U", "forging": "F", "frozen": "*"}
+const LETTERS := {"worn": "W", "fine": "+", "magic": "M", "rare": "R", "set": "S", "unique": "U", "forging": "F", "smithed": "C", "frozen": "*"}
 const BONE := Color(0.86, 0.81, 0.7)
 const EMBER := Color(0.95, 0.5, 0.18)
 const COAL := Color(1.0, 0.82, 0.45)
