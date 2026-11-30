@@ -140,6 +140,10 @@ func _ready() -> void:
 		if err != "" and err != "no save":
 			push_warning("Overworld: shared stash not loaded (%s)" % err)
 	_make_ui()
+	portal = TownPortal.new()
+	portal.name = "TownPortal"
+	portal.world = self
+	add_child(portal)
 	events = ZoneEvents.new()
 	events.name = "ZoneEvents"
 	events.world = self
@@ -163,11 +167,14 @@ func _ready() -> void:
 	await navigation_ready()
 	_light_waypoints()
 	_sync_whiteout_look()
+	_note_town(current)
+	portal.sync_all()
 	ready_done = true
 
 var hound_fight := false              ## M4b `tools/play.sh hound_fight`: practise the Sledge-Hound (a level 8 hero, unsaved)
 var skarrow_fight := false            ## M4c `tools/play.sh skarrow_fight`: practise Skarrow (a level 10 hero in the Gnawing Hall, unsaved)
 var barrows_start := false            ## M4c `tools/play.sh barrows`: a new M4c slot starts at the mill, the hound slain
+var portal: TownPortal                ## the town portal (owner 2026-11-30)
 var ui_check := false                 ## UI overhaul `tools/play.sh ui`: a level 11 hero by Brannoc and the stash with a kit for
                                       ## every menu check (S1-S7); never saved
 var stairs_taken := 0                 ## M4c: stairs and barrow doors taken (tests)
@@ -228,6 +235,8 @@ func _add_zone(z: Zone) -> void:
 		_make_npcs(z)
 	elif z.is_stronghold() and mill_relit():
 		_make_npcs(z)
+	if portal:
+		portal.sync_zone(z)
 
 func _after_dressed(z: Zone) -> void:
 	if look and z.dressing:
@@ -263,9 +272,15 @@ func _set_current(z: Zone) -> void:
 		return
 	current = z
 	zone_log.append(z.zone_id)
+	_note_town(z)
 	zone_entered.emit(z.zone_id)
 	if hud and is_inside_tree() and player:
 		hud.show_message(GameData.text(str(z.data.name)), 2.0)
+
+## A town (or the relit mill) entered becomes where a town portal goes.
+func _note_town(z: Zone) -> void:
+	if player and player.state and portal and portal.is_town_zone(z):
+		player.state.last_town = z.zone_id
 
 ## The neighbours of the start zone, in at once when the hero starts next to an edge (never in normal play).
 func _open_neighbours_now() -> void:
@@ -294,6 +309,7 @@ func _process(delta: float) -> void:
 		return
 	_tick_loads()
 	_tick_whiteout(delta)
+	portal.tick(delta)
 	if not _busy:
 		_tick_edges()
 		_tick_spawns()
@@ -895,6 +911,8 @@ func _places() -> Array:
 				continue
 		elif kind == "fire":
 			reach = FIRE_REACH
+		elif kind == "portal" or kind == "portal_town":
+			reach = 2.6
 		if kind == "" or kind == "start":
 			continue
 		var p := {"kind": kind, "pos": m.global_position, "reach": reach, "marker": m}
@@ -919,6 +937,8 @@ func use(what: Dictionary) -> bool:
 		"cellar_door": enter_cellar(str((what.marker as Marker3D).get_meta("cellar")))
 		"cellar_exit": leave_cellar()
 		"event": events.start(current.zone_id)
+		"portal": portal.go_to_town()
+		"portal_town": portal.go_back()
 		"item": return pick_up(what.entry)
 	return true
 
@@ -948,7 +968,7 @@ const HINTS := {"fire": "msg_rest_hint", "chest": "hint_chest", "stash": "hint_s
 	"item": "hint_pickup", "tova": "hint_tova", "hessa": "hint_hessa", "waypoint": "hint_waypoint",
 	"cellar_door": "hint_cellar", "cellar_exit": "hint_cellar_exit", "cellar_chest": "hint_chest", "event": "hint_event",
 	"relight": "hint_relight", "edda": "hint_edda", "barrow_door": "hint_barrow_door", "stair_up": "hint_stair_up",
-	"stair_down": "hint_stair_down", "hall_door": "hint_hall_door"}
+	"stair_down": "hint_stair_down", "hall_door": "hint_hall_door", "portal": "hint_portal", "portal_town": "hint_portal_town"}
 
 func _hint_for(kind: String) -> String:
 	return GameData.text(HINTS.get(kind, "hint_pickup"))

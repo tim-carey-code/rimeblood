@@ -94,7 +94,7 @@ combiner is the **Hearth-Pot**.
   with the hero; numbers in `data/world/zones.json` "whiteout"; the Overworld applies it) and the Hearth-Pot's Thaw
   (`systems/items/hearth_pot.gd`; Frozen rates in `Loot.frozen_rate`, switch `Tuning.frozen_drops`); `data/enemies/barrow_kin.tres`,
   `rimelice.tres`, `skarrow.tres`; `tools/art/build_skarrow.py` (`skarrow.json`) and `tools/capture/capture_m4c.tscn`
-- `scripts/world/` M4a: `overworld.gd` (the world: zone loading, edges, packs, waypoints, cellars, saves), `zone.gd` (one
+- `scripts/world/` M4a: `overworld.gd` (the world: zone loading, edges, packs, waypoints, cellars, saves; its town portal is `town_portal.gd`), `zone.gd` (one
   loaded zone), `zone_dressing.gd` (what you see, built in steps), `zone_events.gd` (the two events), `zones/*_layout.gd`
   (each zone's road, edges, places and packs: one table for the builder and the dressing); `scripts/ui/world_map.gd`
   (corner and full map), `scripts/ui/waypoint_menu.gd`; `systems/items/shared_stash.gd`, `healer.gd` (Tova), `gambler.gd`
@@ -183,6 +183,9 @@ Test scenes (each runs headless: `godot --headless --audio-driver Dummy --fixed-
   C1-C5: the table, remembered, never flipped by the left stick, RS picks the ring and A equips into it, a staff's
   off-hand losses); S5 the shop in the frame (the stock under RT, the pot under Y, LT on the backpack, the other cursor
   as a dim outline, sell / buy / prices, Y to the pot and back)
+- `tools/tests/test_portal.tscn` (owner 2026-11-30): the town portal by real pad events (hold d-pad up 2 s, to town, a
+  save and reload with it open, back to the exact spot with A, both close, a new one replaces the old, letting go /
+  the left stick / a hit cancel, refused in town, where a boss lives and in the practice starts)
 - `tools/tests/test_ui_check.tscn` (UI overhaul): `tools/play.sh ui`'s start: a new, never-saved level 11 hero between
   the stash and Brannoc with points unspent and the kit for every menu pad check; S6 the stash in the frame on the pad (the six
   tabs' order and fit, X to the open tab, material counts and the stored line); S7 the Hearth-Pot panel (the five

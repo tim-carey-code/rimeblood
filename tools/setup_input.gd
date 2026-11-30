@@ -79,6 +79,9 @@ func _actions() -> Dictionary:
 		# M4a: the full map: View / Back on a gamepad (a tap opens and closes it; owner playtest 2026-11-29: the old
 		# 0.4 s hold read as "the map does not open"), Tab on the keyboard.
 		"map": [_pad_button(JOY_BUTTON_BACK), _key(KEY_TAB)],
+		# Owner 2026-11-30: the town portal, free and unlimited (Diablo IV's): hold 2 s. The d-pad is free in play (the
+		# belt drinks on LB), so d-pad up; T on the keyboard. Menus read the d-pad only while they are open.
+		"town_portal": [_pad_button(JOY_BUTTON_DPAD_UP), _key(KEY_T)],
 		# Menus (M1b): LB / RB switch tabs, LT / RT the inventory's side panel (Hearth-Pot, stash, shop). In the
 		# inventory the d-pad or left stick moves the cursor, A picks up and places, X is the quick move (equip,
 		# stash, sell), Y stokes the Hearth-Pot or drinks; the mouse clicks (right click = quick move). The arrow

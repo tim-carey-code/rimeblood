@@ -45,6 +45,8 @@ var filter := "default"
 var labels := true
 var forgings_known: Array[String] = []
 var next_uid := 1
+var portal := {}                             ## the open town portal: {"zone", "pos": [x, y, z], "town"} or {} (TownPortal)
+var last_town := TOWN                        ## the last town (or relit stronghold) visited: where a town portal goes
 var location := TOWN                          ## M4a: the zone of the last waypoint touched (or the town); a load puts you there
 var waypoints: Array[String] = [TOWN]         ## M4a: waypoints found (by zone id), in the order found
 var explored := {}                            ## M4a: zone id -> PackedByteArray, one bit per map cell (WorldMap.CELL m)
@@ -77,6 +79,8 @@ func reset_new(start_gold: int) -> void:
 	forgings_known = []
 	next_uid = 1
 	location = TOWN
+	portal = {}
+	last_town = TOWN
 	waypoints = [TOWN]
 	explored = {}
 	quests = {}
@@ -419,6 +423,7 @@ func to_dict() -> Dictionary:
 		"forgings_known": forgings_known.duplicate(), "next_uid": next_uid,
 		"location": location, "waypoints": waypoints.duplicate(), "explored": _explored_out(),
 		"quests": quests.duplicate(), "whiteout": whiteout.to_dict(),
+		"portal": portal.duplicate(true), "last_town": last_town,
 	}
 
 func _explored_out() -> Dictionary:
@@ -490,6 +495,15 @@ func from_dict(d: Dictionary) -> String:
 		waypoints.push_front(TOWN)
 	if not waypoints.has(location):
 		location = TOWN
+	# The town portal (owner 2026-11-30): optional keys, so older saves load with none open.
+	last_town = str(data.get("last_town", TOWN))
+	if GameData.zone(last_town).get("kind", "") not in ["town", "stronghold"]:
+		last_town = TOWN
+	portal = {}
+	var pd: Variant = data.get("portal", {})
+	if pd is Dictionary and (pd as Dictionary).has("zone") and (pd as Dictionary).has("town") and pd.get("pos") is Array and (pd.pos as Array).size() == 3 \
+			and GameData.zone(str(pd.zone)).get("kind", "") in ["outdoor", "dungeon", "stronghold", "arena"] and GameData.zone(str(pd.town)).get("kind", "") in ["town", "stronghold"]:
+		portal = {"zone": str(pd.zone), "town": str(pd.town), "pos": [float(pd.pos[0]), float(pd.pos[1]), float(pd.pos[2])]}
 	quests = {}
 	var qd: Variant = data.get("quests", {})
 	if qd is Dictionary:

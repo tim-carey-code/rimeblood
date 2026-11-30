@@ -111,13 +111,20 @@ bindings (UI overhaul decision D11; `tools/setup_input.gd` is the source):**
 | X, Y, RB, LT, RT | The other five of the **six skill slots** (owner decision 2026-11-28): Core, then slots 1–4. Assigned on the Skills tab |
 | B (○) | Dodge |
 | LB (L1) | Drink the next draught in the belt |
-| D-pad | Not bound in play (the belt is drunk with LB, left to right) |
+| D-pad up (hold 2 s) | **Town portal** (owner 2026-11-30, below). The rest of the d-pad is not bound in play (the belt is drunk with LB) |
 | View | Full map (open / close; M4a owner playtest). Item labels: Options tab, L on the keyboard. A corner map is always shown |
 | Start | Menu (LB/RB switch tabs) |
 
 **In menus** (UI overhaul, `docs/planning/UI_OVERHAUL_SPEC.md` §4): d-pad / left stick move the cursor, A select, X quick
 move, Y use or Stoke, B back, R3 drop (twice), LB / RB tabs, LT / RT side panel (in a shop: backpack / stock), **L3
 compare on / off**, the right stick scrolls the detail card (up / down) and picks the ring to compare (left / right).
+
+**Town portal (Decided, owner 2026-11-30; Diablo IV's).** Free and unlimited, no scroll. Hold d-pad up (T) for 2 s: a
+ring fills over the hero; moving, dodging, casting, a hit or letting go cancels it. A portal opens where he stands and
+takes him at once to the last town he visited (Saltwick Hold; Frostgate Mill once relit), where a second portal stands.
+Either portal can be used (A or a click): the field one goes to town, the town one back to the exact spot and closes
+both. A new portal replaces the old. Refused in a town, in a cellar, where a zone's boss lives, and in the boss practice
+starts. The open portal is saved with the hero, so it survives zone loading and a quit and reload (`TownPortal`).
 
 **R3 lock rules (PROPOSED):**
 1. Lock the best target within 20 m in a 60° cone: boss, then unique, champion, normal, if the higher one is within 1.5× the nearest's distance. It gets a ring, and its name and life bar show at the top.
@@ -127,7 +134,7 @@ compare on / off**, the right stick scrolls the detail card (up / down) and pick
 
 **Keyboard and mouse (shipped bindings, D11):** left click moves, interacts or basic-attacks (hold Shift to attack in
 place); right click is the Core slot and 1–4 the other four slots; middle click locks. Space dodges, Q drinks, F
-interacts, Alt shows labels (L toggles them), Tab map, I / C / K screens, Z filter, Esc menu. In menus: arrows, Enter,
+interacts, T (hold 2 s) opens a town portal, Alt shows labels (L toggles them), Tab map, I / C / K screens, Z filter, Esc menu. In menus: arrows, Enter,
 Backspace (quick move), Delete (use), G twice (drop), Shift (compare), PageUp / PageDown (scroll the card), [ / ] (the
 ring to compare), and the mouse (click, right click, wheel).
 

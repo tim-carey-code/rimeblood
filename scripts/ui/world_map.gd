@@ -303,10 +303,15 @@ const WHITEOUT_COLOR := Color(0.75, 0.88, 1.0)
 func whiteout_line() -> String:
 	return world.whiteout_status() if world else ""
 
-## The button hint under the corner map ("Back: map" on a gamepad, "Tab: map" on keyboard and mouse).
+## The button hints under the corner map ("Back: map" on a gamepad, "Tab: map" on keyboard and mouse), and the town
+## portal's ("Hold D-up: town portal"; owner 2026-11-30), both from the live bindings.
 func hint() -> String:
 	var pad := world.player.device == Player.Device.PAD
-	return GameData.text("map_hint") % Bindings.label("map", pad)
+	var h := GameData.text("map_hint") % Bindings.label("map", pad)
+	var tp := Bindings.label("town_portal", pad)
+	if tp != "" and world.has_method("whiteout_status"):
+		h += "   ·   " + GameData.text("portal_hint") % tp
+	return h
 
 func _draw_full() -> void:
 	var z := world.current
