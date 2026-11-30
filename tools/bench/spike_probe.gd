@@ -71,6 +71,7 @@ func _ready() -> void:
 	if pace_fps > 0:
 		Engine.max_fps = pace_fps
 	out_name = "bench_m4a_spikes"
+	mode = "stress"                     # the probe walks the pile, as it always has
 	read_args = true
 	if barrows:
 		quit_when_done = false
@@ -124,6 +125,7 @@ func _process(delta: float) -> void:
 		super._process(delta)
 
 var _prev_end := 0
+var _last_us := 0                     ## the barrow leg's own frame clock
 
 ## Called by the last marker, after every other node's _process: the frame from the previous call to this one is the
 ## previous frame's rendering, this frame's physics ticks and this frame's process callbacks.
