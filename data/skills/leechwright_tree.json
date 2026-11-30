@@ -1,0 +1,30 @@
+{
+	"_comment": "The Skills tab's layout (UI_OVERHAUL_SPEC §9): each tree is 6 rows (gates 1, 6, 12, 18, 24, 30) of up to two nodes, column 0 or 1. All 30 of GAME_PLAN §5's skills; those not in leechwright.json are 'later' (locked nodes, name and gate only). needs and passive are §5's, for the later nodes' arrows and shape (the playable ten take theirs from leechwright.json).",
+	"gates": [1, 6, 12, 18, 24, 30],
+	"trees": [
+		{"id": "vein", "nodes": [
+			{"id": "leech_bolt", "row": 0, "col": 0}, {"id": "red_mist", "row": 0, "col": 1},
+			{"id": "open_vein", "row": 1, "col": 0}, {"id": "heartburst", "row": 1, "col": 1},
+			{"id": "thirst", "row": 2, "col": 0, "needs": ["open_vein"], "passive": true}, {"id": "boil", "row": 2, "col": 1, "needs": ["heartburst"]},
+			{"id": "bloodprice", "row": 3, "col": 0, "needs": ["thirst"], "passive": true}, {"id": "blood_chain", "row": 3, "col": 1, "needs": ["heartburst"]},
+			{"id": "heartwring", "row": 4, "col": 0, "needs": ["open_vein", "blood_chain"]},
+			{"id": "red_sun", "row": 5, "col": 1, "needs": ["heartburst", "heartwring"]}
+		]},
+		{"id": "clot", "nodes": [
+			{"id": "clot_shell", "row": 0, "col": 0}, {"id": "clot_shards", "row": 0, "col": 1},
+			{"id": "red_slush", "row": 1, "col": 0, "needs": ["clot_shell"]}, {"id": "spine_wall", "row": 1, "col": 1},
+			{"id": "hardened_blood", "row": 2, "col": 0, "needs": ["clot_shell"], "passive": true}, {"id": "brittle_mark", "row": 2, "col": 1, "needs": ["clot_shards"]},
+			{"id": "rupture_shell", "row": 3, "col": 0, "needs": ["hardened_blood"], "passive": true}, {"id": "spike_rise", "row": 3, "col": 1, "needs": ["spine_wall"]},
+			{"id": "carapace", "row": 4, "col": 0, "needs": ["rupture_shell"]},
+			{"id": "red_glacier", "row": 5, "col": 1, "needs": ["spike_rise", "carapace"]}
+		]},
+		{"id": "choir", "nodes": [
+			{"id": "raise_thrall", "row": 0, "col": 0}, {"id": "red_thaw", "row": 0, "col": 1},
+			{"id": "raise_wailer", "row": 1, "col": 0}, {"id": "gorge", "row": 1, "col": 1, "needs": ["raise_thrall"]},
+			{"id": "hollow_hymn", "row": 2, "col": 0, "needs": ["raise_thrall"]}, {"id": "choir_mastery", "row": 2, "col": 1, "needs": ["raise_thrall"], "passive": true},
+			{"id": "gravehound", "row": 3, "col": 0, "needs": ["raise_wailer"]}, {"id": "offering", "row": 3, "col": 1, "needs": ["red_thaw", "gorge"]},
+			{"id": "choirmaster", "row": 4, "col": 0, "needs": ["gravehound", "hollow_hymn"]},
+			{"id": "thousand_throats", "row": 5, "col": 1, "needs": ["choirmaster", "offering"]}
+		]}
+	]
+}

@@ -25,6 +25,7 @@ func run() -> void:
 	await _s4_compare()
 	await _s5_shop()
 	await _s8_character()
+	await _s9_skills()
 	await _buyback_cleared_on_reload()
 	CharacterState.delete_save(UI_SAVE)
 
@@ -579,6 +580,77 @@ func _buyback_cleared_on_reload() -> void:
 	hero = strip.player
 	view = strip.menu.inventory
 	check(strip.buyback.entries.is_empty() and not FileAccess.get_file_as_string(UI_SAVE).contains("buyback"), "a reload clears the buyback (it is never saved)")
+
+# --- S9: the Skills trees ------------------------------------------------------------------------------
+
+func _s9_skills() -> void:
+	var menu := strip.menu
+	var st := hero.state
+	var sv := menu.skills
+	st.level = 8
+	st.skill_points = 3
+	await pad("Start")
+	await pad("RB", 2)
+	check(menu.tabs.current_tab == GameMenu.TAB_SKILLS and sv.active, "(setup) RB twice: the Skills tab")
+	var ids: Array = []
+	for t: Dictionary in sv.trees():
+		for n: Dictionary in t.nodes:
+			ids.append(n.id)
+	var later := ids.filter(func(i: String) -> bool: return sv.node_state(i) == "later")
+	check(sv.trees().size() == 3 and ids.size() == 30 and later.size() == 20, "3 trees, 30 nodes, the 20 not yet in the game locked as later")
+	var rows_ok := true
+	for t: Dictionary in sv.trees():
+		for n: Dictionary in t.nodes:
+			rows_ok = rows_ok and int(n.row) >= 0 and int(n.row) < 6 and int(n.col) >= 0 and int(n.col) < 2
+	check(rows_ok and Array(sv.layout.gates).map(func(g: Variant) -> int: return int(g)) == [1, 6, 12, 18, 24, 30], "6 rows at the gates 1, 6, 12, 18, 24, 30, two nodes a row at most")
+	# A places a point; the d-pad moves across nodes; up from the top row reaches the slot bar.
+	sv.set_cursor("vein", "leech_bolt")
+	await pad("down")
+	check(sv.cursor.key == "open_vein", "the d-pad moves down the Vein tree to Open Vein")
+	await pad("right")
+	check(sv.cursor.key == "heartburst", "and right to Heartburst")
+	var r0 := st.placed_rank("heartburst")
+	await pad("A")
+	check(st.placed_rank("heartburst") == r0 + 1 and st.skill_points == 2, "A places a point in Heartburst")
+	# S9.1: LT / RT jump trees and come back to the same node.
+	await pad("RT")
+	check(sv.cursor.zone == "clot", "S9.1 RT jumps to the Clot tree")
+	await pad("RT")
+	check(sv.cursor.zone == "choir", "and on to the Thrall Choir")
+	await pad("LT", 2)
+	check(sv.cursor.zone == "vein" and sv.cursor.key == "heartburst", "LT twice comes back to Vein, to Heartburst")
+	# S9.2: X on Heartburst, then RB: it is on slot RB and the HUD agrees.
+	await pad("X")
+	check(sv.prompt == "heartburst" and menu.hint_bar.shown.any(func(h: String) -> bool: return h.contains(GameData.text("hint_press_slot"))), "S9.2 X asks for a slot's button")
+	await pad("RB")
+	var rb := CharacterState.SLOT_ACTIONS.find("skill_3")
+	await frames(3)
+	check(sv.prompt == "" and st.slots[rb] == "heartburst" and menu.tabs.current_tab == GameMenu.TAB_SKILLS, "RB puts Heartburst on the RB slot (and does not switch tabs)")
+	check((strip.hud._slots[rb][1] as Label).text == GameData.skill_name("heartburst"), "the HUD's action bar agrees")
+	await pad("X")
+	await pad("B")
+	check(sv.prompt == "" and menu.is_open(), "B cancels the prompt (the menu stays open)")
+	# A on a slot opens the list; the d-pad and A pick from it.
+	sv.set_cursor("slots", 4)
+	await pad("A")
+	check(sv.chooser == 4 and menu._choosing == 4, "A on a slot opens the list")
+	sv.chooser_at = sv.chooser_options.find("leech_bolt")
+	await pad("A")
+	check(sv.chooser == -1 and st.slots[4] == "leech_bolt", "A picks from it")
+	# S9.3: refused in combat, with the message.
+	var foe: Enemy = strip.crowd.spawn_enemy(load("res://data/enemies/hollowed.tres"), hero.global_position + Vector3(3, 0, 0), {"level": 1, "aggro": true})
+	hero.in_combat()
+	sv.set_cursor("vein", "heartburst")
+	var before: Array = st.slots.duplicate()
+	await pad("X")
+	await pad("Y")
+	check(st.slots == before and menu.last_message == GameData.text("msg_in_combat"), "S9.3 in combat a slot change is refused (%s)" % menu.last_message)
+	strip.crowd.enemies.erase(foe)
+	foe.queue_free()
+	# The mouse: right click a skill, then click a slot.
+	hero._combat_t = -100.0
+	await pad("B")
+	check(not menu.is_open(), "(cleanup) B closes the menu")
 
 # --- Vendor buyback (owner 2026-11-30) ---------------------------------------------------------------------
 

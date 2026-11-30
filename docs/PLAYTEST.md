@@ -51,6 +51,11 @@ On the pad:
    reload is checked by the tests, not here.)
 11. **S7 Hearth-Pot.** Put the 3 Smoor in (X): Kindle Up lights and the line says "Stoke gives: Balefire Cinder". Y
    stokes. Take it out, put the Frozen block and the Tinder in: Thaw lights and the line says "a random roll".
+12. **S8 Character.** Life, Warmth, Defence and the four resistances should read from the sofa. Hold A on Vitality:
+    points go in steadily, pause at every 5 (press A again) and stop at 0. LT / RT jump between Attributes and Offence.
+13. **S9 Skills.** LT / RT jump between the three trees and come back to the same node. Place a point in Heartburst (A),
+    then X on it and press RB: it is on the RB slot and the action bar agrees. In a fight (out of town) the swap is
+    refused with a message.
 
 ## M4d: Frozen loot, Tinder and the Whiteout (the full run: about 75-90 minutes)
 

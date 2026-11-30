@@ -300,15 +300,11 @@ func run() -> void:
 	await key_action("skills_menu")
 	check(strip.menu.is_open() and strip.menu.tabs.current_tab == GameMenu.TAB_SKILLS and get_tree().paused, "K opens the skills tab (it pauses)")
 	check(st.slots == CharacterState.DEFAULT_SLOTS, "the slots start as M1a's layout (basic, Leech Bolt, Clot Shards, Raise Thrall, Red Mist, empty)")
-	strip.menu._slot_buttons[1].grab_focus()
+	strip.menu.skills.set_cursor("slots", 1)
 	await pad("A")
 	check(strip.menu._choosing == 1, "A on the core slot (X / right mouse) opens the skill list")
-	var options: Array = strip.menu._chooser.get_children()
-	var target_i := -1
-	for i in options.size():
-		if (options[i] as Button).text.begins_with(GameData.skill_name("clot_shards")):
-			target_i = i
-	(options[0] as Button).grab_focus()
+	var target_i: int = strip.menu.skills.chooser_options.find("clot_shards")
+	strip.menu.skills.chooser_at = 0
 	await pad("down", target_i)
 	await pad("A")
 	check(st.slots[1] == "clot_shards" and st.slots[2] == "leech_bolt", "the d-pad and A put Clot Shards on the core slot; Leech Bolt swaps to slot 1")

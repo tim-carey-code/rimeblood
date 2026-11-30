@@ -18,15 +18,8 @@ var tabs: TabContainer
 var inventory: InventoryView
 var _shade: ColorRect
 var character: CharacterView          ## S8: the Character tab
-var _skill_box: HBoxContainer
+var skills: SkillsView                ## S9: the Skills tab
 var _opt_box: VBoxContainer
-var _skill_buttons := {}
-var _slot_buttons: Array[Button] = []
-var _chooser: VBoxContainer
-var _chooser_title: Label
-var _choosing := -1
-var _slot_note: Label
-var _skill_points: Label
 var _crowd_button: Button
 var _feel_button: CheckButton
 var _whiteout_button: CheckButton
@@ -40,6 +33,8 @@ func bind(w: GameWorld) -> void:
 		inventory.world = w
 	if character:
 		character.world = w
+	if skills:
+		skills.world = w
 	_add_whiteout_toggle()
 
 ## S1 of the UI overhaul (UI_OVERHAUL_SPEC §3): one full-screen frame on a 1920 x 1080 reference (the project's
@@ -122,14 +117,11 @@ func _ready() -> void:
 	character.menu = self
 	character.world = world
 	tabs.add_child(character)
-	var skills_root := VBoxContainer.new()
-	tabs.add_child(_page(GameData.text("menu_skills"), skills_root))
-	_build_slots(skills_root)
-	_skill_points = Label.new()
-	skills_root.add_child(_skill_points)
-	_skill_box = HBoxContainer.new()
-	_skill_box.add_theme_constant_override("separation", 24)
-	skills_root.add_child(_skill_box)
+	skills = SkillsView.new()
+	skills.name = GameData.text("menu_skills")
+	skills.menu = self
+	skills.world = world
+	tabs.add_child(skills)
 	_opt_box = VBoxContainer.new()
 	_opt_box.add_theme_constant_override("separation", 8)
 	tabs.add_child(_page(GameData.text("menu_options"), _opt_box))
@@ -161,7 +153,6 @@ func _ready() -> void:
 	hint_bar.position = HINT_RECT.position
 	hint_bar.size = HINT_RECT.size
 	frame.add_child(hint_bar)
-	_build_skills()
 	_build_options()
 
 ## A tab page that is not custom-drawn: its content on a hide panel filling the body.
@@ -178,50 +169,6 @@ func show_message(t: String) -> void:
 	_msg.text = t
 	_msg_t = MSG_TIME
 	_msg.visible = true
-
-## The six skill slots (owner decision 2026-11-28): press a slot, then pick a learned skill for it (a skill
-## already on another slot swaps). Not in combat.
-func _build_slots(parent: Control) -> void:
-	var title := Label.new()
-	title.text = GameData.text("slots_title")
-	title.add_theme_font_size_override("font_size", 20)
-	parent.add_child(title)
-	var bar := HBoxContainer.new()
-	bar.add_theme_constant_override("separation", 10)
-	parent.add_child(bar)
-	for i in CharacterState.SLOT_ACTIONS.size():
-		var b := Button.new()
-		b.custom_minimum_size = Vector2(250, 56)
-		b.pressed.connect(func() -> void: open_chooser(i))
-		bar.add_child(b)
-		_slot_buttons.append(b)
-	_chooser_title = Label.new()
-	parent.add_child(_chooser_title)
-	_chooser = VBoxContainer.new()
-	_chooser.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	_chooser.visible = false
-	parent.add_child(_chooser)
-	_slot_note = Label.new()
-	_slot_note.add_theme_color_override("font_color", Color(1.0, 0.85, 0.5))
-	parent.add_child(_slot_note)
-
-func _build_skills() -> void:
-	for tab: Dictionary in GameData.tabs():
-		var c := VBoxContainer.new()
-		c.custom_minimum_size = Vector2(560, 0)
-		var title := Label.new()
-		title.text = GameData.text("tab_" + str(tab.id))
-		title.add_theme_font_size_override("font_size", 22)
-		c.add_child(title)
-		for id: String in tab.skills:
-			var b := Button.new()
-			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-			b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			b.custom_minimum_size = Vector2(560, 56)
-			b.pressed.connect(func() -> void: _place_skill(id))
-			c.add_child(b)
-			_skill_buttons[id] = b
-		_skill_box.add_child(c)
 
 func _build_options() -> void:
 	var opts := [
@@ -310,6 +257,7 @@ func close() -> void:
 	inventory.close()
 	inventory.active = false
 	character.active = false
+	skills.active = false
 	close_chooser()
 	visible = false
 	get_tree().paused = false
@@ -328,8 +276,11 @@ func _on_tab_changed(tab: int) -> void:
 	_shade.color = Color(0, 0, 0, 0.3 if tab == TAB_INVENTORY else 0.55)
 	inventory.active = tab == TAB_INVENTORY
 	character.active = tab == TAB_CHARACTER
+	skills.active = tab == TAB_SKILLS
 	if tab == TAB_CHARACTER:
 		character.open()
+	if tab == TAB_SKILLS:
+		skills.open()
 	if tab != TAB_INVENTORY:
 		inventory.cancel()
 	close_chooser()
@@ -338,6 +289,8 @@ func _on_tab_changed(tab: int) -> void:
 		inventory.grab_focus()
 	elif tab == TAB_CHARACTER:
 		character.grab_focus()
+	elif tab == TAB_SKILLS:
+		skills.grab_focus()
 	else:
 		_focus_first()
 
@@ -382,12 +335,13 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel"):
 		if inventory.active and inventory.cancel():
 			pass                         # B first puts a held item back
-		elif _choosing >= 0:
-			close_chooser()
-			_focus_first()
+		elif tabs.current_tab == TAB_SKILLS and skills.back():
+			pass                         # B ends the slot prompt or the list first
 		else:
 			close()
 		get_viewport().set_input_as_handled()
+	elif skills.active and skills.modal() and (event.is_action_pressed("menu_prev_tab") or event.is_action_pressed("menu_next_tab")):
+		get_viewport().set_input_as_handled()   # RB is a slot's button while the prompt asks for one
 	elif event.is_action_pressed("menu_prev_tab") or event.is_action_pressed("menu_next_tab"):
 		switch_tab(-1 if event.is_action_pressed("menu_prev_tab") else 1)
 		get_viewport().set_input_as_handled()
@@ -409,6 +363,8 @@ func _process(delta: float) -> void:
 		inventory.grab_focus()
 	if tabs.current_tab == TAB_CHARACTER and get_viewport().gui_get_focus_owner() == null:
 		character.grab_focus()
+	if tabs.current_tab == TAB_SKILLS and get_viewport().gui_get_focus_owner() == null:
+		skills.grab_focus()
 	if _msg_t > 0.0:
 		_msg_t -= delta
 		_msg.visible = _msg_t > 0.0
@@ -431,7 +387,7 @@ func refresh_frame() -> void:
 	match tabs.current_tab:
 		TAB_INVENTORY: ctx = inventory.hints()
 		TAB_CHARACTER: ctx = character.hints()
-		TAB_SKILLS: ctx = [["ui_accept", GameData.text("hint_place_or_slot")]]
+		TAB_SKILLS: ctx = skills.hints()
 		TAB_OPTIONS: ctx = [["ui_accept", GameData.text("hint_toggle")]]
 	var glob: Array = []
 	if tabs.current_tab == TAB_INVENTORY:
@@ -443,62 +399,37 @@ func refresh_frame() -> void:
 
 # --- Skill slots --------------------------------------------------------------------------------
 
+## The list chooser for slot `i` (the mouse's way and the fallback; D8). On the Skills tab's page.
 func open_chooser(i: int) -> void:
-	_choosing = i
-	world.ui_sound("ui_select")
-	for c in _chooser.get_children():
-		c.queue_free()
-		_chooser.remove_child(c)
-	_chooser_title.text = GameData.text("slots_pick") % _slot_label(i)
-	var options: Array[String] = world.player.state.learned_actives()
-	options.append("")
-	for id in options:
-		var b := Button.new()
-		b.text = GameData.skill_name(id) if id != "" else GameData.text("slots_empty")
-		var on := world.player.state.slot_of(id)
-		if on >= 0:
-			b.text += "   (now on %s)" % GameData.text(SLOT_NAMES[on])
-		b.custom_minimum_size = Vector2(420, 40)
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.pressed.connect(func() -> void: choose(id))
-		_chooser.add_child(b)
-	var cancel := Button.new()
-	cancel.text = GameData.text("slots_cancel")
-	cancel.pressed.connect(func() -> void:
-		close_chooser()
-		_focus_first())
-	_chooser.add_child(cancel)
-	_chooser.visible = true
-	(_chooser.get_child(0) as Button).grab_focus()
+	skills.open_chooser(i)
 
 func close_chooser() -> void:
-	_choosing = -1
-	if _chooser:
-		_chooser.visible = false
-		_chooser_title.text = ""
+	if skills:
+		skills.close_modal()
 
-## Puts `skill_id` on the slot being chosen. Refused in combat. Returns true if it was set.
+var _choosing: int:
+	get: return skills.chooser if skills else -1
+
+## Puts `skill_id` on the slot whose list is open. Refused in combat. Returns true if it was set.
 func choose(skill_id: String) -> bool:
-	if _choosing < 0:
+	if skills.chooser < 0:
 		return false
-	return assign(_choosing, skill_id)
+	var i := skills.chooser
+	skills.chooser = -1
+	return assign(i, skill_id)
 
 func assign(i: int, skill_id: String) -> bool:
 	if world.player.is_in_combat():
-		_slot_note.text = GameData.text("msg_in_combat")
 		world.ui_sound("ui_error")
-		show_message(_slot_note.text)
+		show_message(GameData.text("msg_in_combat"))
 		close_chooser()
 		return false
 	var ok := world.player.state.assign_slot(i, skill_id)
 	if ok:
 		world.ui_sound("ui_select")
-		_slot_note.text = GameData.text("msg_slot_set") % [GameData.skill_name(skill_id) if skill_id != "" else GameData.text("slots_empty"), _slot_label(i)]
-		show_message(_slot_note.text)
+		show_message(GameData.text("msg_slot_set") % [GameData.skill_name(skill_id) if skill_id != "" else GameData.text("slots_empty"), _slot_label(i)])
 	close_chooser()
 	_refresh()
-	if _slot_buttons.size() > i:
-		_slot_buttons[i].grab_focus()
 	return ok
 
 func _slot_label(i: int) -> String:
@@ -533,29 +464,10 @@ func _place_stat(stat: String) -> void:
 		world.ui_sound("ui_select")
 		_refresh()
 
-func _place_skill(id: String) -> void:
-	if world.player.state.place_skill(id):
-		world.ui_sound("ui_select")
-		_refresh()
-
 func _refresh() -> void:
 	if world == null:
 		return
 	var st := world.player.state
-	_skill_points.text = GameData.text("menu_points") % st.skill_points
-	for i in _slot_buttons.size():
-		var id := st.slots[i]
-		_slot_buttons[i].text = "%s\n%s" % [_slot_label(i), GameData.skill_name(id) if id != "" else GameData.text("slots_empty")]
-	for id: String in _skill_buttons:
-		var b: Button = _skill_buttons[id]
-		var s := GameData.skill(id)
-		var gate := int(s.get("gate", 1))
-		if not s.get("in_m1a", false):
-			b.text = "%s  (level %d)\n%s" % [GameData.skill_name(id), gate, GameData.text("desc_later")]
-			b.disabled = true
-			continue
-		b.text = "%s  %d / 20\n%s" % [GameData.skill_name(id), st.rank(id), GameData.text("desc_" + id)]
-		b.disabled = not st.can_place_skill(id)
 	_crowd_button.text = "%s: %s" % [GameData.text("opt_crowd"), world.crowd.describe()]
 	_feel_button.set_pressed_no_signal(Tuning.combat_feel)
 	if _whiteout_button:
