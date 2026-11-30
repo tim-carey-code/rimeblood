@@ -41,6 +41,8 @@ var _started_us := 0
 var _ms := {}                         ## leg -> PackedFloat32Array
 var _stats := {}                      ## leg -> {draws, gpu, enemies, frames}
 var _warm := 2.0
+var _expect := "1920x1080"        ## expect=WxH: the window size this run must render at
+var _win_sizes := {}                  ## real window sizes seen on recorded frames
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -55,6 +57,8 @@ func _ready() -> void:
 				quick = true
 			elif kv.size() == 2 and kv[0] == "out":
 				out_name = kv[1]
+			elif kv.size() == 2 and kv[0] == "expect":
+				_expect = kv[1]
 	var headless := DisplayServer.get_name() == "headless"
 	if out_name == "" or ((quick or headless) and out_name == OWNER_OUT):
 		out_name = CHECK_OUT if quick or headless else OWNER_OUT
@@ -132,6 +136,8 @@ func _process(delta: float) -> void:
 	var leg: String = _legs[_leg]
 	_leg_t += delta
 	if ms > 0.0 and not world._busy:
+		var ws := get_window().size
+		_win_sizes["%dx%d" % [ws.x, ws.y]] = true
 		_record(leg, ms)
 		if Overworld._flat_dist(world.player.global_position, BRIDGE) < EDGE_SPAN:
 			_record("edge", ms)
@@ -206,6 +212,8 @@ func _finish() -> void:
 		"display_server": DisplayServer.get_name(), "vsync_off": DisplayServer.window_get_vsync_mode() == DisplayServer.VSYNC_DISABLED,
 		"date": Time.get_datetime_string_from_system(), "wall_seconds": (Time.get_ticks_usec() - _started_us) / 1e6,
 		"kills": world.crowd.kills, "level": world.player.state.level, "fades": world.fades, "crossed": crossed, "routes": reached, "quick": quick,
+		"window": ",".join(_win_sizes.keys()), "window_expected": _expect,
+		"window_ok": _win_sizes.size() == 1 and _win_sizes.has(_expect),
 	}
 	var lines: Array[String] = []
 	lines.append("Rimeblood M4a bench (the road out: Saltwick -> Drift Road -> Blackpine Wood), %s" % info.date)
@@ -222,6 +230,8 @@ func _finish() -> void:
 	var edge: Dictionary = results[3]
 	lines.append("Pass rule (GAME_PLAN §10): 95th-percentile frame under 16.6 ms and no frame over 33 ms. Whole run: %s. The edge (§11 M4: no pause crossing Drift Road -> Blackpine Wood): %s" % [
 		"PASS" if total.pass else "FAIL", "PASS" if edge.pass and crossed and world.fades == 0 else "FAIL"])
+	lines.append("Real window size (every recorded frame): %s, expected %s: %s" % [info.window, _expect,
+		"VALID" if info.window_ok else "INVALID RUN, the numbers are not comparable"])
 	summary_text = "\n".join(lines)
 	json_path = "user://%s.json" % out_name
 	txt_path = "user://%s.txt" % out_name

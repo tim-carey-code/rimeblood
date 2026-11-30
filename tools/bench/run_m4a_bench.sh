@@ -45,6 +45,10 @@ if ! timeout 600 "$GODOT" --headless --audio-driver Dummy --path . --import >"$i
 	tail -20 "$import_log" >&2
 	exit 1
 fi
+user_args+=("expect=$res")
+commit=$(git rev-parse --short HEAD 2>/dev/null || echo unknown)
+branch=$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo unknown)
+if [ -n "$(git status --porcelain --untracked-files=no 2>/dev/null)" ]; then commit="$commit+local-edits"; fi
 if [ "$headless" -eq 1 ]; then
 	mode_args=(--headless)
 	echo "Starting the M4a bench headless (agent check: no window, no real GPU numbers)."
@@ -67,6 +71,7 @@ fi
 errors=$(grep -c 'SCRIPT ERROR' "$log" || true)
 echo
 echo "===== copy from here ====="
+echo "Code: $branch @ $commit ($(pwd))"
 cat "$txt"
 echo "script errors: $errors"
 echo "===== to here ====="
