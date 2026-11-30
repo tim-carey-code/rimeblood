@@ -115,10 +115,13 @@ func setup(enemy_def: EnemyDef, owner_crowd: Node, use_tree: bool, merge: bool, 
 		mesh = parts[0] if parts.size() > 0 else null
 	anim_player = model.find_children("*", "AnimationPlayer")[0]
 	anim_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	# The clips are shared by every enemy of the family: setting loop_mode again (even to the same value) marks them
+	# changed, which clears every AnimationPlayer's caches, so the next frame rebuilt them all (perf/world-frames: the
+	# Drift Road hitches). Set once, when it differs.
 	for a: StringName in [def.walk_anim, def.idle_anim]:
-		if a != &"" and anim_player.has_animation(a):
+		if a != &"" and anim_player.has_animation(a) and anim_player.get_animation(a).loop_mode != Animation.LOOP_LINEAR:
 			anim_player.get_animation(a).loop_mode = Animation.LOOP_LINEAR
-	if use_tree:
+	if use_tree and anim_player.get_animation(def.attack_anim).loop_mode != Animation.LOOP_LINEAR:
 		anim_player.get_animation(def.attack_anim).loop_mode = Animation.LOOP_LINEAR
 		anim_tree = AnimationTree.new()
 		anim_tree.name = "AnimationTree"
