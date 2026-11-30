@@ -14,6 +14,7 @@ var hero: Player
 var rng := RandomNumberGenerator.new()
 var used := {}                        ## skill id -> times cast (tests)
 var last_fail := ""
+var _town_msg_ms := -100000         ## the "not in town" refusal is said at most every 2.5 s
 var _ready_at := {}                   ## skill id -> time it can be cast again
 var _buffer_id := ""
 var _buffer_t := 0.0
@@ -161,6 +162,14 @@ func cast(id: String, target: Enemy = null) -> bool:
 		return false
 	if cooldown_left(id) > 0.0:
 		last_fail = "cooldown"
+		return false
+	if hero.in_town:
+		# Owner 2026-11-30 (Diablo II's towns): no attacks or skills; moving, dodging, potions, people and menus still work.
+		last_fail = "town"
+		var now := Time.get_ticks_msec()
+		if now - _town_msg_ms > 2500:
+			_town_msg_ms = now
+			hero.message.emit(GameData.text("msg_not_in_town"))
 		return false
 	var ok := false
 	_aim_target = target if target and is_instance_valid(target) and target.alive else null

@@ -279,8 +279,10 @@ func _set_current(z: Zone) -> void:
 
 ## A town (or the relit mill) entered becomes where a town portal goes.
 func _note_town(z: Zone) -> void:
-	if player and player.state and portal and portal.is_town_zone(z):
-		player.state.last_town = z.zone_id
+	if player and player.state and portal:
+		player.in_town = portal.is_town_zone(z) and not in_cellar()
+		if player.in_town:
+			player.state.last_town = z.zone_id
 
 ## The neighbours of the start zone, in at once when the hero starts next to an edge (never in normal play).
 func _open_neighbours_now() -> void:
@@ -1168,6 +1170,7 @@ func relight_mill() -> bool:
 	player.refill()
 	if hud:
 		hud.show_message(GameData.text("msg_relit"), 4.0)
+	_note_town(current)                  # the relit mill is a town now: no attacks or skills here (owner 2026-11-30)
 	save_game()
 	return true
 

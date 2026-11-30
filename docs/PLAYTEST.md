@@ -38,16 +38,18 @@ On the pad:
 7. **Buyback** (owner 2026-11-30). At Brannoc, sell the Worn knife (X on it in the backpack). RT goes to his stock; RT
    again opens the Buyback tab with the knife first, priced at what he paid. A buys it back, the same knife. Sell
    something at Tova or Old Hessa too: it shows in the same list.
-8. **Boss leash** (owner 2026-11-30; `tools/play.sh hound_fight`). Hurt the Sledge-Hound, then run out of his yard down
+8. **No fighting in town** (owner 2026-11-30). In Saltwick press A away from people, X, Y, RB: nothing, and a quiet
+   "Not in town". B still dodges and LB still drinks. Walk out of the gate: X casts again.
+9. **Boss leash** (owner 2026-11-30; `tools/play.sh hound_fight`). Hurt the Sledge-Hound, then run out of his yard down
    the climb: he follows, and he is still hurt when he catches you. Run far and stop fighting: after about 8 s he gives
    up and walks home, still hurt. Die to him: he is back to full.
-9. **Town portal** (owner 2026-11-30). Walk out of Saltwick's gate onto the Drift Road, hold d-pad up (T): a ring
+10. **Town portal** (owner 2026-11-30). Walk out of Saltwick's gate onto the Drift Road, hold d-pad up (T): a ring
    fills over the hero for 2 s and you arrive in Saltwick beside a portal. Use it (A or a click): you are back on the
    exact spot and it closes. Try letting go early, walking or being hit while it fills: each cancels it. Holding it in
    Saltwick says you are already in town. It works in a cellar too (you come back down into it), and at Frostgate
    Mill everywhere but the hound's yard while the hound lives. (The UI check hero is never saved, so a portal kept through a quit and
    reload is checked by the tests, not here.)
-10. **S7 Hearth-Pot.** Put the 3 Smoor in (X): Kindle Up lights and the line says "Stoke gives: Balefire Cinder". Y
+11. **S7 Hearth-Pot.** Put the 3 Smoor in (X): Kindle Up lights and the line says "Stoke gives: Balefire Cinder". Y
    stokes. Take it out, put the Frozen block and the Tinder in: Thaw lights and the line says "a random roll".
 
 ## M4d: Frozen loot, Tinder and the Whiteout (the full run: about 75-90 minutes)

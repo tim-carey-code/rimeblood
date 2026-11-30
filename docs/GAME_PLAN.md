@@ -195,6 +195,10 @@ Play-time factor: the first playable has about 25 minutes of killing in a 60–7
 
 **Death (Decided, OB 2026-11-28; numbers are test values).** Lose 10% of carried gold; in Tiers II and III also 4% or 8% of the XP for your next level (never a level). Respawn at the last fire with your gear (no corpse run). A boss resets.
 
+**No fighting in towns (Decided, owner 2026-11-30; Diablo II's).** In Saltwick Hold and any relit stronghold (Frostgate
+Mill) attacks and skills do nothing, with a quiet "Not in town" at most every 2.5 s; moving, dodging, potions, the
+people, the stash, the town portal and the menus all work, and raised Thralls follow without fighting.
+
 **Boss leashes (Decided, owner 2026-11-30).** No leash while a fight is on: kiting a boss far does not reset him. He
 gives up only when you are beyond about 60 m and neither of you has hit the other for about 8 s; he then walks home
 (teleporting only if he cannot get there) and **keeps his health and phase**. Leaving the zone or a town portal keeps

@@ -53,6 +53,7 @@ var crowd: Crowd
 var projectiles: Projectiles
 var feedback: Feedback
 var world: Node                      ## the GameWorld (interact target, respawn)
+var in_town := false                 ## owner 2026-11-30: no attacks or skills in a town (Saltwick, a relit stronghold); set by the Overworld
 var state := CharacterState.new()
 var skills: LeechwrightSkills
 var scripted_stick := Vector2.ZERO   ## bench and tests: acts like the left stick when the real one is idle

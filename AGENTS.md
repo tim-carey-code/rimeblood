@@ -187,6 +187,8 @@ Test scenes (each runs headless: `godot --headless --audio-driver Dummy --fixed-
 - `tools/tests/test_boss_leash.tscn` (owner 2026-11-30): bosses (`BossLeash`, shared by the hound and Skarrow) do not
   reset when kited past their yard, leash only beyond 60 m with no hit for 8 s, walk home keeping their health, keep it
   across a zone change, and reset in full when the hero dies
+- `tools/tests/test_town_peace.tscn` (owner 2026-11-30): no attacks or skills in a town by real pad events (a quiet,
+  rate-limited refusal; dodge and potions work; Thralls do not fight), all back outside, a relit mill is a town
 - `tools/tests/test_portal.tscn` (owner 2026-11-30): the town portal by real pad events (hold d-pad up 2 s, to town, a
   save and reload with it open, back to the exact spot with A, both close, a new one replaces the old, letting go /
   the left stick / a hit cancel, a cellar and its way back down, refused in town, inside a boss's room (its leash) while

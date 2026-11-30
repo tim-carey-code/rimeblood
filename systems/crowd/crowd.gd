@@ -367,8 +367,8 @@ func pick_foe_for_hostile(e: Enemy) -> Node3D:
 ## Thralls (plan §5): the hero's locked target within 15 m, else the nearest enemy that hit the hero or a
 ## Thrall, else none (they follow the hero).
 func pick_foe_for_ally(a: Enemy) -> Node3D:
-	if player == null:
-		return null
+	if player == null or bool(player.get("in_town")):
+		return null                      # in town minions follow, never fight (owner 2026-11-30)
 	var hero := player.global_position
 	var engage2 := Tuning.thrall_engage * Tuning.thrall_engage
 	var lock: Variant = player.get("lock_target")
