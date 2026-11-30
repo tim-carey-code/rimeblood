@@ -221,8 +221,8 @@ func _finish() -> void:
 		"off" if info.vsync_off else "ON", info.display_server])
 	lines.append("CPU: %s | %d kills, hero level %d | crossed the bridge: %s, edge fades: %d | routes %s | output %s" % [info.cpu,
 		info.kills, info.level, "yes" if crossed else "NO", info.fades, str(reached), out_name])
-	lines.append("%-16s %6s %7s %7s %7s %7s %7s %6s %5s %6s %7s %s" % ["leg", "frames", "fps avg", "ms p50", "ms p95",
-		"ms p99", "ms max", ">16.6", ">33", "draws", "gpu ms", "pass"])
+	lines.append("%-16s %6s %7s %7s %7s %7s %7s %6s %5s %6s %7s %s" % ["leg", "frames", "fps_avg", "p50_ms", "p95_ms",
+		"p99_ms", "max_ms", ">16.6", ">33", "draws", "gpu_ms", "pass"])
 	for r: Dictionary in results:
 		lines.append("%-16s %6d %7.1f %7.2f %7.2f %7.2f %7.2f %6d %5d %6s %7s %s" % [r.leg, r.frames, r.fps_avg, r.ms_p50,
 			r.ms_p95, r.ms_p99, r.ms_max, r.over_16_6, r.over_33, ("%.0f" % r.draws_avg) if r.has("draws_avg") else "",
