@@ -266,6 +266,8 @@ func describe() -> Array[String]:
 		lines.append(sl)
 	match kind:
 		"cinder":
+			if id == "glede" or id == "smoor":
+				lines.append(GameData.text("tip_cinder_" + id))
 			lines.append(GameData.text("tip_cinder_req") % req_level())
 			lines.append(GameData.text("tip_cinder"))
 			for ctx: String in ["weapon", "armour", "offhand"]:

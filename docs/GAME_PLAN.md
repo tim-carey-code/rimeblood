@@ -435,9 +435,9 @@ Coals that never go out, giving a fixed bonus by slot. **The ladder (PROPOSED), 
 | 7 | **Ashbrand** | 8 | 262 (5.9%) | Hits burn: 20% of the hit as fire over 3 s | +5% run speed | +8% block |
 | 8 | **Glede** | 9 | 210 (4.7%) | +10% cast speed | +2 life per second | +10% cast speed |
 | 9 | **Smoor** | 11 | 168 (3.8%) | Hits slow 15% for 2 s | +10% Rot resistance | Same |
-| 10 | **Bale** | 12 | 134 (3.0%) | +20% damage to the Hollowed | +5% all resistances | Same |
+| 10 | **Balefire** | 12 | 134 (3.0%) | +20% damage to the Hollowed | +5% all resistances | Same |
 
-The weights sum to 4,463. Bale is 1 in 33, but only at ilvl 10 or more: the Barrows, the Gnawing Hall and the Whiteout.
+The weights sum to 4,463. Balefire is 1 in 33, but only at ilvl 10 or more: the Barrows, the Gnawing Hall and the Whiteout.
 
 ### Forgings: the exact rule
 
@@ -450,9 +450,9 @@ It keeps the base's damage or defence (with any Fine bonus), each Cinder's own b
 | **Banked Fire** | Lancet or dagger, 2 | Tallow → Soot | 4 | +5–13% damage, +3 Warmth per kill, +10% cast speed. On a Gutting Lancet, with Soot and the implicit: **+16–24% to Blood spells (average +20%)** |
 | **Snowblind** | Helm, 2 | Wick → Soot | 6 | +1 all skills, +20% Defence, +2 light radius, +10% cold resistance |
 | **Longhouse** | Body, 3 | Flint → Soot → Wick | 6 | +50–70% Defence, +10% all resistances, +2 life per second, attackers take 4–8 |
-| **Barrow-Song** | Staff, 4 | Char → Glede → Tallow → Bale | 12 | +2 all skills, +20–30% Blood damage, +20% cast speed; kills have a 25% chance to burst like Red Thaw |
+| **Barrow-Song** | Staff, 4 | Char → Glede → Tallow → Balefire | 12 | +2 all skills, +20–30% Blood damage, +20% cast speed; kills have a 25% chance to burst like Red Thaw |
 
-**Barrow-Song is the long chase:** a 4-socket staff (ilvl 13+) and a Bale. In Whiteout farming at level 10–11, a Frozen staff (ilvl +3) thaws into a 4-socket Fine staff about 0.15 times per 30 minutes, and a Bale drops about once an hour: **about 3–4 hours**.
+**Barrow-Song is the long chase:** a 4-socket staff (ilvl 13+) and a Balefire. In Whiteout farming at level 10–11, a Frozen staff (ilvl +3) thaws into a 4-socket Fine staff about 0.15 times per 30 minutes, and a Balefire drops about once an hour: **about 3–4 hours**.
 
 **Why white bases stay valuable:** Forgings need Plain or Fine bases with exact socket counts; base stats carry over; you can rebuild on a better base; Frozen whites thaw as Fine with high socket rolls; and Pierce is costly, so a base that *drops* socketed is still a find. The Default filter keeps them visible.
 
