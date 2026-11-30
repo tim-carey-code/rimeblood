@@ -157,8 +157,8 @@ func run() -> void:
 	check(heard().has("ui_stoke"), "sound: stoking plays ui_stoke")
 	await pad("Y")
 	check(heard().has("ui_error"), "sound: stoking nothing (one Peat) plays ui_error")
-	await pad("right", 12)
-	check(view.cursor.area == "side" or view.cursor.area == "stoke", "right from the backpack's edge reaches the side panel")
+	await pad("left", 12)
+	check(view.cursor.area == "side" or view.cursor.area == "stoke", "left from the backpack's edge reaches the side panel (column A, UI overhaul S2)")
 	if view.cursor.area == "stoke":
 		await pad("up")
 	view.set_cursor("side", Vector2i(0, 0))

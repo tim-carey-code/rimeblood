@@ -23,5 +23,16 @@
 	"hint_drop_feet": "Drop at your feet",
 	"hint_socket": "Socket",
 	"hint_side_panel": "Side panel",
-	"hint_shop_pair": "Backpack / Stock"
+	"hint_shop_pair": "Backpack / Stock",
+	"inv_equipped": "Equipped",
+	"inv_doll_class": "%s · level %d",
+	"inv_pack_info": "%d gold  ·  %d cells free",
+	"inv_card_empty": "Nothing here",
+	"stat_life": "Life",
+	"stat_defence": "Defence",
+	"inv_defence_stops": "%d (stops %d%%)",
+	"res_fire": "Fire",
+	"res_cold": "Cold",
+	"res_blood": "Blood",
+	"res_rot": "Rot"
 }

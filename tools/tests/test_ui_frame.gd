@@ -1,7 +1,9 @@
 extends "res://tools/tests/test_inventory.gd"
 ## The UI overhaul (docs/planning/UI_OVERHAUL_SPEC.md §13), slice by slice, through real joypad events on the tests'
 ## private pad (the pad helpers are test_inventory's): S1 the frame shell (top bar, hint bar from the bindings, the
-## 1920 x 1080 reference scaled to the window, 92% panels, the texture slots). Uses only user://test_* saves. Run:
+## 1920 x 1080 reference scaled to the window, 92% panels, the texture slots); S2 the inventory's zones at 64 px, the
+## D2 / PoE paper doll and focus memory (test_inventory drives every shipped action on the new layout). Uses only
+## user://test_* saves. Run:
 ##   godot --headless --audio-driver Dummy --fixed-fps 60 --path . res://tools/tests/test_ui_frame.tscn
 
 const UI_SAVE := "user://test_ui_frame_save.json"
@@ -14,6 +16,7 @@ func run() -> void:
 	view = strip.menu.inventory
 	hero.state.level = 6
 	await _s1_frame()
+	await _s2_inventory()
 	CharacterState.delete_save(UI_SAVE)
 
 # --- S1: the frame shell ------------------------------------------------------------------------------
@@ -101,6 +104,98 @@ func _s1_frame() -> void:
 	check(slots_ok, "every texture slot (%d) has its code placeholder at its documented size" % UiSkin.SLOTS.size())
 	await pad("B")
 	check(not menu.is_open(), "(cleanup) B closes the menu")
+
+# --- S2: the inventory's zones, the paper doll, focus memory --------------------------------------------
+
+func _s2_inventory() -> void:
+	var menu := strip.menu
+	var st := hero.state
+	st.backpack.clear()
+	await pad("Start")
+	var origin := view.get_global_rect().position
+	check(origin == GameMenu.BODY.position, "(setup) the inventory fills the body at (32, 100)")
+	var zones := {"A side panel": [InventoryView.SIDE_RECT, Rect2(32, 100, 600, 720)], "C detail card": [InventoryView.CARD_RECT, Rect2(1320, 100, 568, 720)],
+		"B doll": [InventoryView.DOLL_RECT, Rect2(656, 100, 640, 440)], "D status strip": [InventoryView.STATUS_RECT, Rect2(656, 862, 1232, 108)]}
+	for z: String in zones:
+		var r: Rect2 = zones[z][0]
+		check(Rect2(r.position + origin, r.size) == zones[z][1], "zone %s at %s on the 1920 x 1080 frame" % [z, zones[z][1]])
+	check(InventoryView.C == 64.0 and view.cell_rect("pack", Vector2i(9, 3)) == Rect2(InventoryView.PACK_ORIGIN + Vector2(9, 3) * 64.0, Vector2(64, 64)),
+		"S2 backpack cells are 64 px (D7): 10 x 4 = 640 x 256")
+	check(InventoryView.PACK_RECT.encloses(Rect2(InventoryView.PACK_ORIGIN, Vector2(640, 256))), "the backpack grid sits inside its panel")
+	# The paper doll in the D2 / PoE arrangement (UI_STYLE_SHEET "Paper doll slots").
+	var d := func(sl: String) -> Rect2: return InventoryView.doll_rect(sl)
+	var inside := true
+	var overlap := false
+	var keys := InventoryView.DOLL.keys()
+	for i in keys.size():
+		var ri: Rect2 = d.call(keys[i])
+		inside = inside and InventoryView.DOLL_RECT.encloses(ri) and ri.size == Vector2(InventoryView.DOLL[keys[i]][1]) * 64.0
+		for j in range(i + 1, keys.size()):
+			overlap = overlap or ri.intersects(d.call(keys[j]))
+	check(inside and not overlap and keys.size() == 10, "the 10 doll slots, at 64 px cells, fit the doll panel and never overlap")
+	var helm: Rect2 = d.call("helm")
+	var body: Rect2 = d.call("body")
+	var belt: Rect2 = d.call("belt")
+	check(helm.end.y <= body.position.y and is_equal_approx(helm.get_center().x, body.get_center().x) and is_equal_approx(belt.get_center().x, body.get_center().x)
+		and belt.position.y >= body.end.y, "helm over the head, body over the chest, belt at the waist: one centre column")
+	check(d.call("amulet").position.x >= helm.end.x and d.call("amulet").end.y <= body.position.y + 8.0, "the amulet is right of the helm, at the neck")
+	check(d.call("main_hand").end.x <= body.position.x and d.call("off_hand").position.x >= body.end.x and d.call("main_hand").size == Vector2(128, 256),
+		"the weapons stand left and right of the body (tall 2 x 4 boxes)")
+	check(d.call("ring_l").end.x <= belt.position.x and d.call("ring_r").position.x >= belt.end.x and d.call("ring_l").position.y == belt.position.y,
+		"the rings sit either side of the belt")
+	check(d.call("gloves").position.y >= d.call("main_hand").end.y and d.call("gloves").end.x <= body.position.x
+		and d.call("boots").position.y >= d.call("off_hand").end.y and d.call("boots").position.x >= body.end.x, "gloves bottom left, boots bottom right")
+	# The figure behind the slots: headless runs draw the silhouette; the live render builds from the hero's own model.
+	check(view._figure == null, "headless: no viewport render (the silhouette is drawn)")
+	var fig := DollFigure.new()
+	add_child(fig)
+	var built := fig.build(hero.model_scene, Vector2i(628, 428))
+	var masked := false
+	if built:
+		for n in fig.model.find_children("Mask", "MeshInstance3D"):
+			masked = true
+	check(built and fig.ready_ok and fig.size == Vector2i(628, 428) and masked and fig.transparent_bg, "the doll figure builds from the hero's model (the masked Leechwright) on a transparent viewport")
+	fig.queue_free()
+	# S2.1 focus memory: the backpack's bottom-right, then Character and back.
+	view.set_cursor("pack", Vector2i(0, 0))
+	await pad("right", 9)
+	await pad("down", 3)
+	check(view.cursor.area == "pack" and at() == Vector2i(9, 3), "(setup) the d-pad reaches the backpack's bottom-right (%s)" % str(at()))
+	await pad("RB")
+	check(menu.tabs.current_tab == GameMenu.TAB_CHARACTER, "(setup) RB to Character")
+	await pad("LB")
+	check(menu.tabs.current_tab == GameMenu.TAB_INVENTORY and view.cursor.area == "pack" and at() == Vector2i(9, 3),
+		"S2.1 switch to Character and back: the cursor is where you left it (%s)" % str(at()))
+	await pad("B")
+	await pad("Start")
+	check(menu.is_open() and view.cursor.area == "pack" and at() == Vector2i(9, 3), "close and reopen the menu: still there")
+	# Each side panel remembers its own cell (the stash's tabs, the pot).
+	await pad("B")
+	strip.open_stash()
+	await frames(2)
+	view.set_cursor("side", Vector2i(3, 2))
+	await pad("right")
+	check(view.cursor.area == "side" and at() == Vector2i(4, 2) and view.side == "stash", "(setup) in the stash at (4, 2)")
+	await pad("RT")
+	check(view.side == "pot" and view.cursor.area == "side" and at() == Vector2i(0, 0), "RT to the Hearth-Pot: its own first cell")
+	await pad("down")
+	await pad("LT")
+	check(view.side == "stash" and view.cursor.area == "side" and at() == Vector2i(4, 2), "LT back to the stash: its remembered cell (4, 2)")
+	await pad("RT")
+	check(view.side == "pot" and at() == Vector2i(0, 1), "and the pot remembers (0, 1)")
+	check(view.remembered("pack").get("key") == Vector2i(9, 3), "the backpack's cell is kept while on a side panel (%s)" % str(view.remembered("pack")))
+	await pad("B")
+	# Mouse: hover and click land on the 64 px cells at their new place.
+	var ring := st.new_item(Item.make_equip("ring", "magic", 1))
+	ring.affixes = [{"id": "of_marrow", "rank": 0, "value": 1}]
+	st.backpack.place(ring, Vector2i(5, 2))
+	await press_key_action("inventory")
+	await _mouse_event(InventoryView.PACK_ORIGIN + Vector2(5.5, 2.5) * InventoryView.C)
+	check(view.cursor.area == "pack" and at() == Vector2i(5, 2) and view.cursor_item() == ring, "hovering a 64 px backpack cell moves the cursor to it")
+	await _mouse_event(InventoryView.doll_rect("boots").get_center())
+	check(view.cursor.area == "doll" and view.cursor.key == "boots", "hovering the boots slot (bottom right) focuses it")
+	await press_key_action("inventory")
+	check(not menu.is_open(), "(cleanup) I closes the menu")
 
 func _mouse_at(c: Control, local: Vector2, button := MOUSE_BUTTON_NONE) -> void:
 	var gp := c.get_global_transform_with_canvas() * local

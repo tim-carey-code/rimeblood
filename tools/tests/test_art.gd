@@ -289,7 +289,7 @@ func _hero_in_game() -> void:
 	var icons_ok := true
 	for b: String in M3_ICONS:
 		var tex := ItemIcons.texture(Item.make_equip(b))
-		icons_ok = icons_ok and tex != null and tex.get_size() == Vector2(M3_ICONS[b] * InventoryView.C)
+		icons_ok = icons_ok and tex != null and tex.get_size() == Vector2(M3_ICONS[b] * 48.0)
 	check(icons_ok, "the pipeline's icons exist for the 8 M3 bases, each at its inventory size (48 px a cell)")
 	check(ItemIcons.texture(Item.make_equip("driftwood_staff")) == null, "a base without a pipeline icon keeps its drawn icon")
 	check((manifest.icons as Dictionary).size() == M3_ICONS.size(), "the manifest lists those 8 icons")

@@ -80,7 +80,7 @@ combiner is the **Hearth-Pot**.
   (M3's boss clip review), `player/`, `fx/`
 - `scripts/` per-feature nodes: `player/` (`Player`, `LeechwrightSkills`), `camera/` (fixed ARPG camera),
   `enemies/` (`Enemy`, `EnemyDef`), `skills/` (the M0 area burst, bench only), `world/` (`GameWorld` and its
-  `Strip` and `Arena`), `ui/` (`GameHud`, `GameMenu`, `InventoryView`, `ItemIcons`; the UI overhaul's `UiSkin` (one Theme, texture slots in `assets/ui/`, see its README), `MenuTopBar`, `HintBar`), `world/ground_items.gd` (drops, labels,
+  `Strip` and `Arena`), `ui/` (`GameHud`, `GameMenu`, `InventoryView`, `ItemIcons`; the UI overhaul's `UiSkin` (one Theme, texture slots in `assets/ui/`, see its README), `MenuTopBar`, `HintBar`, `DollFigure` (the Leechwright rendered behind the paper doll)), `world/ground_items.gd` (drops, labels,
   beams, sounds), `player/hero_gear.gd` (gear on the hand and head sockets, tints), `enemies/chain_lash.gd` (the
   Sledge-Hound's code-driven chain lash), `viewer/` (the hound viewer)
 - `systems/` game-wide logic: `tuning.gd` (autoload), `rules.gd`, `character_state.gd` (the saved hero: gear,
@@ -176,7 +176,8 @@ Test scenes (each runs headless: `godot --headless --audio-driver Dummy --fixed-
   and deletes nothing, storm packs (level + 2, +30%, XP, Cinders, Frozen), the look and outlines following the hero, the
   elite every 2 minutes with no duplicate after a zone change or a reload, the map's line, the `whiteout` practice start
 - `tools/tests/test_ui_frame.tscn` (UI overhaul, `docs/planning/UI_OVERHAUL_SPEC.md` §13): S1 the frame shell (top bar, tabs
-  wrap, hint bar from the live bindings and a remap, the 1920 x 1080 reference at 2560 x 1440, the Theme and its texture slots)
+  wrap, hint bar from the live bindings and a remap, the 1920 x 1080 reference at 2560 x 1440, the Theme and its texture slots);
+  S2 the inventory's zones at 64 px cells, the D2 / PoE paper doll (and its figure), focus memory per zone
 - `tools/tests/test_art.tscn` (M3): the pipeline's hero and hound as Godot imports them against `assets/art/manifest.json`, sockets, every clip moving the skeleton, the 3 weapons and the helm on and off through the inventory, tints on their slots only, the icons, the hound viewer's keys and the chain lash
 
 Test rules: tests extend `tools/tests/test_base.gd`, print `PASS`/`FAIL` lines and exit with the failure count.

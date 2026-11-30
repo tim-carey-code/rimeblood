@@ -201,8 +201,16 @@ static func _mirrored(slot: String, fx: bool, fy: bool) -> Texture2D:
 	return _tex[key]
 
 ## An item slot box (the same bone-cornered frame everywhere; the rarity border is drawn on top by the caller).
-static func draw_slot(ci: CanvasItem, r: Rect2) -> void:
-	ci.draw_style_box(box("slot_frame"), r)
+static func draw_slot(ci: CanvasItem, r: Rect2, see_through := false) -> void:
+	ci.draw_style_box(_see_through_slot() if see_through else box("slot_frame"), r)
+
+## The slot frame at 75% (the paper doll's slots, so the dimmed figure behind them reads through).
+static func _see_through_slot() -> StyleBoxTexture:
+	if not _boxes.has("slot_frame:see"):
+		var sb := box("slot_frame").duplicate() as StyleBoxTexture
+		sb.modulate_color = Color(1, 1, 1, 0.75)
+		_boxes["slot_frame:see"] = sb
+	return _boxes["slot_frame:see"]
 
 ## The focus: a hearth-orange rim with a dashed, ember-flecked outline outside it (style sheet 6).
 static func draw_focus(ci: CanvasItem, r: Rect2, dim := false) -> void:

@@ -12,19 +12,33 @@ extends Control
 
 signal message(text: String)
 
-const C := 48.0
-const DOLL_ORIGIN := Vector2(24, 60)
-## slot -> [position in cells from the doll origin, size in cells]
+## S2 of the UI overhaul (UI_OVERHAUL_SPEC §5.1): the zones on the 1920 x 1080 frame, in this view's own coordinates
+## (the view sits in the menu body at (32, 100)): A the side panel, B the paper doll and the backpack below it, C the
+## detail card, D the status strip. Backpack and doll cells are 64 px (D7); a side grid 10 cells wide (stash, shop) is
+## 56 px so it fits column A. Each zone remembers its last cell (focus memory, spec §2.1) for the session.
+const C := 64.0
+const SIDE_RECT := Rect2(0, 0, 600, 720)
+const DOLL_RECT := Rect2(624, 0, 640, 440)
+const PACK_RECT := Rect2(624, 452, 640, 300)
+const CARD_RECT := Rect2(1288, 0, 568, 720)
+const STATUS_RECT := Rect2(624, 762, 1232, 108)
+const DOLL_ORIGIN := Vector2(624, 36)
+## The doll in the classic D2 / PoE arrangement (UI_STYLE_SHEET "Paper doll slots"): helm over the head, amulet at the
+## neck, body over the chest, weapons left and right, rings either side of the belt, gloves bottom left, boots bottom
+## right. slot -> [position in cells from the doll origin, size in cells]
 const DOLL := {
-	"helm": [Vector2(3, 0), Vector2i(2, 2)], "amulet": [Vector2(5.4, 0.5), Vector2i(1, 1)],
-	"main_hand": [Vector2(0, 2), Vector2i(2, 4)], "body": [Vector2(3, 2.4), Vector2i(2, 3)], "off_hand": [Vector2(6, 2), Vector2i(2, 4)],
-	"ring_l": [Vector2(1.9, 5.8), Vector2i(1, 1)], "belt": [Vector2(3, 5.8), Vector2i(2, 1)], "ring_r": [Vector2(5.1, 5.8), Vector2i(1, 1)],
-	"gloves": [Vector2(0, 6.4), Vector2i(2, 2)], "boots": [Vector2(6, 6.4), Vector2i(2, 2)],
+	"helm": [Vector2(4, 0), Vector2i(2, 2)], "amulet": [Vector2(6.3, 0.5), Vector2i(1, 1)],
+	"main_hand": [Vector2(0.6, 0), Vector2i(2, 4)], "body": [Vector2(4, 2.1), Vector2i(2, 3)], "off_hand": [Vector2(7.4, 0), Vector2i(2, 4)],
+	"ring_l": [Vector2(2.85, 5.2), Vector2i(1, 1)], "belt": [Vector2(4, 5.2), Vector2i(2, 1)], "ring_r": [Vector2(6.15, 5.2), Vector2i(1, 1)],
+	"gloves": [Vector2(0.6, 4.2), Vector2i(2, 2)], "boots": [Vector2(7.4, 4.2), Vector2i(2, 2)],
 }
-const PACK_ORIGIN := Vector2(24, 500)
-const SIDE_ORIGIN := Vector2(560, 60)
-const TIP_ORIGIN := Vector2(1090, 60)
-const STOKE_SIZE := Vector2(144, 44)
+## The faint outline icon an empty doll slot shows (the item type).
+const DOLL_HINT := {"helm": "wool_hood", "amulet": "amulet", "main_hand": "gutting_lancet", "body": "quilted_coat", "off_hand": "clay_vessel",
+	"ring_l": "ring", "ring_r": "ring", "belt": "rope_belt", "gloves": "mittens", "boots": "fur_boots"}
+const PACK_ORIGIN := Vector2(624, 488)
+const SIDE_ORIGIN := Vector2(20, 64)
+const TIP_ORIGIN := Vector2(1312, 40)
+const STOKE_SIZE := Vector2(192, 52)
 const REPEAT_DELAY := 0.32
 const REPEAT_EVERY := 0.1
 const DIRS := {"inv_up": Vector2i(0, -1), "inv_down": Vector2i(0, 1), "inv_left": Vector2i(-1, 0), "inv_right": Vector2i(1, 0)}
@@ -46,8 +60,12 @@ var _repeat_t := 0.0
 var _mouse_mode := false
 var _mouse_pos := Vector2.ZERO
 var _msg_t := 0.0
-var _shop_pack := Vector2i.ZERO
-var _shop_stock := Vector2i.ZERO
+## Focus memory: zone ("doll", "pack", or a side panel id) -> the cursor last there. Session only, never saved.
+var _memory := {}
+var _last_cursor := {"area": "pack", "key": Vector2i.ZERO}   ## where the cursor was when the menu closed
+var _figure: DollFigure                 ## the Leechwright behind the doll's slots (null headless: a silhouette is drawn)
+var _figure_tex: Texture2D              ## assets/ui/doll_figure.png when present
+var _figure_tried := false
 const MAT_COLS := 8                 ## the material tab: one slot per material, 8 a row (M4a)
 var _mat_grid := InventoryGrid.new(MAT_COLS, 3)   ## empty: the cursor walks it; the counts live in the shared stash
 var _armed := false                 ## A / X / Y act only after being released once since opening (the A that
@@ -57,7 +75,7 @@ func _ready() -> void:
 	rng.randomize()
 	focus_mode = Control.FOCUS_ALL
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	custom_minimum_size = Vector2(1600, 800)
+	custom_minimum_size = Vector2(1856, 880)
 	_build_nodes()
 
 func state() -> CharacterState:
@@ -101,6 +119,14 @@ func grid(area: String) -> InventoryGrid:
 func _origin(area: String) -> Vector2:
 	return PACK_ORIGIN if area == "pack" else SIDE_ORIGIN
 
+## The cell size of an area: 64 px, or 56 for a side grid too wide for column A at 64 (the stash, the shop).
+func cs(area: String) -> float:
+	if area == "side":
+		var g := grid("side")
+		if g and g.width * C > SIDE_RECT.size.x - 2 * SIDE_ORIGIN.x:
+			return 56.0
+	return C
+
 func _build_nodes() -> void:
 	_nodes = []
 	for s: String in DOLL:
@@ -113,7 +139,7 @@ func _build_nodes() -> void:
 			continue
 		for y in g.height:
 			for x in g.width:
-				_nodes.append({"area": area, "key": Vector2i(x, y), "rect": Rect2(_origin(area) + Vector2(x, y) * C, Vector2(C, C))})
+				_nodes.append({"area": area, "key": Vector2i(x, y), "rect": cell_rect(area, Vector2i(x, y))})
 	if side == "pot":
 		_nodes.append({"area": "stoke", "key": "stoke", "rect": stoke_rect()})
 
@@ -122,14 +148,16 @@ static func doll_rect(slot: String) -> Rect2:
 	return Rect2(DOLL_ORIGIN + (d[0] as Vector2) * C, Vector2(d[1]) * C)
 
 func stoke_rect() -> Rect2:
-	return Rect2(SIDE_ORIGIN + Vector2(0, CharacterState.POT.y * C + 16), STOKE_SIZE)
+	return Rect2(SIDE_ORIGIN + Vector2(0, CharacterState.POT.y * C + 20), STOKE_SIZE)
 
 func cell_rect(area: String, cell: Vector2i) -> Rect2:
-	return Rect2(_origin(area) + Vector2(cell) * C, Vector2(C, C))
+	var c := cs(area)
+	return Rect2(_origin(area) + Vector2(cell) * c, Vector2(c, c))
 
 func item_rect(area: String, it: Item) -> Rect2:
 	var g := grid(area)
-	return Rect2(_origin(area) + Vector2(g.pos_of(it)) * C, Vector2(it.size()) * C)
+	var c := cs(area)
+	return Rect2(_origin(area) + Vector2(g.pos_of(it)) * c, Vector2(it.size()) * c)
 
 func cursor_rect() -> Rect2:
 	match cursor.area:
@@ -166,17 +194,22 @@ func open(panel := "pot") -> void:
 	elif panel == "stash" or panel == "shop":
 		sides.append(panel)
 	side = panel if sides.has(panel) else "pot"
-	cursor = {"area": "pack", "key": Vector2i.ZERO}
-	_shop_pack = Vector2i.ZERO
-	_shop_stock = Vector2i.ZERO
 	_armed = false
 	drop_armed = null
 	_build_nodes()
+	# Focus memory: back where the cursor was when the menu closed (a side panel's own last cell if it was on one).
+	var last := _last_cursor
+	if last.area == "side" or last.area == "stoke":
+		last = _memory.get(side, {"area": "side", "key": Vector2i.ZERO})
+	_restore(last)
 	queue_redraw()
 
 ## Puts a held item back and leaves the shop. Called when the menu closes.
 func close() -> void:
 	cancel()
+	_last_cursor = cursor.duplicate()
+	if _figure:
+		_figure.set_live(false)
 	if active and (side == "stash" or side == "materials" or side.begins_with("shared_")):
 		sound("ui_chest_close")
 	if strip():
@@ -187,9 +220,9 @@ func cycle_side(step: int) -> void:
 		sound("ui_tab")
 	var i := sides.find(side)
 	side = sides[wrapi(i + step, 0, sides.size())]
-	if cursor.area == "side" or cursor.area == "stoke":
-		cursor = {"area": "side", "key": Vector2i.ZERO}
 	_build_nodes()
+	if cursor.area == "side" or cursor.area == "stoke":
+		_restore(_memory.get(side, {"area": "side", "key": Vector2i.ZERO}))
 	queue_redraw()
 
 func panel_trigger(step: int) -> void:
@@ -198,20 +231,51 @@ func panel_trigger(step: int) -> void:
 		return
 	_mouse_mode = false
 	drop_armed = null
-	if cursor.area == "pack":
-		_shop_pack = cursor.key
-	elif cursor.area == "side" and side == "shop":
-		_shop_stock = cursor.key
+	_remember()
 	if side != "shop":
 		cycle_side(sides.find("shop") - sides.find(side))
 	if step < 0:
-		set_cursor("pack", _shop_pack)
+		_restore(_memory.get("pack", {"area": "pack", "key": Vector2i.ZERO}))
 	else:
-		set_cursor("side", _shop_stock)
+		_restore(_memory.get("shop", {"area": "side", "key": Vector2i.ZERO}))
 
 
 func set_cursor(area: String, key: Variant) -> void:
 	cursor = {"area": area, "key": key}
+	_remember()
+	queue_redraw()
+
+## The zone a cursor is in for focus memory: "doll", "pack" or the side panel's id (the Stoke button is the pot's).
+func zone_of(c: Dictionary) -> String:
+	match c.area:
+		"doll", "pack": return c.area
+	return side
+
+func _remember() -> void:
+	_memory[zone_of(cursor)] = cursor.duplicate()
+
+## The cursor remembered for `zone` ({} if none).
+func remembered(zone: String) -> Dictionary:
+	return _memory.get(zone, {})
+
+## Puts the cursor at `c` if it is still a valid spot (a cell inside its grid, a doll slot, the Stoke button), else at
+## the zone's first cell.
+func _restore(c: Dictionary) -> void:
+	var ok := false
+	match c.get("area", ""):
+		"doll": ok = DOLL.has(c.key)
+		"stoke": ok = side == "pot"
+		"pack", "side":
+			var g := grid(c.area)
+			var k: Variant = c.key
+			ok = g != null and k is Vector2i and k.x >= 0 and k.y >= 0 and k.x < g.width and k.y < g.height
+	if ok:
+		cursor = {"area": c.area, "key": c.key}
+	elif c.get("area", "") == "side" or c.get("area", "") == "stoke":
+		cursor = {"area": "side", "key": Vector2i.ZERO}
+	else:
+		cursor = {"area": "pack", "key": Vector2i.ZERO}
+	_remember()
 	queue_redraw()
 
 # --- Input --------------------------------------------------------------------------------------
@@ -268,6 +332,7 @@ func _gui_input(event: InputEvent) -> void:
 		var n := node_at(event.position)
 		if not n.is_empty():
 			cursor = {"area": n.area, "key": n.key}
+			_remember()
 		accept_event()
 	elif event is InputEventMouseButton and event.pressed:
 		_mouse_mode = true
@@ -282,6 +347,7 @@ func _gui_input(event: InputEvent) -> void:
 			accept_event()
 			return
 		cursor = {"area": n.area, "key": n.key}
+		_remember()
 		if event.button_index == MOUSE_BUTTON_LEFT:
 			select()
 		elif event.button_index == MOUSE_BUTTON_RIGHT:
@@ -302,13 +368,16 @@ func side_tab_at(p: Vector2) -> String:
 			return sd
 	return ""
 
+const TAB_FS := 15
+
+## A side panel's tab in column A's header (between the LT and RT glyphs).
 func side_tab_rect(sd: String) -> Rect2:
-	var x := SIDE_ORIGIN.x
+	var x := SIDE_RECT.position.x + 20.0 + (UiSkin.glyph_width("LT", 28.0) + 12.0 if sides.size() > 1 else 0.0)
 	for other: String in sides:
-		var w := 9.5 * panel_name(other).length()
+		var w := UiSkin.text_width(panel_name(other), TAB_FS) + 12.0
 		if other == sd:
-			return Rect2(Vector2(x, SIDE_ORIGIN.y - 36), Vector2(w, 28))
-		x += 14 + w
+			return Rect2(Vector2(x, SIDE_RECT.position.y + 14), Vector2(w, 34))
+		x += 2 + w
 	return Rect2()
 
 func node_at(p: Vector2) -> Dictionary:
@@ -336,6 +405,7 @@ func move(dir: Vector2i) -> void:
 			if dir.y < 0: next.y = p.y - 1
 		if next.x >= 0 and next.y >= 0 and next.x < g.width and next.y < g.height:
 			cursor.key = next
+			_remember()
 			queue_redraw()
 			return
 	var from := cursor_rect().get_center()
@@ -359,6 +429,7 @@ func move(dir: Vector2i) -> void:
 			best = n
 	if not best.is_empty():
 		cursor = {"area": best.area, "key": best.key}
+		_remember()
 		queue_redraw()
 
 # --- Actions ------------------------------------------------------------------------------------
@@ -601,8 +672,7 @@ func use_action() -> void:
 	if it and it.kind == "potion" and (cursor.area == "pack" or (cursor.area == "side" and side != "shop")):
 		_drink(it, grid(cursor.area))
 	elif side == "shop":
-		if cursor.area == "side":
-			_shop_stock = cursor.key
+		_remember()
 		cycle_side(sides.find("pot") - sides.find(side))
 	elif side == "pot":
 		stoke()
@@ -717,71 +787,156 @@ func cancel() -> bool:
 # --- Drawing ------------------------------------------------------------------------------------
 
 func _font() -> Font:
-	return ThemeDB.fallback_font
+	return UiSkin.font()
 
-func _text(p: Vector2, t: String, col := Color(0.88, 0.86, 0.82), size := 16) -> void:
-	draw_string(_font(), p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col)
+func _text(p: Vector2, t: String, col := UiSkin.TEXT, size := 18, width := -1.0) -> void:
+	draw_string(_font(), p, t, HORIZONTAL_ALIGNMENT_LEFT, width, size, col)
 
-func _frame(r: Rect2, it: Item) -> void:
-	draw_rect(r.grow(-2), Color(0.06, 0.06, 0.07, 0.95))
+## An item in its box: the slot frame, the icon, the rarity border.
+func _frame(r: Rect2, it: Item, see_through := false) -> void:
+	UiSkin.draw_slot(self, r, see_through)
 	if it:
-		ItemIcons.draw(self, it, r.grow(-6))
-		draw_rect(r.grow(-2), it.colour(), false, 2.0)
-		_socket_pips(r.position + Vector2(6, r.size.y - 9), it)
-	else:
-		draw_rect(r.grow(-2), Color(0.25, 0.25, 0.28), false, 1.0)
+		ItemIcons.draw(self, it, r.grow(-7))
+		draw_rect(r.grow(-1.5), it.colour(), false, 2.0)
+		_socket_pips(r, it)
 
-func _socket_pips(at: Vector2, it: Item) -> void:
+## Socket pips along the item's bottom edge, left to right in socket order.
+func _socket_pips(r: Rect2, it: Item) -> void:
 	for i in it.sockets:
 		var filled := i < it.socketed.size()
-		var r := Rect2(at + Vector2(i * 7, 0), Vector2(5, 5))
-		draw_rect(r.grow(1), Color(0.05, 0.05, 0.06))
-		draw_rect(r, Color(1, 0.9, 0.65), filled)
-
+		var pr := Rect2(r.position + Vector2(6 + i * 9, r.size.y - 11), Vector2(6, 6))
+		draw_rect(pr.grow(1), Color(0.05, 0.05, 0.06))
+		draw_rect(pr, Color(1, 0.9, 0.65), filled)
 
 func _draw() -> void:
 	if world == null:
 		return
 	var st := state()
-	_text(DOLL_ORIGIN + Vector2(0, -16), GameData.text("menu_inventory"), Color(0.95, 0.9, 0.8), 20)
+	# The five zones, each a hide panel with bone corners (the one red vein: column A's top-left corner).
+	UiSkin.draw_panel(self, SIDE_RECT, true, true)
+	UiSkin.draw_panel(self, DOLL_RECT)
+	UiSkin.draw_panel(self, PACK_RECT)
+	UiSkin.draw_panel(self, CARD_RECT)
+	UiSkin.draw_panel(self, STATUS_RECT)
+	_draw_doll(st)
+	UiSkin.draw_header(self, PACK_RECT.position + Vector2(20, 28), GameData.text("panel_backpack"), 22)
+	var free := st.backpack.width * st.backpack.height
+	for e: Dictionary in st.backpack.entries():
+		free -= (e.item as Item).size().x * (e.item as Item).size().y
+	var info := GameData.text("inv_pack_info") % [st.gold, free]
+	_text(Vector2(PACK_RECT.end.x - 20 - UiSkin.text_width(info, 17), PACK_RECT.position.y + 27), info, UiSkin.DIM, 17)
+	_draw_grid("pack")
+	_draw_side()
+	_draw_status(st)
+	# The cursor and the held item.
+	var cr := cursor_rect()
+	UiSkin.draw_focus(self, cr)
+	if held:
+		var c := cs(cursor.area) if cursor.area == "side" else C
+		var hr := Rect2(cr.position + Vector2(12, 12), Vector2(held.size()) * c)
+		if _mouse_mode:
+			hr.position = _mouse_pos - Vector2(c, c) * 0.5
+		draw_rect(hr, Color(0.04, 0.05, 0.06, 0.85))
+		ItemIcons.draw(self, held, hr.grow(-7))
+		draw_rect(hr, held.colour(), false, 2.0)
+	_draw_tooltip()
+
+## Zone B: the paper doll. The figure stands dimmed behind the slots with the hearth glow behind it (style sheet).
+func _draw_doll(st: CharacterState) -> void:
+	UiSkin.draw_header(self, DOLL_RECT.position + Vector2(20, 28), GameData.text("inv_equipped"), 22)
+	var cls := GameData.text("inv_doll_class") % [GameData.text("class_leechwright"), st.level]
+	_text(Vector2(DOLL_RECT.end.x - 20 - UiSkin.text_width(cls, 16), DOLL_RECT.position.y + 26), cls, UiSkin.DIM, 16)
+	var centre := Vector2(DOLL_ORIGIN.x + 5.0 * C, DOLL_ORIGIN.y + 3.0 * C)
+	var gs := 420.0
+	draw_texture_rect(UiSkin.texture("hearth_glow"), Rect2(centre - Vector2(gs, gs) * 0.5, Vector2(gs, gs)), false)
+	_draw_figure()
 	for s: String in DOLL:
 		var r := doll_rect(s)
-		_frame(r, st.equipment.get(s, null))
-		if not st.equipment.has(s):
-			_text(r.position + Vector2(4, 16), GameData.text("slot_" + s), Color(0.45, 0.45, 0.48), 12)
-	_text(PACK_ORIGIN + Vector2(0, -10), "%s    %s %d" % [GameData.text("panel_backpack"), "Gold", st.gold], Color(0.95, 0.9, 0.8), 18)
-	_draw_grid("pack")
+		var it: Item = st.equipment.get(s, null)
+		_frame(r, it, true)
+		if it == null:
+			var ghost := Item.make_equip(DOLL_HINT[s])
+			ItemIcons.draw(self, ghost, r.grow(-10))
+			draw_rect(r.grow(-3), Color(0.035, 0.05, 0.06, 0.72))
+			_text(r.position + Vector2(6, 17), GameData.text("slot_" + s), Color(UiSkin.DIM, 0.85), 13, r.size.x - 8)
+
+## The figure behind the slots: assets/ui/doll_figure.png if present, else the live render of the hero's model, else
+## (headless, or a hero without a model) a plain hooded silhouette.
+func _draw_figure() -> void:
+	_ensure_figure()
+	var dim := Color(0.62, 0.62, 0.66, 0.9)
+	if _figure_tex:
+		var k := (DOLL_RECT.size.y - 10.0) / _figure_tex.get_height()
+		var sz := Vector2(_figure_tex.get_width(), _figure_tex.get_height()) * k
+		draw_texture_rect(_figure_tex, Rect2(Vector2(DOLL_ORIGIN.x + 5.0 * C - sz.x * 0.5, DOLL_RECT.position.y + 6.0), sz), false, dim)
+		return
+	if _figure and _figure.ready_ok:
+		_figure.set_live(active and is_visible_in_tree())
+		draw_texture_rect(_figure.get_texture(), DOLL_RECT.grow(-6), false, dim)
+		return
+	# The silhouette: a hood and mask over a mantle and a long coat, centred on the body column.
+	var cx := DOLL_ORIGIN.x + 5.0 * C
+	var y0 := DOLL_ORIGIN.y
+	var dark := Color(0.13, 0.16, 0.18, 0.9)
+	draw_colored_polygon(PackedVector2Array([Vector2(cx - 44, y0 + 30), Vector2(cx, y0 + 4), Vector2(cx + 44, y0 + 30), Vector2(cx + 50, y0 + 120),
+		Vector2(cx - 50, y0 + 120)]), dark)
+	draw_colored_polygon(PackedVector2Array([Vector2(cx - 120, y0 + 140), Vector2(cx - 50, y0 + 112), Vector2(cx + 50, y0 + 112),
+		Vector2(cx + 120, y0 + 140), Vector2(cx + 100, y0 + 400), Vector2(cx - 100, y0 + 400)]), dark)
+	draw_circle(Vector2(cx, y0 + 66), 22.0, Color(0.78, 0.76, 0.7, 0.55))
+
+func _ensure_figure() -> void:
+	if _figure_tried:
+		return
+	_figure_tried = true
+	if ResourceLoader.exists(DollFigure.OVERRIDE):
+		_figure_tex = load(DollFigure.OVERRIDE)
+		return
+	if DisplayServer.get_name() == "headless" or world == null or world.player.model_scene == null:
+		return
+	_figure = DollFigure.new()
+	_figure.name = "DollFigure"
+	add_child(_figure)
+	if not _figure.build(world.player.model_scene, Vector2i(DOLL_RECT.size - Vector2(12, 12))):
+		_figure.queue_free()
+		_figure = null
+
+## Zone A: the side panel (Hearth-Pot, stash tabs, the shop), its tabs between the LT and RT glyphs.
+func _draw_side() -> void:
+	var pad := world.player.device == Player.Device.PAD
+	if sides.size() > 1 and pad:
+		UiSkin.draw_glyph(self, SIDE_RECT.position + Vector2(18, 17), Bindings.label("inv_prev_panel", true), 28.0)
+		var rt := Bindings.label("inv_next_panel", true)
+		UiSkin.draw_glyph(self, Vector2(SIDE_RECT.end.x - 18 - UiSkin.glyph_width(rt, 28.0), SIDE_RECT.position.y + 17), rt, 28.0)
 	for sd in sides:
-		_text(side_tab_rect(sd).position + Vector2(0, 20), panel_name(sd), Color(1, 0.9, 0.6) if sd == side else Color(0.5, 0.5, 0.52), 18)
+		var r := side_tab_rect(sd)
+		if sd == side:
+			draw_style_box(UiSkin.box("panel_inset"), r)
+			draw_line(Vector2(r.position.x + 6, r.end.y - 2), Vector2(r.end.x - 6, r.end.y - 2), UiSkin.FOCUS, 2.0)
+		_text(Vector2(r.position.x + 6, r.position.y + 23), panel_name(sd), UiSkin.HEAD if sd == side else UiSkin.DIM, TAB_FS)
 	_draw_grid("side")
 	if side == "pot":
 		var sr := stoke_rect()
-		draw_rect(sr, Color(0.25, 0.12, 0.08))
-		draw_rect(sr, Color(0.8, 0.45, 0.25), false, 2.0)
-		_text(sr.position + Vector2(36, 29), GameData.text("pot_stoke"), Color(1, 0.85, 0.6), 18)
-		var ry := SIDE_ORIGIN.y + 10
-		_text(Vector2(SIDE_ORIGIN.x + 170, ry), GameData.text("pot_recipes"), Color(0.95, 0.9, 0.8), 17)
+		UiSkin.draw_chip(self, sr, GameData.text("pot_stoke"), true, 22)
+		if pad:
+			UiSkin.draw_glyph(self, sr.position + Vector2(10, (sr.size.y - 30) * 0.5), Bindings.label("inv_use", true), 30.0)
+		var rx := SIDE_ORIGIN.x + CharacterState.POT.x * C + 28
+		var ry := SIDE_ORIGIN.y + 18
+		UiSkin.draw_header(self, Vector2(rx, ry), GameData.text("pot_recipes"), 20)
 		var lines := [GameData.text("recipe_kindle_up"), GameData.text("recipe_brighten"), GameData.text("recipe_thaw")]
-		for f: String in st.forgings_known:
+		for f: String in state().forgings_known:
 			var fd: Dictionary = GameData.items().forgings[f]
 			var order: Array[String] = []
 			for c: String in fd.order:
 				order.append(GameData.text("cinder_" + c))
 			lines.append(GameData.text("recipe_forging") % [GameData.text("forging_" + f), " -> ".join(order)])
+		var w := SIDE_RECT.end.x - 20 - rx
 		for l: String in lines:
-			ry += 24
-			_text(Vector2(SIDE_ORIGIN.x + 170, ry), l, Color(0.75, 0.72, 0.68), 13)
-	# The cursor and the held item.
-	var cr := cursor_rect()
-	draw_rect(cr.grow(1), Color(1.0, 0.92, 0.6), false, 3.0)
-	if held:
-		var hr := Rect2(cr.position + Vector2(10, 10), Vector2(held.size()) * C)
-		if _mouse_mode:
-			hr.position = _mouse_pos - Vector2(C, C) * 0.5
-		draw_rect(hr, Color(0.06, 0.06, 0.07, 0.8))
-		ItemIcons.draw(self, held, hr.grow(-6))
-		draw_rect(hr, held.colour(), false, 2.0)
-	_draw_tooltip()
+			ry += 14
+			var para := TextParagraph.new()
+			para.width = w
+			para.add_string(l, _font(), 15)
+			para.draw(get_canvas_item(), Vector2(rx, ry), UiSkin.TEXT)
+			ry += para.get_size().y + 4
 
 func _draw_grid(area: String) -> void:
 	var g := grid(area)
@@ -791,12 +946,16 @@ func _draw_grid(area: String) -> void:
 		_draw_materials()
 		return
 	var o := _origin(area)
-	for y in g.height:
-		for x in g.width:
-			draw_rect(Rect2(o + Vector2(x, y) * C, Vector2(C, C)).grow(-1), Color(0.1, 0.1, 0.12, 0.9))
+	var c := cs(area)
+	var whole := Rect2(o, Vector2(g.width, g.height) * c)
+	UiSkin.draw_inset(self, whole.grow(4))
+	for x in g.width + 1:
+		draw_line(o + Vector2(x * c, 0), o + Vector2(x * c, g.height * c), Color(UiSkin.IRON, 0.55), 1.0)
+	for y in g.height + 1:
+		draw_line(o + Vector2(0, y * c), o + Vector2(g.width * c, y * c), Color(UiSkin.IRON, 0.55), 1.0)
 	for e: Dictionary in g.entries():
 		var it: Item = e.item
-		_frame(Rect2(o + Vector2(e.pos) * C, Vector2(it.size()) * C), it)
+		_frame(Rect2(o + Vector2(e.pos) * c, Vector2(it.size()) * c), it)
 
 ## The material tab: each material's slot with its icon and count (empty slots dim).
 func _draw_materials() -> void:
@@ -806,44 +965,54 @@ func _draw_materials() -> void:
 		var cell := Vector2i(i % MAT_COLS, i / MAT_COLS)
 		var r := Rect2(SIDE_ORIGIN + Vector2(cell) * C, Vector2(C, C))
 		var n := sh.count(keys[i]) if sh else 0
-		draw_rect(r.grow(-1), Color(0.1, 0.1, 0.12, 0.9))
+		UiSkin.draw_slot(self, r)
 		var it := SharedStash.item_for(keys[i])
 		if it:
-			ItemIcons.draw(self, it, r.grow(-8))
+			ItemIcons.draw(self, it, r.grow(-10))
 		else:
-			draw_rect(Rect2(r.position + Vector2(14, 8), Vector2(20, 32)), Color(0.55, 0.75, 0.95, 0.8))
+			draw_rect(Rect2(r.position + Vector2(20, 12), Vector2(24, 40)), Color(0.55, 0.75, 0.95, 0.8))
 		if n == 0:
-			draw_rect(r.grow(-2), Color(0.04, 0.04, 0.05, 0.72))
-		draw_rect(r.grow(-2), Color(0.35, 0.35, 0.4) if n > 0 else Color(0.2, 0.2, 0.22), false, 1.0)
+			draw_rect(r.grow(-2), Color(0.03, 0.04, 0.05, 0.72))
 		if n > 0:
-			_text(r.position + Vector2(3, C - 5), str(n), Color(1, 0.95, 0.8), 13)
-	_text(SIDE_ORIGIN + Vector2(0, 3 * C + 22), GameData.text("materials_help"), Color(0.6, 0.6, 0.62), 13)
+			_text(r.position + Vector2(5, C - 6), str(n), UiSkin.HEAD, 15)
+	_text(SIDE_ORIGIN + Vector2(0, 3 * C + 26), GameData.text("materials_help"), UiSkin.DIM, 15, SIDE_RECT.size.x - 40)
 
+## Zone D: Life, Warmth, Defence, the four resistances and the loot filter.
+func _draw_status(st: CharacterState) -> void:
+	var cells: Array = [
+		[GameData.text("stat_life"), str(int(st.max_life()))],
+		[GameData.text("resource_warmth"), str(int(st.max_warmth()))],
+		[GameData.text("stat_defence"), GameData.text("inv_defence_stops") % [int(st.defence()), int(round(100.0 * Rules.defence_reduction(st.defence(), st.level)))]],
+	]
+	for r: String in ["fire", "cold", "blood", "rot"]:
+		cells.append([GameData.text("res_" + r), "%d%%" % int(st.mod(r + "_resist") + st.mod("all_resist"))])
+	cells.append([GameData.text("opt_filter"), GameData.text("filter_" + st.filter)])
+	var widths := [130.0, 130.0, 230.0, 110.0, 110.0, 110.0, 110.0, 200.0]
+	var x := STATUS_RECT.position.x + 28
+	for i in cells.size():
+		_text(Vector2(x, STATUS_RECT.position.y + 38), cells[i][0], UiSkin.DIM, 16)
+		UiSkin.draw_header(self, Vector2(x, STATUS_RECT.position.y + 78), cells[i][1], 28, UiSkin.HEAD)
+		x += widths[i]
+
+## Zone C: the detail card for the held item, else the one under the cursor.
 func _draw_tooltip() -> void:
 	var it := held if held else cursor_item()
 	var y := TIP_ORIGIN.y
-	if it:
-		var lines := it.describe()
-		if it.sockets > 0:
-			_socket_pips(TIP_ORIGIN + Vector2(0, -27), it)
-		if not held and cursor.area != "doll" and it.is_equipment():
-			_draw_comparison(it)
-		for i in lines.size():
-			_text(Vector2(TIP_ORIGIN.x, y), lines[i], it.colour() if i == 0 else Color(0.82, 0.8, 0.76), 20 if i == 0 else 15)
-			y += 26 if i == 0 else 20
-		if strip() and side == "shop":
-			var in_shop: bool = cursor.area == "side" and held == null
-			var price := strip().shop_vendor().buy_price(it, state().level) if in_shop else Vendor.sell_price(it)
-			_text(Vector2(TIP_ORIGIN.x, y + 6), (GameData.text("tip_price_buy") if in_shop else GameData.text("tip_price_sell")) % price, Color(0.95, 0.85, 0.55), 16)
-	var st := state()
-	var sy := 560.0
-	var lb := world.player.skills.leech_bolt_sheet()
-	for l: String in ["Life %d   Warmth %d   Defence %d" % [int(st.max_life()), int(st.max_warmth()), int(st.defence())],
-			"%s %.1f-%.1f (gear x%.2f)" % [GameData.skill_name("leech_bolt"), lb[0], lb[1], lb[2]],
-			"%s: %s" % [GameData.text("opt_filter"), GameData.text("filter_" + st.filter)]]:
-		_text(Vector2(TIP_ORIGIN.x, sy), l, Color(0.75, 0.73, 0.7), 15)
-		sy += 22
-
+	var x := TIP_ORIGIN.x
+	if it == null:
+		_text(Vector2(x, y + 10), GameData.text("inv_card_empty"), UiSkin.DIM, 18)
+		return
+	var lines := it.describe()
+	for i in lines.size():
+		_text(Vector2(x, y), lines[i], it.colour() if i == 0 else UiSkin.TEXT, 24 if i == 0 else 18, CARD_RECT.size.x - 48)
+		y += 32 if i == 0 else 24
+	if strip() and side == "shop":
+		var in_shop: bool = cursor.area == "side" and held == null
+		var price := strip().shop_vendor().buy_price(it, state().level) if in_shop else Vendor.sell_price(it)
+		_text(Vector2(x, y + 8), (GameData.text("tip_price_buy") if in_shop else GameData.text("tip_price_sell")) % price, UiSkin.TEXT, 18)
+		y += 32
+	if not held and cursor.area != "doll" and it.is_equipment():
+		_draw_comparison(it, y + 16)
 
 # --- Hints (the menu's hint bar draws them from the live bindings) ------------------------------------
 
@@ -937,24 +1106,24 @@ static func comparison_deltas(candidate: Item, worn: Item) -> Dictionary:
 	return stats
 
 
-func _draw_comparison(it: Item) -> void:
+func _draw_comparison(it: Item, top: float) -> void:
 	var slot: String = it.base().slot
 	var slots: Array = ["ring_l", "ring_r"] if slot == "ring" else [slot]
 	for i in slots.size():
 		var worn: Item = state().equipment.get(slots[i])
-		var x := TIP_ORIGIN.x + 300.0 + i * 230.0
-		var y := TIP_ORIGIN.y
-		_text(Vector2(x, y), "%s — %s" % [GameData.text("tip_equipped_compare"), GameData.text("slot_" + slots[i])], Color(1, 0.9, 0.65), 15)
-		y += 23
+		var x := TIP_ORIGIN.x + i * 260.0
+		var y := top
+		_text(Vector2(x, y), "%s: %s" % [GameData.text("tip_equipped_compare"), GameData.text("slot_" + slots[i])], UiSkin.DIM, 15, 250)
+		y += 22
 		var name := worn.display_name() if worn else GameData.text("tip_empty_slot")
-		draw_string(_font(), Vector2(x, y), name, HORIZONTAL_ALIGNMENT_LEFT, 215, 15)
-		y += 24
+		_text(Vector2(x, y), name, worn.colour() if worn else UiSkin.TEXT, 16, 250)
+		y += 22
 		var delta := comparison_deltas(it, worn)
 		if delta.is_empty():
-			_text(Vector2(x, y), GameData.text("tip_no_stat_change"), Color(0.82, 0.8, 0.76), 14)
+			_text(Vector2(x, y), GameData.text("tip_no_stat_change"), UiSkin.TEXT, 15)
 		for key: String in delta:
 			var value := float(delta[key])
 			var label: String = key.replace("_", " ").capitalize()
-			var line := "%s%s  %s" % ["+" if value > 0 else "", str(value), label]
-			draw_string(_font(), Vector2(x, y), line, HORIZONTAL_ALIGNMENT_LEFT, 215, 14, Color(0.64, 0.88, 0.66) if value > 0 else Color(1, 0.66, 0.62))
-			y += 19
+			var line := "%s %s%s  %s" % ["▲" if value > 0 else "▼", "+" if value > 0 else "", str(value), label]
+			_text(Vector2(x, y), line, UiSkin.GAIN if value > 0 else UiSkin.LOSS, 15, 250)
+			y += 20
