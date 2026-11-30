@@ -177,6 +177,7 @@ Test scenes (each runs headless: `godot --headless --audio-driver Dummy --fixed-
   elite every 2 minutes with no duplicate after a zone change or a reload, the map's line, the `whiteout` practice start
 - `tools/tests/test_ui_frame.tscn` (UI overhaul, `docs/planning/UI_OVERHAUL_SPEC.md` §13): S1 the frame shell (top bar, tabs
   wrap, hint bar from the live bindings and a remap, the 1920 x 1080 reference at 2560 x 1440, the Theme and its texture slots);
+  vendor buyback (sell -> listed, buy back the very item for the same gold, 12 kept, refusals, cleared on reload);
   S2 the inventory's zones at 64 px cells, the D2 / PoE paper doll (and its figure), focus memory per zone;
   S3 the detail card (sockets, Forging banner, requirement, scrolling on RS and the wheel), socket pips by shape, §12's
   rarity frame patterns and letters, the socketing preview; S4 the compare toggle (L3 / Shift / the chip; the owner's

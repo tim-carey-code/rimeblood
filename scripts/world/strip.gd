@@ -29,6 +29,7 @@ var rests := 0
 var _pickups: Array[Dictionary] = []  ## {pos, kind, node}
 var _pack_id := 0
 var vendor := Vendor.new()
+var buyback := Buyback.new()          ## owner 2026-11-30: the last 12 items sold to any vendor (session only, never saved)
 var _shop_vendor: Vendor              ## the open shop's keeper (M4a: Brannoc, Tova or Hessa)
 var shop_title := "panel_shop"        ## the shop panel's name (M4a: whose shop it is)
 var chest: Node3D

@@ -342,11 +342,15 @@ func _requirement(it: Item, y: float) -> float:
 
 func _price(it: Item, y: float) -> float:
 	var s := view.strip()
-	if s == null or view.side != "shop":
+	if s == null or not view.in_vendor():
 		return y
 	var in_shop: bool = view.cursor.area == "side" and view.held == null
-	var price := s.shop_vendor().buy_price(it, view.state().level) if in_shop else Vendor.sell_price(it)
-	var t := (GameData.text("tip_price_buy") if in_shop else GameData.text("tip_price_sell")) % price
+	var t := ""
+	if in_shop and view.side == "buyback":
+		t = GameData.text("tip_price_buy_back") % s.buyback.price_of(it)
+	else:
+		var price := s.shop_vendor().buy_price(it, view.state().level) if in_shop else Vendor.sell_price(it)
+		t = (GameData.text("tip_price_buy") if in_shop else GameData.text("tip_price_sell")) % price
 	return _para("%s    (%s)" % [t, GameData.text("card_gold_have") % view.state().gold], BODY_FS, UiSkin.HEAD, PAD, y) + 8.0
 
 ## Holding a Cinder over a host whose last empty socket it would fill: name the Forging that forms, if already known

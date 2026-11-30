@@ -86,5 +86,9 @@
 	"pot_gives_random": "a random roll",
 	"pot_gives_empty": "Put ingredients in, then Stoke.",
 	"pot_gives_none": "No recipe matches these.",
-	"hint_quick_buy": "Quick buy"
+	"hint_quick_buy": "Quick buy",
+	"panel_buyback": "Buyback",
+	"hint_buy_back": "Buy back",
+	"tip_price_buy_back": "Buy back: %d gold (what you sold it for)",
+	"msg_bought_back": "Bought back %s"
 }

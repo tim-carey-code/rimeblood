@@ -35,13 +35,16 @@ On the pad:
    Hearth-Pot; LT / RT come back to the shop pair.
 6. **S6 stash.** At the stash: LT / RT cycle Personal, Materials, Shared I, II, III, Hearth-Pot in that order. X moves
    the item under the cursor to the open tab; on Materials, X puts a Smoor in and its count goes up.
-7. **Town portal** (owner 2026-11-30). Walk out of Saltwick's gate onto the Drift Road, hold d-pad up (T): a ring
+7. **Buyback** (owner 2026-11-30). At Brannoc, sell the Worn knife (X on it in the backpack). RT goes to his stock; RT
+   again opens the Buyback tab with the knife first, priced at what he paid. A buys it back, the same knife. Sell
+   something at Tova or Old Hessa too: it shows in the same list.
+8. **Town portal** (owner 2026-11-30). Walk out of Saltwick's gate onto the Drift Road, hold d-pad up (T): a ring
    fills over the hero for 2 s and you arrive in Saltwick beside a portal. Use it (A or a click): you are back on the
    exact spot and it closes. Try letting go early, walking or being hit while it fills: each cancels it. Holding it in
    Saltwick says you are already in town. It works in a cellar too (you come back down into it), and at Frostgate
    Mill everywhere but the hound's yard while the hound lives. (The UI check hero is never saved, so a portal kept through a quit and
    reload is checked by the tests, not here.)
-8. **S7 Hearth-Pot.** Put the 3 Smoor in (X): Kindle Up lights and the line says "Stoke gives: Balefire Cinder". Y
+9. **S7 Hearth-Pot.** Put the 3 Smoor in (X): Kindle Up lights and the line says "Stoke gives: Balefire Cinder". Y
    stokes. Take it out, put the Frozen block and the Tinder in: Thaw lights and the line says "a random roll".
 
 ## M4d: Frozen loot, Tinder and the Whiteout (the full run: about 75-90 minutes)

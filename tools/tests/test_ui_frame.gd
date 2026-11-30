@@ -24,6 +24,7 @@ func run() -> void:
 	await _s3_card()
 	await _s4_compare()
 	await _s5_shop()
+	await _buyback_cleared_on_reload()
 	CharacterState.delete_save(UI_SAVE)
 
 # --- S1: the frame shell ------------------------------------------------------------------------------
@@ -563,8 +564,84 @@ func _s5_shop() -> void:
 	check(view.side == "shop" and view.cursor.area == "pack", "LT from the pot comes back to the backpack")
 	check(menu.hint_bar.shown.has("LT / RT %s" % GameData.text("hint_shop_pair")) and menu.hint_bar.shown.has("Y %s" % GameData.text("panel_pot")),
 		"the hint bar says LT / RT Backpack / Stock and Y Hearth-Pot (%s)" % str(menu.hint_bar.shown))
+	await _buyback()
 	await pad("B")
 	check(not menu.is_open() and not strip.shop_open, "(cleanup) B closes the menu and leaves the shop")
+
+## The buyback is never saved: a reload (a new world) starts with it empty.
+func _buyback_cleared_on_reload() -> void:
+	strip.buyback.add(hero.state.new_item(Item.make_equip("wool_hood", "plain", 1)), 4)
+	strip.save_game()
+	strip.queue_free()
+	await frames(3)
+	strip = await make_strip(UI_SAVE, false, true)
+	hero = strip.player
+	view = strip.menu.inventory
+	check(strip.buyback.entries.is_empty() and not FileAccess.get_file_as_string(UI_SAVE).contains("buyback"), "a reload clears the buyback (it is never saved)")
+
+# --- Vendor buyback (owner 2026-11-30) ---------------------------------------------------------------------
+
+func _buyback() -> void:
+	var menu := strip.menu
+	var st := hero.state
+	var bb := strip.buyback
+	bb.clear()
+	st.backpack.clear()
+	check(Array(view.tab_order()) == ["shop", "buyback", "pot"], "the shop's tabs: the stock, Buyback, the Hearth-Pot")
+	# Sell a socketed Forging lancet with X: it appears first in the buyback, at the gold paid.
+	var bf := st.new_item(Item.make_equip("gutting_lancet", "plain", 4, 2))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	Forging.insert(bf, Item.make("cinder", "tallow"), rng)
+	Forging.insert(bf, Item.make("cinder", "soot"), rng)
+	var before := bf.to_dict()
+	st.backpack.place(bf, Vector2i(0, 0))
+	await pad("LT")
+	view.set_cursor("pack", Vector2i(0, 0))
+	var g0 := st.gold
+	await pad("X")
+	var paid := st.gold - g0
+	check(not st.backpack.has(bf) and bb.entries.size() == 1 and bb.entries[0].item == bf and bb.price_of(bf) == paid and paid == Vendor.sell_price(bf),
+		"X sells the Banked Fire lancet (+%d gold) and it goes to the top of the buyback" % paid)
+	# RT: the stock; RT again: the Buyback tab, where A buys it back for the same gold: the identical item.
+	await pad("RT")
+	check(view.side == "shop", "RT goes to the stock")
+	await pad("RT")
+	check(view.side == "buyback" and view.cursor.area == "side", "RT again goes to the Buyback tab")
+	view.set_cursor("side", bb.grid.pos_of(bf))
+	await frames(3)
+	check(_card_has(GameData.text("tip_price_buy_back") % paid) and menu.hint_bar.shown.has("A %s" % GameData.text("hint_buy_back")), "its card and hints say Buy back for %d" % paid)
+	var g1 := st.gold
+	await pad("A")
+	check(st.backpack.has(bf) and st.gold == g1 - paid and bb.entries.is_empty(), "A buys it back for the same %d gold" % paid)
+	check(bf.to_dict() == before and bf.forging == "banked_fire" and bf.socketed.size() == 2, "the very item: Forging, sockets and Cinders unchanged")
+	await pad("LT")
+	check(view.cursor.area == "pack", "LT goes back to the backpack")
+	await pad("RT")
+	check(view.side == "buyback", "and RT returns to the vendor panel last used (the Buyback)")
+	# Cap 12, newest first; refusals.
+	for i in 14:
+		var it := st.new_item(Item.make_equip("wool_hood", "plain", 1))
+		it.fine = i
+		bb.add(it, 3 + i)
+	check(bb.entries.size() == Buyback.CAP and int(bb.entries[0].price) == 16 and int(bb.entries[-1].price) == 5, "it keeps the last 12 sold, newest first")
+	st.gold = 0
+	var top: Item = bb.entries[0].item
+	view.set_cursor("side", bb.grid.pos_of(top))
+	await pad("A")
+	check(bb.entries.size() == Buyback.CAP and view.last_message == GameData.text("msg_no_gold"), "without the gold it is refused, as the shop refuses (%s)" % view.last_message)
+	st.gold = 1000
+	for y in st.backpack.height:
+		for x in st.backpack.width:
+			st.backpack.place(st.new_item(Item.make("cinder", "soot")), Vector2i(x, y))
+	await pad("A")
+	check(bb.entries.size() == Buyback.CAP and view.last_message == GameData.text("msg_no_room"), "with no room in the backpack too")
+	st.backpack.clear()
+	await _mouse_event(view.side_tab_rect("shop").get_center(), MOUSE_BUTTON_LEFT)
+	await _mouse_event(view.side_tab_rect("buyback").get_center(), MOUSE_BUTTON_LEFT)
+	check(view.side == "buyback", "a click on the Buyback tab opens it")
+	await _mouse_event(view.item_rect("side", top).get_center(), MOUSE_BUTTON_LEFT)
+	check(st.backpack.has(top) and st.gold == 1000 - 16, "and a click on an item buys it back")
 
 func _mouse_at(c: Control, local: Vector2, button := MOUSE_BUTTON_NONE) -> void:
 	var gp := c.get_global_transform_with_canvas() * local

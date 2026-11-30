@@ -66,6 +66,7 @@ var _last_cursor := {"area": "pack", "key": Vector2i.ZERO}   ## where the cursor
 var _figure: DollFigure                 ## the Leechwright behind the doll's slots (null headless: a silhouette is drawn)
 var _figure_tex: Texture2D              ## assets/ui/doll_figure.png when present
 var _figure_tried := false
+var _vendor_last := "shop"             ## in a shop: the vendor panel RT goes back to (his stock or the buyback)
 var card: ItemCard                      ## zone C (S3)
 var doll_drawn := {}                    ## slot -> how it was last drawn: {label, icon: "full" / "outline"} (tests)
 ## S4: the compare toggle (L3 / Shift / the card's chip). A mode, not a layer: B never turns it off; it stays on across
@@ -111,6 +112,8 @@ func material_key(cell: Vector2i) -> String:
 func panel_name(sd: String) -> String:
 	if sd == "shop" and strip():
 		return GameData.text(strip().shop_title)
+	if sd == "buyback":
+		return GameData.text("panel_buyback")
 	if sd == "stash" and shared():
 		return GameData.text("panel_personal")      # §5.6: Personal beside the material and shared tabs
 	return GameData.text("panel_" + sd)
@@ -125,6 +128,7 @@ func grid(area: String) -> InventoryGrid:
 			"pot": return state().pot
 			"stash": return state().stash
 			"shop": return strip().shop_vendor().stock if strip() else null
+			"buyback": return strip().buyback.grid if strip() else null
 			"materials": return _mat_grid
 			"shared_1", "shared_2", "shared_3":
 				var sh := shared()
@@ -177,10 +181,10 @@ func item_rect(area: String, it: Item) -> Rect2:
 ## In a shop (§5.5), the cursor LT or RT would jump to: the backpack's remembered cell while on the stock, the stock's
 ## while on the backpack (the first cell if none yet). {} elsewhere. Drawn as a dim outline.
 func other_cursor() -> Dictionary:
-	if not sides.has("shop") or side != "shop":
+	if not sides.has("shop") or not in_vendor():
 		return {}
 	if cursor.area == "pack":
-		return _memory.get("shop", {"area": "side", "key": Vector2i.ZERO})
+		return _memory.get(side, {"area": "side", "key": Vector2i.ZERO})
 	if cursor.area == "side":
 		return _memory.get("pack", {"area": "pack", "key": Vector2i.ZERO})
 	return {}
@@ -226,8 +230,11 @@ func open(panel := "pot") -> void:
 	sides = ["pot"]
 	if panel == "stash" and shared():
 		sides = ["stash", "materials", "shared_1", "shared_2", "shared_3", "pot"]
-	elif panel == "stash" or panel == "shop":
+	elif panel == "stash":
 		sides.append(panel)
+	elif panel == "shop":
+		sides.append_array(["shop", "buyback"])   # owner 2026-11-30: the vendor's Buyback tab beside his stock
+		_vendor_last = "shop"
 	side = panel if sides.has(panel) else "pot"
 	if Tuning.compare_start_off:
 		compare = false
@@ -258,6 +265,8 @@ func cycle_side(step: int) -> void:
 		sound("ui_tab")
 	var i := sides.find(side)
 	side = sides[wrapi(i + step, 0, sides.size())]
+	if in_vendor():
+		_vendor_last = side
 	_build_nodes()
 	if cursor.area == "side" or cursor.area == "stoke":
 		_restore(_memory.get(side, {"area": "side", "key": Vector2i.ZERO}))
@@ -270,12 +279,17 @@ func panel_trigger(step: int) -> void:
 	_mouse_mode = false
 	drop_armed = null
 	_remember()
-	if side != "shop":
-		cycle_side(sides.find("shop") - sides.find(side))
+	# LT: the backpack. RT: the vendor's panel last used (stock or buyback); RT again on it: the other one.
+	var to := _vendor_last
+	if step > 0 and cursor.area == "side" and in_vendor():
+		to = "buyback" if side == "shop" else "shop"
+	if side != to:
+		cycle_side(sides.find(to) - sides.find(side))
+	_vendor_last = to
 	if step < 0:
 		_restore(_memory.get("pack", {"area": "pack", "key": Vector2i.ZERO}))
 	else:
-		_restore(_memory.get("shop", {"area": "side", "key": Vector2i.ZERO}))
+		_restore(_memory.get(to, {"area": "side", "key": Vector2i.ZERO}))
 
 
 func set_cursor(area: String, key: Variant) -> void:
@@ -424,14 +438,18 @@ func side_tab_at(p: Vector2) -> String:
 
 const TAB_FS := 15
 
+## The vendor's panels (in a shop): his stock or the buyback list.
+func in_vendor() -> bool:
+	return side == "shop" or side == "buyback"
+
 ## The side tabs in the order column A shows them. In a shop (§5.5) the stock comes first under its RT glyph and the
 ## Hearth-Pot after it under Y (Y opens it; LT / RT come back to the shop pair).
 func tab_order() -> Array[String]:
 	if not sides.has("shop"):
 		return sides
-	var out: Array[String] = ["shop"]
+	var out: Array[String] = ["shop", "buyback"]
 	for sd in sides:
-		if sd != "shop":
+		if not out.has(sd):
 			out.append(sd)
 	return out
 
@@ -563,9 +581,11 @@ func _select_grid(area: String, cell: Vector2i) -> void:
 	if area == "side" and side == "materials":
 		_select_material(cell)
 		return
-	if area == "side" and side == "shop":
+	if area == "side" and in_vendor():
 		if held:
 			sell_held()
+		elif side == "buyback":
+			buy_back(g.item_at(cell))
 		else:
 			buy(g.item_at(cell))
 		return
@@ -701,6 +721,8 @@ func quick() -> void:
 				return
 			if side == "shop":
 				buy(it)
+			elif side == "buyback":
+				buy_back(it)
 			elif side == "materials":
 				pass
 			else:
@@ -713,10 +735,13 @@ func quick() -> void:
 			var it := st.backpack.item_at(cursor.key)
 			if it == null:
 				return
-			if side == "shop":
+			if in_vendor():
 				st.backpack.remove(it)
-				say("msg_sold", [strip().shop_vendor().sell(it, st)])
+				var price := strip().shop_vendor().sell(it, st)
+				strip().buyback.add(it, price)
+				say("msg_sold", [price])
 				sound("ui_gold")
+				_build_nodes()
 			elif side == "stash":
 				_move(it, st.backpack, st.stash)
 			elif side == "materials":
@@ -770,9 +795,9 @@ func _drink(it: Item, from: InventoryGrid) -> void:
 ## Y: drink the potion under the cursor, else stoke the Hearth-Pot when it is open.
 func use_action() -> void:
 	var it := cursor_item()
-	if it and it.kind == "potion" and (cursor.area == "pack" or (cursor.area == "side" and side != "shop")):
+	if it and it.kind == "potion" and (cursor.area == "pack" or (cursor.area == "side" and not in_vendor())):
 		_drink(it, grid(cursor.area))
-	elif side == "shop":
+	elif in_vendor():
 		_remember()
 		cycle_side(sides.find("pot") - sides.find(side))
 	elif side == "pot":
@@ -806,10 +831,24 @@ func buy(it: Item) -> void:
 		"no_room": say("msg_no_room")
 	_build_nodes()
 
+## A on a buyback item: back into the backpack for the gold you got for it (the same refusals as buying).
+func buy_back(it: Item) -> void:
+	if it == null or strip() == null:
+		return
+	var why := strip().buyback.buy_back(it, state())
+	match why:
+		"":
+			say("msg_bought_back", [it.display_name()])
+			sound("ui_gold")
+		"no_gold": say("msg_no_gold")
+		"no_room": say("msg_no_room")
+	_build_nodes()
+
 func sell_held() -> void:
 	if held == null or strip() == null:
 		return
 	var price := strip().shop_vendor().sell(held, state())
+	strip().buyback.add(held, price)
 	held = null
 	held_from = {}
 	say("msg_sold", [price])
@@ -843,7 +882,7 @@ func drop_action() -> bool:
 	return true
 
 func droppable_at_cursor() -> Item:
-	if cursor.area == "stoke" or (cursor.area == "side" and (side == "shop" or side == "materials")):
+	if cursor.area == "stoke" or (cursor.area == "side" and (in_vendor() or side == "materials")):
 		return null
 	return cursor_item()
 
@@ -1321,7 +1360,7 @@ func hints() -> Array:
 	var it := cursor_item()
 	var t := func(id: String) -> String: return GameData.text(id)
 	if held:
-		if cursor.area == "side" and side == "shop":
+		if cursor.area == "side" and in_vendor():
 			h.append(["inv_select", t.call("hint_sell"), "LMB"])
 		elif held.is_socketable() and it and it.is_equipment() and it.empty_sockets() > 0:
 			h.append(["inv_select", t.call("hint_socket"), "LMB"])
@@ -1342,14 +1381,16 @@ func hints() -> Array:
 					h.append(["inv_drop", t.call("hint_drop_feet")])
 			"pack", "side":
 				if it:
-					if cursor.area == "side" and side == "shop":
+					if cursor.area == "side" and side == "buyback":
+						h.append(["inv_select", t.call("hint_buy_back"), "LMB"])
+					elif cursor.area == "side" and side == "shop":
 						h.append(["inv_select", t.call("hint_buy"), "LMB"])
 					else:
 						h.append(["inv_select", t.call("hint_pick_up"), "LMB"])
 					var q := _quick_hint(it)
 					if q != "":
 						h.append(["inv_quick", t.call(q), "RMB"])
-					if it.kind == "potion" and not (cursor.area == "side" and side == "shop"):
+					if it.kind == "potion" and not (cursor.area == "side" and in_vendor()):
 						h.append(["inv_use", t.call("hint_drink")])
 					if droppable_at_cursor():
 						h.append(["inv_drop", t.call("hint_drop_feet")])
@@ -1361,7 +1402,7 @@ func hints() -> Array:
 		h.append([["menu_ring_left", "menu_ring_right"], GameData.text("hint_other_ring"), "Click a tab"])
 	if not held and side == "pot" and not h.any(func(e: Array) -> bool: return str(e[0]) == "inv_use"):
 		h.append(["inv_use", t.call("hint_stoke")])
-	elif side == "shop":
+	elif in_vendor():
 		h.append(["inv_use", t.call("panel_pot")])
 	if sides.has("shop"):
 		h.append([["inv_prev_panel", "inv_next_panel"], t.call("hint_shop_pair")])
@@ -1374,9 +1415,11 @@ func _quick_hint(it: Item) -> String:
 	if cursor.area == "side":
 		if side == "shop":
 			return "hint_quick_buy"
+		if side == "buyback":
+			return "hint_buy_back"
 		return "hint_to_backpack"
 	match side:
-		"shop": return "hint_sell"
+		"shop", "buyback": return "hint_sell"
 		"stash", "shared_1", "shared_2", "shared_3": return "hint_stash"
 		"materials": return "hint_stash" if SharedStash.key_for(it) != "" else ""
 	if it.is_equipment():

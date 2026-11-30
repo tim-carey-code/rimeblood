@@ -225,6 +225,14 @@ above the backpack: "LT Backpack" (the shipped `inv_shop_triggers` hint, moved n
 drawn: the active one in hearth orange, the remembered one as a dim outline, so the player can see where RT or LT will
 land. The detail card shows Buy price or Sells-for price (*Shipped*) and the player's gold.
 
+**Buyback (owner 2026-11-30).** Every vendor's panel has a **Buyback** tab beside his stock (tabs: "RT Stock ·
+Buyback · Y Hearth-Pot"). It lists the last 12 items sold to any vendor, newest first, each for the gold you got for it;
+A (or X, or a click) buys one back, the very item. **Focus model: the buyback is the vendor's second panel on RT.** LT
+always goes to the backpack; RT goes to the vendor panel last used (stock or buyback), and RT again on a vendor panel
+switches to the other one, each with its remembered cell. Chosen over a d-pad switch on the tab header because the
+triggers already mean "move between big areas" (§2.1), the header is not a cursor stop anywhere else, and the shop pair
+stays LT = mine, RT = his. The dim outline shows the cell RT would land on. Session only: a quit and reload clears it.
+
 ### 5.6 Stash — `06_stash.svg`
 Column A: six panel tabs (Personal, Materials, Shared I, II, III, Hearth-Pot) with LT / RT at the ends; the 10 × 10
 tab at 56 px = 560 × 560. Materials: 8 × 3 slots (*Shipped*), each with its icon, its count and a name under it on

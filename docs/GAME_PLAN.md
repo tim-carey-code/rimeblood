@@ -583,6 +583,10 @@ Magic find never changes drop count, base tier, Cinders, gambling or Hearth-Pot 
 
 ### Vendors, gambling, gold, filter and stash
 
+**Buyback (Decided, owner 2026-11-30; Diablo IV's).** The last 12 items you sold to any vendor stay on a Buyback tab
+beside every vendor's stock, newest first, for exactly the gold you got for them; buying one back returns the very item.
+One list for all vendors; never saved (a quit and reload clears it).
+
 **Saltwick people:** **Brannoc the smith** (gear, Tinder, always one 2-socket Plain lancet or dagger; restocks after 5 minutes away); **Tova the healer** (potions, respecs, free healing); **Old Hessa the ice-cutter** (gambling); the **mill trader** at Frostgate (smaller stock, stash).
 
 **Gambling:** Magic 88%, Rare 11.5%, Set 0.3%, Unique 0.2%; ilvl = your level −4 to +3; no magic find. Price 300 + 150 × level (×1.5 for jewellery): 1,800 at level 10, 2,700 for a ring.
