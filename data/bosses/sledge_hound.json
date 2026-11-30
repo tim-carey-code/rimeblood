@@ -8,7 +8,7 @@
 	"howl_count": 4,
 	"howl_family": "frostjaw_hound",
 	"wake_radius": 22.0,
-	"leash": 40.0,
+	"room": 40.0,
 	"idle_max": 2.5,
 	"moves": {
 		"bite_pair": {"phase": [1, 2], "tell": 0.6, "damage": [0.16, 0.16], "gap": 0.4, "reach": 2.4, "arc_deg": 100.0, "range": [0.0, 4.5], "recover": 0.5},

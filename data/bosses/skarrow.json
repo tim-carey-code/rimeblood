@@ -6,7 +6,7 @@
 	"phase2_at": 0.65,
 	"phase3_at": 0.30,
 	"wake_radius": 17.0,
-	"leash": 40.0,
+	"room": 40.0,
 	"idle_max": 2.5,
 	"move_cap": 0.5,
 	"light_hit": {"share": 0.01, "cooldown": 4.0, "part": 0.35},

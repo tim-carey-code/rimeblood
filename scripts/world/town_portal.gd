@@ -7,8 +7,8 @@ extends Node
 ## either (A next to it, or a click) goes through: the field one to the town, the town one back to the exact spot,
 ## which closes both. Opening a new portal replaces the old one.
 ##
-## Refused, with a short message: in a town, inside a boss's room while the boss lives (within its leash of the zone's
-## Boss place, the line where it resets: the hound's yard, the Gnawing Hall), and in the boss practice starts
+## Refused, with a short message: in a town, inside a boss's room while the boss lives (within its room radius of the
+## zone's Boss place: the hound's yard, the Gnawing Hall), and in the boss practice starts
 ## (`hound_fight`, `skarrow_fight`). Allowed everywhere else, cellars included (owner 2026-11-30): the way back puts you
 ## in the cellar again, at the exact spot. Sounds: the slots portal_open, portal_travel, portal_close.
 ##
@@ -68,7 +68,8 @@ func refusal() -> String:
 
 static var _leash := {}
 
-## Inside `z`'s boss room while its boss lives: within the boss's leash (data/bosses/<id>.json) of the zone's Boss place.
+## Inside `z`'s boss room while its boss lives: within the boss's room radius (data/bosses/<id>.json "room"; not his
+## leash, which is BossLeash's) of the zone's Boss place.
 ## A boss zone without a Boss place counts as all room.
 func in_boss_room(z: Zone, at: Vector3) -> bool:
 	var bid := str(z.data.get("boss", ""))
@@ -77,13 +78,13 @@ func in_boss_room(z: Zone, at: Vector3) -> bool:
 	var m := z.place("Boss")
 	if m == null or str(z.data.get("kind", "")) == "arena":
 		return true                      # an arena zone (the Gnawing Hall) is all boss room
-	return Overworld._xz(at).distance_to(Overworld._xz(m.global_position)) <= leash(bid)
+	return Overworld._xz(at).distance_to(Overworld._xz(m.global_position)) <= room(bid)
 
-static func leash(bid: String) -> float:
+static func room(bid: String) -> float:
 	if not _leash.has(bid):
 		var path := "res://data/bosses/%s.json" % bid
 		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
-		_leash[bid] = float((d as Dictionary).get("leash", 40.0)) if d is Dictionary else 40.0
+		_leash[bid] = float((d as Dictionary).get("room", 40.0)) if d is Dictionary else 40.0
 	return _leash[bid]
 
 # --- Channel -----------------------------------------------------------------------------------------

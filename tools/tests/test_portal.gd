@@ -183,13 +183,13 @@ func run() -> void:
 	w.put_hero(nav(w.respawn_point()))      # the foot of the mill's climb (the mill is not relit)
 	await frames(3)
 	var boss := w.current.place("Boss")
-	var lsh := TownPortal.leash("sledge_hound")
+	var lsh := TownPortal.room("sledge_hound")
 	check(not w.boss_slain() and Overworld._xz(w.player.global_position).distance_to(Overworld._xz(boss.global_position)) > lsh and w.portal.refusal() == "",
 		"at Frostgate Mill, on the climb outside the hound's yard, the portal is allowed while it lives (refusal '%s')" % w.portal.refusal())
 	w.put_hero(nav(boss.global_position + Vector3(6, 0, 0)))
 	await frames(3)
 	await hold_portal(10)
-	check(w.portal.last_refusal == "msg_portal_boss" and not w.portal.channelling(), "inside the yard (its %.0f m leash) it is refused" % lsh)
+	check(w.portal.last_refusal == "msg_portal_boss" and not w.portal.channelling(), "inside the yard (its %.0f m room) it is refused" % lsh)
 	st.quests["sledge_hound_slain"] = true
 	check(w.portal.refusal() == "", "once the hound is dead the yard is fine")
 	st.quests["frostgate_relit"] = true

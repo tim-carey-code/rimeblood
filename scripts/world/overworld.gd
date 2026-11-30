@@ -997,6 +997,7 @@ func rest() -> void:
 ## The area reset (§8): every zone's dead come back, cellar chests fill, events can be run again.
 func reset_area() -> void:
 	_drop_boss()
+	boss_memory.clear()                  # resting at a town fire resets the area's bosses (§10)
 	crowd.clear_hostiles()
 	whiteout_elites.clear()
 	crowd.corpses.clear()
@@ -1096,9 +1097,26 @@ func spawn_boss(z: Zone) -> Enemy:
 		skarrow_brain = Skarrow.new(boss, self, at, z.layout)
 	else:
 		boss_brain = SledgeHound.new(boss, self, at)
+	var mem: Dictionary = boss_memory.get(String(def.id), {})
+	if not mem.is_empty():
+		boss_memory.erase(String(def.id))
+		if _clock - float(mem.at) < BossLeash.REGEN_S and player.alive:
+			boss.health = minf(boss.max_health, float(mem.health))   # he remembers the fight: no heal (owner 2026-11-30)
+			var lb: BossLeash = skarrow_brain.leash if skarrow_brain else boss_brain.leash
+			lb.begin()                     # home, waiting: he wakes when the hero comes near or hits him
 	return boss
 
+## Owner 2026-11-30 (BossLeash): a boss left behind (the zone unloaded, a town portal) keeps his health for
+## BossLeash.REGEN_S of play: boss id -> {health, at}. Not saved (a reload resets him, §10); the hero's death, his own
+## death and resting at a town fire clear it.
+var boss_memory := {}
+
 func _drop_boss() -> void:
+	if boss and is_instance_valid(boss) and boss.alive and boss.health < boss.max_health:
+		if player and player.alive:
+			boss_memory[String(boss.def.id)] = {"health": boss.health, "at": _clock}
+		else:
+			boss_memory.erase(String(boss.def.id))
 	if skarrow_brain:
 		if boss and is_instance_valid(boss):
 			skarrow_brain.reset()
@@ -1117,6 +1135,7 @@ func _drop_boss() -> void:
 
 func _on_boss_died() -> void:
 	var id := String(boss.def.id)
+	boss_memory.erase(id)
 	player.state.quests[id + "_slain"] = true
 	if boss_brain:
 		boss_brain._clear_decals()

@@ -124,7 +124,7 @@ ring fills over the hero; moving, dodging, casting, a hit or letting go cancels 
 takes him at once to the last town he visited (Saltwick Hold; Frostgate Mill once relit), where a second portal stands.
 Either portal can be used (A or a click): the field one goes to town, the town one back to the exact spot and closes
 both (in a cellar too). A new portal replaces the old. Refused in a town, inside a boss's room while it lives (within
-its leash of the boss's place: the hound's yard, the Gnawing Hall; the rest of the zone is fine), and in the boss
+its room radius of the boss's place: the hound's yard, the Gnawing Hall; the rest of the zone is fine), and in the boss
 practice starts. **Backlog: the town portal needs art, VFX / animation and sound (owner, 2026-11-30);** its look is a
 placeholder ring and its sound slots (`portal_open`, `portal_travel`, `portal_close`) are stand-ins. The open portal is saved with the hero, so it survives zone loading and a quit and reload (`TownPortal`).
 
@@ -194,6 +194,12 @@ ring to compare), and the mouse (click, right click, wheel).
 Play-time factor: the first playable has about 25 minutes of killing in a 60–75 minute run (×2.5); later farming is leaner (×1.7–2.2).
 
 **Death (Decided, OB 2026-11-28; numbers are test values).** Lose 10% of carried gold; in Tiers II and III also 4% or 8% of the XP for your next level (never a level). Respawn at the last fire with your gear (no corpse run). A boss resets.
+
+**Boss leashes (Decided, owner 2026-11-30).** No leash while a fight is on: kiting a boss far does not reset him. He
+gives up only when you are beyond about 60 m and neither of you has hit the other for about 8 s; he then walks home
+(teleporting only if he cannot get there) and **keeps his health and phase**. Leaving the zone or a town portal keeps
+his health too, for 5 minutes of play. He heals in full only when you die (above), after 5 minutes away, when you rest
+at a town fire, or on a reload (§10's area reset). The town portal's "boss room" (40 m) is a separate radius.
 
 **Respec (PROPOSED; a departure).** Free from Tova until level 15, then one free per world tier, then a **Rekindling Mark** (Hearth-Pot: 3 Heart-Ash; M5).
 

@@ -184,6 +184,9 @@ Test scenes (each runs headless: `godot --headless --audio-driver Dummy --fixed-
   C1-C5: the table, remembered, never flipped by the left stick, RS picks the ring and A equips into it, a staff's
   off-hand losses); S5 the shop in the frame (the stock under RT, the pot under Y, LT on the backpack, the other cursor
   as a dim outline, sell / buy / prices, Y to the pot and back)
+- `tools/tests/test_boss_leash.tscn` (owner 2026-11-30): bosses (`BossLeash`, shared by the hound and Skarrow) do not
+  reset when kited past their yard, leash only beyond 60 m with no hit for 8 s, walk home keeping their health, keep it
+  across a zone change, and reset in full when the hero dies
 - `tools/tests/test_portal.tscn` (owner 2026-11-30): the town portal by real pad events (hold d-pad up 2 s, to town, a
   save and reload with it open, back to the exact spot with A, both close, a new one replaces the old, letting go /
   the left stick / a hit cancel, a cellar and its way back down, refused in town, inside a boss's room (its leash) while

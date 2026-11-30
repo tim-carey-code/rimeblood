@@ -39,6 +39,7 @@ var crowd: Crowd
 var home := Vector3.ZERO
 var phase := 1
 var awake := false
+var leash := BossLeash.new()          ## owner 2026-11-30: when he gives up (keeps his health; walks home)
 var move := ""
 var move_t := 0.0
 var idle_t := 0.0
@@ -143,11 +144,26 @@ func tick(dt: float, map: RID) -> int:
 		_release_hero()
 		return 0
 	var h := hero()
-	if h == null or not h.alive or (awake and _flat(h.global_position - home).length() > float(data.leash)):
+	if h == null or not h.alive:
 		if awake or body.health < body.max_health:
-			reset()
+			reset()                      # the hero died: a boss resets (GAME_PLAN §4.1)
 		_rest()
 		return 0
+	# Owner 2026-11-30 (BossLeash): no leash while the fight is on; a leash keeps his health and he walks home.
+	leash.note(clock, body, h)
+	if awake and leash.due(clock, body, h):
+		_leash_home()
+	if leash.leashed:
+		var near := _flat(h.global_position - body.global_position).length() < float(data.wake_radius)
+		if near or leash.last_exchange > clock - 0.5:
+			leash.end()
+			wake()
+		else:
+			if leash.walk_home(body, home, dt, map):
+				_rest()
+			if leash.regen_due():
+				reset()
+			return 0
 	if not awake:
 		if _flat(h.global_position - body.global_position).length() < float(data.wake_radius) or body.health < body.max_health:
 			wake()
@@ -172,8 +188,21 @@ func tick(dt: float, map: RID) -> int:
 			return _approach(dt, map)
 	return _run_move(dt, map)
 
+## A leash (BossLeash): the move in hand ends and he walks home, keeping his health, phase and what the fight left.
+func _leash_home() -> void:
+	awake = false
+	move = ""
+	move_t = 0.0
+	_clear_decals()
+	_release_hero()
+	body.aggro = false
+	body.foe = null
+	body.drive = false
+	leash.begin()
+
 func wake() -> void:
 	awake = true
+	leash.last_exchange = clock          # the fight starts now (BossLeash's 8 s count from here)
 	body.aggro = true
 	body.returning = false
 	idle_t = 0.0
@@ -760,6 +789,7 @@ func _release_hero(at := Vector3.INF) -> void:
 # --- Reset (the hero died or left the hall) ---------------------------------------------------------------------
 
 func reset() -> void:
+	leash.end()
 	resets += 1
 	_release_hero()
 	awake = false
