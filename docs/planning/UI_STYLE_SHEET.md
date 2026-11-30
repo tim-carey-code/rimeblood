@@ -28,12 +28,31 @@ Image text in all three is garbled model output; ignore it. Real text is set in 
 9. **Sockets:** small bone rings; filled sockets hold a glowing coal.
 10. **Type:** a hand-cut, slightly rough serif for headers and tab names; a clean, highly readable body font for stats and numbers. Candidate fonts to be chosen in the build (must be free for commercial use).
 
+## Paper doll slots (owner, 2026-11-30): classic D2 / PoE arrangement
+
+The locked image's doll slots are wrong. Slots are framed item boxes sized by item shape and placed where the item is worn, in the classic Diablo II / Path of Exile arrangement (keep the shipped `DOLL` ids and grid shapes in `scripts/ui/inventory_view.gd`, which already follow it):
+
+| Slot | Shape (cells) | Position |
+|---|---|---|
+| Helm | 2×2 | top centre, over the head |
+| Amulet | 1×1 | right of the helm, at the neck |
+| Body armour | 2×3 | centre, over the chest |
+| Main hand | 2×4 | left of the body (tall weapon box) |
+| Off hand | 2×4 | right of the body |
+| Ring (left) | 1×1 | left of the belt |
+| Belt | 2×1 | under the body, at the waist |
+| Ring (right) | 1×1 | right of the belt |
+| Gloves | 2×2 | bottom left |
+| Boots | 2×2 | bottom right |
+
+The masked Leechwright stands **behind** the slots, dimmed, so each slot lines up with its body part. The figure is backdrop, never a slot and never covering one. Empty slots show a faint outline icon of the item type (helm, ring...). Every slot uses the same bone-cornered frame, and its border carries the equipped item's rarity colour.
+
 ## Locked target: what to copy and what to correct
 
 `concepts/ui_LOCKED_combined.jpg` is the look target. Copy: hide panels, bone/antler corners, frost outer margin, red veins in the top-left bone corner, the masked figure with warm glow behind it, dashed ember outline on the selected item.
 
 Correct in the build (the image breaks the spec or this sheet here):
-- **Doll slots:** the figure covers the helm slot, the amulet is an empty box and only one ring slot shows. Build all slots from `UI_OVERHAUL_SPEC.md` around the figure, none hidden behind it.
+- **Doll slots:** wrong in the image (figure covers the helm, one ring, odd boxes). Use the D2/PoE slot table above.
 - **Orange text:** "Stoke", "COMPARE ON" and the "INSET" header are orange text. Use bone-white text on an orange-rimmed button/chip instead; orange text is reserved for orange-rarity item names.
 - **Centre panels** are flatter than the side panels; use the same hide texture everywhere.
 - Garbled words: ignore; all text comes from the game.
