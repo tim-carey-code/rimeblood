@@ -81,7 +81,15 @@ func _meshy_props() -> void:
 		var budget := 15000 if e.kind == "landmark" else 5000
 		check(scene != null and tris == int(e.tris) and tris < budget and absf(top - float(e.size_m[1])) < 0.02,
 			"Meshy prop %s loads: %d triangles (manifest %d, %s budget %d), %.2f m tall" % [id, tris, int(e.tris), e.kind, budget, top])
-		check(tex != null and tex.get_width() == int(e.texture.px) and tex.get_width() <= 1024, "its graded texture loads (%d px)" % int(e.texture.px))
+		var textured := scene != null
+		if scene:
+			var n2 := scene.instantiate()
+			for mi: MeshInstance3D in n2.find_children("*", "MeshInstance3D", true, false):
+				for k in mi.mesh.get_surface_count():
+					var sm := mi.mesh.surface_get_material(k) as BaseMaterial3D
+					textured = textured and sm != null and sm.albedo_texture != null and sm.albedo_texture.get_width() == int(e.texture.px)
+			n2.free()
+		check(textured and tex != null and tex.get_width() <= 1024, "it is textured by default: every slot carries its graded texture (%d px)" % int(e.texture.px))
 		var row := "`assets/art/props/ai/%s.glb`" % id
 		check(log_text.contains(row) and credits.contains(row), "it has its AI_ASSETS.md and CREDITS.md rows")
 

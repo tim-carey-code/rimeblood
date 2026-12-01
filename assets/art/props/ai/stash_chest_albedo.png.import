@@ -7,6 +7,9 @@ path="res://.godot/imported/stash_chest_albedo.png-ea6d5bb6bd766f5520b938a3c2cf2
 metadata={
 "vram_texture": false
 }
+generator_parameters={
+"md5": "743aa16fc55342304799b937e94c3fe7"
+}
 
 [deps]
 
@@ -23,7 +26,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

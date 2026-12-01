@@ -7,6 +7,9 @@ path="res://.godot/imported/great_hearth_albedo.png-8ba202e460a4c5d9467960437711
 metadata={
 "vram_texture": false
 }
+generator_parameters={
+"md5": "185c8bab255ea367302a26cdd730b2da"
+}
 
 [deps]
 
@@ -23,7 +26,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

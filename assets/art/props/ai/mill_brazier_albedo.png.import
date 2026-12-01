@@ -7,6 +7,9 @@ path="res://.godot/imported/mill_brazier_albedo.png-f270ecd28bf7e0d7985ab2681fe8
 metadata={
 "vram_texture": false
 }
+generator_parameters={
+"md5": "9678fc755c53781b7a1e7afc65e2ba71"
+}
 
 [deps]
 
@@ -23,7 +26,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

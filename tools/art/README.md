@@ -17,7 +17,7 @@ tools/art/test_pipeline.sh         # the pipeline script test: rebuild into scra
 | Item icons | `render_icons.py` | `gear.json` (`icons`) | `assets/art/icons/<base id>.png` |
 | Skarrow Hollowbelly (M4c) | `build_skarrow.py` | `skarrow.json`, `bonemaps/mixamo_to_ubc.json` | `assets/art/skarrow/skarrow.glb` |
 | The ward banner prop (M4a) | `build_banner.py` | (none; the cloth texture is the AI canvas in `assets/art/ai/`, laid on by the game) | `assets/art/props/ward_banner.glb` |
-| The owner's Meshy props (M4e): import, scale, pivot, decimate, K1 palette slots, graded texture | `build_ai_props.py` | `ai_props.json` | `assets/art/props/ai/<id>.glb`, `<id>_albedo.png`, `manifest.json` |
+| The owner's Meshy props (M4e): import, scale, pivot, decimate, K1 palette slots, graded texture | `build_ai_props.py` | `ai_props.json` | `assets/art/props/ai/<id>.glb` (textured; Godot extracts `<id>_albedo.png`), `manifest.json` |
 | All of it, plus the manifest | `build.py` (`build.sh`) | | `assets/art/manifest.json` |
 | Evidence renders (not shipped) | `render_views.py`, `render_hound.py` | | wherever you point them |
 

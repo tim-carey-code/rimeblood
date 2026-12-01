@@ -7,6 +7,9 @@ path="res://.godot/imported/whale_vertebra_albedo.png-b91e5566822205fdbd4f642adb
 metadata={
 "vram_texture": false
 }
+generator_parameters={
+"md5": "b1e7ae2c2afefdc5618d7c4e58991ab8"
+}
 
 [deps]
 
@@ -23,7 +26,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

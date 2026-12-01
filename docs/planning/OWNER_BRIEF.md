@@ -71,3 +71,6 @@ Owner: "all good to the 9 questions, it's basically D2 but better which is what 
 - **Meshy approved** as an image-to-3D tool, next to Tripo3D (owner, 2026-12-01). The owner is on a **paid Meshy plan**, so
   the outputs are his for commercial use. Cleaned in the Blender pipeline (`tools/art/build_ai_props.py`) and logged in
   `assets/AI_ASSETS.md`. The first batch is props only; the Meshy creature (the rigged Hollowed) waits for its own slice.
+- **ChatGPT approved** for images (owner, 2026-12-01): the Meshy props' source images were made with ChatGPT.
+- **The Meshy props are textured by default** (owner's art review, 2026-12-01): the cleaned base-colour texture, not the
+  flat K1 palette.

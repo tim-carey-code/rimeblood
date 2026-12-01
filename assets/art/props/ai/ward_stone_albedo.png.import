@@ -7,6 +7,9 @@ path="res://.godot/imported/ward_stone_albedo.png-daa2ad4462bbc21249842e59840c28
 metadata={
 "vram_texture": false
 }
+generator_parameters={
+"md5": "53877ac52064cc00c7c755432e03c29a"
+}
 
 [deps]
 
@@ -23,7 +26,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

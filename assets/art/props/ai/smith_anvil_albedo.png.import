@@ -7,6 +7,9 @@ path="res://.godot/imported/smith_anvil_albedo.png-b95e275fdaf5266000356102be2cd
 metadata={
 "vram_texture": false
 }
+generator_parameters={
+"md5": "55b7a6c06bc1f47720cba6f0f160b2dc"
+}
 
 [deps]
 
@@ -23,7 +26,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

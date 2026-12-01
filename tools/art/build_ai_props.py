@@ -9,13 +9,14 @@ metal-rough textures); this makes it a low-poly prop in the K1 kit's terms (tool
   snow; warm: wood, hide, rope; neutral: iron, stone, ash), mapped per prop in ai_props.json. No red in props: the
   classes have no red slot.
 
-Also written beside each glb (not loaded by the glb; the game would lay it on, like the ward banner's canvas): the
-source's base colour downsized to texture_px (at most 1024), graded cool, red pulled down to the other channels,
-<id>_albedo.png. Which of the two reads better is the owner's art-review call.
+The glb's look is textured (owner's art review, 2026-12-01): every slot carries the source's base colour, downsized to
+texture_px (at most 1024), graded cool and with red pulled down to the other channels, embedded in the glb as the image
+"albedo" (Godot's importer extracts it beside the glb as <id>_albedo.png, as it does KayKit's). The slot names stay, so
+the game can still swap any slot to its flat K1 colour.
 
-Outputs: assets/art/props/ai/<id>.glb, <id>_albedo.png, and assets/art/props/ai/manifest.json (each prop's source and
-final triangles, size in metres in Godot axes, collider, slots, texture). Deterministic: the same sources give the same
-manifest. Sources: RIMEBLOOD_DOWNLOADS/<source_dir>/ (ai_props.json; the owner's originals, never modified).
+Outputs: assets/art/props/ai/<id>.glb and assets/art/props/ai/manifest.json (each prop's source and final triangles,
+size in metres in Godot axes, collider, slots, texture). Deterministic: the same sources give the same manifest.
+Sources: RIMEBLOOD_DOWNLOADS/<source_dir>/ (ai_props.json; the owner's originals, never modified).
 
     blender -b --factory-startup --python tools/art/build_ai_props.py -- <repo>/assets/art [id ...]
 """
@@ -261,14 +262,26 @@ def build_one(p, src_dir, out_dir):
         poly.use_smooth = True
     me.set_sharp_from_angle(angle=math.radians(40.0))
     slots, counts = assign_slots(ob, small, p["slots"])
-    # The images and materials of the source go; only the palette slots are exported.
+    # The images of the source go; the graded base colour goes on every palette slot and is embedded in the glb.
     for im in list(bpy.data.images):
         bpy.data.images.remove(im)
+    tmp = os.path.join(os.environ.get("XDG_CACHE_HOME", os.path.expanduser("~/.cache")), "rimeblood-agents", "scratch",
+                       "ai_props_" + p["id"], "albedo.png")       # the exporter names the image after the file
+    write_png(albedo, tmp)
+    tex = bpy.data.images.load(tmp)
+    tex.name = "albedo"
+    tex.pack()
+    os.remove(tmp)
+    os.rmdir(os.path.dirname(tmp))
+    for m in me.materials:
+        nodes = m.node_tree.nodes
+        node = nodes.new("ShaderNodeTexImage")
+        node.image = tex
+        m.node_tree.links.new(node.outputs["Color"], nodes["Principled BSDF"].inputs["Base Color"])
     lo, hi = bounds(ob)
     glb = os.path.join(out_dir, p["id"] + ".glb")
     A.export_glb(glb, [ob], animations=False)
     png = os.path.join(out_dir, p["id"] + "_albedo.png")
-    write_png(albedo, png)
     tris = tri_count(ob)
     print("build_ai_props: %s: %d -> %d triangles, %.2f x %.2f x %.2f m, slots %s -> %s" % (
         p["id"], source_tris, tris, hi.x - lo.x, hi.z - lo.z, hi.y - lo.y,
@@ -278,7 +291,7 @@ def build_one(p, src_dir, out_dir):
         "tris": tris, "budget": 15000 if p["kind"] == "landmark" else 5000,
         "size_m": [round(hi.x - lo.x, 3), round(hi.z - lo.z, 3), round(hi.y - lo.y, 3)],
         "collider": collider(p["collider"], lo, hi), "slots": [s for s in slots if counts[s]],
-        "texture": {"file": os.path.basename(png), "px": tex_px},
+        "texture": {"file": os.path.basename(png), "px": tex_px, "embedded": True},
     }
 
 

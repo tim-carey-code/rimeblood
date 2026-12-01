@@ -29,6 +29,7 @@
   "source_sha256": "89b551adfc58efb7d540d540c696202b6b47313352d6f919ef02099149406713",
   "source_tris": 1258646,
   "texture": {
+   "embedded": true,
    "file": "boat_upturned_albedo.png",
    "px": 1024
   },
@@ -61,6 +62,7 @@
   "source_sha256": "049d3f30003fed993a2ffcb4c50c25fab85be197555cce33c20c2a4a2f6923f5",
   "source_tris": 2181964,
   "texture": {
+   "embedded": true,
    "file": "great_hearth_albedo.png",
    "px": 1024
   },
@@ -91,6 +93,7 @@
   "source_sha256": "546fc056cace36b214045e652d4bd27aa39818570b488227fc60dc28ee1167c8",
   "source_tris": 2274404,
   "texture": {
+   "embedded": true,
    "file": "hearth_pot_albedo.png",
    "px": 512
   },
@@ -122,6 +125,7 @@
   "source_sha256": "007da6704770dd61d5ac9111edfbf8734476c6b1c1fc80b4fc4b0d3278018c1c",
   "source_tris": 1981008,
   "texture": {
+   "embedded": true,
    "file": "mill_brazier_albedo.png",
    "px": 512
   },
@@ -154,6 +158,7 @@
   "source_sha256": "dea9b8a597e99238f2f3f476fefce85d9b7993440700736eb8c2b46b6a183645",
   "source_tris": 1554626,
   "texture": {
+   "embedded": true,
    "file": "smith_anvil_albedo.png",
    "px": 512
   },
@@ -188,6 +193,7 @@
   "source_sha256": "8b23bde35e7f5dcb847b4dd430cacf2ed10096e40e97330867367071e16ba457",
   "source_tris": 1282320,
   "texture": {
+   "embedded": true,
    "file": "stash_chest_albedo.png",
    "px": 512
   },
@@ -219,6 +225,7 @@
   "source_sha256": "8c41bdc7f272850d8e869fec72cd3c72e7876c681926636d4b4883b154a24c3e",
   "source_tris": 1177072,
   "texture": {
+   "embedded": true,
    "file": "ward_stone_albedo.png",
    "px": 512
   },
@@ -252,6 +259,7 @@
   "source_sha256": "9703376860ab319cf06f585537a15aaad8d4733371171f8ff701fcae66e3cf98",
   "source_tris": 621374,
   "texture": {
+   "embedded": true,
    "file": "whale_vertebra_albedo.png",
    "px": 512
   },

@@ -3,8 +3,8 @@ extends Node
 ## assets/art/kit/k1/) set down beside Drift Road's gate road at night, from the game camera at its default 16 m and at
 ## its widest 22 m, among the grey Kenney pieces it would replace, for the owner's art review next to concept sheet 03.
 ## M4e Meshy props (tools/art/build_ai_props.py, assets/art/props/ai/): three of the owner's Meshy props stand among
-## the K1 pieces (AI_SET), shot in their palette slots and again with their graded base-colour texture laid on
-## (look=texture), wide, close (the camera's nearest zoom, the hero beside each) and with the hero for scale.
+## the K1 pieces (AI_SET), shot in their own textured look (the owner's pick, 2026-12-01) and with each slot flattened
+## to its K1 palette colour, wide, close (the camera's nearest zoom, the hero beside each) and with the hero for scale.
 ## Software rendering (lavapipe), silent, a new hero, never saved; nothing in the game loads the kit yet. Run:
 ##   env -u WAYLAND_DISPLAY VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json \
 ##     xvfb-run -a -s "-screen 0 1920x1080x24" godot --display-driver x11 --audio-driver Dummy --resolution 1920x1080 \
@@ -96,6 +96,7 @@ func _ready() -> void:
 		n.scale = Vector3.ONE * float(s[4])
 		holder.add_child(n)
 		ai_nodes[s[0]] = n
+	_look(false)
 	w.player.face_toward(Vector3(-1, 0, -1))
 	for i in 120:
 		w.crowd.clear_hostiles()
@@ -152,16 +153,22 @@ func _settle(frames: int) -> void:
 		w.crowd.clear_hostiles()
 		await get_tree().process_frame
 
-## On: each Meshy prop wears its graded base colour (<id>_albedo.png) on every slot; off: the palette slots.
+## K1's flat palette (linear, as tools/art/build_ai_props.py COL), for the palette look.
+const PALETTE := {"kit_wood": Color(0.105, 0.075, 0.058), "kit_wood_dark": Color(0.055, 0.04, 0.034),
+	"kit_stone": Color(0.085, 0.092, 0.11), "kit_rock": Color(0.035, 0.04, 0.05), "kit_snow": Color(0.62, 0.67, 0.75),
+	"kit_iron": Color(0.04, 0.043, 0.05), "kit_bone": Color(0.36, 0.37, 0.38)}
+
+## On: the glb's own look (textured, the owner's pick: its embedded graded base colour on every slot); off: each slot
+## overridden with its flat K1 colour.
 func _look(texture: bool) -> void:
 	for id: String in ai_nodes:
-		var tex: Texture2D = load(AI + id + "_albedo.png") if texture else null
 		for mi: MeshInstance3D in (ai_nodes[id] as Node3D).find_children("*", "MeshInstance3D", true, false):
 			for k in mi.mesh.get_surface_count():
 				var m: StandardMaterial3D = null
-				if tex:
+				var src := mi.mesh.surface_get_material(k)
+				if not texture and src and PALETTE.has(src.resource_name):
 					m = StandardMaterial3D.new()
-					m.albedo_texture = tex
+					m.albedo_color = (PALETTE[src.resource_name] as Color).linear_to_srgb()
 					m.roughness = 0.85
 				mi.set_surface_override_material(k, m)
 

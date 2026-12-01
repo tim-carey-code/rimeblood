@@ -7,6 +7,9 @@ path="res://.godot/imported/boat_upturned_albedo.png-68aa1eefa7b9c6b4ef71bc73e91
 metadata={
 "vram_texture": false
 }
+generator_parameters={
+"md5": "637d986ecf624d0e22bd11eeec86d76a"
+}
 
 [deps]
 
@@ -23,7 +26,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""
