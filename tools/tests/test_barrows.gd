@@ -163,7 +163,7 @@ func _floor(w: Overworld, fid: String, lvl: int) -> void:
 			bad.append("room %d" % i)
 	for n: String in ["Stair Up", "Stair Down", "Hall Door", "Waypoint"]:
 		var m := z.place(n)
-		if m and not reachable(w, start, m.global_position):
+		if m and not reachable(w, start, waypoint_spot(m.global_position) if n == "Waypoint" else m.global_position):
 			bad.append(n)
 	for m in z.spawn_markers():
 		if not reachable(w, start, m.global_position):

@@ -76,6 +76,9 @@ func _build_zone(zid: String, z: Dictionary, lay: ZoneLayout) -> void:
 		if size == Vector3.ZERO:
 			continue
 		var at: Vector2 = o.at
+		if o.has("solid_r"):
+			_post(region, "Obstacle%02d" % i, at, float(o.solid_r), size.y)     # a road pine: its canopy's foot
+			continue
 		var body := _block(region, "Obstacle%02d" % i, Vector3(at.x, size.y * 0.5, at.y), size, null)
 		body.rotation.y = float(o.rot)
 	for h: Array in lay.huts:
@@ -84,6 +87,7 @@ func _build_zone(zid: String, z: Dictionary, lay: ZoneLayout) -> void:
 		_block(region, String(h[0]), Vector3(r.get_center().x, height * 0.5, r.get_center().y), Vector3(r.size.x, height, r.size.y), null)
 	if zid == "saltwick":
 		_town_colliders(region, lay)
+	_solid_dressing(region, lay)
 	# M4b: a stronghold's great fire has a stone ring you walk round (as Saltwick's).
 	for p: Dictionary in lay.places:
 		if p.kind == "mill_fire":
@@ -214,6 +218,44 @@ func _town_colliders(region: Node, lay: ZoneLayout) -> void:
 			continue
 		var body := _block(region, "Prop%02d" % i, Vector3(p[1], size.y * 0.5, p[2]), size, null)
 		body.rotation.y = deg_to_rad(float(p[3]))
+
+## Owner bug 2026-11-30 ("the hero can walk through buildings"): the dressing's solid pieces that had no collider (found
+## by tools/audit/audit_solids.tscn): the waypoint's carved stone and its ring of five standing stones (the gaps between
+## them stay walkable, so the waypoint is still touched from inside the ring), each cellar door's upright hatch, and
+## Frostgate Mill's yard clutter. Positions follow scripts/world/zone_dressing.gd.
+func _solid_dressing(region: Node, lay: ZoneLayout) -> void:
+	if lay.waypoint != Vector2.INF:
+		_post(region, "WardStone", lay.waypoint, 0.7, 1.2)
+		for k in 5:
+			var a := TAU * k / 5.0
+			_post(region, "WardRing%d" % k, lay.waypoint + Vector2(cos(a), sin(a)) * 1.9, 0.45, 1.2)
+	for c: Dictionary in lay.cellar_doors:
+		var outv: Vector2 = c.out
+		var at: Vector2 = (c.at as Vector2) + outv * 2.6
+		var hatch := _block(region, "Hatch_" + str(c.id), Vector3(at.x, 1.1, at.y), Vector3(1.8, 2.2, 0.3), null)
+		hatch.rotation.y = atan2(outv.x, outv.y)
+	if lay.has_method("yard_props"):
+		var props: Array = (lay.get_script() as Script).call("yard_props")
+		for i in props.size():
+			var yp: Array = props[i]
+			var sz: Vector3 = yp[3]
+			var b := _block(region, "YardProp%d" % i, Vector3((yp[1] as Vector2).x, sz.y * 0.5, (yp[1] as Vector2).y), sz, null)
+			b.rotation.y = float(yp[2])
+
+## An upright cylinder collider (a stone, a tree's foot).
+func _post(parent: Node, n: String, at: Vector2, r: float, h: float) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	body.name = n
+	parent.add_child(body)
+	var shape := CollisionShape3D.new()
+	shape.name = "Shape"
+	var cyl := CylinderShape3D.new()
+	cyl.radius = r
+	cyl.height = h
+	shape.shape = cyl
+	shape.position = Vector3(at.x, h * 0.5, at.y)
+	body.add_child(shape)
+	return body
 
 func _marker(parent: Node, n: String, at: Vector2, meta: Dictionary) -> Marker3D:
 	var m := Marker3D.new()

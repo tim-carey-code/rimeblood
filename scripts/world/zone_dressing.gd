@@ -934,11 +934,8 @@ func _mill() -> void:
 	ice.material_override = icem
 	ice.position = Vector3(0, -2.6, 0)
 	wheel.add_child(ice)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 1077
-	for k in 5:
-		var p := Vector2(-115.0 + rng.randf_range(-2, 2), -1030.0 - k * 9.0)
-		place("town/cart" if k == 2 else "nature/log_stack", Vector3(p.x, 0, p.y), rng.randf() * TAU, 2.4, self)
+	for yp: Array in (zl.get_script() as Script).call("yard_props"):
+		place(str(yp[0]), Vector3((yp[1] as Vector2).x, 0, (yp[1] as Vector2).y), float(yp[2]), 2.4, self)
 
 ## The mill's fire relit (after the hound): warm flames and light, as Saltwick's great fire.
 func set_fire_lit(lit: bool) -> void:

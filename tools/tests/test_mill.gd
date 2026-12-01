@@ -49,6 +49,8 @@ func run() -> void:
 		var target := m.global_position
 		if m.name == "Mill Fire":
 			target += Vector3(0, 0, 2.6)
+		elif m.name == "Waypoint":
+			target = waypoint_spot(target)
 		if not reachable(w, z.start_point(), target):
 			bad.append(m.name)
 	for m in z.spawn_markers():

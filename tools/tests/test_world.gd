@@ -66,6 +66,8 @@ func _reach(w: Overworld, z: Zone) -> void:
 		var target := m.global_position
 		if m.name == "Fire":      # the fire stands in its stone ring: reach the ring's edge (rest reach 3.2 m)
 			target += Vector3(0, 0, 2.2)
+		elif m.name == "Waypoint":   # its carved stone and ring stones are solid: the gap where you touch it
+			target = waypoint_spot(target)
 		if not reachable(w, from, target):
 			bad.append(m.name)
 	for e in z.edge_markers():

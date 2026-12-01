@@ -45,6 +45,11 @@ func walk_to(w: Overworld, to: Vector3, stop := 1.5, limit_s := 60.0) -> bool:
 		t += 1.0 / 60.0
 	return false
 
+## Where a hero touching a waypoint stands: in the gap between two of its ring stones, 2.3 m from its carved stone
+## (both solid since the owner's 2026-11-30 walk-through fix; the touch reach is 2.6 m).
+static func waypoint_spot(centre: Vector3) -> Vector3:
+	return centre + Vector3(cos(TAU / 10.0), 0.0, sin(TAU / 10.0)) * 2.3
+
 ## A path on the navigation map from a to b that ends within 0.6 m of b's nearest navmesh point.
 func reachable(w: Node3D, a: Vector3, b: Vector3) -> bool:
 	var map := w.get_world_3d().navigation_map

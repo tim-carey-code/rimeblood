@@ -189,6 +189,10 @@ Test scenes (each runs headless: `godot --headless --audio-driver Dummy --fixed-
   refused in combat); S10 accessibility (text size by the pad, at 150% the compare table scrolls and no cell, hint or
   status cell overlaps; PlayStation glyphs change every hint; rarity letters off and on); S5 the shop in the frame (the stock under RT, the pot under Y, LT on the backpack, the other cursor
   as a dim outline, sell / buy / prices, Y to the pot and back)
+- `tools/tests/test_solids.tscn` (owner bug 2026-11-30, "walks through buildings"): in every zone and M2's square no
+  solid dressing stands on the navmesh and every layout prop's drawn footprint is off it (`tools/audit/audit_solids.tscn`
+  lists offenders; it found 62 before the fix), every start, place, spawn, landing and the town portal's spot is still on
+  it, click-to-move goes round a longhouse and a road pine, and a chasing Hollowed goes round the pine
 - `tools/tests/test_boss_leash.tscn` (owner 2026-11-30): bosses (`BossLeash`, shared by the hound and Skarrow) do not
   reset when kited past their yard, leash only beyond 60 m with no hit for 8 s, walk home keeping their health, keep it
   across a zone change, and reset in full when the hero dies

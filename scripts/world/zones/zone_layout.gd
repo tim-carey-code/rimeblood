@@ -140,6 +140,10 @@ func add_road_pines(count: int, seed_add: int, keep: Array, land_only := false) 
 			continue
 		obstacles.append({"model": PINE_ROAD_MODELS[rng.randi_range(0, PINE_ROAD_MODELS.size() - 1)], "at": p,
 				"rot": rng.randf_range(0.0, TAU), "scale": rng.randf_range(3.8, 5.2), "size": Vector3(1.2, 4.0, 1.2), "road_pine": true})
+		# Owner bug 2026-11-30 ("walks through trees"): the trunk's 1.2 m left most of the canopy walkable. The collider
+		# is the canopy's foot (a cylinder, 0.28 x the model's scale, 1.0-1.4 m); placement still uses `size`.
+		var last: Dictionary = obstacles[-1]
+		last["solid_r"] = clampf(0.28 * float(last.scale), 1.0, 1.4)
 		placed += 1
 
 const ROAD_PINE_HALF := 0.6

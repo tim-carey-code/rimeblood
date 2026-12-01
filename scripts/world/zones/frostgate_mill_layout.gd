@@ -13,6 +13,18 @@ const FIRE := Vector2(-95.0, -1080.0)      ## the mill's great fire (cold until 
 const WHEEL := Vector2(-70.5, -1046.0)     ## the water wheel, against the mill house
 const BARROW_DOOR := Vector2(-88.0, -1087.0) ## M4c: the barrow mound's door behind the fire (the Thaw Barrows)
 
+## The yard's edge clutter (log stacks and a broken cart by the west wall): one table for the dressing (what you see) and
+## the builder (owner bug 2026-11-30: they had no colliders). [model, at, rotation, collider size].
+static func yard_props() -> Array:
+	var out: Array = []
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1077
+	for k in 5:
+		var p := Vector2(-115.0 + rng.randf_range(-2, 2), -1030.0 - k * 9.0)
+		var cart := k == 2
+		out.append(["town/cart" if cart else "nature/log_stack", p, rng.randf() * TAU, Vector3(1.7, 1.3, 3.3) if cart else Vector3(1.1, 0.9, 1.7)])
+	return out
+
 func _init() -> void:
 	id = "frostgate_mill"
 	kind = "stronghold"
