@@ -277,7 +277,15 @@ func run() -> void:
 	# --- The body: belly, slows, the grab, feasts, light hits and the stagger ---
 	check(belly_max >= 1.5, "the belly swells for the Belly Roar (the belly bone at %.2fx)" % belly_max)
 	check(slowed, "the hero was slowed (the roar's frost or the cracked ice)")
-	check(held_seen and hidden_ok and hero.times_held >= 1 and not hero.held, "the grab held the hero %d times, hidden and pinned to the hand, and let him go" % hero.times_held)
+	# Why a grab did or did not hold (the check itself is unchanged): each grab he began, the hero's life share then, and
+	# whether the bot took it on purpose (it takes the first one he can survive with a tenth of his life to spare). Each
+	# entry: when, his life then - the blow's share of his life, taken or dodged.
+	var grabs: Array[String] = []
+	for i in brain.log.size():
+		if brain.log[i].move == "grab":
+			grabs.append("%.0fs:%s:%s" % [float(brain.log[i].start), str(grab_life.get(i + 1, "?")), "taken" if taken.get(i + 1, false) is String else "dodged"])
+	check(brain.leash.leashes == 0, "he never leashes during the fight (BossLeash: the hall is 39 x 52 m; leashes %d)" % brain.leash.leashes)
+	check(held_seen and hidden_ok and hero.times_held >= 1 and not hero.held, "the grab held the hero %d times, hidden and pinned to the hand, and let him go (grabs: %s)" % [hero.times_held, ", ".join(grabs)])
 	var results := {}
 	for f: Dictionary in brain.feasts:
 		results[f.result] = int(results.get(f.result, 0)) + 1
@@ -303,6 +311,7 @@ func _toward(w: Overworld, target: Vector3, from: Vector3, dist: float) -> Vecto
 	return NavigationServer3D.map_get_closest_point(w.get_world_3d().navigation_map, target + d * dist)
 
 var taken := {}                       ## log index -> the move the bot takes on purpose (one grab, one roar), or false
+var grab_life := {}                   ## log index of each grab -> the hero's life share when it began (the report)
 
 ## Where the bot should go to be out of the move under way (INF: nothing to step out of).
 func _threat(w: Overworld, brain: Skarrow, hero: Player) -> Vector3:
@@ -311,7 +320,13 @@ func _threat(w: Overworld, brain: Skarrow, hero: Player) -> Vector3:
 	# The first grab and the first roar are taken on purpose (to see the hold and the frost's slow).
 	var key := brain.log.size()
 	if brain.move == "grab" and not taken.has(key):
-		taken[key] = not taken.values().has(brain.move) and hero.life >= hero.max_life() * 0.85
+		var blow := Rules.damage_taken(Rules.ref_life(brain.body.level) * float(brain.data.moves.grab.damage[0]), true, hero.state.defence(), brain.body.level)
+		grab_life[key] = "%d%%-%d%%" % [int(round(100.0 * hero.life / hero.max_life())), int(round(100.0 * blow / hero.max_life()))]
+		# He takes the first grab he can survive with a tenth of his life to spare (the blow as the game deals it: §7's
+		# share of R(L), less his Defence; he drinks after). Until 2026-11-30 the rule was "only at 85% life or more", and
+		# the fight's short branch (about 167 s, whose only grabs come at 65% and 55% life) never saw one: 3 runs in 36 failed
+		# here at main a54f946 already.
+		taken[key] = not taken.values().has(brain.move) and hero.life - blow >= hero.max_life() * 0.1
 		if taken[key]:
 			taken[key] = brain.move
 	if taken.get(key, false) is String:
