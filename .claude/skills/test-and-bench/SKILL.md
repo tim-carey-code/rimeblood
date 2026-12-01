@@ -154,8 +154,9 @@ arguments; `tools/capture/capture_m2.tscn` takes the M2 owner's five screenshots
 `tools/capture/capture_m4c.tscn` M4c's (the Barrow Door, each floor, the hall, each of Skarrow's tells, a burning corpse),
 `tools/capture/capture_ui.tscn` the UI overhaul's menu screens (run it at 1920x1080), `tools/capture/capture_m3.tscn` M3's
 (the hero at night bare and in gear, the inventory's icons, a frame per hound clip). Software rendering is fine for
-looking, useless for GPU numbers. Some capture scripts' header comments still name an old `~/.cache/openclaw/...` or
-`~/.local/share/openclaw/...` output folder: pass `out=` under `~/.cache/rimeblood-agents/scratch/` instead.
+looking, useless for GPU numbers. Some capture scripts' header comments still name an old `~/.cache/openclaw/...` output folder: pass `out=` under
+`~/.cache/rimeblood-agents/scratch/` instead. `capture_ui.gd` and `tools/export_ui_slots.gd` name
+`~/.local/share/openclaw/rimeblood/ui-overhaul/...`: use `~/.local/share/rimeblood-agents/ui-overhaul/...`.
 
 ## Practice starts (`tools/play.sh`)
 `tools/play.sh` is the owner's launcher: it opens a window, so agents never run it. Its header lists each start (the

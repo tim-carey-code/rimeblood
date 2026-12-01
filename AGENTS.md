@@ -88,9 +88,10 @@ godot --headless --audio-driver Dummy --path . -s res://tools/bake_vat.gd      #
   (`--headless --quick`, or `--quick` on a virtual display), and never overwrite the owner's bench results.
 - The owner opens `~/Projects/rimeblood` in Godot: don't work in it directly. Work in a git worktree under
   `~/Projects/rimeblood-wt/`.
-- Never put project files, worktrees, builds or scratch under `/tmp`. Throwaway files go in
-  `~/.cache/rimeblood-agents/scratch/`, downloaded source archives in `~/.cache/rimeblood-agents/downloads/`, never in
-  the repo.
+- Never put project files, worktrees, builds or scratch under `/tmp`, and nothing below goes in the repo.
+- Throwaway files go in `~/.cache/rimeblood-agents/scratch/` (a cache: it may be wiped).
+- Files that must survive go in `~/.local/share/rimeblood-agents/`: downloaded source archives in `downloads/` (the art
+  build's only copy) and the UI pass's originals and shots in `ui-overhaul/`.
 - No `sudo` installs. Spending: none approved.
 
 ## Git and licensing
