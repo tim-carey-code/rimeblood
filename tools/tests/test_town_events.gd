@@ -153,12 +153,31 @@ func _cairn(w: Overworld) -> void:
 	w.crowd.clear_hostiles()
 	w.player.god = false
 
+## M4e (roadmap M4E plan §3.3): Free the Frozen stands in the Hollow Pine's clearing, off the main road at the far end of
+## its loop, on the lip of the Blackwater Ravine; the villagers' ground is walkable and every villager reachable.
+func _hollow_pine(w: Overworld, at: Vector3) -> void:
+	var S := preload("res://scripts/world/zones/zone_shape.gd")
+	var lay := w.current.layout
+	var p := Vector2(at.x, at.z)
+	var loop: Array = lay.paths.filter(func(q: Dictionary) -> bool: return q.id == "hollow_pine")
+	var ravine := INF
+	for d: Dictionary in lay.drops:
+		if str(d.kind) == "ravine":
+			ravine = minf(ravine, S.edge_distance(p, d.poly))
+	var ground := true
+	for k in 12:
+		ground = ground and lay.on_ground(p + Vector2.from_angle(TAU * k / 12.0) * 6.0)
+	check(not loop.is_empty() and S.line_distance(p, [loop[0].centre]) < 6.0 and S.line_distance(p, [lay.centre]) >= 30.0,
+		"Free the Frozen stands on the Hollow Pine loop, %.0f m off the main road" % S.line_distance(p, [lay.centre]))
+	check(ground and ravine < 20.0 and reachable(w, w.current.start_point(), at), "its clearing is walkable, the ravine's lip %.1f m away, and it is reachable" % ravine)
+
 func _frozen(w: Overworld) -> void:
 	w.player.state.find_waypoint("blackpine")
 	await w.travel_to("blackpine")
 	w.player.god = true
 	var z := w.current
 	var at := z.place("Event").global_position
+	_hollow_pine(w, at)
 	w.put_hero(at)
 	await frames(2)
 	check(z.dressing.event_nodes.size() == 3, "Free the Frozen: three villagers stand frozen in ice")
