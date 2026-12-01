@@ -143,6 +143,7 @@
 	"hint_stash": "Your stash: A, F or click it",
 	"hint_brannoc": "Talk to Brannoc: A, F or click him",
 	"hint_pickup": "Pick up: A (or click it)",
+	"hint_loot_next": "%s: next item (%d of %d)",
 	"slots_title": "Action bar: choose a slot, then a skill (not in combat)",
 	"slots_pick": "Put on %s:",
 	"slots_empty": "(empty)",

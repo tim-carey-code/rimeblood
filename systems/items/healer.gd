@@ -47,6 +47,7 @@ static func respec(hero: CharacterState) -> String:
 	hero.stat_points += stat_back
 	hero.ranks = {}
 	hero.skill_points += skill_back
+	hero.prune_slots()
 	hero.gear_changed()
 	hero.changed.emit()
 	return ""

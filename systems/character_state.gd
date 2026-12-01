@@ -18,7 +18,12 @@ const FIRESIDE: Array[String] = ["fireside_plain", "fireside_full"]
 const EQUIP_SLOTS: Array[String] = ["helm", "amulet", "body", "main_hand", "off_hand", "gloves", "belt", "boots", "ring_l", "ring_r"]
 ## The six skill slots (plan §3, owner 2026-11-28): basic, core, 1-4, and the actions that use them.
 const SLOT_ACTIONS: Array[String] = ["basic_attack", "skill_1", "skill_2", "skill_3", "skill_4", "skill_5"]
-const DEFAULT_SLOTS: Array[String] = ["basic_attack", "leech_bolt", "clot_shards", "raise_thrall", "red_mist", ""]
+## A new hero has only what it starts with on a slot: the basic attack and Leech Bolt (its first rank is free); the
+## rest stay empty until a skill is learned (owner playtest 2026-12-01). A skill's first point puts it on the first
+## empty slot (place_skill); the skill screen moves it.
+const DEFAULT_SLOTS: Array[String] = ["basic_attack", "leech_bolt", "", "", "", ""]
+## M1a-M4e's starting layout (kept for old tests and the version 1 migration's record; never given to a new hero).
+const M1A_SLOTS: Array[String] = ["basic_attack", "leech_bolt", "clot_shards", "raise_thrall", "red_mist", ""]
 const BACKPACK := Vector2i(10, 4)
 const STASH := Vector2i(10, 10)
 const POT := Vector2i(3, 4)
@@ -284,8 +289,11 @@ func can_place_skill(skill_id: String) -> bool:
 func place_skill(skill_id: String) -> bool:
 	if not can_place_skill(skill_id):
 		return false
+	var first := placed_rank(skill_id) == 0
 	ranks[skill_id] = int(ranks.get(skill_id, 0)) + 1
 	skill_points -= 1
+	if first:
+		_auto_slot(skill_id)
 	changed.emit()
 	return true
 
@@ -298,6 +306,21 @@ func place_stat(stat_id: String) -> bool:
 	return true
 
 # --- Skill slots --------------------------------------------------------------------------------
+
+## A newly learned active skill goes on the first empty slot (none empty: it waits for the skill screen).
+func _auto_slot(skill_id: String) -> void:
+	if slots.has(skill_id) or not learned_actives().has(skill_id):
+		return
+	var i := slots.find("")
+	if i >= 0:
+		slots[i] = skill_id
+
+## Empties every slot holding a skill the hero can no longer use (an old save's layout, or after a respec).
+func prune_slots() -> void:
+	var learned := learned_actives()
+	for i in slots.size():
+		if slots[i] != "" and not learned.has(slots[i]):
+			slots[i] = ""
 
 ## Active skills the hero can put on a slot: the basic attack, and every skill with a rank.
 func learned_actives() -> Array[String]:
@@ -483,6 +506,7 @@ func from_dict(d: Dictionary) -> String:
 	slots = DEFAULT_SLOTS.duplicate()
 	for i in mini(sl.size(), slots.size()):
 		slots[i] = str(sl[i])
+	prune_slots()          # owner playtest 2026-12-01: a skill not learned yet never sits on a slot
 	chest_opened = bool(data.get("chest_opened", false))
 	filter = str(data.get("filter", "default"))
 	if not FILTERS.has(filter):
@@ -631,7 +655,7 @@ static func _migrate_from_1(d: Dictionary) -> Dictionary:
 	d["backpack"] = []
 	d["stash"] = []
 	d["pot"] = []
-	d["slots"] = DEFAULT_SLOTS.duplicate()
+	d["slots"] = M1A_SLOTS.duplicate()
 	d["chest_opened"] = false
 	d["filter"] = "default"
 	d["labels"] = true
