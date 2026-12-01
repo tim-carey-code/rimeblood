@@ -2,6 +2,22 @@
 
 Each milestone ends with something for the owner to run. Newest first.
 
+## M4e S4: Blackpine Wood laid out again (about 15 minutes)
+
+Plan §3.3. From the bridge: the Stream gate, the Fork (the Logging track with the camp's two huts, or the Stream walk on
+the right beside a frozen stream; they meet at the waypoint, which has not moved), the Root cellar spur (left of the
+camp: a unique and cellar 1), the Hollow Pine loop (left: a clearing on the lip of the Blackwater Ravine with Free the
+Frozen), the Charcoal Pit spur (right: a unique and cellar 2), then the pass. Warm lanterns stand at the junctions and
+guide-rope posts line the main road's edge (grey placeholders; the look comes in S5). The built map is
+`docs/m4e/blackpine.svg`.
+
+```
+tools/play.sh whiteout       # a level 6 hero at the waypoint in the storm, never saved
+```
+
+On the pad, in the storm: take both halves of the Fork and the Hollow Pine loop, find both cellars. Did you ever lose
+the way? Could you tell the main road from a side path in the fog (the lanterns, the posts, the trodden snow)?
+
 ## M4e: Region 1 comes alive, S1-S2 (the layout engine and the new Drift Road; about 15-20 minutes)
 
 Plan: `~/.local/share/openclaw/rimeblood/roadmap/M4E_REGION1_PLAN.md` (§3.2, §5.2). The Drift Road is laid out again:

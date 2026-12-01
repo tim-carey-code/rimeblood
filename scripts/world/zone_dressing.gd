@@ -84,10 +84,12 @@ func steps(w: Node3D, layout: ZoneLayout) -> Array[Callable]:
 		out.append(_merged_obstacles)
 		out.append(_drifts)
 		out.append(_streams)
-		if zl.sea_side != 0:
+		if zl.sea_side != 0 or not zl.drops.is_empty():
 			out.append(_sea)
 		if not zl.islands.is_empty():
 			out.append(_islands)
+		if not zl.lanterns.is_empty() or zl.guide_rope:
+			out.append(_wayfinding)
 	if zl.kind == "stronghold":
 		out.append(_mill)
 	out.append(_edges)
@@ -381,14 +383,18 @@ func _sea() -> void:
 	mi.material_override = mat
 	mi.position = Vector3(-260.0, -14.0, -260.0)
 	if zl.multi_path() and not zl.drops.is_empty():
-		# M4e: the ice under the drops, 60 m past them (the coast's drops reach in where the corridor's half did not).
+		# M4e: the ice under the drops, 60 m past them (the coast's drops reach in where the corridor's half did not); a
+		# ravine's frozen river lies deeper and darker (Blackpine's Blackwater Ravine, 40 m down).
 		var box := Rect2((zl.drops[0].poly as PackedVector2Array)[0], Vector2.ZERO)
 		for d: Dictionary in zl.drops:
 			for v: Vector2 in (d.poly as PackedVector2Array):
 				box = box.expand(v)
 		box = box.grow(60.0)
 		pm.size = box.size
-		mi.position = Vector3(box.get_center().x, -14.0, box.get_center().y)
+		var depth: float = DROP_DEPTH.get(str(zl.drops[0].get("kind", "sea")), 14.0)
+		mi.position = Vector3(box.get_center().x, -depth, box.get_center().y)
+		if str(zl.drops[0].get("kind", "sea")) != "sea":
+			mat.albedo_color = Color(0.13, 0.16, 0.21)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.add_to_group("shadow_floor")             # seen far below the road: the moon's shadow reaches it (NightLook)
 	add_child(mi)
@@ -416,6 +422,7 @@ func _sea() -> void:
 ## M4e: an island (solid ground inside the walk, that a loop goes round): black rock blocks along its edge and a few
 ## inside, merged per cell like the pines. Grey Kenney placeholders until the Rimeblood kit (plan K1/K2).
 const ISLAND_RIM_INSET := 1.8         ## m: the island's edge rocks stand this far inside its walls
+const DROP_DEPTH := {"sea": 14.0, "ravine": 40.0, "gorge": 30.0}   ## m below the road: what lies at the foot of a drop
 
 func _islands() -> void:
 	var rng := RandomNumberGenerator.new()
@@ -438,8 +445,80 @@ func _islands() -> void:
 			var p := Vector2(rng.randf_range(box.position.x, box.end.x), rng.randf_range(box.position.y, box.end.y))
 			if S.in_poly(p, isl) and S.edge_distance(p, isl) > 2.0:
 				list.append([p.x, p.y, 0, rng.randf_range(2.2, 3.4), rng.randf() * TAU])
+	if zl.mood == "wood":
+		# A pine stand (Blackpine): close pines over the island, a few rocks at its edge.
+		_pine_materials()
+		var pines := []
+		for isl: PackedVector2Array in zl.islands:
+			var box := Rect2(isl[0], Vector2.ZERO)
+			for v in isl:
+				box = box.expand(v)
+			for k in int(absf(S.area(isl)) / 9.0):
+				var p := Vector2(rng.randf_range(box.position.x, box.end.x), rng.randf_range(box.position.y, box.end.y))
+				if S.in_poly(p, isl) and S.edge_distance(p, isl) > 1.4:
+					pines.append([p.x, p.y, rng.randi_range(0, 5), rng.randf_range(3.6, 6.0), rng.randf() * TAU])
+		for c: Array in _cells_of(pines):
+			_merged_cell(PINE_MODELS, c[1], c[0], "Island_%d_%d_pines" % [(c[0] as Vector2i).x, (c[0] as Vector2i).y])
+		list = list.filter(func(p: Array) -> bool: return rng.randf() < 0.35)
 	for c: Array in _cells_of(list):
 		_merged_cell(["nature/cliff_block_rock"], c[1], c[0], "Island_%d_%d" % [(c[0] as Vector2i).x, (c[0] as Vector2i).y])
+
+## M4e wayfinding (rule 9, rule 13): a warm lantern on a post at each junction (an unshadowed light, kept dimmer than a
+## fire), and in the Whiteout zone guide-rope posts along the main road. The posts are thin (no collider: you brush past
+## them) and merged into one mesh; grey placeholders until the Rimeblood kit (plan K1/K2).
+var lantern_lights: Array[OmniLight3D] = []
+var guide_post_count := 0
+
+func _wayfinding() -> void:
+	var wood := _prop_material(Color(0.20, 0.14, 0.10), 0.0, 0.85, 0.6)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var post := CylinderMesh.new()
+	post.top_radius = 0.09
+	post.bottom_radius = 0.12
+	post.height = 1.5
+	var tall := CylinderMesh.new()
+	tall.top_radius = 0.1
+	tall.bottom_radius = 0.14
+	tall.height = 2.4
+	var any := false
+	for p: Vector2 in zl.guide_posts():
+		st.append_from(post, 0, Transform3D(Basis(), Vector3(p.x, y_offset + 0.75, p.y)))
+		guide_post_count += 1
+		any = true
+	for at: Vector2 in zl.lantern_spots():
+		st.append_from(tall, 0, Transform3D(Basis(), Vector3(at.x, y_offset + 1.2, at.y)))
+		any = true
+		var glow := OmniLight3D.new()
+		glow.name = "Lantern_%d_%d" % [roundi(at.x), roundi(at.y)]
+		glow.light_color = Color(1.0, 0.6, 0.25)
+		glow.light_energy = 1.1
+		glow.omni_range = 6.5
+		glow.shadow_enabled = false
+		glow.position = Vector3(at.x, 2.3, at.y)
+		add_child(glow)
+		lantern_lights.append(glow)
+		var lamp := MeshInstance3D.new()
+		lamp.name = "LanternGlass"
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.28, 0.36, 0.28)
+		lamp.mesh = bm
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(1.0, 0.62, 0.28)
+		m.emission_enabled = true
+		m.emission = Color(1.0, 0.55, 0.2)
+		m.emission_energy_multiplier = 1.4
+		lamp.material_override = m
+		lamp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		lamp.position = Vector3(at.x, 2.25, at.y)
+		add_child(lamp)
+	if any:
+		var mi := MeshInstance3D.new()
+		mi.name = "Posts"
+		mi.mesh = st.commit()
+		mi.material_override = wood
+		add_child(mi)
+
 
 # --- Town extras, cellars, edges, waypoints, doors, events -------------------------------------------
 

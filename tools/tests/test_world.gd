@@ -114,8 +114,8 @@ func _paths(w: Overworld, z: Zone) -> void:
 			d += 6.0
 			if lay.edges.any(func(e: Dictionary) -> bool: return lay.past_edge(e, p) > -1.5):
 				continue                  # the road's overlap past an edge line is the neighbour's ground
-			if lay._near_obstacle(p, 1.0):
-				continue                  # under a sledge or a rock on the road: the walk goes round it
+			if lay._near_obstacle(p, 1.0) or (lay.waypoint != Vector2.INF and p.distance_to(lay.waypoint) < 2.6):
+				continue                  # under a sledge or a rock on the road, or in the waypoint's stone ring: the walk goes round
 			n += 1
 			if lay.on_ground(p, 1.0) and not reachable(w, from, Vector3(p.x, 0, p.y)):
 				bad.append("%s %.0f m" % [name, d - 6.0])

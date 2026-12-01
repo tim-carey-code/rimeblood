@@ -359,7 +359,7 @@ func _tick_loads() -> void:
 func warm_layouts() -> void:
 	for zid: String in GameData.world().zones:
 		if str(GameData.zone(zid).get("kind", "")) in ["town", "outdoor", "stronghold"]:
-			Zone.layout_for(zid)
+			Zone.layout_for(zid).warm()
 
 ## Opens the edges between a zone that is in and every loaded neighbour.
 func _join(z: Zone) -> void:

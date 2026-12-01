@@ -51,6 +51,9 @@ var shoulder_extra := 30.0            ## m of snow beyond the merged walk
 var splat: Array = []                 ## painted ground: {kind: "rock" | "needles" | "ice", poly: PackedVector2Array}
 var side_road_width := 2.4            ## the trodden path along a side path (the main road's is road_width)
 var corner_spots: Array = []          ## the walk's and islands' corners (merge_paths): no collider stands near one
+var lanterns: Array = []              ## Vector2: warm lanterns at the junctions (§2 rule 9, rule 13): a post and a dim light
+var guide_rope := false               ## Blackpine (the Whiteout zone): guide-rope posts along the main road (rule 13)
+const GUIDE_POST_EVERY := 24.0        ## m between guide-rope posts
 const CORNER_CLEAR := 6.0             ## m: road pines and road props keep this far from a corner (no pocket to snag in)
 
 ## True for an M4e layout (several paths); false for the M4a single-road layouts.
@@ -96,6 +99,41 @@ func merge_paths() -> void:
 func keep_off_corners() -> Array:
 	return corner_spots.map(func(c: Vector2) -> Array: return [c, CORNER_CLEAR])
 
+## Guide-rope posts (rule 13: wayfinding in the Whiteout): along the main road only, every GUIDE_POST_EVERY m, just
+## outside its right-hand edge, none within 20 m of an edge line or 5 m of a corner, a door or the waypoint. [Vector2...]
+func guide_posts() -> Array:
+	if not guide_rope:
+		return []
+	var out := []
+	var d := 20.0
+	var total := length()
+	while d < total - 20.0:
+		var at: Array = S.at_distance(centre, d)
+		var side := Vector2(-(at[1] as Vector2).y, (at[1] as Vector2).x)
+		var p: Vector2 = (at[0] as Vector2) + side * float(at[2])
+		d += GUIDE_POST_EVERY
+		# Just outside the walk's edge: the rope line marks it (rule 3) and nothing stands in the way.
+		var q := S.closest_on(p, walk)
+		var outv := (q - (at[0] as Vector2)).normalized()
+		p = q + outv * GUIDE_OUT
+		if S.in_poly(p, walk) or S.in_any(p, drop_polys(), 1.0):
+			continue
+		var bad := edges.any(func(e: Dictionary) -> bool: return (e.at as Vector2).distance_to(p) < 20.0) \
+				or corner_spots.any(func(c: Vector2) -> bool: return c.distance_to(p) < 5.0) \
+				or cellar_doors.any(func(c: Dictionary) -> bool: return (c.at as Vector2).distance_to(p) < 5.0) \
+				or (waypoint != Vector2.INF and waypoint.distance_to(p) < 5.0)
+		if not bad:
+			out.append(p)
+	return out
+
+const GUIDE_OUT := 0.6                ## m outside the walk's edge: guide posts and junction lanterns (no collider needed)
+
+## Where each junction lantern stands: just outside the walk's edge nearest its junction. [Vector2...]
+func lantern_spots() -> Array:
+	return lanterns.map(func(l: Vector2) -> Vector2:
+		var q := S.closest_on(l, walk)
+		return q + (q - l).normalized() * GUIDE_OUT if q.distance_to(l) > 0.01 else l)
+
 ## The polygons trees and rocks keep out of (the drops), for the scatters.
 func drop_polys() -> Array:
 	return drops.map(func(d: Dictionary) -> PackedVector2Array: return d.poly)
@@ -121,11 +159,35 @@ func avoid_rects() -> Array:
 func trees() -> Array:
 	return merge_trees(near_trees(), wide_trees())
 
+var _memo := {}                       ## M4e layouts: the scatters, worked out once (Zone.layout_for shares the layout)
+
 func near_trees() -> Array:
+	if multi_path():
+		if not _memo.has("near"):
+			_memo["near"] = _near_trees()
+		return _memo["near"]
+	return _near_trees()
+
+func wide_trees() -> Array:
+	if multi_path():
+		if not _memo.has("wide"):
+			_memo["wide"] = _wide_trees()
+		return _memo["wide"]
+	return _wide_trees()
+
+## M4e: the scatters a zone's dressing reads, worked out now (Overworld.warm_layouts, before the world starts): an M4e
+## walk has many more edge points than an M4a corridor, and the scatters measure every candidate against each.
+func warm() -> void:
+	if multi_path():
+		near_trees()
+		wide_trees()
+		rocks()
+
+func _near_trees() -> Array:
 	return S.band(seed_value + 31, walk, shoulder, near_tree_count, TREE_CLEAR, near_tree_far, near_tree_spacing, 6,
 			Vector2(3.2, 5.6), avoid_rects(), sea_side != 0 and drops.is_empty(), drop_polys()) if near_tree_count > 0 else []
 
-func wide_trees() -> Array:
+func _wide_trees() -> Array:
 	return S.scatter(seed_value, walk, shoulder, tree_count, TREE_CLEAR, tree_spacing, 6, Vector2(3.6, 6.2), avoid_rects(), drop_polys())
 
 func merge_trees(near: Array, wide: Array) -> Array:
@@ -229,6 +291,13 @@ const PINE_ROAD_MODELS := ["nature/tree_pineTallA", "nature/tree_pineTallB", "na
 
 ## Rocks beyond the walk: [x, z, model 0-4, scale, rotation].
 func rocks() -> Array:
+	if multi_path():
+		if not _memo.has("rocks"):
+			_memo["rocks"] = _rocks()
+		return _memo["rocks"]
+	return _rocks()
+
+func _rocks() -> Array:
 	return S.scatter(seed_value + 17, walk, shoulder, rock_count, 0.6, 3.5, 5, Vector2(1.2, 2.6), avoid_rects(), drop_polys())
 
 func length() -> float:

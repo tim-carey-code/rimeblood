@@ -262,7 +262,11 @@ result and must never be overwritten (the confirmed 2026-11-28 run is kept in `d
   `elites` are hand-placed, and trash stands at stations on each path (each side path's `trash`, the main road the rest).
   The builder also bakes the zone's ground (`ZoneLayout.bake_ground()`: trodden-path distance and rock, needles, ice) into
   the zone scene's meta for the snow shader. A layout without `paths` builds exactly as M4a's. Tests:
-  `test_layout_paths` (the engine, on `tools/tests/fixtures/paths_layout.gd`).
+  `test_layout_paths` (the engine, on `tools/tests/fixtures/paths_layout.gd`), `test_corners` (the corner walk-out sweep
+  in every M4e zone). Layouts are built once per game (`Zone.layout_for`; `Overworld.warm_layouts()` at start works out
+  the M4e scatters, about 0.2 s), so never mutate a zone's `layout` at run time. No road pine or road prop stands within
+  `ZoneLayout.CORNER_CLEAR` of a corner; junction `lanterns` and Blackpine's `guide_rope` posts stand just outside the walk
+  (no colliders). `tools/world/layout_map.gd` draws a layout as built (`docs/m4e/*.svg`).
 - `data/world/map_grids_v5.json` is FROZEN (written once by `tools/world/freeze_map_grids.gd` on the M4a-M4d layouts):
   the map grid a version 5 save's explored bits lie on. Save v6 records each zone's grid with its bits
   (`CharacterState.explored_grid`), and `WorldMap` moves explored cells to a zone's current grid by world position when a

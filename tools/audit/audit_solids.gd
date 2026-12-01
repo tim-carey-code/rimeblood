@@ -16,7 +16,10 @@ const SKIP := ["Ground", "Floor", "Snow", "Sea", "Drift", "Stream", "Backdrop", 
 	# Those props are checked from the layout they are drawn from (layout_offenders).
 	"/Trees_", "/Rocks_", "/Road_", "/Walls_",
 	# M4e: an island's rocks are merged per cell too; the island itself is checked from the layout (layout_offenders).
-	"/Island_"]
+	"/Island_",
+	# M4e: guide-rope posts and lantern posts (thin, merged into one mesh) stand just outside the walk; checked from the
+	# layout (layout_offenders).
+	"/Posts", "LanternGlass"]
 ## Allowed on the navmesh on purpose: the town's people, and Saltwick's gate posts (the gate's opening is the way out).
 const ALLOWED := ["Brannoc/", "Tova/", "Hessa/", "Edda/", "Edge_saltwick_gate/"]
 
@@ -54,6 +57,12 @@ static func layout_offenders(w: Node3D, z: Zone) -> Array:
 			if Vector2(q.x - p.x, q.z - p.z).length() < 0.15:
 				out.append({"zone": z.zone_id, "name": "island %d at %s" % [k, str(v)], "centre": p})
 				break
+	# M4e: guide-rope posts and junction lanterns stand just off the walkable ground.
+	for p2: Vector2 in lay.guide_posts() + lay.lantern_spots():
+		var p := Vector3(p2.x, 0.0, p2.y)
+		var q := NavigationServer3D.map_get_closest_point(map, p)
+		if Vector2(q.x - p.x, q.z - p.z).length() < 0.15:
+			out.append({"zone": z.zone_id, "name": "post at %s" % str(p2), "centre": p})
 	return out
 
 func _init() -> void:
