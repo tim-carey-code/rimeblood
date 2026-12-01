@@ -2,6 +2,21 @@
 
 Each milestone ends with something for the owner to run. Newest first.
 
+## M4e S7: Saltwick Hold, the structural part (about 5 minutes)
+
+Plan §3.1. The two corners where the gate lane meets the market are chamfered (where the bench hero used to stick); the
+overlook road ends in the Watch Ledge with a cold beacon (unlit: the great fire stays the only open flame); the Bore's
+plot east of the gate lane is fenced and snowed over (not walkable until M5); a whale-rib arch stands over the gate lane
+(a grey placeholder until the Rimeblood kit). Still to come, with the dressing pass after a passing bench on your PC:
+the small lanterns, chimney smoke, coast props and townsfolk; the beacon's lore line waits for your wording (D11).
+
+```
+tools/play.sh road
+```
+
+Do your errands: fire, stash, Brannoc, Tova, the gate. Under a minute? Press into the lane corners with the stick: do you
+slide out? Walk up to the Watch Ledge: is it worth the walk?
+
 ## M4e S6: the Frostgate Mill climb (about 10 minutes)
 
 Plan §3.4. The straight climb from the pass is now a switchback round a rock rib (two bends; the last one turns to face

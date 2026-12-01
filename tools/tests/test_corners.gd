@@ -20,7 +20,8 @@ func run() -> void:
 	var zones: Array[String] = []
 	for zid: String in GameData.world().zones:
 		var z := GameData.zone(zid)
-		if str(z.get("kind", "")) in ["outdoor", "town", "stronghold"] and Zone.layout_for(zid).multi_path():
+		# Every M4e layout, and Saltwick Hold (S7: the gate lane's corners where the bench hero once stuck).
+		if str(z.get("kind", "")) in ["outdoor", "town", "stronghold"] and (Zone.layout_for(zid).multi_path() or zid == "saltwick"):
 			zones.append(zid)
 	check(not zones.is_empty(), "the zones laid out by the M4e engine: %s" % ", ".join(zones))
 	for zid in zones:
@@ -67,6 +68,7 @@ func _sweep(w: Overworld, zid: String) -> void:
 			points.append(c)
 	var stuck: Array[String] = []
 	var tried := 0
+	var tried_at: Array[Vector2] = []
 	for c: Vector2 in points:
 		# Not the road's overlap past an edge line (the neighbour's ground, behind a cap).
 		if lay.edges.any(func(e: Dictionary) -> bool: return lay.past_edge(e, c) > -6.0):
@@ -85,8 +87,12 @@ func _sweep(w: Overworld, zid: String) -> void:
 		await frames(OUT_FRAMES)
 		w.player.scripted_stick = Vector2.ZERO
 		tried += 1
+		tried_at.append(c)
 		var got := Overworld._xz(w.player.global_position).distance_to(Overworld._xz(pressed))
 		if got < OUT_M:
 			stuck.append("(%.0f, %.0f) %.1f m" % [c.x, c.y, got])
 	await frames(2)
-	check(tried >= 10 and stuck.is_empty(), "%s: pressed into %d corners of the ground and the islands, he walks out of every one (stuck: %s)" % [zid, tried, ", ".join(stuck)])
+	if zid == "saltwick":
+		var lane := [Vector2(19, -9), Vector2(27, -9)].all(func(k: Vector2) -> bool: return tried_at.any(func(c: Vector2) -> bool: return c.distance_to(k) < 2.5))
+		check(lane, "saltwick: the two chamfered corners where the gate lane meets the market are in the sweep (the bench's stuck spot)")
+	check(tried >= (5 if zid == "saltwick" else 10) and stuck.is_empty(), "%s: pressed into %d corners of the ground and the islands, he walks out of every one (stuck: %s)" % [zid, tried, ", ".join(stuck)])
