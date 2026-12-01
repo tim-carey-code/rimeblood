@@ -297,7 +297,7 @@ at a town fire, or on a reload (§10's area reset). The town portal's "boss room
 
 Rigs: Thralls use the Hollowed rig, Wailers the Rime-Caller, Gravehounds the Frostjaw Hound, the Choirmaster the Barrow-Kin at 1.5×.
 
-**Minion rules (PROPOSED):** **hard cap 16** (a full summoner: 7 Thralls with the Throat-Torc, 4 Wailers, 4 Gravehounds, the Choirmaster). They attack your R3 target within 15 m, else the nearest enemy that hit you or them, else follow within 6 m. Leash 20 m; past 30 m they teleport to you.
+**Minion rules (PROPOSED):** **hard cap 16** (a full summoner: 7 Thralls with the Throat-Torc, 4 Wailers, 4 Gravehounds, the Choirmaster). They attack your R3 target within 15 m, else the nearest enemy that hit you or them, or that you hit, in the last 8 s ("or that you hit": owner, 2026-12-01), else follow within 6 m, walking at least 1.15 times your speed to keep up. Leash 20 m; past 30 m they teleport to you.
 
 | Skill (gate) | Needs | Does | Cost | Scales | Syn | 3D needs |
 |---|---|---|---|---|---|---|
