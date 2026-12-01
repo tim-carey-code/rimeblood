@@ -60,7 +60,7 @@ func refusal() -> String:
 		return "msg_portal_practice"
 	if z == null:
 		return "msg_portal_here"
-	if is_town_zone(z):
+	if world.in_town_at(z, world.player.global_position):
 		return "msg_portal_in_town"
 	if in_boss_room(z, world.player.global_position):
 		return "msg_portal_boss"

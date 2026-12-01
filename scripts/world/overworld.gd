@@ -281,9 +281,19 @@ func _set_current(z: Zone) -> void:
 ## A town (or the relit mill) entered becomes where a town portal goes.
 func _note_town(z: Zone) -> void:
 	if player and player.state and portal:
-		player.in_town = portal.is_town_zone(z) and not in_cellar()
+		player.in_town = in_town_at(z, player.global_position)
 		if player.in_town:
 			player.state.last_town = z.zone_id
+
+## Relighting the mill makes its yard peaceful, not the monster-filled climb outside it.
+## This boundary covers Edda, the stash, fire and Barrow Door but ends before climb packs.
+func in_town_at(z: Zone, at: Vector3) -> bool:
+	if z == null or in_cellar() or not portal.is_town_zone(z):
+		return false
+	if z.zone_id == "frostgate_mill":
+		var yard := z.place("Boss")
+		return yard != null and _xz(at).distance_to(_xz(yard.global_position)) <= 35.0
+	return true
 
 ## The neighbours of the start zone, in at once when the hero starts next to an edge (never in normal play).
 func _open_neighbours_now() -> void:
@@ -382,6 +392,9 @@ func _tick_edges() -> void:
 			if z != current and not z.is_cellar() and z.contains(player.global_position):
 				_set_current(z)
 				break
+	# The mill's yard and hostile climb share a zone; crossing the safe-yard boundary
+	# must update combat state even when no zone edge was crossed.
+	_note_town(current)
 	# Load ahead, fade if the hero is at an edge that is not ready, free what is far behind.
 	var waiting := false
 	for e in current.edge_markers():
