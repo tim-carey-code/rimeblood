@@ -398,7 +398,7 @@ mantle. The textured mask is built but **off**: it read worse than the plain one
 ## M3: the art route trial (about 20 minutes)
 
 The Leechwright is a real character now: a CC0 body and rig with hands (Quaternius), dressed by a script as the
-masked Leechwright (dark hood, the cracked porcelain mask, ragged mantle, long coat, the bone saw on his back), with 9
+masked Leechwright (dark hood, the old cracked porcelain mask (the target is now sheet 13's beaked mask, not yet built), ragged mantle, long coat, the bone saw on his back), with 9
 clips retargeted from a CC0 animation library. Weapons sit in his fist, the helm on his head, and armour tints his coat,
 gloves, boots and belt. The Sledge-Hound has its first clips and a code-driven chain lash. Everything comes out of one
 scripted Blender pipeline, at $0. What was built and checked: [M3_RESULTS.md](M3_RESULTS.md).

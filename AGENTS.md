@@ -17,7 +17,7 @@ kit and the Mill, M4c the Barrows and Skarrow, M4d Frozen loot and the Whiteout.
 `docs/PLAYTEST.md`.
 
 Names: the frozen people are **the Hollowed** (never "Hollowborn"), the fire class is the **Hearthkeeper**, the combiner
-is the **Hearth-Pot**. The Leechwright is **masked** (cracked porcelain, no facial animation; owner, 2026-11-28).
+is the **Hearth-Pot**. The Leechwright is **masked**, no facial animation (owner, 2026-11-28). The mask is sheet 13's long beaked, round-eyed mechanical mask, **not** cracked porcelain (owner, 2026-12-01); the in-game hero still wears the old porcelain mask until it is rebuilt.
 
 ## Rules
 - Everything original: no names, text, item lists, lore or assets from other games. All names are working names.

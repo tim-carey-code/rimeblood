@@ -16,7 +16,7 @@ Owner-supplied Gemini concept art, 2026-11-28. These are the visual target.
 | `08-rimeblood-heart.jpg` | The frozen sun's heart in the glacier | **Locked** — the endgame chamber |
 | `09-rimeblood-horizon.jpg` | The glacier and its red wound from outside | **Locked** — the backdrop and skyline |
 | `10-hearthkeeper.jpg` | The Hearthkeeper, front and back | **Locked** — the second class |
-| `11-leechwright-mask.jpg` | Leechwright mask, six variants (front + 3/4) | **Locked: top-left variant (A)** — others kept as reference |
+| `11-leechwright-mask.jpg` | Leechwright mask, six variants (front + 3/4) | **Superseded** by 13 (owner, 2026-12-01): the cracked-porcelain variant A is no longer the target; kept for comparison |
 | `12-leechwright-masked.png` | Earlier masked Leechwright, mask inside hood, waist up | **Superseded** as the character appearance reference by 13; retained for comparison |
 | `13-leechwright-frozen-storm.png` | Leechwright in the Frozen Storm, promotional key art | **Locked** — owner's preferred Leechwright appearance and key art direction |
 
@@ -40,8 +40,8 @@ That discipline is why sheet 3 reads so well and it is the single most achievabl
 - Long hooded coat, shoulder mantle, high collar. Back view reads as a silhouette at small size — good for a fixed high camera where the player sees the back most of the time.
 - Lancet-blade in the left hand, blood coil in the right. The coil is the VFX target for Leech Bolt / Open Vein.
 - Pouches and belt kit sell "field surgeon" without a single word of text. Keep 2–3 pouches, not all of them.
-- **DECIDED 2026-11-28 (owner): the Leechwright is masked.** A cracked porcelain mask under the hood, no facial animation, no face rig. This is the cheap and correct answer for a solo build: the mask carries identity, and every enemy can reuse the same no-face rule.
-- Mask design brief for modelling: pale cracked porcelain, three vertical cracks from the brow, no mouth detail, eye holes black or faintly red. It reads at low resolution because it is one high-contrast shape against a dark hood. **Superseded in detail by `11-leechwright-mask.jpg` variant A — see below.**
+- **DECIDED 2026-11-28 (owner): the Leechwright is masked.** No facial animation, no face rig. *Updated 2026-12-01 (owner): the mask is sheet 13's long beaked, round-eyed mechanical mask, **not** cracked porcelain; the porcelain mask below is the superseded 2026-11-28 design, still what the in-game model wears until it is rebuilt.* This is the cheap and correct answer for a solo build: the mask carries identity, and every enemy can reuse the same no-face rule.
+- *Superseded (porcelain design, 2026-11-28)* — mask design brief for modelling: pale cracked porcelain, three vertical cracks from the brow, no mouth detail, eye holes black or faintly red. It reads at low resolution because it is one high-contrast shape against a dark hood. **Superseded in detail by `11-leechwright-mask.jpg` variant A — see below.**
 
 ### Monsters
 - **Sledge-Hound** is the strongest read of the three. It is also a quadruped, which is the animation risk flagged in M0/M1a. Concept is approved; the rig question stands.
@@ -128,7 +128,8 @@ Approved, and it does the one job a class roster needs: a silhouette that cannot
 | Light | none, she draws blood | carries it |
 | Animation | precise, surgical | heavy, deliberate |
 
-### Leechwright mask (`11-leechwright-mask.jpg`) — **LOCKED, variant A**
+### Leechwright mask (`11-leechwright-mask.jpg`) — ~~LOCKED, variant A~~ **SUPERSEDED by sheet 13 (2026-12-01)**
+*The notes below describe the porcelain design the in-game model still uses; the target is now sheet 13's beaked mechanical mask.*
 Six variants in a 2 x 3 grid, each shown front and three-quarter. Labelled for reference: **A** top-left (clean, two deep brow cracks), **B** top-right (same plus fine crazing), **C** middle-left (engraved filigree brow), **D** middle-right (shattered into plates), **E** bottom-left (one crack, smaller, stained), **F** bottom-right (heavy crackle, dark grime).
 
 Build-constraint checks:
@@ -153,7 +154,7 @@ The other variants, for later use only:
 
 ~~Still unverified: no image yet shows the mask inside the hood.~~ Settled by `12-leechwright-masked.png`.
 
-### Leechwright, masked (`12-leechwright-masked.png`) — **LOCKED**
+### Leechwright, masked (`12-leechwright-masked.png`) — ~~LOCKED~~ **SUPERSEDED by sheet 13 (2026-12-01)**
 The combined read of `01` and `11`. It answers the open question: **the mask inside the hood is the strongest read in the whole set.** The pale oval is the brightest thing in the frame, framed by the darkest thing in the frame.
 
 Build-constraint checks:

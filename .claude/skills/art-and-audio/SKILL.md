@@ -24,6 +24,8 @@ The licensing rules (CC0, CREDITS rows, the AI log) are in `AGENTS.md`; this is 
   `~/.local/share/rimeblood-agents/ui-overhaul/texture-originals` by default (`src=` to change it).
 
 ## The hero and gear
+- The mask target is sheet 13's beaked, round-eyed mechanical mask, **not** cracked porcelain (owner, 2026-12-01; see
+  `docs/planning/ART_DIRECTION.md`). `build_hero.py`, `hero_mask_ai` and the UI doll still make the old porcelain one.
 - The hero is `assets/art/hero/leechwright.glb`, made by `tools/art/build_hero.py`. Never edit a .glb by hand: change
   the script or its JSON and re-run `tools/art/build.sh`, then `tools/art/test_pipeline.sh`.
 - Gear hangs on socket bones (`socket_hand_r`, `socket_hand_l`, `socket_head`) through `HeroGear`
