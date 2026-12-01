@@ -98,7 +98,17 @@ func steps(w: Node3D, layout: ZoneLayout) -> Array[Callable]:
 	out.append(_waypoint)
 	out.append(_cellar_doors)
 	out.append(_event_props)
+	if not zl.caches.is_empty():
+		out.append(_caches)
 	return out
+
+## M4e (D6): each cache, a small iron-bound chest in the open at a dead end (grey placeholder until the kit; low, so no
+## collider: you stand at it to open it).
+func _caches() -> void:
+	for c: Dictionary in zl.caches:
+		var at: Vector2 = c.at
+		var chest := _box(self, "Cache_" + str(c.id), Vector3(at.x, 0, at.y), Vector3(1.1, 0.7, 0.75), Color(0.34, 0.23, 0.14))
+		chest.rotation.y = 0.4
 
 func build_all(w: Node3D, layout: ZoneLayout) -> void:
 	for s in steps(w, layout):
@@ -632,12 +642,16 @@ func _cellar() -> void:
 	var floor_mi := MeshInstance3D.new()
 	floor_mi.name = "Floor"
 	var pm := PlaneMesh.new()
-	pm.size = Vector2(cl.ROOM.x + 6.0, cl.ROOM.y + 22.0)
+	var fb := Rect2(cl.walk[0], Vector2.ZERO)
+	for v: Vector2 in cl.walk:
+		fb = fb.expand(v)
+	fb = fb.grow(3.0)
+	pm.size = fb.size
 	floor_mi.mesh = pm
 	floor_mi.material_override = _prop_material(Color(0.16, 0.16, 0.19), 0.15, 0.9, 0.7)
-	var o: Vector2 = cl.get("origin")
-	floor_mi.position = Vector3(o.x, 0.0, o.y + 3.0)
+	floor_mi.position = Vector3(fb.get_center().x, 0.0, fb.get_center().y)
 	add_child(floor_mi)
+	_cellar_light(cl)
 	var wall_mat := _prop_material(Color(0.2, 0.21, 0.25), 0.3, 0.85, 0.7)
 	var w: PackedVector2Array = cl.walk
 	for i in w.size():
@@ -689,6 +703,42 @@ func _cellar() -> void:
 	shaft.omni_range = 6.0
 	shaft.position = Vector3(ex.x, 3.0, ex.y + 1.0)
 	add_child(shaft)
+
+## M4e S8 (plan §3.5): each cellar's own light. The Ice-House: one shaft of cold light from a roof hatch (sheet 04). The
+## Charcoal Kiln: the one warm cellar, an ember glow. The Salting Shed: a cold sea draught's grey light; the Root Cellar:
+## dim earth. No shadows. (Their props, barrels, ice blocks on straw, shelves and roots, come with the Rimeblood kit.)
+func _cellar_light(cl: Variant) -> void:
+	var o: Vector2 = cl.get("origin")
+	match str(cl.get("look")):
+		"ice_house":
+			var shaft := SpotLight3D.new()
+			shaft.name = "RoofShaft"
+			shaft.light_color = Color(0.7, 0.8, 1.0)
+			shaft.light_energy = 3.0
+			shaft.spot_range = 9.0
+			shaft.spot_angle = 18.0
+			shaft.shadow_enabled = false
+			shaft.position = Vector3(o.x + 3.0, 7.5, o.y - 2.0)
+			shaft.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+			add_child(shaft)
+		"charcoal_kiln":
+			var ember := OmniLight3D.new()
+			ember.name = "KilnEmbers"
+			ember.light_color = Color(1.0, 0.38, 0.1)
+			ember.light_energy = 1.8
+			ember.omni_range = 8.0
+			ember.shadow_enabled = false
+			ember.position = Vector3(o.x - 4.0, 0.8, o.y - 4.0)
+			add_child(ember)
+		"salting_shed":
+			var draught := OmniLight3D.new()
+			draught.name = "SeaDraught"
+			draught.light_color = Color(0.6, 0.68, 0.78)
+			draught.light_energy = 0.8
+			draught.omni_range = 10.0
+			draught.shadow_enabled = false
+			draught.position = Vector3(o.x + 8.0, 2.4, o.y)
+			add_child(draught)
 
 # --- M4c: the Thaw Barrows and the Gnawing Hall ------------------------------------------------------------
 

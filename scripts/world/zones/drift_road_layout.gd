@@ -49,6 +49,8 @@ func _init() -> void:
 		{"variant": "champion", "at": Vector2(-7.0, -349.0)},                                # the Drifts
 		{"variant": "unique", "at": Vector2(24.0, -391.0)},                                  # the Drovers' Camp
 	]
+	# M4e S8 (D6): the caches at the Salting Shed and by the drowned longhouses on the shore path.
+	caches = [{"id": "salting_shed", "at": Vector2(53.0, -98.0)}, {"id": "drowned_longhouse", "at": Vector2(-22.0, -176.0)}]
 	merge_paths()
 	# The sea: everything beyond the coast, kept 3 m clear of the walk (the black rock lip stands there).
 	var sea := PackedVector2Array(COAST)

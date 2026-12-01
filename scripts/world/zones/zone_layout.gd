@@ -51,6 +51,7 @@ var shoulder_extra := 30.0            ## m of snow beyond the merged walk
 var splat: Array = []                 ## painted ground: {kind: "rock" | "needles" | "ice", poly: PackedVector2Array}
 var side_road_width := 2.4            ## the trodden path along a side path (the main road's is road_width)
 var corner_spots: Array = []          ## the walk's and islands' corners (merge_paths): no collider stands near one
+var caches: Array = []                ## M4e (D6): dead-end rewards, {id, at}: a chest in the open (the cellar row at 1 pick)
 var lanterns: Array = []              ## Vector2: warm lanterns at the junctions (§2 rule 9, rule 13): a post and a dim light
 var guide_rope := false               ## Blackpine (the Whiteout zone): guide-rope posts along the main road (rule 13)
 const GUIDE_POST_EVERY := 24.0        ## m between guide-rope posts
@@ -469,6 +470,8 @@ func quiet_spots_paths() -> Array:
 		out.append([event.at, 18.0])
 	for e: Dictionary in elites:
 		out.append([e.at, ELITE_CLEAR])
+	for c: Dictionary in caches:
+		out.append([c.at, 5.0])
 	return out
 
 ## The trash each path carries (§2 rule 7: side paths about 30%): each side path's own `trash`, the main road the rest.

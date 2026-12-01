@@ -44,6 +44,7 @@ func _init() -> void:
 		{"at": Vector2(-48.0, -846.0), "r": 8.0},      # the charcoal burners' clearing
 	]
 	island_margin = 2.0
+	caches = [{"id": "frozen_stream", "at": Vector2(-31.0, -612.0)}]     # M4e S8 (D6): on the Stream walk
 	elites = [
 		{"variant": "champion", "at": Vector2(-35.0, -592.0)},                       # the Stream walk
 		{"variant": "champion", "at": Vector2(-69.0, -633.0)},                       # the logging camp

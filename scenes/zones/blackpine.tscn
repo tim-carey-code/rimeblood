@@ -3047,6 +3047,11 @@ metadata/out = Vector2(1, 0)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -116, 0, -742)
 metadata/event = "free_the_frozen"
 
+[node name="Cache_frozen_stream" type="Marker3D" parent="Places" unique_id=224932383]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -31, 0, -612)
+metadata/kind = "cache"
+metadata/cache = "frozen_stream"
+
 [node name="Spawns" type="Node3D" parent="." unique_id=1530318879]
 
 [node name="Champions0" type="Marker3D" parent="Spawns" unique_id=569763619]

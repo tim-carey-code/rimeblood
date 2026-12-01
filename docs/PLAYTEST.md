@@ -2,6 +2,18 @@
 
 Each milestone ends with something for the owner to run. Newest first.
 
+## M4e S8: four cellars and the caches (about 10 minutes)
+
+Plan §3.5 and D6. Each cellar is its own room now: the Salting Shed a long gallery (a cold sea-grey light), the
+Ice-House a round chamber with one shaft of cold light from a roof hatch, the Root Cellar a pillared crypt, the Charcoal
+Kiln a small vault with an ember glow (the one warm cellar). Their props come with the Rimeblood kit. Four caches stand
+at dead ends: at the Salting Shed and by the drowned longhouses on Drift Road's shore path, on Blackpine's Stream walk,
+and on the Mill's Sluice ledge. A cache gives one pick of the cellar chest's loot, once until the areas reset (a rest at
+the town fire). The lore lines (the drovers' tally board, the miller's ledger, the Hollow Pine's post) wait for your
+words (D11).
+
+Visit all four cellars. Does each feel like a different place? Did each cache feel worth the walk?
+
 ## M4e S7: Saltwick Hold, the structural part (about 5 minutes)
 
 Plan §3.1. The two corners where the gate lane meets the market are chamfered (where the bench hero used to stick); the

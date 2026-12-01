@@ -44,7 +44,7 @@ var zones := {}                       ## id -> Zone (in the tree)
 var current: Zone
 var shared := SharedStash.new()
 var shared_path := SharedStash.DEFAULT_PATH
-var memory := {}                      ## zone id -> {"dead": {pack: [idx]}, "spawned": {pack: true}, "chest": bool}
+var memory := {}                      ## zone id -> {"dead": {pack: [idx]}, "spawned": {pack: true}, "chest": bool, "caches": {id: true}}
 var fades := 0                        ## times a fade had to cover an edge that was not ready (tests: 0)
 var travels := 0
 var zone_log: Array[String] = []      ## zones entered, in order (tests, the bot)
@@ -226,7 +226,7 @@ func _add_zone(z: Zone) -> void:
 	$Zones.add_child(z)
 	zones[z.zone_id] = z
 	if not memory.has(z.zone_id):
-		memory[z.zone_id] = {"dead": {}, "spawned": {}, "chest": false}
+		memory[z.zone_id] = {"dead": {}, "spawned": {}, "chest": false, "caches": {}}
 	memory[z.zone_id].spawned = {}
 	var order := ["saltwick", "drift_road", "blackpine", "frostgate_mill"].find(z.zone_id)
 	z.begin_dressing(self, -0.03 * maxi(0, order))
@@ -792,6 +792,27 @@ func _leave_cellar_silently() -> void:
 		current = zones.get(str(_cellar_return.get("zone", "")))
 	_cellar_return = {}
 
+## M4e (D6): a cache at a dead end: once per area reset, the "cache" treasure class (the cellar chest's row at 1 pick) at
+## the monster level of its place on the road.
+func open_cache(m: Marker3D) -> void:
+	if m == null:
+		return
+	var mem: Dictionary = memory[current.zone_id]
+	if not mem.has("caches"):
+		mem["caches"] = {}
+	var cid := str(m.get_meta("cache", m.name))
+	if (mem.caches as Dictionary).has(cid):
+		if hud:
+			hud.show_message(GameData.text("msg_chest_empty"))
+		return
+	mem.caches[cid] = true
+	ui_sound("ui_chest_open")
+	var lvl := current.monster_level(current.layout.progress(Vector2(m.global_position.x, m.global_position.z)), Tuning.world_tier + 1)
+	var drops := Loot.roll_source("cache", lvl, "normal", player.state.mod("magic_find"), loot_rng, frozen_chance("normal"))
+	scatter(drops, m.global_position + Vector3(0, 0, 1.2))
+	if hud:
+		hud.show_message(GameData.text("msg_cache"))
+
 ## The cellar's chest: once per area reset, the "cellar" treasure class at the cellar's monster level.
 func open_cellar_chest() -> void:
 	var mem: Dictionary = memory[current.zone_id]
@@ -944,6 +965,7 @@ func use(what: Dictionary) -> bool:
 		"stash": open_stash()
 		"chest": open_chest()
 		"cellar_chest": open_cellar_chest()
+		"cache": open_cache(what.marker as Marker3D)
 		"brannoc", "tova", "hessa", "edda": open_keeper(str(what.kind))
 		"relight": relight_mill()
 		"barrow_door", "stair_up", "stair_down", "hall_door": use_stair(what.marker as Marker3D)
@@ -983,7 +1005,7 @@ func interact_point(_p: Vector3) -> bool:
 
 const HINTS := {"fire": "msg_rest_hint", "chest": "hint_chest", "stash": "hint_stash", "brannoc": "hint_brannoc",
 	"item": "hint_pickup", "tova": "hint_tova", "hessa": "hint_hessa", "waypoint": "hint_waypoint",
-	"cellar_door": "hint_cellar", "cellar_exit": "hint_cellar_exit", "cellar_chest": "hint_chest", "event": "hint_event",
+	"cellar_door": "hint_cellar", "cellar_exit": "hint_cellar_exit", "cellar_chest": "hint_chest", "cache": "hint_chest", "event": "hint_event",
 	"relight": "hint_relight", "edda": "hint_edda", "barrow_door": "hint_barrow_door", "stair_up": "hint_stair_up",
 	"stair_down": "hint_stair_down", "hall_door": "hint_hall_door", "portal": "hint_portal", "portal_town": "hint_portal_town"}
 
@@ -1015,7 +1037,7 @@ func reset_area() -> void:
 	projectiles.clear()
 	_spawn_queue.clear()
 	for zid: String in memory:
-		memory[zid] = {"dead": {}, "spawned": {}, "chest": false}
+		memory[zid] = {"dead": {}, "spawned": {}, "chest": false, "caches": {}}
 	if events:
 		events.reset()
 
