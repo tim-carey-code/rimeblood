@@ -151,7 +151,7 @@ cache), `test_road_bot` (two styles), `test_town_events`, `test_whiteout` (storm
 | `2127e28` (S9 bench fix) | `tools/run_tests.sh`, twice | 2134 checks, 0 of 50 steps failed, both runs |
 | `2127e28` | `tools/bench/run_m4a_bench.sh --headless --quick` (realistic) | passes; worst frame 11.7 ms (CPU only, frame numbers not meaningful) |
 | `fd15453` (PR #5) | `test_town_peace` only | passes; the full suite was not run at this head |
-| `00a0ba7` (merged `main`) | `tools/run_tests.sh` | **TO FILL IN** (the owner's run in progress on 2026-12-01) |
+| `2d8bab5` (`main` at `de407f2` with PR #9 merged in: docs and 3 `.import` files only) | `tools/run_tests.sh`, four times on 2026-12-01 | last run 2141 checks, 0 of 50 steps failed. Two earlier runs failed one check, `test_m4a_bench` "stress: it still makes the pile" (44 awake against a bar of 45, three times the realistic run's 15); that test passed alone four times and in a 23-test run, so the bar sits on a flaky edge. The first run's cold `--import` aborted (a Godot thread error) and failed every step; a re-import fixed it |
 
 The headless bench at `2127e28` saw an awake crowd of at most 15 on Drift Road (139 kills, level 1 -> 4) and 20 in
 Blackpine (level 5 -> 6).
