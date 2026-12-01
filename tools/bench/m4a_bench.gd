@@ -145,7 +145,7 @@ func _route_for(leg: String) -> Array[Vector3]:
 		"saltwick":
 			out = [Vector3(12, 0, 0), Vector3(23, 0, -9), Vector3(23, 0, -30), Vector3(23, 0, -44)]
 		"drift_road", "blackpine":
-			var lay: ZoneLayout = load("res://scripts/world/zones/%s_layout.gd" % leg).new()
+			var lay: ZoneLayout = Zone.layout_for(leg)     # shared and warmed (M4e: a fresh build costs ~70 ms in the frame)
 			# M4e S9: the main road plus each loop (taken at its fork: Drift Road's shore path; Blackpine's Stream walk to
 			# its waypoint), the way a player who explores a little walks it.
 			for st: Array in lay.route("loop"):
@@ -169,7 +169,7 @@ func _real_route(leg: String) -> Array:
 	reach.resize(pts.size())
 	reach.fill(2.5)
 	if leg == "drift_road":
-		var lay: ZoneLayout = load("res://scripts/world/zones/drift_road_layout.gd").new()
+		var lay: ZoneLayout = Zone.layout_for("drift_road")
 		var wp := Vector3(lay.waypoint.x, 0, lay.waypoint.y + 1.0)
 		var at := 0
 		for i in pts.size():
