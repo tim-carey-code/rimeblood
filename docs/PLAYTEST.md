@@ -576,6 +576,7 @@ Everything from M1a stays. New:
 |---|---|---|
 | Inventory (paper doll, backpack, Hearth-Pot) | Start (opens on the inventory; LB / RB to the other tabs) | I (or Esc) |
 | Pick up an item, open the chest, talk to Brannoc, open the stash | A next to it (the item's label grows when A will take it) | Left-click the item, its label, the chest, Brannoc or the stash |
+| Choose among items lying on top of each other (owner playtest 2026-12-01) | d-pad right moves A's pick to the next item in reach (the hint shows "2 of 3") | Left-click the label you want |
 | Gold and potions | Walk over them | Walk over them |
 | Item labels on / off | Options tab (View is the full map since M4a) | L; hold Alt to show them while they are off |
 | Loot filter: Show all, Default, Strict, Very strict | Options tab | Z |
