@@ -396,7 +396,11 @@ func _sea() -> void:
 		if str(zl.drops[0].get("kind", "sea")) != "sea":
 			mat.albedo_color = Color(0.13, 0.16, 0.21)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.add_to_group("shadow_floor")             # seen far below the road: the moon's shadow reaches it (NightLook)
+	# Seen far below the road: the moon's shadow reaches it (NightLook). M4e: only the sea ice (14 m down, as M4a's): a
+	# ravine's or gorge's dim river far below needs no shadow, and in its group it would hold the whole zone at the full
+	# 70 m shadow (perf/world-frames' fit).
+	if not zl.multi_path() or str(zl.drops[0].get("kind", "sea")) == "sea":
+		mi.add_to_group("shadow_floor")
 	add_child(mi)
 	# The rock lip along the walk's sea side (the second half of the corridor polygon; M4e: the walk's sides that face a
 	# drop).
