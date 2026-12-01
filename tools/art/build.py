@@ -1,17 +1,16 @@
 """Runs the whole art pipeline in one Blender process and writes the manifest the tests compare against.
   blender -b --factory-startup --python tools/art/build.py -- [out_dir]      (tools/art/build.sh does this)
 Steps: the hero (import, retarget, sockets, tint slots), the gear, the hound, the M4a ward banner prop, M4c's Skarrow,
-the icons,
-then manifest.json."""
+the icons, M4e's Meshy props (build_ai_props.py, which writes its own assets/art/props/ai/manifest.json), then manifest.json."""
 import json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import artlib as A
-import build_hero, build_gear, build_hound, build_banner, build_skarrow, render_icons
+import build_hero, build_gear, build_hound, build_banner, build_skarrow, render_icons, build_ai_props
 
 
 def manifest(out_dir):
     m = {"glb": {}, "icons": {}}
-    for sub in ("hero", "gear", "hound", "props", "skarrow"):
+    for sub in ("hero", "gear", "hound", "props", "props/ai", "skarrow"):
         d = os.path.join(out_dir, sub)
         if not os.path.isdir(d):
             continue
@@ -42,6 +41,8 @@ if __name__ == "__main__":
     print("pipeline: skarrow ->", build_skarrow.build(out_dir))
     for o in render_icons.build(out_dir):
         print("pipeline: icon ->", o)
+    for o in build_ai_props.build(out_dir):
+        print("pipeline: ai prop ->", o)
     with open(os.path.join(out_dir, "manifest.json"), "w") as f:
         json.dump(manifest(out_dir), f, indent=1, sort_keys=True)
         f.write("\n")

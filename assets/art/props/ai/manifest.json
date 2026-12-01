@@ -1,0 +1,268 @@
+{
+ "boat_upturned": {
+  "budget": 15000,
+  "collider": {
+   "centre": [
+    0.0,
+    0.647,
+    0.0
+   ],
+   "shape": "box",
+   "size": [
+    5.288,
+    1.294,
+    1.705
+   ]
+  },
+  "kind": "landmark",
+  "size_m": [
+   5.875,
+   1.294,
+   1.894
+  ],
+  "slots": [
+   "kit_wood",
+   "kit_wood_dark",
+   "kit_snow"
+  ],
+  "source": "boat_upturned.glb",
+  "source_sha256": "89b551adfc58efb7d540d540c696202b6b47313352d6f919ef02099149406713",
+  "source_tris": 1258646,
+  "texture": {
+   "embedded": true,
+   "file": "boat_upturned_albedo.png",
+   "px": 1024
+  },
+  "tris": 5998
+ },
+ "great_hearth": {
+  "budget": 15000,
+  "collider": {
+   "centre": [
+    0.0,
+    1.201,
+    0.0
+   ],
+   "height": 2.403,
+   "radius": 1.833,
+   "shape": "cylinder"
+  },
+  "kind": "landmark",
+  "size_m": [
+   4.044,
+   2.403,
+   4.074
+  ],
+  "slots": [
+   "kit_wood",
+   "kit_iron",
+   "kit_bone"
+  ],
+  "source": "great_hearth.glb",
+  "source_sha256": "049d3f30003fed993a2ffcb4c50c25fab85be197555cce33c20c2a4a2f6923f5",
+  "source_tris": 2181964,
+  "texture": {
+   "embedded": true,
+   "file": "great_hearth_albedo.png",
+   "px": 1024
+  },
+  "tris": 10000
+ },
+ "hearth_pot": {
+  "budget": 5000,
+  "collider": {
+   "centre": [
+    0.0,
+    0.549,
+    0.0
+   ],
+   "height": 1.099,
+   "radius": 0.614,
+   "shape": "cylinder"
+  },
+  "kind": "prop",
+  "size_m": [
+   1.444,
+   1.099,
+   1.375
+  ],
+  "slots": [
+   "kit_iron"
+  ],
+  "source": "hearth_pot.glb",
+  "source_sha256": "546fc056cace36b214045e652d4bd27aa39818570b488227fc60dc28ee1167c8",
+  "source_tris": 2274404,
+  "texture": {
+   "embedded": true,
+   "file": "hearth_pot_albedo.png",
+   "px": 512
+  },
+  "tris": 4000
+ },
+ "mill_brazier": {
+  "budget": 5000,
+  "collider": {
+   "centre": [
+    0.0,
+    0.805,
+    0.0
+   ],
+   "height": 1.61,
+   "radius": 0.381,
+   "shape": "cylinder"
+  },
+  "kind": "prop",
+  "size_m": [
+   1.272,
+   1.61,
+   1.195
+  ],
+  "slots": [
+   "kit_snow",
+   "kit_iron"
+  ],
+  "source": "mill_brazier.glb",
+  "source_sha256": "007da6704770dd61d5ac9111edfbf8734476c6b1c1fc80b4fc4b0d3278018c1c",
+  "source_tris": 1981008,
+  "texture": {
+   "embedded": true,
+   "file": "mill_brazier_albedo.png",
+   "px": 512
+  },
+  "tris": 4000
+ },
+ "smith_anvil": {
+  "budget": 5000,
+  "collider": {
+   "centre": [
+    0.0,
+    0.576,
+    0.0
+   ],
+   "height": 1.151,
+   "radius": 0.521,
+   "shape": "cylinder"
+  },
+  "kind": "prop",
+  "size_m": [
+   1.302,
+   1.151,
+   1.093
+  ],
+  "slots": [
+   "kit_wood",
+   "kit_snow",
+   "kit_iron"
+  ],
+  "source": "smith_anvil.glb",
+  "source_sha256": "dea9b8a597e99238f2f3f476fefce85d9b7993440700736eb8c2b46b6a183645",
+  "source_tris": 1554626,
+  "texture": {
+   "embedded": true,
+   "file": "smith_anvil_albedo.png",
+   "px": 512
+  },
+  "tris": 4000
+ },
+ "stash_chest": {
+  "budget": 5000,
+  "collider": {
+   "centre": [
+    0.0,
+    0.425,
+    0.0
+   ],
+   "shape": "box",
+   "size": [
+    1.415,
+    0.851,
+    0.739
+   ]
+  },
+  "kind": "prop",
+  "size_m": [
+   1.489,
+   0.851,
+   0.778
+  ],
+  "slots": [
+   "kit_wood",
+   "kit_iron"
+  ],
+  "source": "stash_chest.glb",
+  "source_sha256": "8b23bde35e7f5dcb847b4dd430cacf2ed10096e40e97330867367071e16ba457",
+  "source_tris": 1282320,
+  "texture": {
+   "embedded": true,
+   "file": "stash_chest_albedo.png",
+   "px": 512
+  },
+  "tris": 3000
+ },
+ "ward_stone": {
+  "budget": 5000,
+  "collider": {
+   "centre": [
+    0.0,
+    1.1,
+    0.0
+   ],
+   "height": 2.199,
+   "radius": 0.653,
+   "shape": "cylinder"
+  },
+  "kind": "prop",
+  "size_m": [
+   1.451,
+   2.199,
+   1.371
+  ],
+  "slots": [
+   "kit_stone",
+   "kit_snow"
+  ],
+  "source": "ward_stone.glb",
+  "source_sha256": "8c41bdc7f272850d8e869fec72cd3c72e7876c681926636d4b4883b154a24c3e",
+  "source_tris": 1177072,
+  "texture": {
+   "embedded": true,
+   "file": "ward_stone_albedo.png",
+   "px": 512
+  },
+  "tris": 2500
+ },
+ "whale_vertebra": {
+  "budget": 5000,
+  "collider": {
+   "centre": [
+    0.0,
+    0.45,
+    0.0
+   ],
+   "shape": "box",
+   "size": [
+    1.327,
+    0.9,
+    0.414
+   ]
+  },
+  "kind": "prop",
+  "size_m": [
+   1.561,
+   0.9,
+   0.486
+  ],
+  "slots": [
+   "kit_bone"
+  ],
+  "source": "whale_vertebra.glb",
+  "source_sha256": "9703376860ab319cf06f585537a15aaad8d4733371171f8ff701fcae66e3cf98",
+  "source_tris": 621374,
+  "texture": {
+   "embedded": true,
+   "file": "whale_vertebra_albedo.png",
+   "px": 512
+  },
+  "tris": 2500
+ }
+}

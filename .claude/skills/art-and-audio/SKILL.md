@@ -44,6 +44,10 @@ The licensing rules (CC0, CREDITS rows, the AI log) are in `AGENTS.md`; this is 
 - The owner's Gemini images are in `assets/art/ai/` (icons, the mask face, the wool detail, the ward banner's cloth),
   each behind a `Tuning` switch (`ai_icons`, `hero_mask_ai`, `hero_cloth_ai`).
 - The ward banner prop is `assets/art/props/ward_banner.glb` (`tools/art/build_banner.py`).
+- The owner's Meshy props (M4e, image-to-3D on his paid plan) are cleaned by `tools/art/build_ai_props.py` (data:
+  `tools/art/ai_props.json`; sources in `RIMEBLOOD_DOWNLOADS/meshy/`, checked by sha256) into `assets/art/props/ai/`:
+  K1 palette-slot glbs, textured by default (the graded base colour embedded; Godot extracts `<id>_albedo.png`), and
+  their own `manifest.json`. Nothing in the game places them yet.
 - Every AI-made file needs its `assets/AI_ASSETS.md` row and a CREDITS row marked "AI-generated" (see `AGENTS.md`).
 
 ## Sound

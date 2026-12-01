@@ -3,7 +3,9 @@ extends "res://tools/tests/test_base_m4a.gd"
 ## assets/CREDITS.md): each loads at the size the game uses; the icon switch (Tuning.ai_icons, Options) works both ways
 ## and falls back to the pipeline's icon; the mask carries its face texture with the eyes still unlit and the near-black
 ## inner hood still dark; the wool detail on the mantle leaves the tint slots working; the ward banner prop stands on the
-## navmesh in Saltwick Hold without blocking it. Run:
+## navmesh in Saltwick Hold without blocking it. M4e: each of the owner's Meshy props (assets/art/props/ai/, made by
+## tools/art/build_ai_props.py) loads, stays inside its triangle budget, matches its manifest and has its AI_ASSETS row.
+## Run:
 ##   godot --headless --audio-driver Dummy --fixed-fps 60 --path . res://tools/tests/test_ai_assets.tscn
 
 const ICONS := {"gutting_lancet": Vector2i(48, 96), "skinning_knife": Vector2i(48, 96), "hatchet": Vector2i(48, 144),
@@ -13,6 +15,7 @@ const ICONS := {"gutting_lancet": Vector2i(48, 96), "skinning_knife": Vector2i(4
 func run() -> void:
 	Tuning.hero_mask_ai = true      # the default is off (M3's mask read better at the game camera); test it on
 	_files()
+	_meshy_props()
 	_icons()
 	var w := await make_world()
 	_hero(w)
@@ -54,6 +57,41 @@ func _files() -> void:
 			hem_open += 1
 	check(hem_open > 10 and bi.get_pixel(bi.get_width() / 2, bi.get_height() / 3).a > 0.9, "the banner's torn hem is cut out (alpha) and its middle is solid")
 	check(not FileAccess.file_exists("res://assets/art/ai/cloth_leather.png"), "the leather swatch (made, not used: its repeat shows) is not in the repo")
+
+func _meshy_props() -> void:
+	var man: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/art/props/ai/manifest.json"))
+	var log_text := FileAccess.get_file_as_string("res://assets/AI_ASSETS.md")
+	var credits := FileAccess.get_file_as_string("res://assets/CREDITS.md")
+	check(man != null and man.size() == 8, "the 8 Meshy props are in their manifest")
+	for id: String in man:
+		var e: Dictionary = man[id]
+		var scene: PackedScene = load("res://assets/art/props/ai/%s.glb" % id)
+		var tex: Texture2D = load("res://assets/art/props/ai/%s" % str(e.texture.file))
+		var tris := 0
+		var top := 0.0
+		if scene:
+			var n := scene.instantiate()
+			for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+				for k in mi.mesh.get_surface_count():
+					var arr := mi.mesh.surface_get_arrays(k)
+					var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+					tris += idx.size() / 3 if idx.size() > 0 else (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3
+				top = maxf(top, mi.get_aabb().end.y)
+			n.free()
+		var budget := 15000 if e.kind == "landmark" else 5000
+		check(scene != null and tris == int(e.tris) and tris < budget and absf(top - float(e.size_m[1])) < 0.02,
+			"Meshy prop %s loads: %d triangles (manifest %d, %s budget %d), %.2f m tall" % [id, tris, int(e.tris), e.kind, budget, top])
+		var textured := scene != null
+		if scene:
+			var n2 := scene.instantiate()
+			for mi: MeshInstance3D in n2.find_children("*", "MeshInstance3D", true, false):
+				for k in mi.mesh.get_surface_count():
+					var sm := mi.mesh.surface_get_material(k) as BaseMaterial3D
+					textured = textured and sm != null and sm.albedo_texture != null and sm.albedo_texture.get_width() == int(e.texture.px)
+			n2.free()
+		check(textured and tex != null and tex.get_width() <= 1024, "it is textured by default: every slot carries its graded texture (%d px)" % int(e.texture.px))
+		var row := "`assets/art/props/ai/%s.glb`" % id
+		check(log_text.contains(row) and credits.contains(row), "it has its AI_ASSETS.md and CREDITS.md rows")
 
 func _icons() -> void:
 	var it := Item.make_equip("hatchet")

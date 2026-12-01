@@ -17,6 +17,7 @@ tools/art/test_pipeline.sh         # the pipeline script test: rebuild into scra
 | Item icons | `render_icons.py` | `gear.json` (`icons`) | `assets/art/icons/<base id>.png` |
 | Skarrow Hollowbelly (M4c) | `build_skarrow.py` | `skarrow.json`, `bonemaps/mixamo_to_ubc.json` | `assets/art/skarrow/skarrow.glb` |
 | The ward banner prop (M4a) | `build_banner.py` | (none; the cloth texture is the AI canvas in `assets/art/ai/`, laid on by the game) | `assets/art/props/ward_banner.glb` |
+| The owner's Meshy props (M4e): import, scale, pivot, decimate, K1 palette slots, graded texture | `build_ai_props.py` | `ai_props.json` | `assets/art/props/ai/<id>.glb` (textured; Godot extracts `<id>_albedo.png`), `manifest.json` |
 | All of it, plus the manifest | `build.py` (`build.sh`) | | `assets/art/manifest.json` |
 | Evidence renders (not shipped) | `render_views.py`, `render_hound.py` | | wherever you point them |
 
@@ -33,6 +34,7 @@ never from the repo. Rows with checksums are in [assets/CREDITS.md](../../assets
 | `quaternius_ubc/extracted/` | Quaternius Universal Base Characters (Standard) | https://quaternius.itch.io/universal-base-characters |
 | `quaternius_ual/extracted/` | Quaternius Universal Animation Library (Standard) | https://quaternius.itch.io/universal-animation-library |
 | `quaternius_ultimate_animated_animals/extracted/` | Quaternius Ultimate Animated Animals | https://quaternius.com (Google Drive link) |
+| `meshy/` | The owner's Meshy originals (image-to-3D, paid plan; never modified, checked by sha256) | copied from the owner's own files (`assets/AI_ASSETS.md`) |
 
 ## Conventions the game relies on
 

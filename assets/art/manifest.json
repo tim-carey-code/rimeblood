@@ -281,6 +281,87 @@
     ]
    }
   },
+  "props/ai/boat_upturned.glb": {
+   "animations": {},
+   "joints": [],
+   "meshes": {
+    "AIProp_boat_upturned": [
+     "kit_wood",
+     "kit_wood_dark",
+     "kit_snow"
+    ]
+   }
+  },
+  "props/ai/great_hearth.glb": {
+   "animations": {},
+   "joints": [],
+   "meshes": {
+    "AIProp_great_hearth": [
+     "kit_wood",
+     "kit_iron",
+     "kit_bone"
+    ]
+   }
+  },
+  "props/ai/hearth_pot.glb": {
+   "animations": {},
+   "joints": [],
+   "meshes": {
+    "AIProp_hearth_pot": [
+     "kit_iron"
+    ]
+   }
+  },
+  "props/ai/mill_brazier.glb": {
+   "animations": {},
+   "joints": [],
+   "meshes": {
+    "AIProp_mill_brazier": [
+     "kit_snow",
+     "kit_iron"
+    ]
+   }
+  },
+  "props/ai/smith_anvil.glb": {
+   "animations": {},
+   "joints": [],
+   "meshes": {
+    "AIProp_smith_anvil": [
+     "kit_wood",
+     "kit_snow",
+     "kit_iron"
+    ]
+   }
+  },
+  "props/ai/stash_chest.glb": {
+   "animations": {},
+   "joints": [],
+   "meshes": {
+    "AIProp_stash_chest": [
+     "kit_wood",
+     "kit_iron"
+    ]
+   }
+  },
+  "props/ai/ward_stone.glb": {
+   "animations": {},
+   "joints": [],
+   "meshes": {
+    "AIProp_ward_stone": [
+     "kit_stone",
+     "kit_snow"
+    ]
+   }
+  },
+  "props/ai/whale_vertebra.glb": {
+   "animations": {},
+   "joints": [],
+   "meshes": {
+    "AIProp_whale_vertebra": [
+     "kit_bone"
+    ]
+   }
+  },
   "props/ward_banner.glb": {
    "animations": {},
    "joints": [],
