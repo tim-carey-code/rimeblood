@@ -27,7 +27,8 @@ the navmesh) are one line each in `AGENTS.md`; this is the detail and the code m
   gives each solid one its manifest collider (box or cylinder), the dressing draws its glb textured, and
   `tools/audit/audit_solids.gd` checks each is off the navmesh. The waypoint's carved stone is the ward stone and the mill's
   great fire the great hearth (both in `zone_dressing.gd`). Saltwick also has lanterns (its `lanterns`, dimmer in town) and
-  chimney smoke.
+  chimney smoke. No zone's trees or rocks stand past the town gate (`ZoneLayout._own_side`): the town dresses its own
+  ground.
   Shots: `tools/capture/capture_town.tscn`.
 - Towns and NPCs: `systems/items/shared_stash.gd`, `systems/items/healer.gd` (Tova), `systems/items/gambler.gd`
   (Old Hessa); Brannoc is the smith (`systems/items/vendor.gd`).

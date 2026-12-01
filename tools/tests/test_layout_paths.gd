@@ -264,6 +264,16 @@ func _saltwick(town: ZoneLayout) -> void:
 	check(corners_off and pines_in == 0 and fence >= 16, "Saltwick: the Bore's plot is off the walk, fenced (%d pieces) and clear of pines (%d)" % [fence, pines_in])
 	var feet_ok := (consts.WHALE_GATE_FEET as Array).all(func(f: Vector2) -> bool: return not S.in_poly(f, town.walk) and S.edge_distance(f, town.walk) < 2.0)
 	check(feet_ok, "Saltwick: the whale-rib gate's feet stand just outside the gate lane's walls")
+	# Drift Road's shoulder reaches past the gate into the town: none of its trees or rocks stands there (they stood among
+	# the market's stalls and hid the stash), while the bridge end keeps its trees on both sides of the line.
+	var road: ZoneLayout = load("res://scripts/world/zones/drift_road_layout.gd").new()
+	var gate: Dictionary = road.edge("saltwick_gate")
+	var past := (road.trees() + road.rocks()).filter(func(t: Array) -> bool: return road.past_edge(gate, Vector2(t[0], t[1])) >= 0.0).size()
+	var in_town := (road.trees() + road.rocks()).filter(func(t: Array) -> bool: return S.in_poly(Vector2(t[0], t[1]), town.walk)).size()
+	var bridge: Dictionary = road.edge("drift_bridge")
+	var over_bridge := road.trees().filter(func(t: Array) -> bool: return road.past_edge(bridge, Vector2(t[0], t[1])) >= 0.0).size()
+	check(past == 0 and in_town == 0 and over_bridge > 0,
+		"Drift Road's trees and rocks keep out of Saltwick (%d past the gate, %d on the town's walk; %d past the bridge, kept)" % [past, in_town, over_bridge])
 
 ## M4e S8 (plan §3.5): four cellar rooms, not one. Each takes its own Barrows prefab shape (the Salting Shed a gallery,
 ## the Ice-House a round chamber, the Root Cellar a crypt, the Charcoal Kiln a vault) and keeps its id, origin, one pack

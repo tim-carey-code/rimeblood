@@ -195,12 +195,26 @@ func warm() -> void:
 		wide_trees()
 		rocks()
 
+## Trees and rocks keep out of the town: the shoulder reaches past the town gate into Saltwick (Drift Road's pines and
+## rocks stood among the market's stalls and hid the stash), and the town dresses its own ground. Past the other edges
+## (the bridge, the pass) the neighbour's scatter stops at its own edge, so the overlap stays dressed by both.
+func _own_side(list: Array) -> Array:
+	var gates := edges.filter(func(e: Dictionary) -> bool: return e.kind == "gate")
+	if gates.is_empty():
+		return list
+	return list.filter(func(t: Array) -> bool:
+		var p := Vector2(t[0], t[1])
+		return gates.all(func(e: Dictionary) -> bool: return past_edge(e, p) < 0.0))
+
 func _near_trees() -> Array:
+	return _own_side(_near_trees_all())
+
+func _near_trees_all() -> Array:
 	return S.band(seed_value + 31, walk, shoulder, near_tree_count, TREE_CLEAR, near_tree_far, near_tree_spacing, 6,
 			Vector2(3.2, 5.6), avoid_rects(), sea_side != 0 and drops.is_empty(), drop_polys()) if near_tree_count > 0 else []
 
 func _wide_trees() -> Array:
-	return S.scatter(seed_value, walk, shoulder, tree_count, TREE_CLEAR, tree_spacing, 6, Vector2(3.6, 6.2), avoid_rects(), drop_polys())
+	return _own_side(S.scatter(seed_value, walk, shoulder, tree_count, TREE_CLEAR, tree_spacing, 6, Vector2(3.6, 6.2), avoid_rects(), drop_polys()))
 
 func merge_trees(near: Array, wide: Array) -> Array:
 	if near.is_empty():
@@ -310,7 +324,7 @@ func rocks() -> Array:
 	return _rocks()
 
 func _rocks() -> Array:
-	return S.scatter(seed_value + 17, walk, shoulder, rock_count, 0.6, 3.5, 5, Vector2(1.2, 2.6), avoid_rects(), drop_polys())
+	return _own_side(S.scatter(seed_value + 17, walk, shoulder, rock_count, 0.6, 3.5, 5, Vector2(1.2, 2.6), avoid_rects(), drop_polys()))
 
 func length() -> float:
 	return S.length(centre)
