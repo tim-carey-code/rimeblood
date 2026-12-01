@@ -8,6 +8,8 @@ extends "res://tools/tests/test_base_m4a.gd"
 ## - an enemy whose shadow cannot reach the screen casts none, one on screen does, and the switch puts all back;
 ## - the moon's shadow reaches just past what the camera sees, its first three splits still end at 7, 14 and 35 m;
 ##   Saltwick (its valley far below) and the switch off keep M4a's 70 m.
+## - (fix/blackpine-prep-stall) the merged cells are built from a CPU copy of each kit mesh (scripts/world/cpu_mesh.gd:
+##   no GPU readback per pine), read once per kit mesh, and merging from it gives exactly the same arrays.
 ## Run:
 ##   godot --headless --audio-driver Dummy --fixed-fps 60 --path . res://tools/tests/test_perf.tscn
 
@@ -29,6 +31,7 @@ func run() -> void:
 		await frames(30)
 		_check_dressing(w, id)
 		_check_moon(w, id, false)
+	_check_cpu_mesh(w)
 	await _check_spawn_clips(w)
 	await _check_tree_spawns(w)
 	await _check_one_surface(w)
@@ -74,6 +77,36 @@ func _check_dressing(w: Overworld, id: String) -> void:
 			"%s: %d merged pieces, the widest %.1f m (a cell is %.0f m): the camera and the shadow splits cull them by area" % [id, merged, widest, ZoneDressing.TREE_CELL])
 	check(wide_mm == 0, "%s: no zone-wide MultiMesh of pines or rocks left (%d)" % [id, wide_mm])
 	check(drawables <= int(DRESSING_BUDGET[id]), "%s: %d drawable instances in the dressing (budget %d)" % [id, drawables, DRESSING_BUDGET[id]])
+
+## fix/blackpine-prep-stall: with a real renderer every surface_get_arrays() read the kit mesh back from the GPU, once
+## per pine (Blackpine's island stands took 40-50 ms in one step on the owner's PC). The dressing now merges from a CPU
+## copy made once per kit mesh: the same arrays reach SurfaceTool, so the merged cells are unchanged.
+func _check_cpu_mesh(w: Overworld) -> void:
+	var d := (w.zones["blackpine"] as Zone).dressing
+	var kit_meshes := 0
+	for m: String in ZoneDressing.PINE_MODELS + ZoneDressing.ROCK_MODELS + ["nature/cliff_block_rock"]:
+		kit_meshes += d.kit(m).size()
+	check(d._cpu.size() > 0 and d._cpu.size() <= kit_meshes + 16,
+			"blackpine: merged from %d CPU copies of kit meshes (one per mesh, not one per pine; %d pines)" % [d._cpu.size(), d.trees_placed])
+	var differ := 0
+	var n := 0
+	for model: String in ["nature/tree_pineTallA", "nature/rock_largeA", "nature/cliff_block_rock"]:
+		for part: Array in d.kit(model):
+			var mesh: Mesh = part[0]
+			for si in mesh.get_surface_count():
+				var outs := []
+				for m: Mesh in [mesh, ZoneDressing.CpuMesh.of(mesh)]:
+					var st := SurfaceTool.new()
+					st.begin(Mesh.PRIMITIVE_TRIANGLES)
+					for k in 3:
+						st.append_from(m, si, Transform3D(Basis(Vector3.UP, 0.7 * k).scaled(Vector3.ONE * (1.3 + k)), Vector3(k * 3.1, 0.2, -k)))
+					var am := ArrayMesh.new()
+					st.commit(am)
+					outs.append([am.surface_get_format(0), am.surface_get_arrays(0)])
+				n += 1
+				if str(outs[0]) != str(outs[1]):
+					differ += 1
+	check(n > 0 and differ == 0, "merging from the CPU copy gives the same arrays as from the kit mesh (%d surfaces, %d differ)" % [n, differ])
 
 ## Part 2: a barrow floor's wall boxes and pillars (one node each in M4c: 8 + segments + pillars) are merged per cell.
 const BARROW_BUDGET := 120

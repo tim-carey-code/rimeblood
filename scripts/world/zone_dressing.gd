@@ -234,6 +234,16 @@ func _cells_of(list: Array) -> Array:
 		out.append([k, by_cell[k]])
 	return out
 
+## Perf (fix/blackpine-prep-stall): each kit mesh's surfaces read back from the renderer once per zone and merged from
+## that CPU copy (scripts/world/cpu_mesh.gd says why: a real GPU's readback made Blackpine's dressing steps 15-50 ms).
+const CpuMesh := preload("res://scripts/world/cpu_mesh.gd")
+var _cpu := {}                        ## kit Mesh -> its CPU copy
+
+func _cpu_mesh(m: Mesh) -> Mesh:
+	if not _cpu.has(m):
+		_cpu[m] = CpuMesh.of(m)
+	return _cpu[m]
+
 ## One cell's models merged into one mesh, a surface per material (the prop shader reads only world position and
 ## normals, so a merged pine looks the same as an instanced one). The mesh sits at the cell's centre.
 func _merged_cell(models: Array, list: Array, cell: Vector2i, n: String, y := NAN) -> MeshInstance3D:
@@ -254,7 +264,7 @@ func _merged_cell(models: Array, list: Array, cell: Vector2i, n: String, y := NA
 					st.begin(Mesh.PRIMITIVE_TRIANGLES)
 					tools[mat] = st
 					order.append(mat)
-				(tools[mat] as SurfaceTool).append_from(mesh, si, xf)
+				(tools[mat] as SurfaceTool).append_from(_cpu_mesh(mesh), si, xf)
 	var am := ArrayMesh.new()
 	for mat in order:
 		(tools[mat] as SurfaceTool).commit(am)
