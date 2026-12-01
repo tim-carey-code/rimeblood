@@ -156,8 +156,8 @@ func _drops(lay: ZoneLayout) -> void:
 	var pines: Array = lay.obstacles.filter(func(o: Dictionary) -> bool: return o.get("road_pine", false))
 	var ok := pines.size() >= 3
 	for o: Dictionary in pines:
-		ok = ok and S.line_distance(o.at, lay.lines()) >= 5.0 and not S.in_any(o.at, lay.islands, 3.0) and not S.in_any(o.at, drops, 12.0)
-	check(ok, "road pines (%d) stand off every path's centre line, off the island and back from the drop" % pines.size())
+		ok = ok and S.line_distance(o.at, lay.lines()) >= 5.0 and not S.in_any(o.at, lay.islands, 3.0) and not S.in_any(S.closest_on(o.at, lay.walk), drops, 6.0)
+	check(ok, "road pines (%d) stand off every path's centre line, off the island, and by edges that do not face the drop" % pines.size())
 
 func _ground(lay: ZoneLayout) -> void:
 	var g := lay.bake_ground()
@@ -220,8 +220,11 @@ func _dressing(lay: ZoneLayout) -> void:
 ## The M4a layouts are single-road layouts, untouched (their scenes rebuild byte-identical: checked by the builder).
 func _m4a_untouched() -> void:
 	var ok := true
-	for p: String in ["drift_road", "blackpine", "frostgate_mill"]:
+	for p: String in ["blackpine", "frostgate_mill"]:
 		var script: GDScript = load(str(GameData.zone(p).layout))
 		var l: ZoneLayout = script.new()
 		ok = ok and not l.multi_path() and l.islands.is_empty() and l.drops.is_empty() and l.walk == S.corridor(l.centre)
-	check(ok, "the M4a outdoor layouts are single roads, their walk the old corridor (S2 changes Drift Road)")
+	check(ok, "the M4a layouts not yet redone (Blackpine Wood, Frostgate Mill) are single roads, their walk the old corridor")
+	var drift: ZoneLayout = load(str(GameData.zone("drift_road").layout)).new()
+	check(drift.multi_path() and drift.islands.size() == 1 and drift.drops.size() >= 1 and drift.paths.size() == 4,
+		"Drift Road is an M4e layout (S2): 4 side paths, 1 island, the sea as a drop")

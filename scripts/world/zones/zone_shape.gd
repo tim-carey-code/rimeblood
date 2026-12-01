@@ -350,3 +350,39 @@ static func in_any(p: Vector2, polys: Array, grow := 0.0) -> bool:
 		if in_poly(p, q) or (grow > 0.0 and edge_distance(p, q) < grow):
 			return true
 	return false
+
+## The point on a polygon's outline nearest to `p`.
+static func closest_on(p: Vector2, poly: PackedVector2Array) -> Vector2:
+	var best := INF
+	var out := p
+	for i in poly.size():
+		var q := Geometry2D.get_closest_point_to_segment(p, poly[i], poly[(i + 1) % poly.size()])
+		var d := p.distance_squared_to(q)
+		if d < best:
+			best = d
+			out = q
+	return out
+
+## Corners of an outline: points where it turns at least `deg` degrees within `span` m (a rounded corner turns
+## gradually), at least 5 m apart.
+static func corners(poly: PackedVector2Array, deg := 25.0, span := 4.0) -> Array:
+	var p := ccw(poly)
+	var n := p.size()
+	var out := []
+	for i in n:
+		var turn := 0.0
+		var walked := 0.0
+		var j := i
+		while walked < span and j - i <= n:
+			var a: Vector2 = p[j % n]
+			var b: Vector2 = p[(j + 1) % n]
+			var c: Vector2 = p[(j + 2) % n]
+			turn += (b - a).angle_to(c - b)
+			walked += b.distance_to(c)
+			j += 1
+		if absf(rad_to_deg(turn)) >= deg:
+			var at: Vector2 = p[(i + 1) % n]
+			if out.all(func(q: Vector2) -> bool: return q.distance_to(at) > 5.0):
+				out.append(at)
+	return out
+

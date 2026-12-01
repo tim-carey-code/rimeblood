@@ -50,6 +50,8 @@ var corner_round := 2.0               ## m: every inward corner of the merged wa
 var shoulder_extra := 30.0            ## m of snow beyond the merged walk
 var splat: Array = []                 ## painted ground: {kind: "rock" | "needles" | "ice", poly: PackedVector2Array}
 var side_road_width := 2.4            ## the trodden path along a side path (the main road's is road_width)
+var corner_spots: Array = []          ## the walk's and islands' corners (merge_paths): no collider stands near one
+const CORNER_CLEAR := 6.0             ## m: road pines and road props keep this far from a corner (no pocket to snag in)
 
 ## True for an M4e layout (several paths); false for the M4a single-road layouts.
 func multi_path() -> bool:
@@ -86,6 +88,13 @@ func merge_paths() -> void:
 		if isl.size() >= 3 and absf(S.area(isl)) > 20.0:
 			islands.append(isl)
 	shoulder = S.clean(S._largest(S.offset(walk, shoulder_extra)), 1.0)
+	corner_spots = S.corners(walk)
+	for isl: PackedVector2Array in islands:
+		corner_spots.append_array(S.corners(isl))
+
+## Keep-out circles round the corners, for the road props' scatter (§2 rule 4: no pocket between a corner and a collider).
+func keep_off_corners() -> Array:
+	return corner_spots.map(func(c: Vector2) -> Array: return [c, CORNER_CLEAR])
 
 ## The polygons trees and rocks keep out of (the drops), for the scatters.
 func drop_polys() -> Array:
@@ -181,7 +190,10 @@ func add_road_pines(count: int, seed_add: int, keep: Array, land_only := false) 
 		if multi_path():
 			# M4e: off every path's centre line, off the islands, and (land_only) well back from the drops.
 			off = S.line_distance(p, lines())
-			if S.in_any(p, islands, ROAD_PINE_HALF + 2.5) or (land_only and S.in_any(p, drop_polys(), 12.0)):
+			# land_only: the edge it stands by must not face a drop (the sea side stays open).
+			if S.in_any(p, islands, ROAD_PINE_HALF + 2.5) or (land_only and S.in_any(S.closest_on(p, walk), drop_polys(), 6.0)):
+				continue
+			if corner_spots.any(func(c: Vector2) -> bool: return c.distance_to(p) < CORNER_CLEAR):
 				continue
 		else:
 			for k in line.size() - 1:

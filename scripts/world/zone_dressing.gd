@@ -415,18 +415,22 @@ func _sea() -> void:
 
 ## M4e: an island (solid ground inside the walk, that a loop goes round): black rock blocks along its edge and a few
 ## inside, merged per cell like the pines. Grey Kenney placeholders until the Rimeblood kit (plan K1/K2).
+const ISLAND_RIM_INSET := 1.8         ## m: the island's edge rocks stand this far inside its walls
+
 func _islands() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = zl.seed_value + 77
 	var list := []
 	for isl: PackedVector2Array in zl.islands:
-		for i in isl.size():
-			var a: Vector2 = isl[i]
-			var b: Vector2 = isl[(i + 1) % isl.size()]
-			var steps_n := maxi(1, int(a.distance_to(b) / 2.2))
+		# The edge blocks stand just inside the island's walls (none on the walkable ground round it).
+		var rim: PackedVector2Array = S._largest(S.offset(S.ccw(isl), -ISLAND_RIM_INSET))
+		for i in rim.size():
+			var a: Vector2 = rim[i]
+			var b: Vector2 = rim[(i + 1) % rim.size()]
+			var steps_n := maxi(1, int(a.distance_to(b) / 2.0))
 			for k in steps_n:
 				var p := a.lerp(b, (k + rng.randf()) / steps_n)
-				list.append([p.x, p.y, 0, rng.randf_range(1.6, 2.6), rng.randf() * TAU])
+				list.append([p.x, p.y, 0, rng.randf_range(1.4, 2.0), rng.randf() * TAU])
 		var box := Rect2(isl[0], Vector2.ZERO)
 		for v in isl:
 			box = box.expand(v)

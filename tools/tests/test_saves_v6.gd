@@ -11,7 +11,9 @@ extends "res://tools/tests/test_base_m4a.gd"
 const FIX := "res://tools/tests/fixtures/save_v5_m4e.json"
 const FIX_CELLAR := "res://tools/tests/fixtures/save_v5_m4e_cellar.json"
 const SAVE := "user://test_m4e_v6.json"
-const SPOTS := {"drift_road": [Vector2(23, -60), Vector2(7, -193), Vector2(-14, -400)], "blackpine": [Vector2(-40, -520), Vector2(-62, -676)],
+## Ground walked in the fixture (within 18 m of where it explored) that is walkable on the zones as they are now (M4e
+## moved Drift Road's ground: the fixture's (7, -193) is inside the black-rock bluff now, and the map does not draw it).
+const SPOTS := {"drift_road": [Vector2(23, -60), Vector2(18, -190), Vector2(-9, -400)], "blackpine": [Vector2(-40, -520), Vector2(-62, -676)],
 		"saltwick": [Vector2(0, 0)]}
 
 var w: Overworld
@@ -94,6 +96,13 @@ func _map_kept() -> void:
 		check(WorldMap.same_grid(st.explored_grid[zid], [(w.world_map.grid(zid).origin as Vector2).x, (w.world_map.grid(zid).origin as Vector2).y, (w.world_map.grid(zid).size as Vector2i).x, (w.world_map.grid(zid).size as Vector2i).y]),
 			"%s: and the save now records the zone's current grid" % zid)
 	check(not w.world_map.shows("drift_road", Vector3(-30, 0, -470)), "and not ground he never walked (by the bridge)")
+	var bluff: Array = w.zones.drift_road.layout.islands if w.zones.has("drift_road") else []
+	if not bluff.is_empty():
+		var mid := Vector2.ZERO
+		for v: Vector2 in (bluff[0] as PackedVector2Array):
+			mid += v
+		mid /= (bluff[0] as PackedVector2Array).size()
+		check(not w.world_map.shows("drift_road", Vector3(mid.x, 0, mid.y)), "the black-rock bluff the hero once walked over (before M4e) is not drawn as ground")
 	# A grid that moved (as a changed layout's does): the cells follow the world, not the bytes.
 	await w.travel_to("drift_road")
 	await frames(3)

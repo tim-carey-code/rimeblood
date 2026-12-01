@@ -1,12 +1,13 @@
 extends "res://tools/tests/test_base_m4a.gd"
-## timeout: 900
+## timeout: 1500
 ## M4a's road bot: a new level 1 hero walks Saltwick Hold -> Drift Road -> Blackpine Wood -> its waypoint -> home, on
 ## foot (click-to-move along the road), fighting what wakes with the real skills (Leech Bolt, Clot Shards, the basic
 ## attack; Open Vein from level 6), drinking when hurt, placing every point like a player would. It goes down both of
 ## Drift Road's cellars and keeps the cairn lit on the way, and stops in Blackpine Wood at its waypoint (half way:
 ## "early in Blackpine"), then travels home by the waypoint menu. It can die; the game brings it back at the last
 ## waypoint and it walks on. It reports its level and time per zone against §7's XP plan (level 6 early in Blackpine
-## Wood). Writes nothing. Run:
+## Wood). M4e: two routes on Drift Road, the full clear (every spur and the shore loop) and, with a new hero, the main road
+## only; both report their time and level. Writes nothing. Run:
 ##   godot --headless --audio-driver Dummy --fixed-fps 60 --path . res://tools/tests/test_road_bot.tscn
 
 const PLAN := ["clot_shards", "leech_bolt", "clot_shards", "leech_bolt", "open_vein", "clot_shards", "leech_bolt", "open_vein"]
@@ -20,7 +21,7 @@ var kills := 0
 var _zone := ""
 
 func _init() -> void:
-	watchdog_s = 880.0
+	watchdog_s = 1480.0
 
 func run() -> void:
 	w = await make_world()
@@ -37,16 +38,8 @@ func run() -> void:
 	await go(Vector3(12, 0, 0))
 	await go(Vector3(23, 0, -9))
 	await go(Vector3(23, 0, -30))
-	# Drift Road: along its centre line, both cellars and the cairn on the way.
-	for i in range(1, drift.centre.size()):
-		var c: Array = drift.centre[i]
-		var p := Vector3(c[0], 0, c[1])
-		for door: Dictionary in drift.cellar_doors:
-			if Overworld._flat_dist(p, Vector3(door.at.x, 0, door.at.y)) < 30.0 and not report.has(door.id):
-				await cellar(str(door.id), Vector3(door.at.x, 0, door.at.y))
-		if Overworld._flat_dist(p, Vector3(drift.event.at.x, 0, drift.event.at.y)) < 3.0:
-			await cairn(Vector3(drift.event.at.x, 0, drift.event.at.y))
-		await go(p)
+	# Drift Road: the full clear (M4e: every spur out and back, the shore loop, both cellars and the cairn on the way).
+	await walk_route(route(drift, true))
 	# Blackpine Wood: from the bridge to its waypoint.
 	for i in range(1, wood.centre.size()):
 		var c: Array = wood.centre[i]
@@ -85,6 +78,95 @@ func run() -> void:
 	var drift_min := (float(report.drift_road.out_t) - float(report.drift_road.in_t)) / 60.0
 	check(drift_min >= 3.0 and drift_min <= 15.0, "Drift Road took %.1f min of game time (§7: a 5-6 min clear; the bot also did 2 cellars and the cairn)" % drift_min)
 	check(menu_open and w.current.zone_id == "saltwick" and hero.alive, "from Blackpine Wood's waypoint the menu took it home to Saltwick Hold")
+	await _main_only(drift, drift_min, int(report.drift_road.out_level))
+
+## M4e (roadmap M4E plan §2 rule 10, §5.2 S2): the second style, a new hero on Drift Road's main road only (no spur, no
+## loop, no cellar, no cairn), gate to bridge. It reports its time and level against the full clear's: shorter, and the
+## same level or lower (the plan's estimate: about 4-4.5 min against 6-7, about a level lower by Skarrow).
+func _main_only(drift: ZoneLayout, full_min: float, full_level: int) -> void:
+	w.queue_free()
+	await frames(3)
+	w = await make_world()
+	hero = w.player
+	hero.leveled.connect(func(_l: int) -> void: _place())
+	placed = 0
+	var t0 := game_t
+	await go(Vector3(12, 0, 0))
+	await go(Vector3(23, 0, -9))
+	await go(Vector3(23, 0, -30))
+	var in_t := game_t
+	await walk_route(route(drift, false))
+	await go(Vector3(-38, 0, -500))
+	var main_min := (game_t - in_t) / 60.0
+	print("ROAD BOT, main road only: Drift Road %.1f min, level %d (the full clear: %.1f min, level %d); %d deaths" % [main_min, hero.state.level, full_min, full_level, w.deaths])
+	check(w.current.zone_id == "blackpine" or Overworld._flat_dist(hero.global_position, Vector3(-38, 0, -500)) < 6.0, "main road only: the bot walked Drift Road from the gate to the bridge")
+	check(main_min < full_min and hero.state.level <= full_level and hero.state.level >= 2,
+		"main road only took %.1f min (the full clear %.1f) and left at level %d (the full clear %d)" % [main_min, full_min, hero.state.level, full_level])
+
+## The way a player walks a zone: along the main road; `full`: each spur out and back as it is passed (its cellar door
+## or the event at its end), and each loop (on reaching its far end: back along the loop, then on along the main road
+## again). Steps: [kind ("go", "cellar", "cairn"), Vector3, id]. An M4a single-road layout: its centre line.
+static func route(lay: ZoneLayout, full: bool) -> Array:
+	var S := preload("res://scripts/world/zones/zone_shape.gd")
+	var main: Array = lay.centre
+	var at := func(c: Array) -> Vector3: return Vector3(float(c[0]), 0.0, float(c[1]))
+	var marks := []                   # [distance along the main road, path]
+	for p: Dictionary in lay.paths:
+		var c: Array = p.centre
+		var end: Array = c[0] if p.kind != "loop" else c[c.size() - 1]
+		marks.append([S.distance_along(main, Vector2(end[0], end[1])), p])
+	marks.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
+	var steps := []
+	var walked := 0.0
+	for i in range(1, main.size()):
+		var next := walked + Vector2(main[i][0], main[i][1]).distance_to(Vector2(main[i - 1][0], main[i - 1][1]))
+		for m: Array in marks:
+			if not full or float(m[0]) <= walked or float(m[0]) > next:
+				continue
+			var p: Dictionary = m[1]
+			var c: Array = p.centre
+			if p.kind == "loop":
+				steps.append(["go", at.call(c[c.size() - 1]), ""])
+				for k in range(c.size() - 2, -1, -1):
+					steps.append(["go", at.call(c[k]), ""])
+				for k in range(1, c.size()):
+					steps.append(["go", at.call(c[k]), ""])
+			else:
+				for k in range(0, c.size()):
+					steps.append(["go", at.call(c[k]), ""])
+				var tip := Vector2(c[c.size() - 1][0], c[c.size() - 1][1])
+				for door: Dictionary in lay.cellar_doors:
+					if (door.at as Vector2).distance_to(tip) < 14.0:
+						steps.append(["cellar", Vector3(door.at.x, 0, door.at.y), str(door.id)])
+				if not lay.event.is_empty() and (lay.event.at as Vector2).distance_to(tip) < 14.0:
+					steps.append(["cairn", Vector3(lay.event.at.x, 0, lay.event.at.y), str(lay.event.id)])
+				for k in range(c.size() - 2, -1, -1):
+					steps.append(["go", at.call(c[k]), ""])
+		steps.append(["go", at.call(main[i]), ""])
+		walked = next
+	if not lay.multi_path() and full:
+		# M4a: both cellars and the cairn as they are passed on the one road.
+		var out := []
+		for st: Array in steps:
+			for door: Dictionary in lay.cellar_doors:
+				if Overworld._flat_dist(st[1], Vector3(door.at.x, 0, door.at.y)) < 30.0 and not out.any(func(o: Array) -> bool: return o[2] == door.id):
+					out.append(["cellar", Vector3(door.at.x, 0, door.at.y), str(door.id)])
+			if not lay.event.is_empty() and Overworld._flat_dist(st[1], Vector3(lay.event.at.x, 0, lay.event.at.y)) < 3.0:
+				out.append(["cairn", Vector3(lay.event.at.x, 0, lay.event.at.y), str(lay.event.id)])
+			out.append(st)
+		steps = out
+	return steps
+
+func walk_route(steps: Array) -> void:
+	for st: Array in steps:
+		match str(st[0]):
+			"go":
+				await go(st[1])
+			"cellar":
+				if not report.has(str(st[2])):
+					await cellar(str(st[2]), st[1])
+			"cairn":
+				await cairn(st[1])
 
 func _place() -> void:
 	var st := hero.state
