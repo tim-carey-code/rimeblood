@@ -53,6 +53,9 @@ var side_road_width := 2.4            ## the trodden path along a side path (the
 var corner_spots: Array = []          ## the walk's and islands' corners (merge_paths): no collider stands near one
 var caches: Array = []                ## M4e (D6): dead-end rewards, {id, at}: a chest in the open (the cellar row at 1 pick)
 var lanterns: Array = []              ## Vector2: warm lanterns at the junctions (§2 rule 9, rule 13): a post and a dim light
+## M4e town dressing: the owner's Meshy props set down here, {id, at: Vector2, rot (radians), scale (1), solid (true)}:
+## the builder gives each solid one its manifest collider, the dressing draws its glb (scripts/world/ai_props.gd).
+var ai_props: Array = []
 var guide_rope := false               ## Blackpine (the Whiteout zone): guide-rope posts along the main road (rule 13)
 const GUIDE_POST_EVERY := 24.0        ## m between guide-rope posts
 const CORNER_CLEAR := 6.0             ## m: road pines and road props keep this far from a corner (no pocket to snag in)
@@ -134,6 +137,14 @@ func lantern_spots() -> Array:
 	return lanterns.map(func(l: Vector2) -> Vector2:
 		var q := S.closest_on(l, walk)
 		return q + (q - l).normalized() * GUIDE_OUT if q.distance_to(l) > 0.01 else l)
+
+## A Meshy prop set just outside the walk's edge: `inside` is a point on the walk near where it goes; it stands `out` m
+## beyond the nearest edge, its long side (its local x) along the edge. {id, at, rot}
+func edge_prop(id: String, inside: Vector2, out: float, turn := 0.0) -> Dictionary:
+	var q := S.closest_on(inside, walk)
+	var outv := (q - inside).normalized()
+	var along := Vector2(-outv.y, outv.x)
+	return {"id": id, "at": q + outv * out, "rot": atan2(-along.y, along.x) + turn}
 
 ## The polygons trees and rocks keep out of (the drops), for the scatters.
 func drop_polys() -> Array:

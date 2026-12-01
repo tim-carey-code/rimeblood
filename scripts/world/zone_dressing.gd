@@ -11,6 +11,7 @@ extends SquareDressing
 ## Kenney kits (CC0), re-tinted by M2's prop shader; the look does the work.
 
 const S := preload("res://scripts/world/zones/zone_shape.gd")
+const AI_PROPS := preload("res://scripts/world/ai_props.gd")
 const ICE_COLOR := Color(0.16, 0.24, 0.34)
 const ROCK_MODELS := ["nature/rock_largeA", "nature/rock_largeB", "nature/rock_tallA", "nature/rock_tallB", "nature/stone_tallA"]
 
@@ -20,6 +21,8 @@ var waypoint_fire: Node3D
 var waypoint_light: OmniLight3D
 var event_nodes: Array[Node3D] = []   ## the event's props (the cairn, or the frozen villagers)
 var torches := 0
+var ai_nodes: Array[Node3D] = []      ## M4e: the owner's Meshy props set down in this zone (the layout's ai_props)
+var braziers: Array[Node3D] = []      ## M4e: Frostgate Mill's braziers (lit with the great fire)
 var trees_placed := 0
 var rocks_placed := 0
 var _tree_list: Array = []
@@ -48,6 +51,9 @@ func steps(w: Node3D, layout: ZoneLayout) -> Array[Callable]:
 				_fire(fire))
 		out.append(_backdrop)
 		out.append(_town_extras)
+		out.append(_chimney_smoke)
+		if not zl.lanterns.is_empty():
+			out.append(_wayfinding)
 		if consts.has("WHALE_GATE_FEET"):
 			out.append(_whale_gate.bind(consts.WHALE_GATE_FEET))
 		out.append(_banners)
@@ -100,7 +106,56 @@ func steps(w: Node3D, layout: ZoneLayout) -> Array[Callable]:
 	out.append(_event_props)
 	if not zl.caches.is_empty():
 		out.append(_caches)
+	if not zl.ai_props.is_empty():
+		out.append(_ai_props)
 	return out
+
+## M4e town dressing: the owner's Meshy props (scripts/world/ai_props.gd), each in its own textured look; the builder made
+## their colliders from the same table.
+func _ai_props() -> void:
+	var holder := Node3D.new()
+	holder.name = "AIProps"
+	add_child(holder)
+	for i in zl.ai_props.size():
+		var p: Dictionary = zl.ai_props[i]
+		var n := AI_PROPS.instance(str(p.id), p.at, float(p.get("rot", 0.0)), float(p.get("scale", 1.0)))
+		if n == null:
+			continue
+		n.name = "%s_%d" % [p.id, i]
+		n.position.y = y_offset
+		holder.add_child(n)
+		ai_nodes.append(n)
+		if p.id == "mill_brazier":
+			braziers.append(n)
+	if fire_lit:
+		_light_braziers()
+
+## M4e (plan §3.1 "Life"): a thin plume of smoke from every chimney in town (the great fire keeps the only open flame).
+func _chimney_smoke() -> void:
+	for at: Vector3 in chimneys:
+		var smoke := Feedback.make_steam()
+		smoke.name = "ChimneySmoke"
+		smoke.top_level = false
+		smoke.amount = 8
+		smoke.lifetime = 5.0
+		smoke.position = at + Vector3(0, 1.4, 0)
+		smoke.visibility_aabb = AABB(Vector3(-4, -1, -4), Vector3(8, 10, 8))
+		smoke.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var spm := (smoke.process_material as ParticleProcessMaterial).duplicate() as ParticleProcessMaterial
+		spm.initial_velocity_min = 0.35
+		spm.initial_velocity_max = 0.6
+		spm.gravity = Vector3(0.3, 0.2, 0.08)
+		var g := Gradient.new()
+		g.set_color(0, Color(0.2, 0.21, 0.25, 0.0))
+		g.set_color(1, Color(0.2, 0.21, 0.25, 0.0))
+		g.add_point(0.3, Color(0.24, 0.25, 0.29, 0.12))
+		var ramp := GradientTexture1D.new()
+		ramp.gradient = g
+		spm.color_ramp = ramp
+		smoke.process_material = spm
+		(smoke.draw_pass_1 as QuadMesh).size = Vector2(1.5, 1.5)
+		smoke.emitting = true
+		add_child(smoke)
 
 ## M4e (D6): each cache, a small iron-bound chest in the open at a dead end (grey placeholder until the kit; low, so no
 ## collider: you stand at it to open it).
@@ -519,8 +574,8 @@ func _wayfinding() -> void:
 		var glow := OmniLight3D.new()
 		glow.name = "Lantern_%d_%d" % [roundi(at.x), roundi(at.y)]
 		glow.light_color = Color(1.0, 0.6, 0.25)
-		glow.light_energy = 1.1
-		glow.omni_range = 6.5
+		glow.light_energy = 0.75 if zl.kind == "town" else 1.1     # in town, kept dimmer than the great fire (plan §3.1)
+		glow.omni_range = 5.5 if zl.kind == "town" else 6.5
 		glow.shadow_enabled = false
 		glow.position = Vector3(at.x, 2.3, at.y)
 		add_child(glow)
@@ -592,7 +647,9 @@ func _town_extras() -> void:
 		var pos := Vector3(at.x, 0.0, at.y)
 		match str(p.kind):
 			"stash":
-				_box(holder, "StashChest", pos, Vector3(1.4, 0.9, 0.9), Color(0.3, 0.2, 0.14))
+				# M4e: the Meshy stash chest stands here when the layout sets it down (_ai_props).
+				if not zl.ai_props.any(func(a: Dictionary) -> bool: return a.id == "stash_chest" and (a.at as Vector2).distance_to(at) < 1.0):
+					_box(holder, "StashChest", pos, Vector3(1.4, 0.9, 0.9), Color(0.3, 0.2, 0.14))
 			"hessa":
 				var ice := _box(holder, "IceBlock", pos + Vector3(1.4, 0, -0.6), Vector3(1.0, 1.0, 1.0), Color(0.55, 0.7, 0.85))
 				(ice.material_override as ShaderMaterial).set_shader_parameter("snow", 0.2)
@@ -987,7 +1044,29 @@ func _waypoint() -> void:
 	for k in 5:
 		var a := TAU * k / 5.0
 		place("nature/stone_tallA", Vector3(cos(a) * 1.9, 0, sin(a) * 1.9), a, 1.1, waypoint_fire)
-	# The carved stone: a squat octagonal plinth, a narrower cap, and two rune bands cut into it (emissive when lit).
+	# The carved stone: the ward stone (M4e, the owner's Meshy prop: a tall carved stone with a cup on top that holds the
+	# flame); its collider is the builder's (tools/build_zones.gd). The old grey plinth stays as the fallback.
+	var ward := AI_PROPS.instance("ward_stone", Vector2.ZERO, 0.6)
+	var flame_y := 1.15
+	if ward:
+		ward.name = "WardStone"
+		waypoint_fire.add_child(ward)
+		flame_y = float(AI_PROPS.row("ward_stone").size_m[1]) - 0.1
+	else:
+		_ward_plinth()
+	var flames := _particles("Flames", 18, 0.8, Vector3(0, flame_y, 0), 0.12, Vector2(0.6, 1.1), Vector3(0, 0.7, 0), 0.25,
+			[Color(0.95, 0.98, 1.0, 0.0), Color(0.85, 0.94, 1.0, 0.95), Color(0.45, 0.7, 1.0, 0.7), Color(0.15, 0.3, 0.7, 0.0)], 1.2)
+	waypoint_fire.add_child(flames)
+	waypoint_light = OmniLight3D.new()
+	waypoint_light.name = "Light"
+	waypoint_light.light_color = WARD_LIGHT
+	waypoint_light.light_energy = 2.2
+	waypoint_light.omni_range = 8.0
+	waypoint_light.position = Vector3(0, flame_y + 0.45, 0)
+	waypoint_fire.add_child(waypoint_light)
+
+## The waypoint's M4a carved stone (grey primitives with two rune bands), if the ward stone's glb is missing.
+func _ward_plinth() -> void:
 	var stone := StandardMaterial3D.new()
 	stone.albedo_color = Color(0.36, 0.4, 0.46)
 	stone.roughness = 0.9
@@ -996,25 +1075,13 @@ func _waypoint() -> void:
 	var cyl := CylinderMesh.new()
 	cyl.top_radius = 0.55
 	cyl.bottom_radius = 0.7
-	cyl.height = 0.9
+	cyl.height = 1.1
 	cyl.radial_segments = 8
 	cyl.rings = 1
 	plinth.mesh = cyl
 	plinth.material_override = stone
-	plinth.position = Vector3(0, 0.45, 0)
+	plinth.position = Vector3(0, 0.55, 0)
 	waypoint_fire.add_child(plinth)
-	var cap := MeshInstance3D.new()
-	cap.name = "WardCap"
-	var cyl2 := CylinderMesh.new()
-	cyl2.top_radius = 0.38
-	cyl2.bottom_radius = 0.5
-	cyl2.height = 0.22
-	cyl2.radial_segments = 8
-	cyl2.rings = 1
-	cap.mesh = cyl2
-	cap.material_override = stone
-	cap.position = Vector3(0, 1.01, 0)
-	waypoint_fire.add_child(cap)
 	var rune := StandardMaterial3D.new()
 	rune.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	rune.albedo_color = WARD_CARVING * 0.35
@@ -1031,16 +1098,6 @@ func _waypoint() -> void:
 		band.position = Vector3(0, 0.3 + k * 0.38, 0)
 		waypoint_fire.add_child(band)
 	waypoint_fire.set_meta("rune_mat", rune)
-	var flames := _particles("Flames", 18, 0.8, Vector3(0, 1.15, 0), 0.12, Vector2(0.6, 1.1), Vector3(0, 0.7, 0), 0.25,
-			[Color(0.95, 0.98, 1.0, 0.0), Color(0.85, 0.94, 1.0, 0.95), Color(0.45, 0.7, 1.0, 0.7), Color(0.15, 0.3, 0.7, 0.0)], 1.2)
-	waypoint_fire.add_child(flames)
-	waypoint_light = OmniLight3D.new()
-	waypoint_light.name = "Light"
-	waypoint_light.light_color = WARD_LIGHT
-	waypoint_light.light_energy = 2.2
-	waypoint_light.omni_range = 8.0
-	waypoint_light.position = Vector3(0, 1.6, 0)
-	waypoint_fire.add_child(waypoint_light)
 
 ## Lights the waypoint's ward flame (found) or leaves it dark; the carvings glow when it is lit.
 func set_waypoint_lit(lit: bool) -> void:
@@ -1049,7 +1106,8 @@ func set_waypoint_lit(lit: bool) -> void:
 	(waypoint_fire.get_node("Flames") as GPUParticles3D).emitting = lit
 	(waypoint_fire.get_node("Flames") as GPUParticles3D).visible = lit
 	waypoint_light.visible = lit
-	(waypoint_fire.get_meta("rune_mat") as StandardMaterial3D).albedo_color = WARD_CARVING if lit else WARD_CARVING * 0.35
+	if waypoint_fire.has_meta("rune_mat"):
+		(waypoint_fire.get_meta("rune_mat") as StandardMaterial3D).albedo_color = WARD_CARVING if lit else WARD_CARVING * 0.35
 
 func _cellar_doors() -> void:
 	for c: Dictionary in zl.cellar_doors:
@@ -1134,8 +1192,15 @@ func _mill() -> void:
 	mill_fire.name = "MillFire"
 	mill_fire.position = Vector3(at.x, 0, at.y)
 	add_child(mill_fire)
-	place("nature/campfire_stones", Vector3.ZERO, 0.4, 4.4, mill_fire)
-	place("nature/campfire_logs", Vector3(0, 0.05, 0), 1.1, 4.0, mill_fire)
+	# M4e: the great hearth (the owner's Meshy landmark): a stone ring under an iron cage, cold logs inside. Its collider is
+	# the builder's FireRing, sized from its manifest row.
+	var hearth := AI_PROPS.instance("great_hearth", Vector2.ZERO, 0.3)
+	if hearth:
+		hearth.name = "GreatHearth"
+		mill_fire.add_child(hearth)
+	else:
+		place("nature/campfire_stones", Vector3.ZERO, 0.4, 4.4, mill_fire)
+		place("nature/campfire_logs", Vector3(0, 0.05, 0), 1.1, 4.0, mill_fire)
 	var frost := MeshInstance3D.new()
 	frost.name = "Frost"
 	var cm := CylinderMesh.new()
@@ -1200,7 +1265,11 @@ func set_fire_lit(lit: bool) -> void:
 	if frost:
 		frost.visible = not lit
 	if lit:
-		_fire(mill_fire)
+		if mill_fire.has_node("GreatHearth"):
+			_fire_flames(mill_fire, 0.25)
+		else:
+			_fire(mill_fire)
+		_light_braziers()
 		mill_light = OmniLight3D.new()
 		mill_light.name = "FireLight"
 		mill_light.light_color = Color(1.0, 0.54, 0.16)
@@ -1209,3 +1278,22 @@ func set_fire_lit(lit: bool) -> void:
 		mill_light.shadow_enabled = true
 		mill_light.position = Vector3(0, 1.4, 0)
 		mill_fire.add_child(mill_light)
+
+## M4e: the mill house's braziers take flame with the great fire (small flames, a dim warm light, no shadow).
+func _light_braziers() -> void:
+	var consts: Dictionary = (zl.get_script() as Script).get_script_constant_map()
+	var y: float = consts.get("BRAZIER_FIRE_Y", 1.35)
+	for b: Node3D in braziers:
+		if b.has_node("Flames"):
+			continue
+		var f := _particles("Flames", 14, 0.6, Vector3(0, y / b.scale.y, 0), 0.18, Vector2(0.6, 1.2), Vector3(0, 0.5, 0), 0.24,
+				[Color(1.0, 0.85, 0.45, 0.0), Color(1.0, 0.62, 0.2, 0.9), Color(1.0, 0.36, 0.08, 0.7), Color(0.6, 0.08, 0.02, 0.0)], 1.2)
+		b.add_child(f)
+		var l := OmniLight3D.new()
+		l.name = "BrazierLight"
+		l.light_color = Color(1.0, 0.55, 0.2)
+		l.light_energy = 0.9
+		l.omni_range = 5.0
+		l.shadow_enabled = false
+		l.position = Vector3(0, y + 0.4, 0)
+		b.add_child(l)
