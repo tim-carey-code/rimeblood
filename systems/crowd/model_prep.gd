@@ -17,13 +17,17 @@ static func skinned_parts(model: Node) -> Array[MeshInstance3D]:
 
 ## Merge every skinned part of `model` into one MeshInstance3D under its skeleton. Returns the new
 ## instance (or null if the model cannot be merged, in which case it is left as it was).
-static func merge_skinned(model: Node, key: String) -> MeshInstance3D:
+## one_surface (perf part 2): a body drawn with one material_override (the night look, tints, corpses) draws every
+## surface with that one material, so its surfaces are concatenated into one: one draw per pass instead of one per
+## source material (2 for most families), the same pixels. Cached apart from the per-material merge.
+static func merge_skinned(model: Node, key: String, one_surface := false) -> MeshInstance3D:
 	var parts := skinned_parts(model)
 	if parts.size() < 2:
 		return null
-	if not _merged.has(key):
-		_merged[key] = _build(parts)
-	var data: Dictionary = _merged[key]
+	var ck := key + ":one" if one_surface else key
+	if not _merged.has(ck):
+		_merged[ck] = _build(parts, one_surface)
+	var data: Dictionary = _merged[ck]
 	if data.is_empty():
 		return null
 	var skel := parts[0].get_parent()
@@ -38,7 +42,7 @@ static func merge_skinned(model: Node, key: String) -> MeshInstance3D:
 	mi.skeleton = mi.get_path_to(skel)
 	return mi
 
-static func _build(parts: Array[MeshInstance3D]) -> Dictionary:
+static func _build(parts: Array[MeshInstance3D], one_surface := false) -> Dictionary:
 	var skin := parts[0].skin
 	var skel := parts[0].get_parent()
 	var by_mat := {}   # material -> Array of [mesh, surface]
@@ -53,6 +57,8 @@ static func _build(parts: Array[MeshInstance3D]) -> Dictionary:
 			elif f != fmt_flags:
 				return {}
 			var mat := p.get_active_material(s)
+			if one_surface and not by_mat.is_empty():
+				mat = by_mat.keys()[0]
 			if not by_mat.has(mat):
 				by_mat[mat] = []
 			by_mat[mat].append([p.mesh, s])

@@ -231,7 +231,7 @@ func _rebuild_animator(e: Enemy) -> void:
 		t.anim_player = t.get_path_to(e.anim_player)
 		t.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 		e.anim_player.stop()
-		e.anim_player.get_animation(e.def.attack_anim).loop_mode = Animation.LOOP_LINEAR
+		Enemy.set_loop_once(e.anim_player.get_animation(e.def.attack_anim))
 		e.anim_tree = t
 		t.active = true
 	else:
@@ -557,6 +557,7 @@ func _process(delta: float) -> void:
 				if f.alive and f.state != Enemy.State.WINDUP:
 					f.set_glow(0)
 				_flashing.remove_at(i)
+	_cull_shadows()
 	var t1 := Time.get_ticks_usec()
 	anim_us = t1 - t0
 	if vat:
@@ -951,3 +952,32 @@ func clear_casters() -> void:
 				(s.node as Node).queue_free()
 		list.clear()
 	_shielded.clear()
+
+## Perf (perf/world-frames): an enemy whose shadow cannot reach the screen casts none. The moon's four splits reach
+## 70 m, so every sleeping pack round the hero was drawn into the shadow maps, most of the enemies' draws. Checked a
+## quarter of the crowd a frame (by phase), with a 3 m margin so a shadow is back before it can come on screen.
+## Tuning.enemy_shadow_cull (off: every enemy casts, as before).
+const SHADOW_MARGIN := 3.0
+var shadow_culled := 0                ## enemies casting no shadow now (tests)
+
+func _cull_shadows() -> void:
+	if camera == null:
+		return
+	var on := Tuning.enemy_shadow_cull
+	var off := shadow_offset() if on else Vector3.ZERO
+	var culled := 0
+	for e in enemies:
+		var mi := e.mesh as GeometryInstance3D
+		if mi == null:
+			continue
+		if on and (frame + e.phase) % 4 == 0:
+			var p := e.global_position
+			var shows := in_view(p, SHADOW_MARGIN) or (off != Vector3.ZERO and in_view(p + off, SHADOW_MARGIN))
+			var want := GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if mi.cast_shadow != want:
+				mi.cast_shadow = want
+		elif not on and mi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_ON:
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		if mi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+			culled += 1
+	shadow_culled = culled

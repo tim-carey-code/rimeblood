@@ -479,6 +479,8 @@ func _backdrop() -> void:
 		plane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		plane.position = Vector3(c.x + 300.0, vy + float(layer[0]), c.z + 300.0)
 		plane.name = "Valley" if layer[0] == 0.0 else "Mist"
+		if layer[0] == 0.0:
+			plane.add_to_group("shadow_floor")     # seen far below the shelf: the moon's shadow keeps its reach (NightLook)
 		add_child(plane)
 		if layer[0] == 7.0:
 			mist = plane

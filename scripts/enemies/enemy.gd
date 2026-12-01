@@ -108,8 +108,10 @@ func setup(enemy_def: EnemyDef, owner_crowd: Node, use_tree: bool, merge: bool, 
 	var s := def.model_scale * _size_mult()
 	model.scale = Vector3.ONE * s
 	add_child(model)
+	_mats = crowd.materials_for(def, variant) if crowd.has_method("materials_for") else []
 	if merge:
-		mesh = ModelPrep.merge_skinned(model, def.model_scene.resource_path)
+		# One material over the whole body: its surfaces merged into one (Tuning.enemy_one_surface; same pixels).
+		mesh = ModelPrep.merge_skinned(model, def.model_scene.resource_path, _mats.size() >= 3 and Tuning.enemy_one_surface)
 	if mesh == null:
 		var parts := ModelPrep.skinned_parts(model)
 		mesh = parts[0] if parts.size() > 0 else null
@@ -117,11 +119,14 @@ func setup(enemy_def: EnemyDef, owner_crowd: Node, use_tree: bool, merge: bool, 
 		_add_shield()
 	anim_player = model.find_children("*", "AnimationPlayer")[0]
 	anim_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	# The clips are shared by every enemy of the family: setting loop_mode again (even to the same value) marks them
+	# changed, which clears every AnimationPlayer's caches, so the next frame rebuilt them all (perf/world-frames: the
+	# Drift Road hitches). Set once, when it differs.
 	for a: StringName in [def.walk_anim, def.idle_anim]:
-		if a != &"" and anim_player.has_animation(a):
+		if a != &"" and anim_player.has_animation(a) and anim_player.get_animation(a).loop_mode != Animation.LOOP_LINEAR:
 			anim_player.get_animation(a).loop_mode = Animation.LOOP_LINEAR
 	if use_tree:
-		anim_player.get_animation(def.attack_anim).loop_mode = Animation.LOOP_LINEAR
+		set_loop_once(anim_player.get_animation(def.attack_anim))
 		anim_tree = AnimationTree.new()
 		anim_tree.name = "AnimationTree"
 		anim_tree.tree_root = crowd.shared_tree_root(def)
@@ -135,12 +140,17 @@ func setup(enemy_def: EnemyDef, owner_crowd: Node, use_tree: bool, merge: bool, 
 	move_speed = def.get_speed() * _speed_mult()
 	var vm: Dictionary = Rules.VARIANTS[variant]
 	xp_value = (5.0 + 3.0 * maxi(level, 1)) * def.xp_mult * (def.boss_xp if variant == "boss" and def.boss_xp > 0.0 else float(vm.xp))
-	_mats = crowd.materials_for(def, variant) if crowd.has_method("materials_for") else []
 	if _mats.size() >= 3 and mesh:
 		mesh.material_override = _mats[0]
 	vat_offset = randf() * 2.0
 	if team == Team.ALLY or not aggro:
 		state = State.IDLE
+
+## Sets a shared clip to loop only when it does not already (any write emits `changed`, which clears the caches of every
+## AnimationPlayer using it: perf/world-frames).
+static func set_loop_once(a: Animation) -> void:
+	if a != null and a.loop_mode != Animation.LOOP_LINEAR:
+		a.loop_mode = Animation.LOOP_LINEAR
 
 ## M4c: the Barrow-Kin's shield: a round iron-rimmed board on the left hand (looks only; the block is a rule in
 ## Crowd.damage_enemy, by the projectile's direction).
@@ -314,6 +324,9 @@ func _hostile_tick(dt: float, map: RID) -> int:
 		else:
 			_stand()
 			return 0
+	if Tuning.hostile_leash_m > 0.0 and pack >= 0 and global_position.distance_squared_to(home) > Tuning.hostile_leash_m * Tuning.hostile_leash_m:
+		give_up()
+		return _walk_to(home, 0.8, dt, map, true)
 	retarget_t -= dt
 	if retarget_t <= 0.0 or not _foe_ok(foe):
 		retarget_t = 0.5
@@ -322,6 +335,15 @@ func _hostile_tick(dt: float, map: RID) -> int:
 		_stand()
 		return 0
 	return _fight(dt, map)
+
+## Stops chasing and walks home (Tuning.hostile_leash_m; Crowd.calm_all when the hero dies). A hit wakes it again.
+func give_up() -> void:
+	aggro = false
+	returning = true
+	foe = null
+	if state == State.WINDUP or state == State.RECOVER:
+		set_glow(0)
+		state = State.CHASE
 
 func _ally_tick(dt: float, map: RID) -> int:
 	var hero: Node3D = crowd.player
