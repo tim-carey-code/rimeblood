@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The art pipeline in one command (M3): headless Blender 5.3 regenerates the hero, the gear, the Sledge-Hound and the
 # item icons from the CC0 sources, and writes assets/art/manifest.json. The game and the tests never need Blender:
-# the outputs are committed. Sources come from RIMEBLOOD_DOWNLOADS (default ~/.local/share/openclaw/rimeblood/downloads;
+# the outputs are committed. Sources come from RIMEBLOOD_DOWNLOADS (default ~/.local/share/rimeblood-agents/downloads;
 # see tools/art/README.md). Usage:
 #   tools/art/build.sh                 # regenerate assets/art/ in place (then import: godot --headless --path . --import)
 #   tools/art/build.sh <out_dir>       # write somewhere else (the pipeline test does this)
