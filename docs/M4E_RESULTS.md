@@ -2,8 +2,9 @@
 
 Date: 2026-12-01. Merged to `main` as PRs #1 to #5 (merge commits, in order), ending at `00a0ba7`; built from
 `m4e/base` at `0d41068`. Godot 4.7.2-stable. Built and checked by agents, **headless with dummy audio**: no gamepad in
-hand, no GPU numbers, no sound through the speakers. The owner ran the 1080p RTX 2070 bench and reports that it passed,
-which signs off M4 (2026-12-01). The figures go in [The owner's bench](#the-owners-bench).
+hand, no GPU numbers, no sound through the speakers. The owner's 1080p RTX 2070 bench on `main` failed on one frame over
+33 ms while Blackpine Wood loaded; with the fix in PR #11 it passes (2026-12-01), which signs off M4. The figures are in
+[The owner's bench](#the-owners-bench).
 
 Scope: the layout slices of the M4e roadmap ("Region 1 comes alive"): S1 the layout engine, S2 Drift Road, S4 Blackpine
 Wood, S6 the Frostgate Mill climb, S7 Saltwick's structure, S8 the cellars and caches, S9 the whole run, plus one fix from
@@ -157,13 +158,31 @@ The headless bench at `2127e28` saw an awake crowd of at most 15 on Drift Road (
 Blackpine (level 5 -> 6).
 
 ## The owner's bench
-`tools/bench/run_m4a_bench.sh` (realistic, the `loop` route), 1080p, RTX 2070, Ollama off. The owner reports it passed
-(2026-12-01), which makes it M4e's baseline (D10) and signs off M4. The pass rule is p95 under 16.6 ms and no frame over
-33 ms.
+`tools/bench/run_m4a_bench.sh` (realistic, the `loop` route), 1080p, RTX 2070, V-Sync off, Ollama off. The pass rule is
+p95 under 16.6 ms and no frame over 33 ms. On `main` it failed on one frame over 33 ms while Blackpine Wood loaded; with
+the fix in PR #11 it passes (2026-12-01), which makes that run M4e's baseline (D10) and signs off M4. Files in
+`~/.local/share/godot/app_userdata/Rimeblood/` (`bench_m4a_<name>.txt`, `.json`, `.csv`).
 
-| Leg | p95 frame | Worst frame | Frames over 33 ms |
-|---|---|---|---|
-| **TO FILL IN** (paste the bench summary) | | | |
+| Run (`<name>`) | Code (the header) | p95 frame | Worst frame | Over 16.6 ms | Over 33 ms | Result |
+|---|---|---|---|---|---|---|
+| `fans_fixed_133721` (2026-11-30, before M4e) | `main` before the M4e merges | 4.13 ms | 50.97 ms | 40 | 2 | FAIL |
+| `fans_fixed_no_ollama` (2026-11-30, before M4e) | the same | 3.81 ms | 22.16 ms | 13 | 0 | PASS |
+| `m4e_2026-12-01` | `main` @ `af6f57b` (+ 3 `.import` files the editor rewrote) | 3.69 ms | 41.40 ms | 16 | 1 | FAIL |
+| `fix_2026-12-01` | the same `main` (the fix was not in this run) | 3.69 ms | 41.80 ms | 15 | 1 | FAIL |
+| `fix_2026-12-01b` | `claude/project-thread-xwji3h` @ `96ffeb9` (PR #11) | 4.12 ms | 21.45 ms | 1 | 0 | **PASS** |
+
+**The frame over 33 ms (PR #11).** About 10 s before the Drift Road -> Blackpine bridge, Blackpine Wood dresses itself in
+the background. Merging its pines, rocks and island pine stands used `SurfaceTool.append_from()`, and with a real
+renderer each call read the kit mesh back from the GPU (the dummy renderer keeps meshes on the CPU, so headless runs
+never showed it). Each pine step took 16-20 ms on the owner's PC, and the island stands, built in one step, about 40 ms:
+the 40 ms of game CPU in the failing runs. The Nov 30 runs show the same burst on Drift Road (peaks of 22 and 27 ms).
+PR #11 reads each kit mesh back once (`scripts/world/cpu_mesh.gd`) and merges from that copy; the merged meshes are the
+same (`test_perf` checks it). In `fix_2026-12-01b` the worst frame in the 20 s before the bridge is 11.6 ms of game CPU,
+against 40 ms before. Its one frame over 16.6 ms (21.45 ms, 19.4 ms of game CPU, at 115 s on Drift Road with 2 awake)
+is not the zone loading; the earlier runs had a similar lone frame at about 100 s.
+
+In `fix_2026-12-01b` the crowd is representative: Blackpine's awake crowd peaks at 23 (12 in the two failing runs, which
+flagged them UNREPRESENTATIVE), Drift Road's at 15; 235 kills, 45.5 a minute while fighting outdoors.
 
 ## Not done
 - **The dressing slices**: S3 (Drift Road), S5 (Blackpine: the Hollow Pine landmark and its red core, textures) and the
