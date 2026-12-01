@@ -1,7 +1,8 @@
 # Rimeblood: quests, the journal and recipe discovery
 
-**DRAFT for the owner's review, 2026-12-01.** Writer. Nothing here is approved. Planning only: no code, data or save
-changes come with this doc.
+**Owner-reviewed 2026-12-01.** Writer. The owner read the plan and approved decisions Q1–Q9 (§10) as recommended
+(owner, 2026-12-01: "questions 1-9 I agree with the recommendations"; "im on board with the document"). The story
+questions in §10 are still open: the owner writes them. Planning only: no code, data or save changes come with this doc.
 
 **Why this exists.** The owner, 2026-12-01 (playtest notes, item 4): show only the Hearth-Pot recipes the player has
 found, introduce that mechanic with "a main quest or something", keep a place that stores the recipes found
@@ -34,12 +35,12 @@ with a reason. **Guess**: my reading or a placeholder, not stated anywhere; the 
   first hour needs it. It **opens with the Hearth-Pot**, which is where recipe discovery is introduced.
 - **Recipes are found, not listed.** The Hearth-Pot shows only recipes this character knows, in collapsible groups;
   later the list moves to a **Journal** tab with Quests, Recipes and Lore pages. Stoking a correct mix you have not been
-  taught still works and teaches the recipe (PROPOSED; owner decision Q2).
+  taught still works and teaches the recipe (owner decision Q2, 2026-12-01).
 - **Data-driven.** Quests are JSON in `data/quests/`, their text in `strings/quests_en.json`, the logic in one pure,
   unit-tested `QuestBook` that turns game events into quest progress. No per-quest scripts.
 - **Save v7.** Adds quest step progress, the tracked quest, recipes known and lore found. Old heroes migrate without
   losing anything: they keep every recipe the old list showed them and every quest flag they had.
-- **Milestone: its own, "M4f: quests and the journal"**, after the M4e playtest fixes and before M5 (PROPOSED). The
+- **Milestone: its own, "M4f: quests and the journal"**, after the M4e playtest fixes and before M5 (owner decision Q1, 2026-12-01). The
   recipe-list part of the owner's item 4 can land earlier in the playtest fixes; this plan builds on it.
 - **No story text is invented here.** Quest names are working names; every line a character says is **Owner writes**.
 
@@ -74,7 +75,8 @@ discovery, and any quest reward besides the relight point.
    without them (the pot stokes, the Whiteout blows, caches open). *Reason: Pillar 1, "the item hunt never ends".*
 3. **Once per character.** Quests do not repeat per world tier. Tier II and III are the endgame, unlocked after the
    campaign (§8). *Reason: D2 repeats its acts per difficulty, but our tiers re-use the same campaign as farming ground;
-   repeating quests there is chores.* Owner decision Q5.
+   repeating quests there is chores.* Decided (owner, Q5, 2026-12-01). How tiers unlock and what carries between them
+   is not decided; the owner wants far more content planned before Tier II.
 4. **Short words.** A step's tracker line is under 60 characters. An NPC speaks 1 to 4 short lines, then the service
    opens. Matches §2's tone: "hard, hungry and quiet". No voice, no cutscenes (§2, §12).
 5. **One home for everything** (AGENTS.md): quest data in `data/quests/`, every shown word in `strings/`, the logic pure
@@ -299,7 +301,7 @@ that line (about 500 for the whole act), so the M4 bench's level targets do not 
 
 ## 9. Which milestone
 
-**PROPOSED: its own milestone, "M4f: quests and the journal", after the M4e playtest fixes and before M5.**
+**Decided (owner, Q1, 2026-12-01): its own milestone, "M4f: quests and the journal", after the M4e playtest fixes and before M5.**
 
 *Reasons:*
 - **Not M4e.** M4e is layouts and dressing (M4e §3.7: "no new systems except caches and lore props"). Its lore props are
@@ -326,9 +328,9 @@ collapsible pot list). **Never cut:** the main questline's Hearth-Pot step, reci
 
 ## 10. Owner decisions and questions
 
-Decisions (with my recommendation):
+**Decisions: all approved by the owner as recommended, 2026-12-01.**
 
-| # | Question | Recommendation |
+| # | Question | Decision (owner, 2026-12-01) |
 |---|---|---|
 | **Q1** | A milestone of its own (M4f) before M5, or fold into M5? | **M4f, before M5** (§9) |
 | **Q2** | Does stoking a correct but **unknown** recipe work (and teach it), or do nothing? | **It works and teaches it** (§6) |
@@ -336,7 +338,7 @@ Decisions (with my recommendation):
 | **Q4** | Is "Tallow, Then Soot" (Forgings) part of the main line or a side quest? | **Main**, because Forgings are Pillar 1's long chase (Barrow-Song) |
 | **Q5** | Do quests repeat per world tier (as D2 does per difficulty)? | **No, once per character** (§2.3) |
 | **Q6** | Region 1's share of quest points: 2 skill, 4 stat? | **Yes** (§8.4) |
-| **Q7** | Folding a recipe group: a button on the header (the list becomes a cursor stop), or always open until the Journal tab? | **X on the header**; or skip folding until the Journal if the list is short |
+| **Q7** | Folding a recipe group: a button on the header (the list becomes a cursor stop), or always open until the Journal tab? | **X on the header** |
 | **Q8** | Do old saves keep all three base recipes known? | **Yes** (§8.3) |
 | **Q9** | NPC talk: 1–4 lines before the service, or none (marks and the tracker only)? | **1–4 lines**, skippable |
 
