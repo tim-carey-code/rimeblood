@@ -10,6 +10,7 @@ extends SquareDressing
 ## The work is split into steps (steps()) so a zone loading near an edge can build a few each frame (Zone).
 ## Kenney kits (CC0), re-tinted by M2's prop shader; the look does the work.
 
+const S := preload("res://scripts/world/zones/zone_shape.gd")
 const ICE_COLOR := Color(0.16, 0.24, 0.34)
 const ROCK_MODELS := ["nature/rock_largeA", "nature/rock_largeB", "nature/rock_tallA", "nature/rock_tallB", "nature/stone_tallA"]
 
@@ -85,6 +86,8 @@ func steps(w: Node3D, layout: ZoneLayout) -> Array[Callable]:
 		out.append(_streams)
 		if zl.sea_side != 0:
 			out.append(_sea)
+		if not zl.islands.is_empty():
+			out.append(_islands)
 	if zl.kind == "stronghold":
 		out.append(_mill)
 	out.append(_edges)
@@ -105,21 +108,33 @@ func _ready() -> void:
 
 func _outdoor_ground() -> void:
 	lay = zl
-	var poly := zl.shoulder
-	var idx := Geometry2D.triangulate_polygon(poly)
+	# M4e: no snow over a drop (the ground falls away there: the sea ice shows below).
+	var polys: Array = [zl.shoulder]
+	for d: Dictionary in zl.drops:
+		var next := []
+		for q: PackedVector2Array in polys:
+			var cut := Geometry2D.clip_polygons(q, d.poly)
+			if cut.any(func(r: PackedVector2Array) -> bool: return Geometry2D.is_polygon_clockwise(r)):
+				push_error("ZoneDressing: %s: a drop lies wholly inside the snow; it must reach past the shoulder" % zl.id)
+				next.append(q)
+				continue
+			next.append_array(cut)
+		polys = next
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in range(0, idx.size(), 3):
-		var t: Array[Vector3] = []
-		for k in 3:
-			var v: Vector2 = poly[idx[i + k]]
-			t.append(Vector3(v.x, y_offset, v.y))
-		if (t[1] - t[0]).cross(t[2] - t[0]).y > 0.0:
-			t = [t[0], t[2], t[1]]
-		for v in t:
-			st.set_normal(Vector3.UP)
-			st.set_uv(Vector2(v.x, v.z) * 0.1)
-			st.add_vertex(v)
+	for poly: PackedVector2Array in polys:
+		var idx := Geometry2D.triangulate_polygon(poly)
+		for i in range(0, idx.size(), 3):
+			var t: Array[Vector3] = []
+			for k in 3:
+				var v: Vector2 = poly[idx[i + k]]
+				t.append(Vector3(v.x, y_offset, v.y))
+			if (t[1] - t[0]).cross(t[2] - t[0]).y > 0.0:
+				t = [t[0], t[2], t[1]]
+			for v in t:
+				st.set_normal(Vector3.UP)
+				st.set_uv(Vector2(v.x, v.z) * 0.1)
+				st.add_vertex(v)
 	ground = MeshInstance3D.new()
 	ground.name = "Snow"
 	ground.mesh = st.commit()
@@ -138,8 +153,27 @@ func _outdoor_ground() -> void:
 	ground_material.set_shader_parameter("road_count", road.size())
 	ground_material.set_shader_parameter("road_width", zl.road_width)
 	ground_material.set_shader_parameter("fire_xz", Vector2(9999.0, 9999.0))
+	var gm := ground_map()
+	if gm:
+		var box: Rect2 = get_parent().get_meta("ground_box")
+		ground_material.set_shader_parameter("use_ground_map", true)
+		ground_material.set_shader_parameter("ground_map", gm)
+		ground_material.set_shader_parameter("ground_box", Vector4(box.position.x, box.position.y, 1.0 / box.size.x, 1.0 / box.size.y))
 	ground.material_override = ground_material
 	add_child(ground)
+
+## M4e: the zone's baked ground (tools/build_zones.gd, ZoneLayout.bake_ground()) as a texture, or null (an M4a zone, or
+## a dressing built outside its zone).
+func ground_map() -> ImageTexture:
+	var z := get_parent()
+	if z == null or not z.has_meta("ground"):
+		return null
+	var size: Vector2i = z.get_meta("ground_size")
+	var raw := Marshalls.base64_to_raw(str(z.get_meta("ground"))).decompress(size.x * size.y * 4, FileAccess.COMPRESSION_DEFLATE)
+	if raw.size() != size.x * size.y * 4:
+		push_error("ZoneDressing: %s: the baked ground does not unpack" % zl.id)
+		return null
+	return ImageTexture.create_from_image(Image.create_from_data(size.x, size.y, false, Image.FORMAT_RGBA8, raw))
 
 ## Pines (black and close in Blackpine Wood): merged per cell (perf/world-frames; was a MultiMesh per model per
 ## chunk of 150, each as wide as the zone, so every pine was drawn in every pass wherever the camera was).
@@ -346,17 +380,30 @@ func _sea() -> void:
 	mat.roughness = 0.35
 	mi.material_override = mat
 	mi.position = Vector3(-260.0, -14.0, -260.0)
+	if zl.multi_path() and not zl.drops.is_empty():
+		# M4e: the ice under the drops, 60 m past them (the coast's drops reach in where the corridor's half did not).
+		var box := Rect2((zl.drops[0].poly as PackedVector2Array)[0], Vector2.ZERO)
+		for d: Dictionary in zl.drops:
+			for v: Vector2 in (d.poly as PackedVector2Array):
+				box = box.expand(v)
+		box = box.grow(60.0)
+		pm.size = box.size
+		mi.position = Vector3(box.get_center().x, -14.0, box.get_center().y)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.add_to_group("shadow_floor")             # seen far below the road: the moon's shadow reaches it (NightLook)
 	add_child(mi)
-	# The rock lip along the walk's sea side (the second half of the corridor polygon).
+	# The rock lip along the walk's sea side (the second half of the corridor polygon; M4e: the walk's sides that face a
+	# drop).
 	var n := zl.walk.size() / 2
 	var rng := RandomNumberGenerator.new()
 	rng.seed = zl.seed_value + 99
 	var list := []
-	for i in range(n, zl.walk.size() - 1):
+	var drops := zl.drop_polys()
+	for i in range(0 if zl.multi_path() else n, zl.walk.size() - (0 if zl.multi_path() else 1)):
 		var a: Vector2 = zl.walk[i]
-		var b: Vector2 = zl.walk[i + 1]
+		var b: Vector2 = zl.walk[(i + 1) % zl.walk.size()]
+		if zl.multi_path() and not S.in_any((a + b) * 0.5, drops, 6.0):
+			continue
 		var steps_n := maxi(1, int(a.distance_to(b) / 2.6))
 		var dir := (b - a).normalized()
 		var outv := Vector2(dir.y, -dir.x)
@@ -365,6 +412,30 @@ func _sea() -> void:
 			list.append([p.x, p.y, 0, rng.randf_range(1.4, 2.4), rng.randf() * TAU])
 	for c: Array in _cells_of(list):
 		_merged_cell(["nature/cliff_block_rock"], c[1], c[0], "SeaLip_%d_%d" % [(c[0] as Vector2i).x, (c[0] as Vector2i).y])
+
+## M4e: an island (solid ground inside the walk, that a loop goes round): black rock blocks along its edge and a few
+## inside, merged per cell like the pines. Grey Kenney placeholders until the Rimeblood kit (plan K1/K2).
+func _islands() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = zl.seed_value + 77
+	var list := []
+	for isl: PackedVector2Array in zl.islands:
+		for i in isl.size():
+			var a: Vector2 = isl[i]
+			var b: Vector2 = isl[(i + 1) % isl.size()]
+			var steps_n := maxi(1, int(a.distance_to(b) / 2.2))
+			for k in steps_n:
+				var p := a.lerp(b, (k + rng.randf()) / steps_n)
+				list.append([p.x, p.y, 0, rng.randf_range(1.6, 2.6), rng.randf() * TAU])
+		var box := Rect2(isl[0], Vector2.ZERO)
+		for v in isl:
+			box = box.expand(v)
+		for k in int(absf(S.area(isl)) / 30.0):
+			var p := Vector2(rng.randf_range(box.position.x, box.end.x), rng.randf_range(box.position.y, box.end.y))
+			if S.in_poly(p, isl) and S.edge_distance(p, isl) > 2.0:
+				list.append([p.x, p.y, 0, rng.randf_range(2.2, 3.4), rng.randf() * TAU])
+	for c: Array in _cells_of(list):
+		_merged_cell(["nature/cliff_block_rock"], c[1], c[0], "Island_%d_%d" % [(c[0] as Vector2i).x, (c[0] as Vector2i).y])
 
 # --- Town extras, cellars, edges, waypoints, doors, events -------------------------------------------
 

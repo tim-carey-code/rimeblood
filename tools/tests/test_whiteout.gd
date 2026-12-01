@@ -77,7 +77,7 @@ func _rules() -> void:
 func _saves() -> void:
 	var v4 := CharacterState.new()
 	check(v4.load_from("res://tools/tests/fixtures/save_v4.json") == "" and v4.whiteout.phase == "off" and is_equal_approx(v4.whiteout.left, 600.0)
-		and v4.to_dict().save_version == 5, "v4 -> v5: the Whiteout clock starts as a new hero's; saved as v5")
+		and v4.to_dict().save_version == CharacterState.SAVE_VERSION, "v4 -> v5 (-> v%d): the Whiteout clock starts as a new hero's; saved as the current version" % CharacterState.SAVE_VERSION)
 	var v5 := CharacterState.new()
 	check(v5.load_from("res://tools/tests/fixtures/save_v5.json") == "" and v5.whiteout.is_on() and absf(v5.whiteout.left - 431.5) < 0.01
 		and absf(v5.whiteout.elite_left - 47.25) < 0.01 and v5.whiteout.cycles == 3 and v5.whiteout.elites == 19 and v5.location == "blackpine",

@@ -37,6 +37,66 @@ var road_width := 3.4                 ## the trodden path the snow shader draws 
 var sea_side := 0                     ## Drift Road: the sea ice and black rock lie on this side (-1 left, +1 right, 0 none)
 var mood := "coast"                   ## coast, wood, town, cellar: the dressing's palette
 
+# M4e (roadmap M4E_REGION1_PLAN.md §3 "Engineering basis"): a main road plus side paths, merged into one walkable shape;
+# solid islands inside it (the loops go round them); drops where the ground falls away; hand-placed elites; a baked
+# ground (the trodden paths and the splat map). All opt-in: a layout with no `paths` builds exactly as before.
+var paths: Array = []                 ## side paths: {id, kind: "spur" | "loop", centre: [[x, z, half], ...], trash: int}
+var clearings: Array = []             ## round open ground merged into the walk: {at: Vector2, r}
+var islands: Array = []               ## PackedVector2Array: solid ground inside the walk (colliders); merge_paths adds one per loop
+var island_margin := 2.0              ## m: an island made from a loop's middle stands this far inside it
+var drops: Array = []                 ## {kind ("sea"), poly: PackedVector2Array}: the ground falls away here (no snow, no trees)
+var elites: Array = []                ## hand-placed elite packs: {variant: "champion" | "unique", at: Vector2, family (optional)}
+var corner_round := 2.0               ## m: every inward corner of the merged walk is rounded by this (§2 rule 4)
+var shoulder_extra := 30.0            ## m of snow beyond the merged walk
+var splat: Array = []                 ## painted ground: {kind: "rock" | "needles" | "ice", poly: PackedVector2Array}
+var side_road_width := 2.4            ## the trodden path along a side path (the main road's is road_width)
+
+## True for an M4e layout (several paths); false for the M4a single-road layouts.
+func multi_path() -> bool:
+	return not paths.is_empty()
+
+## Every centre line: the main road first, then each side path.
+func lines() -> Array:
+	var out := [centre]
+	for p: Dictionary in paths:
+		out.append(p.centre)
+	return out
+
+## Builds `walk` (the main road, side paths and clearings merged, inward corners rounded), an island for each loop's
+## middle, and the `shoulder` of snow round it. M4e layouts call this instead of `walk = S.corridor(centre)`.
+func merge_paths() -> void:
+	var pieces := [S.corridor(centre)]
+	for p: Dictionary in paths:
+		pieces.append(S.corridor(p.centre))
+	for c: Dictionary in clearings:
+		pieces.append(S.disc(c.at, float(c.r), 32))
+	var u := S.union(pieces)
+	var outer: PackedVector2Array = u.outer
+	if outer.is_empty():
+		push_error("ZoneLayout %s: the paths do not all join" % id)
+		walk = S.corridor(centre)
+		shoulder = S.corridor(centre, shoulder_extra)
+		return
+	walk = S.round_inner(outer, corner_round)
+	for h: PackedVector2Array in u.holes:
+		var isl := h
+		if island_margin > 0.0:
+			isl = S._largest(S.offset(S.ccw(h), -island_margin))
+		isl = S.round_outer(isl, corner_round)
+		if isl.size() >= 3 and absf(S.area(isl)) > 20.0:
+			islands.append(isl)
+	shoulder = S.clean(S._largest(S.offset(walk, shoulder_extra)), 1.0)
+
+## The polygons trees and rocks keep out of (the drops), for the scatters.
+func drop_polys() -> Array:
+	return drops.map(func(d: Dictionary) -> PackedVector2Array: return d.poly)
+
+## Where a hero can stand: inside the walk, not on an island (`clear`: at least that far from both).
+func on_ground(p: Vector2, clear := 0.0) -> bool:
+	if not S.in_poly(p, walk) or S.in_any(p, islands, clear):
+		return false
+	return clear <= 0.0 or S.edge_distance(p, walk) >= clear
+
 func avoid_rects() -> Array:
 	var out := []
 	for h: Array in huts:
@@ -54,10 +114,10 @@ func trees() -> Array:
 
 func near_trees() -> Array:
 	return S.band(seed_value + 31, walk, shoulder, near_tree_count, TREE_CLEAR, near_tree_far, near_tree_spacing, 6,
-			Vector2(3.2, 5.6), avoid_rects(), sea_side != 0) if near_tree_count > 0 else []
+			Vector2(3.2, 5.6), avoid_rects(), sea_side != 0 and drops.is_empty(), drop_polys()) if near_tree_count > 0 else []
 
 func wide_trees() -> Array:
-	return S.scatter(seed_value, walk, shoulder, tree_count, TREE_CLEAR, tree_spacing, 6, Vector2(3.6, 6.2), avoid_rects())
+	return S.scatter(seed_value, walk, shoulder, tree_count, TREE_CLEAR, tree_spacing, 6, Vector2(3.6, 6.2), avoid_rects(), drop_polys())
 
 func merge_trees(near: Array, wide: Array) -> Array:
 	if near.is_empty():
@@ -100,7 +160,7 @@ func add_road_pines(count: int, seed_add: int, keep: Array, land_only := false) 
 	while placed < count and tries < count * 60:
 		tries += 1
 		var i := rng.randi_range(0, walk.size() - 1)
-		if land_only and i >= half:
+		if land_only and i >= half and not multi_path():
 			continue
 		var a: Vector2 = walk[i]
 		var b: Vector2 = walk[(i + 1) % walk.size()]
@@ -118,8 +178,14 @@ func add_road_pines(count: int, seed_add: int, keep: Array, land_only := false) 
 		if d < ROAD_PINE_HALF + 2.5 or d > ROAD_PINE_HALF + 4.5:
 			continue
 		var off := INF
-		for k in line.size() - 1:
-			off = minf(off, p.distance_to(Geometry2D.get_closest_point_to_segment(p, line[k], line[k + 1])))
+		if multi_path():
+			# M4e: off every path's centre line, off the islands, and (land_only) well back from the drops.
+			off = S.line_distance(p, lines())
+			if S.in_any(p, islands, ROAD_PINE_HALF + 2.5) or (land_only and S.in_any(p, drop_polys(), 12.0)):
+				continue
+		else:
+			for k in line.size() - 1:
+				off = minf(off, p.distance_to(Geometry2D.get_closest_point_to_segment(p, line[k], line[k + 1])))
 		if off < 5.0:
 			continue
 		var bad := false
@@ -151,7 +217,7 @@ const PINE_ROAD_MODELS := ["nature/tree_pineTallA", "nature/tree_pineTallB", "na
 
 ## Rocks beyond the walk: [x, z, model 0-4, scale, rotation].
 func rocks() -> Array:
-	return S.scatter(seed_value + 17, walk, shoulder, rock_count, 0.6, 3.5, 5, Vector2(1.2, 2.6), avoid_rects())
+	return S.scatter(seed_value + 17, walk, shoulder, rock_count, 0.6, 3.5, 5, Vector2(1.2, 2.6), avoid_rects(), drop_polys())
 
 func length() -> float:
 	return S.length(centre)
@@ -197,6 +263,8 @@ func quiet_spots() -> Array:
 ## along it. `zone` is this zone's row in data/world/zones.json, `rules` the "packs" table.
 ## Each: {name, at: Vector2, family (or "mix"), mix: {family: n}, variant, affixes, minions, minion_affix, radius}.
 func packs(zone: Dictionary, rules: Dictionary) -> Array:
+	if multi_path():
+		return _packs_on_paths(zone, rules)
 	var families: Array = zone.get("families", [])
 	var density: Dictionary = zone.get("density", {})
 	var want := int(density.get("trash", 0))
@@ -301,3 +369,229 @@ static func _count(d: Dictionary, v: String) -> int:
 		if d[k] == v:
 			n += 1
 	return n
+
+# --- M4e: packs per path ------------------------------------------------------------------------------------------
+
+const ELITE_CLEAR := 12.0             ## m: no trash station this close to a hand-placed elite
+const PACK_EDGE := 3.0                ## m: a pack's centre stays this far inside the walk's edge and off the islands
+
+## Places kept free of trash on an M4e layout: the edges, the waypoint, round each cellar door, the event's clearing.
+func quiet_spots_paths() -> Array:
+	var out := []
+	for e: Dictionary in edges:
+		out.append([e.at, 32.0])
+	if waypoint != Vector2.INF:
+		out.append([waypoint, 12.0])
+	for c: Dictionary in cellar_doors:
+		out.append([c.at, 6.0])
+	if not event.is_empty():
+		out.append([event.at, 18.0])
+	for e: Dictionary in elites:
+		out.append([e.at, ELITE_CLEAR])
+	return out
+
+## The trash each path carries (§2 rule 7: side paths about 30%): each side path's own `trash`, the main road the rest.
+func path_shares(want: int) -> Array:
+	var side := 0
+	for p: Dictionary in paths:
+		side += int(p.get("trash", 0))
+	var out := [want - side]
+	for p: Dictionary in paths:
+		out.append(int(p.get("trash", 0)))
+	return out
+
+## Stations along one centre line, every `spacing` m, off the quiet spots (a side path's stations stand off the main
+## road's ground): [[point, direction, half width], ...].
+func path_stations(line: Array, main: bool, rng: RandomNumberGenerator, spacing: Array) -> Array:
+	var quiet := quiet_spots_paths()
+	var main_ground := S.corridor(centre, 2.0)
+	var out := []
+	var total := S.length(line)
+	var d := 22.0 if main else 4.0
+	var end := total - (22.0 if main else 2.0)
+	while d < end:
+		var at: Array = S.at_distance(line, d)
+		var p: Vector2 = at[0]
+		var ok := true
+		for q: Array in quiet:
+			if p.distance_to(q[0]) < float(q[1]):
+				ok = false
+		if not main and S.in_poly(p, main_ground):
+			ok = false
+		if ok:
+			out.append(at)
+		d += rng.randf_range(float(spacing[0]), float(spacing[1]))
+	return out
+
+## A pack's spot: `want`, pulled back towards `base` (its path's centre line) until it has fight room (§2 rule 6): at
+## least PACK_EDGE m inside the walk, off the islands, and clear of the obstacles' colliders by 2.5 m.
+func fight_spot(base: Vector2, want: Vector2) -> Vector2:
+	for k in 6:
+		var p := want.lerp(base, k / 5.0)
+		if on_ground(p, PACK_EDGE) and not _near_obstacle(p, 2.5):
+			return p
+	return base
+
+func _near_obstacle(p: Vector2, gap: float) -> bool:
+	for o: Dictionary in obstacles:
+		var sz: Vector3 = o.size
+		if sz == Vector3.ZERO:
+			continue
+		if p.distance_to(o.at) < maxf(sz.x, sz.z) * 0.5 + gap:
+			return true
+	return false
+
+## M4e packs: hand-placed elites (`elites`), then each path's trash at stations along its own centre line, sized from
+## the families' ranges until that path's share is met exactly (so the zone's total is §7's).
+func _packs_on_paths(zone: Dictionary, rules: Dictionary) -> Array:
+	var families: Array = zone.get("families", [])
+	var density: Dictionary = zone.get("density", {})
+	var want := int(density.get("trash", 0))
+	if families.is_empty() or want <= 0:
+		return []
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value * 31 + 7
+	var out := []
+	var unique_affixes := [["swift", "shattering"], ["iceskin", "swift"], ["shattering", "iceskin"], ["heatless", "swift"]]
+	var uk := 0
+	var ck := 0
+	for e: Dictionary in elites:
+		var fam: String = str(e.get("family", families[rng.randi() % families.size()]))
+		if fam == "rime_caller":
+			fam = "hollowed"
+		if e.variant == "unique":
+			var aff: Array = unique_affixes[(seed_value + uk) % unique_affixes.size()]
+			var mins: Array = rules.unique_minions
+			out.append({"name": "Unique%d" % uk, "at": e.at, "mix": {fam: 1}, "variant": "unique", "affixes": aff,
+					"minions": rng.randi_range(int(mins[0]), int(mins[1])), "minion_affix": aff[0], "radius": 3.4,
+					"title": "unique_%s_%d" % [id, uk]})
+			uk += 1
+		else:
+			out.append({"name": "Champions%d" % ck, "at": e.at, "mix": {fam: int(rules.champion)}, "variant": "champion",
+					"affixes": [], "minions": 0, "radius": 3.0})
+			ck += 1
+	var all := lines()
+	var shares := path_shares(want)
+	for li in all.size():
+		var share: int = shares[li]
+		if share <= 0:
+			continue
+		var stations := path_stations(all[li], li == 0, rng, rules.spacing)
+		if stations.is_empty():
+			push_error("ZoneLayout %s: path %d has %d trash and no station" % [id, li, share])
+			continue
+		var made := 0
+		var i := 0
+		var lap := 0
+		while made < share:
+			var si := i % stations.size()
+			var at: Array = stations[si]
+			i += 1
+			if i % stations.size() == 0:
+				lap += 1
+			var side := Vector2(-(at[1] as Vector2).y, (at[1] as Vector2).x)
+			var off := (-0.3 if lap % 2 == 0 else 0.4) * float(at[2]) * (1.0 if si % 2 == 0 else -1.0)
+			var base: Vector2 = (at[0] as Vector2) + (at[1] as Vector2) * (6.0 * lap)
+			var p := fight_spot(at[0], base + side * off)
+			var fam: String = families[rng.randi() % families.size()]
+			var mix := {}
+			if fam == "frostjaw_hound":
+				mix[fam] = rng.randi_range(int(rules.frostjaw_hound[0]), int(rules.frostjaw_hound[1]))
+			else:
+				mix["hollowed"] = rng.randi_range(int(rules.hollowed[0]), int(rules.hollowed[1]))
+				if families.has("rime_caller"):
+					mix["rime_caller"] = rng.randi_range(int(rules.rime_caller[0]), int(rules.rime_caller[1]))
+			var n := 0
+			for f: String in mix:
+				n += int(mix[f])
+			if made + n > share:
+				var over := made + n - share
+				for f: String in ["rime_caller", "frostjaw_hound", "hollowed"]:
+					if mix.has(f):
+						var cut := mini(over, int(mix[f]))
+						mix[f] = int(mix[f]) - cut
+						over -= cut
+						if int(mix[f]) == 0:
+							mix.erase(f)
+				n = share - made
+			out.append({"name": "Pack%02d" % out.size(), "at": p, "mix": mix, "variant": "normal", "affixes": [],
+					"minions": 0, "radius": 2.6 + 0.15 * n, "path": li})
+			made += n
+	return out
+
+# --- M4e: the baked ground ----------------------------------------------------------------------------------------
+
+const GROUND_CELL := 1.0              ## m a texel
+const GROUND_DIST_STEP := 0.1         ## m a step of the trodden distance (R): 255 steps = 25.5 m
+
+## The zone's ground as one RGBA8 map over its shoulder, GROUND_CELL m a texel (roadmap M4E plan §3 "Engineering basis"),
+## baked by tools/build_zones.gd into the zone scene for the snow shader: {data: PackedByteArray, box: Rect2, size: Vector2i}.
+## R: distance to the nearest trodden path in GROUND_DIST_STEP steps (the main road treads road_width; side paths are
+## scaled so they tread side_road_width): this replaces the shader's 16-segment road. G: rock (on and round the islands,
+## along the drops' lip, `splat` rock). B: needles (`splat`). A: ice (streams, `splat` ice). Snow is what is left.
+func bake_ground() -> Dictionary:
+	var box := Rect2(shoulder[0], Vector2.ZERO)
+	for p in shoulder:
+		box = box.expand(p)
+	box = Rect2(Vector2(floorf(box.position.x), floorf(box.position.y)), Vector2(ceilf(box.size.x) + 1.0, ceilf(box.size.y) + 1.0))
+	var size := Vector2i(ceili(box.size.x / GROUND_CELL), ceili(box.size.y / GROUND_CELL))
+	var segs := []                    # [a, b, scale]
+	var all := lines()
+	for li in all.size():
+		var c: Array = all[li]
+		var scale := 1.0 if li == 0 else road_width / maxf(0.5, side_road_width)
+		for i in range(1, c.size()):
+			segs.append([Vector2(c[i - 1][0], c[i - 1][1]), Vector2(c[i][0], c[i][1]), scale])
+	var painted := []                 # [poly, reach m, channel 1-3, bounds grown by reach]
+	for isl: PackedVector2Array in islands:
+		painted.append([isl, 2.5, 1])
+	for d: Dictionary in drops:
+		painted.append([d.poly, 4.0, 1])
+	for sp: Dictionary in splat:
+		painted.append([sp.poly, 2.0, {"rock": 1, "needles": 2, "ice": 3}.get(str(sp.kind), 1)])
+	for pt: Array in painted:
+		var bb := Rect2((pt[0] as PackedVector2Array)[0], Vector2.ZERO)
+		for v in (pt[0] as PackedVector2Array):
+			bb = bb.expand(v)
+		pt.append(bb.grow(float(pt[1])))
+	var data := PackedByteArray()
+	data.resize(size.x * size.y * 4)
+	var w := [0.0, 0.0, 0.0, 0.0]
+	for j in size.y:
+		for i in size.x:
+			var p := box.position + Vector2(i + 0.5, j + 0.5) * GROUND_CELL
+			var d := 25.5
+			for sg: Array in segs:
+				d = minf(d, p.distance_to(Geometry2D.get_closest_point_to_segment(p, sg[0], sg[1])) * float(sg[2]))
+			w[1] = 0.0
+			w[2] = 0.0
+			w[3] = 0.0
+			for pt: Array in painted:
+				if not (pt[3] as Rect2).has_point(p):
+					continue
+				var reach := float(pt[1])
+				var v := 1.0
+				if not Geometry2D.is_point_in_polygon(p, pt[0]):
+					v = maxf(0.0, 1.0 - _edge_within(p, pt[0], reach) / reach)
+				w[pt[2]] = maxf(w[pt[2]], v)
+			for st: Dictionary in streams:
+				var q := Geometry2D.get_closest_point_to_segment(p, st.a, st.b)
+				w[3] = maxf(w[3], clampf(1.0 - (p.distance_to(q) - float(st.width) * 0.5), 0.0, 1.0))
+			var k := (j * size.x + i) * 4
+			data[k] = clampi(roundi(d / GROUND_DIST_STEP), 0, 255)
+			data[k + 1] = clampi(roundi(w[1] * 255.0), 0, 255)
+			data[k + 2] = clampi(roundi(w[2] * 255.0), 0, 255)
+			data[k + 3] = clampi(roundi(w[3] * 255.0), 0, 255)
+	return {"data": data, "box": box, "size": size}
+
+## Distance from `p` to a polygon's outline, or `cap` if every side is further than that (bounds checked first).
+static func _edge_within(p: Vector2, poly: PackedVector2Array, cap: float) -> float:
+	var best := cap
+	for i in poly.size():
+		var a: Vector2 = poly[i]
+		var b: Vector2 = poly[(i + 1) % poly.size()]
+		if minf(a.x, b.x) - cap > p.x or maxf(a.x, b.x) + cap < p.x or minf(a.y, b.y) - cap > p.y or maxf(a.y, b.y) + cap < p.y:
+			continue
+		best = minf(best, p.distance_to(Geometry2D.get_closest_point_to_segment(p, a, b)))
+	return best
+
