@@ -18,12 +18,10 @@ The licensing rules (CC0, CREDITS rows, the AI log) are in `AGENTS.md`; this is 
   ```
   `tools/art/test_pipeline.sh` proves a rebuild matches (bones, sockets, material slots, clips and lengths, icon sizes);
   the .glb bytes may differ between Blender runs, the manifest may not.
-- Source packs come from `RIMEBLOOD_DOWNLOADS`. The scripts still default it to the old
-  `~/.local/share/openclaw/rimeblood/downloads`; agents keep downloads in `~/.local/share/rimeblood-agents/downloads/`,
-  so set `RIMEBLOOD_DOWNLOADS` to that folder when you run the pipeline. `tools/art/README.md` has the rest.
-- `tools/art/process_ui_textures.py` still defaults its `src` to the old
-  `~/.local/share/openclaw/rimeblood/ui-overhaul/texture-originals`; pass
-  `src=~/.local/share/rimeblood-agents/ui-overhaul/texture-originals` instead.
+- Source packs come from `RIMEBLOOD_DOWNLOADS` (default `~/.local/share/rimeblood-agents/downloads/`, the only copy).
+  `tools/art/README.md` has the rest.
+- `tools/art/process_ui_textures.py` reads the owner's UI originals from
+  `~/.local/share/rimeblood-agents/ui-overhaul/texture-originals` by default (`src=` to change it).
 
 ## The hero and gear
 - The hero is `assets/art/hero/leechwright.glb`, made by `tools/art/build_hero.py`. Never edit a .glb by hand: change

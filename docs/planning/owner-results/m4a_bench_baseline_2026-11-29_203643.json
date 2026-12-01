@@ -1,0 +1,102 @@
+{
+  "info": {
+    "cpu": "Intel(R) Core(TM) Ultra 7 270K Plus",
+    "crossed": true,
+    "date": "2026-11-29T20:36:43",
+    "display_server": "X11",
+    "fades": 0,
+    "godot": "4.7.2-stable (arch_linux)",
+    "gpu": "NVIDIA GeForce RTX 2070",
+    "kills": 59,
+    "level": 3,
+    "quick": false,
+    "renderer": "forward_plus",
+    "resolution": "1920x1080",
+    "routes": {
+      "blackpine": "10/10",
+      "drift_road": "19/19",
+      "saltwick": "4/4"
+    },
+    "vsync_off": true,
+    "wall_seconds": 346.018843
+  },
+  "results": [
+    {
+      "draws_avg": 671.482713915298,
+      "enemies_avg": 10.0574762316335,
+      "fps_avg": 268.094402711862,
+      "frames": 2314,
+      "gpu_ms_avg": 3.57485868617596,
+      "leg": "Saltwick Hold",
+      "ms_avg": 3.73002938474162,
+      "ms_max": 7.53599977493286,
+      "ms_p50": 3.73300004005432,
+      "ms_p95": 4.5460000038147,
+      "ms_p99": 5.04500007629395,
+      "over_16_6": 0,
+      "over_33": 0,
+      "pass": true
+    },
+    {
+      "draws_avg": 1000.40156854616,
+      "enemies_avg": 85.04432697623,
+      "fps_avg": 130.449744373448,
+      "frames": 28944,
+      "gpu_ms_avg": 7.3555048026058,
+      "leg": "Drift Road",
+      "ms_avg": 7.66578734824676,
+      "ms_max": 76.5540008544922,
+      "ms_p50": 6.70300006866455,
+      "ms_p95": 14.1820001602173,
+      "ms_p99": 16.9160003662109,
+      "over_16_6": 339,
+      "over_33": 45,
+      "pass": false
+    },
+    {
+      "draws_avg": 1510.87969109877,
+      "enemies_avg": 134.250779027232,
+      "fps_avg": 64.9539121150478,
+      "frames": 7381,
+      "gpu_ms_avg": 14.7639738527227,
+      "leg": "Blackpine Wood",
+      "ms_avg": 15.3955314997621,
+      "ms_max": 45.4469985961914,
+      "ms_p50": 14.9899997711182,
+      "ms_p95": 23.9950008392334,
+      "ms_p99": 29.003999710083,
+      "over_16_6": 2497,
+      "over_33": 21,
+      "pass": false
+    },
+    {
+      "draws_avg": 1510.71607445008,
+      "enemies_avg": 135.574111675127,
+      "fps_avg": 75.210339853439,
+      "frames": 5910,
+      "gpu_ms_avg": 12.7825284281761,
+      "leg": "edge (bridge)",
+      "ms_avg": 13.2960441602668,
+      "ms_max": 76.5540008544922,
+      "ms_p50": 13.0109996795654,
+      "ms_p95": 20.0219993591309,
+      "ms_p99": 32.5999984741211,
+      "over_16_6": 806,
+      "over_33": 57,
+      "pass": false
+    },
+    {
+      "fps_avg": 112.275592104786,
+      "frames": 38639,
+      "leg": "whole run",
+      "ms_avg": 8.90665532243823,
+      "ms_max": 76.5540008544922,
+      "ms_p50": 7.85099983215332,
+      "ms_p95": 17.7999992370605,
+      "ms_p99": 24.5499992370605,
+      "over_16_6": 2836,
+      "over_33": 66,
+      "pass": false
+    }
+  ]
+}

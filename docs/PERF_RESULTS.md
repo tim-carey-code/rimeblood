@@ -141,7 +141,7 @@ env -u WAYLAND_DISPLAY VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json xvf
 godot --headless --audio-driver Dummy --disable-vsync --path . res://tools/bench/spike_probe.tscn -- spike=12
 env -u WAYLAND_DISPLAY VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json xvfb-run -a -s "-screen 0 1920x1080x24" \
   godot --display-driver x11 --audio-driver Dummy --resolution 1920x1080 --fixed-fps 60 --path . \
-  res://tools/capture/perf_look.tscn -- out=$HOME/.cache/openclaw/project-scratch/rimeblood-look ab=1
+  res://tools/capture/perf_look.tscn -- out=$HOME/.cache/rimeblood-agents/scratch/rimeblood-look ab=1
 ```
 
 ## For the owner: rerun the bench
@@ -288,7 +288,7 @@ env -u WAYLAND_DISPLAY VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json xvf
   godot --display-driver x11 --audio-driver Dummy --resolution 1280x720 --disable-vsync --path . res://tools/bench/spike_probe.tscn -- spike=400 expect=1280x720
 env -u WAYLAND_DISPLAY VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json xvfb-run -a -s "-screen 0 1920x1080x24" \
   godot --display-driver x11 --audio-driver Dummy --resolution 1920x1080 --fixed-fps 60 --path . \
-  res://tools/capture/perf_look.tscn -- out=$HOME/.cache/openclaw/project-scratch/rimeblood-look enemies=1 only=blackpine
+  res://tools/capture/perf_look.tscn -- out=$HOME/.cache/rimeblood-agents/scratch/rimeblood-look enemies=1 only=blackpine
 ```
 
 ## Likely merge conflicts with M4d (`m4d/whiteout`, read from its branch, not its worktree)
@@ -482,7 +482,7 @@ the mode, deaths, the screen's refresh rate and the fps cap. The wrapper prints 
 In a quiet session: no agents running, no other program on the GPU, nothing else on screen. Back to back, from this
 branch (`perf/world-frames`):
 ```
-cd ~/.local/share/openclaw/rimeblood/wt-perf
+cd ~/Projects/rimeblood-wt/perf
 tools/bench/run_m4a_bench.sh --out=bench_m4a_v3_a
 tools/bench/run_m4a_bench.sh --out=bench_m4a_v3_b
 tools/bench/run_m4a_bench.sh --stress --out=bench_m4a_v3_stress

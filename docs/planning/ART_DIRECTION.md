@@ -1,4 +1,4 @@
-> Copied 2026-11-28 from the owner-approved art notes (`~/.local/share/openclaw/arpg-next/art/ART_DIRECTION.md`). The ten concept JPGs it discusses are **reference only and are not in this repo** (AI art is allowed in the game since 2026-11-30, owner; the concepts themselves stay out of the repo as reference).
+> Copied 2026-11-28 from the owner-approved art notes (then kept in OpenClaw's `arpg-next/art/`); the sheet 13 update merged 2026-12-01. The concept sheets it discusses (01-13) are **reference only and are not in this repo**: they are in `~/.local/share/rimeblood-agents/concepts/` (AI art is allowed in the game since 2026-11-30, owner; the concepts themselves stay out of the repo as reference).
 
 # Rimeblood art direction — approved concept sheets
 
@@ -17,7 +17,12 @@ Owner-supplied Gemini concept art, 2026-11-28. These are the visual target.
 | `09-rimeblood-horizon.jpg` | The glacier and its red wound from outside | **Locked** — the backdrop and skyline |
 | `10-hearthkeeper.jpg` | The Hearthkeeper, front and back | **Locked** — the second class |
 | `11-leechwright-mask.jpg` | Leechwright mask, six variants (front + 3/4) | **Locked: top-left variant (A)** — others kept as reference |
-| `12-leechwright-masked.png` | Leechwright, mask inside hood, waist up | **Locked** — the masked class target; `01` still governs weapon, hands and back view |
+| `12-leechwright-masked.png` | Earlier masked Leechwright, mask inside hood, waist up | **Superseded** as the character appearance reference by 13; retained for comparison |
+| `13-leechwright-frozen-storm.png` | Leechwright in the Frozen Storm, promotional key art | **Locked** — owner's preferred Leechwright appearance and key art direction |
+
+## Leechwright update — Frozen Storm
+
+The owner chose sheet 13 as the Leechwright's appearance target, including its long beaked, round-eyed mechanical mask, hood, dark fur mantle, layered weathered armor and blood-magic lancet. Sheet 11's earlier mask is superseded as the appearance target. Preserve earlier references for comparison. This is a visual target, not a claim that the current in-game model matches. At gameplay scale test the mask silhouette; fur, straps and cloth should be simplified for modelling and performance. The painted concept is not a promise of in-game fidelity.
 
 ## The palette rule
 

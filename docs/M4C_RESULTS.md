@@ -205,7 +205,7 @@ Call and the feasts, which §7's sum leaves out. The test accepts 120-330 s and 
 **The art pipeline test** (`tools/art/test_pipeline.sh`) rebuilds everything, Skarrow included, and matches the manifest.
 **The import check** and `python3 tools/check_docs.py` both pass.
 
-## Evidence (`~/.local/share/openclaw/rimeblood/m4c/`)
+## Evidence (`~/.local/share/rimeblood-agents/evidence/m4c/`)
 - `tests/run1.txt`, `tests/run2.txt`: the two full-suite runs. `tests/fight_repeat.txt`: the repeat fight runs.
   `tests/baseline.txt`: the suite on `5e76510` before M4c.
 - `clips/`: Skarrow's eleven clips at 20/50/80% (Blender renders), and `skarrow_belly_50.png` (the belly bone at 1.5x).

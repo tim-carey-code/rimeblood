@@ -1,0 +1,9 @@
+Code: perf/base-probe @ c85848e (5e76510 + probe + window check)
+Rimeblood M4a bench, 2026-11-29T22:36:13 | RTX 2070 | 1920x1080 | V-Sync off | X11 | 57 kills, level 3 | crossed: yes, fades 0
+leg              frames fps avg  ms p50  ms p95  ms p99  ms max  >16.6   >33  draws  gpu ms pass
+Saltwick Hold      2130   246.8    4.04    4.91    5.41    6.10      0     0    671    3.89 PASS
+Drift Road        23725   105.6    7.82   17.78   37.27  122.38   1455   869   1019    9.05 FAIL
+Blackpine Wood     7522    66.5   12.81   37.75   42.26   58.78   1251   915   1507   14.24 FAIL
+edge (bridge)      4789    61.4   12.74   39.10   46.20   58.78   1230   915   1575   15.29 FAIL
+whole run         33377    96.3    9.01   33.90   39.68  122.38   2706  1784                FAIL
+Real window size: 1920x1080 VALID | script errors: 0

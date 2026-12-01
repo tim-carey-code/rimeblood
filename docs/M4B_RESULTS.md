@@ -109,7 +109,7 @@ New M4b tests:
 | `test_hound_fight` | 31 | a level 8 reference build (153 life, 4 potions) **beats the hound in 53.5 s** (§7's band is 45-75 s). **Every move is seen**: bite pair 2, chain lash 6, sledge drag 6, harness snap 1, pounce 3, howl 2, circle and rush 3. It also checks the damage ladder, tells, phase 2, the cover, 18 spilled corpses, 8 summoned hounds, 650 XP and the HUD's boss bar |
 | `test_hound_faint` | 43 | the hero dies during each of the 7 moves. Each time the boss resets at once (full life, harnessed, home), nothing gets stuck, the hero wakes at the Blackpine waypoint in 2.4 s, and the save loads with the hound not slain |
 
-## Evidence (`~/.local/share/openclaw/rimeblood/m4b/`)
+## Evidence (`~/.local/share/rimeblood-agents/evidence/m4b/`)
 - `tests/run1.txt` and `tests/run2.txt`: the two full-suite runs.
 - `tests/test_*.log`: the full PASS lines of the six M4b tests.
 - `m4b_hero_clips_sheet.png` and `clips/`: frames of each Mixamo clip at 20/50/80%.

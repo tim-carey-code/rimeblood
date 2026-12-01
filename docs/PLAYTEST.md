@@ -73,7 +73,7 @@ the way? Could you tell the main road from a side path in the fog (the lanterns,
 
 ## M4e: Region 1 comes alive, S1-S2 (the layout engine and the new Drift Road; about 15-20 minutes)
 
-Plan: `~/.local/share/openclaw/rimeblood/roadmap/M4E_REGION1_PLAN.md` (§3.2, §5.2). The Drift Road is laid out again:
+Plan: `docs/planning/roadmap/M4E_REGION1_PLAN.md` (§3.2, §5.2). The Drift Road is laid out again:
 a main road that turns, the Salting Shed spur (cellar 1), the Wreck Fork (the upper road or the shore loop round a black
 rock bluff), the Whale Strand (the waypoint, moved about 30 m), Cairn Head (Keep the Cairn Lit, a dead end over the sea),
 the Drifts (a 14 m choke) and the Drovers' Camp (the unique and cellar 2). The dressing is still the grey M4a kit: the
@@ -403,7 +403,7 @@ clips retargeted from a CC0 animation library. Weapons sit in his fist, the helm
 gloves, boots and belt. The Sledge-Hound has its first clips and a code-driven chain lash. Everything comes out of one
 scripted Blender pipeline, at $0. What was built and checked: [M3_RESULTS.md](M3_RESULTS.md).
 
-**1. Look at the renders and screenshots** in `~/.local/share/openclaw/rimeblood/m3/` (software-rendered on a virtual
+**1. Look at the renders and screenshots** in `~/.local/share/rimeblood-agents/evidence/m3/` (software-rendered on a virtual
 screen; your GPU will show the same models): `renders/sheet_bare.png` (four angles), `renders/sheet_*.png` (each
 weapon, the helm, the three armour tints), `m3_1b_square_night_bare_crop.png` (the game camera at night, close),
 `icons/icons_sheet.png`, and `m3_hound_clips.mp4` (35 s, every hound clip).
@@ -471,7 +471,7 @@ vignette, footprints, the glacier's red wound in the valley mist. 20 Hollowed on
 lent to you here at any level). The houses, pines and props are Kenney placeholder kits (CC0); M3 is the art
 route. What was built and checked: [M2_RESULTS.md](M2_RESULTS.md).
 
-**1. Look at the 5 screenshots and the 2-minute clip** in `~/.local/share/openclaw/rimeblood/m2/`
+**1. Look at the 5 screenshots and the 2-minute clip** in `~/.local/share/rimeblood-agents/evidence/m2/`
 (`m2_1_square.png` ... `m2_5_whiteout.png`, `m2_clip.mp4`). They were rendered in software on a virtual screen:
 your GPU will show the same scene, possibly a little different in colour and bloom.
 

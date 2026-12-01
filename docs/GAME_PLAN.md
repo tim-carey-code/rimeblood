@@ -851,7 +851,7 @@ No dates. Each milestone ends with an owner check on his gamepad.
 
 ### M0: engine spike (done; passed)
 
-- **Result (OB):** the owner ran the GPU bench: 150 enemies about 280 fps, 250 about 185 fps at 1080p with placeholder models. **The Godot decision stands.** Full table: `~/.local/share/openclaw/rimeblood/owner-results/m0_gpu_bench_2026-11-28.txt`.
+- **Result (OB):** the owner ran the GPU bench: 150 enemies about 280 fps, 250 about 185 fps at 1080p with placeholder models. **The Godot decision stands.** Full table: `docs/planning/owner-results/m0_gpu_bench_2026-11-28.txt`.
 - **Carried into M1a** (not part of the reported bench): 16 allied agents and 40 static corpses (the minion spike), the casting-clip import check, and the quadruped gate.
 
 ### M1a: combat feel

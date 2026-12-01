@@ -10,10 +10,9 @@ Wood, S6 the Frostgate Mill climb, S7 Saltwick's structure, S8 the cellars and c
 the owner's playtest. Everything new stands in the grey M4a (Kenney) placeholders. The dressing slices (S3 Drift Road,
 S5 Blackpine, the town's lanterns and smoke) and K1 (the Rimeblood art kit) were not built here.
 
-**The roadmap is not in the repo.** Every M4e PR and code comment cites `roadmap/M4E_REGION1_PLAN.md` (its §3, §5 and
-decisions D6, D7, D10, D11). It is on no branch of the GitHub repo and in no PR body or comment. `docs/PLAYTEST.md` gives
-its place on the owner's PC as `~/.local/share/openclaw/rimeblood/roadmap/M4E_REGION1_PLAN.md`, outside the repo. Until it
-is committed (suggested home: `docs/planning/`), the section numbers quoted below and in the code can't be checked.
+**The roadmap.** Every M4e PR and code comment cites `roadmap/M4E_REGION1_PLAN.md` (its §3, §5 and decisions D6, D7,
+D10, D11). It is in the repo at `docs/planning/roadmap/M4E_REGION1_PLAN.md` (added 2026-12-01, with its plan maps in
+`docs/planning/roadmap/m4e-maps/`), so the section numbers quoted below and in the code can be checked against it.
 
 ## What was built
 

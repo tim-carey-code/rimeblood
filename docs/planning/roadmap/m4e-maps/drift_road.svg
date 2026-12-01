@@ -1,0 +1,141 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="804" height="1156" viewBox="0 0 804 1156">
+<rect width="804" height="1156" fill="#0f141c"/>
+<rect x="34" y="98" width="406.0" height="984.0" fill="#18202b" stroke="#2c3644"/>
+<text x="40" y="34" font-family="DejaVu Sans" font-size="22" font-weight="bold" fill="#f2f4f7">Drift Road (levels 1-3): current vs proposed</text>
+<text x="40" y="56" font-family="DejaVu Sans" font-size="12.5" fill="#aab4c2">Coast road, Saltwick gate (bottom) to the bridge into Blackpine Wood (top). 150 trash, 3 champion</text>
+<text x="40" y="72" font-family="DejaVu Sans" font-size="12.5" fill="#aab4c2">packs, 1 unique, 2 cellars, Keep the Cairn Lit.</text>
+<text x="40" y="90" font-family="DejaVu Sans" font-size="11" fill="#ff9d5c">PROPOSED draft for owner review (M4e plan). Grey dashed = CURRENT walkable ground, from the shipped layout script.</text>
+<polygon points="308.0,1064.0 310.0,984.0 298.0,904.0 282.0,860.0 256.0,812.0 228.0,768.0 214.0,704.0 222.0,644.0 246.0,608.0 230.0,568.0 226.0,524.0 182.0,498.0 178.0,452.0 234.0,436.0 242.0,404.0 240.0,344.0 228.0,294.0 218.0,244.0 200.0,194.0 190.0,164.0 40.0,164.0 40.0,1064.0" fill="#1d3550" fill-opacity="0.9" stroke="#3b5a7a" stroke-width="1" />
+<polygon points="344.0,1048.0 344.0,1032.0 344.0,1015.6 351.8,993.4 345.5,939.3 327.6,859.6 316.2,784.3 330.3,703.9 329.3,620.8 306.9,572.6 289.5,528.6 280.2,464.9 298.4,384.6 285.5,298.9 261.2,228.6 239.7,181.4 232.9,158.7 230.9,142.9 228.9,126.9 211.1,129.1 213.1,145.1 215.1,161.3 216.3,186.6 222.8,239.4 238.5,309.1 249.6,383.4 235.8,463.1 242.5,539.4 257.1,587.4 258.7,635.2 281.7,704.1 271.8,783.7 280.4,868.4 302.5,948.7 316.2,998.6 328.0,1016.4 328.0,1032.0 328.0,1048.0" fill="#6b717b" fill-opacity="0.55" stroke="#a4abb5" stroke-width="1.2" stroke-dasharray="6,4" />
+<polygon points="313.8,814.9 287.0,791.9 263.1,754.3 254.3,703.6 259.1,662.7 287.9,633.9 268.1,614.1 232.9,649.3 221.7,704.4 236.9,765.7 269.0,808.1 298.2,833.1" fill="#6fa8d6" fill-opacity="0.55" stroke="#a9d2f2" stroke-width="1" />
+<polygon points="349.6,927.2 373.5,916.3 398.4,913.3 389.6,886.7 366.5,899.7 342.4,912.8" fill="#6fa8d6" fill-opacity="0.55" stroke="#a9d2f2" stroke-width="1" />
+<polygon points="279.9,501.5 247.6,483.4 220.7,456.5 199.3,499.5 236.4,504.6 268.1,522.5" fill="#6fa8d6" fill-opacity="0.55" stroke="#a9d2f2" stroke-width="1" />
+<polygon points="273.5,357.4 305.5,345.4 341.7,344.6 326.3,303.4 298.5,326.6 266.5,338.6" fill="#6fa8d6" fill-opacity="0.55" stroke="#a9d2f2" stroke-width="1" />
+<polygon points="344.0,1048.0 344.0,1032.0 344.0,1016.3 351.9,990.5 366.7,948.0 352.6,900.9 327.5,861.6 326.4,827.0 341.6,778.2 352.5,718.0 332.7,660.9 327.9,625.4 305.3,589.4 280.9,559.8 287.3,517.9 310.4,471.4 303.6,418.6 276.5,383.9 281.7,355.7 301.7,306.5 274.0,255.8 249.7,209.8 243.9,185.9 232.8,158.2 230.9,142.9 228.9,126.9 211.1,129.1 213.1,145.1 215.2,161.8 220.1,190.1 218.3,218.2 242.0,272.2 262.3,309.5 250.3,348.3 247.5,392.1 276.4,429.4 277.6,464.6 252.7,506.1 243.1,568.2 266.7,610.6 276.1,646.6 295.3,675.1 315.5,722.0 310.4,769.8 285.6,821.0 292.5,874.4 323.4,915.1 333.3,948.0 324.1,985.5 328.0,1015.7 328.0,1032.0 328.0,1048.0" fill="#d9e2ee" fill-opacity="0.4" stroke="#ffffff" stroke-width="1.2" />
+<polyline points="336.0,1048.0 336.0,1032.0 336.0,1016.0 338.0,988.0 350.0,948.0 338.0,908.0 310.0,868.0 306.0,824.0 326.0,774.0 334.0,720.0 314.0,668.0 302.0,636.0 286.0,600.0 262.0,564.0 270.0,512.0 294.0,468.0 290.0,424.0 262.0,388.0 266.0,352.0 282.0,308.0 258.0,264.0 234.0,214.0 232.0,188.0 224.0,160.0 222.0,144.0 220.0,128.0" fill="none" stroke="#ff9d5c" stroke-width="2.2" stroke-opacity="0.9" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="306.0,824.0 278.0,800.0 250.0,760.0 238.0,704.0 246.0,656.0 278.0,624.0" fill="none" stroke="#bfe3ff" stroke-width="1.4" stroke-opacity="0.9" stroke-dasharray="4,3" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="346.0,920.0 370.0,908.0 394.0,900.0" fill="none" stroke="#bfe3ff" stroke-width="1.4" stroke-opacity="0.9" stroke-dasharray="4,3" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="274.0,512.0 242.0,494.0 210.0,478.0" fill="none" stroke="#bfe3ff" stroke-width="1.4" stroke-opacity="0.9" stroke-dasharray="4,3" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="270.0,348.0 302.0,336.0 334.0,324.0" fill="none" stroke="#bfe3ff" stroke-width="1.4" stroke-opacity="0.9" stroke-dasharray="4,3" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="282.0,788.0 298.0,800.0 308.0,768.0 314.0,724.0 294.0,680.0 278.0,668.0 262.0,672.0 254.0,696.0 260.0,740.0 270.0,772.0" fill="#2f4034" fill-opacity="0.95" stroke="#6c8a6f" stroke-width="1.2" />
+<text x="54.0" y="224.0" font-family="DejaVu Sans, sans-serif" font-size="12" fill="#8fb4d6" text-anchor="start" font-weight="bold">SEA ICE far below</text>
+<text x="54.0" y="248.0" font-family="DejaVu Sans, sans-serif" font-size="10" fill="#8fb4d6" text-anchor="start" font-weight="normal">(black rock lip)</text>
+<text x="54.0" y="984.0" font-family="DejaVu Sans, sans-serif" font-size="12" fill="#8fb4d6" text-anchor="start" font-weight="bold">SEA ICE</text>
+<rect x="327.0" y="1029.0" width="18" height="6" fill="#e05cf0" stroke="#fff" stroke-width="1"/>
+<text x="348.0" y="1036.0" font-family="DejaVu Sans, sans-serif" font-size="11" fill="#f2f4f7" text-anchor="start" stroke="#0d1117" stroke-width="3" paint-order="stroke">Saltwick gate (to Saltwick Hold)</text>
+<rect x="213.0" y="141.0" width="18" height="6" fill="#e05cf0" stroke="#fff" stroke-width="1"/>
+<text x="234.0" y="148.0" font-family="DejaVu Sans, sans-serif" font-size="11" fill="#f2f4f7" text-anchor="start" stroke="#0d1117" stroke-width="3" paint-order="stroke">bridge (to Blackpine Wood)</text>
+<circle cx="310.0" cy="712.0" r="4" fill="none" stroke="#a4abb5" stroke-width="1.5" stroke-dasharray="2,2"/>
+<text x="316.0" y="724.0" font-family="DejaVu Sans, sans-serif" font-size="9" fill="#a4abb5" text-anchor="start" font-weight="normal">current waypoint</text>
+<circle cx="294.0" cy="628.0" r="4" fill="none" stroke="#a4abb5" stroke-width="1.5" stroke-dasharray="2,2"/>
+<text x="300.0" y="640.0" font-family="DejaVu Sans, sans-serif" font-size="9" fill="#a4abb5" text-anchor="start" font-weight="normal">current cairn</text>
+<circle cx="340.0" cy="944.0" r="4" fill="none" stroke="#a4abb5" stroke-width="1.5" stroke-dasharray="2,2"/>
+<text x="346.0" y="956.0" font-family="DejaVu Sans, sans-serif" font-size="9" fill="#a4abb5" text-anchor="start" font-weight="normal">current cellar 1</text>
+<circle cx="274.0" cy="468.0" r="4" fill="none" stroke="#a4abb5" stroke-width="1.5" stroke-dasharray="2,2"/>
+<text x="280.0" y="480.0" font-family="DejaVu Sans, sans-serif" font-size="9" fill="#a4abb5" text-anchor="start" font-weight="normal">current cellar 2</text>
+<circle cx="314.0" cy="652.0" r="7" fill="#9eccff" stroke="#ffffff" stroke-width="1.5"/><path d="M314.0,647.0 q3,4 0,8 q-3,-4 0,-8z" fill="#ffffff"/>
+<text x="324.0" y="656.0" font-family="DejaVu Sans, sans-serif" font-size="11" fill="#f2f4f7" text-anchor="start" stroke="#0d1117" stroke-width="3" paint-order="stroke">waypoint (moved ~30 m)</text>
+<polygon points="198.0,594.0 200.6,600.4 207.5,600.9 202.3,605.4 203.9,612.1 198.0,608.5 192.1,612.1 193.7,605.4 188.5,600.9 195.4,600.4" fill="#ff7a3c" stroke="#1a0d05" stroke-width="1"/>
+<text x="186.0" y="594.0" font-family="DejaVu Sans, sans-serif" font-size="12" fill="#f2f4f7" text-anchor="end" stroke="#0d1117" stroke-width="3" paint-order="stroke">THE WHALE STRAND</text>
+<text x="186.0" y="620.0" font-family="DejaVu Sans, sans-serif" font-size="9.5" fill="#ffc9a8" text-anchor="end" font-weight="normal">beached whale skeleton on the ice,</text>
+<text x="186.0" y="632.0" font-family="DejaVu Sans, sans-serif" font-size="9.5" fill="#ffc9a8" text-anchor="end" font-weight="normal">seen DOWN from the clearing</text>
+<circle cx="206.0" cy="474.0" r="8" fill="none" stroke="#ffd24a" stroke-width="2.5"/><circle cx="206.0" cy="474.0" r="2.5" fill="#ffd24a"/>
+<text x="194.0" y="462.0" font-family="DejaVu Sans, sans-serif" font-size="11" fill="#f2f4f7" text-anchor="end" stroke="#0d1117" stroke-width="3" paint-order="stroke">Cairn Head: Keep the Cairn Lit</text>
+<circle cx="198.0" cy="468.0" r="5" fill="none" stroke="#7ee0a1" stroke-width="2"/>
+<rect x="400.0" y="892.0" width="12" height="12" fill="#8a5a2b" stroke="#f0d2a8" stroke-width="1.5"/><text x="406.0" y="902.0" font-family="DejaVu Sans" font-size="9" fill="#fff" text-anchor="middle" font-weight="bold">C</text>
+<text x="400.0" y="882.0" font-family="DejaVu Sans, sans-serif" font-size="10" fill="#f2f4f7" text-anchor="end" stroke="#0d1117" stroke-width="3" paint-order="stroke">Salting Shed cellar</text>
+<circle cx="398.0" cy="900.0" r="5" fill="none" stroke="#7ee0a1" stroke-width="2"/>
+<rect x="385.0" y="906.0" width="10" height="8" fill="#c99a3a" stroke="#fff3cf" stroke-width="1"/>
+<rect x="348.0" y="306.0" width="12" height="12" fill="#8a5a2b" stroke="#f0d2a8" stroke-width="1.5"/><text x="354.0" y="316.0" font-family="DejaVu Sans" font-size="9" fill="#fff" text-anchor="middle" font-weight="bold">C</text>
+<text x="364.0" y="326.0" font-family="DejaVu Sans, sans-serif" font-size="10" fill="#f2f4f7" text-anchor="start" stroke="#0d1117" stroke-width="3" paint-order="stroke">Ice-House cellar</text>
+<polygon points="334.0,320.0 341.0,328.0 334.0,336.0 327.0,328.0" fill="#e3b341" stroke="#3a2a00" stroke-width="1"/>
+<text x="346.0" y="314.0" font-family="DejaVu Sans, sans-serif" font-size="10" fill="#f2f4f7" text-anchor="start" stroke="#0d1117" stroke-width="3" paint-order="stroke">Drovers' Camp (unique)</text>
+<circle cx="342.0" cy="316.0" r="5" fill="none" stroke="#7ee0a1" stroke-width="2"/>
+<rect x="235.0" y="744.0" width="10" height="8" fill="#c99a3a" stroke="#fff3cf" stroke-width="1"/>
+<text x="232.0" y="740.0" font-family="DejaVu Sans, sans-serif" font-size="9.5" fill="#f2f4f7" text-anchor="end" stroke="#0d1117" stroke-width="3" paint-order="stroke">drowned longhouse cache</text>
+<polygon points="242.0,705.0 248.0,712.0 242.0,719.0 236.0,712.0" fill="#4b7bff" stroke="#dfe8ff" stroke-width="1"/>
+<polygon points="318.0,849.0 324.0,856.0 318.0,863.0 312.0,856.0" fill="#4b7bff" stroke="#dfe8ff" stroke-width="1"/>
+<polygon points="278.0,397.0 284.0,404.0 278.0,411.0 272.0,404.0" fill="#4b7bff" stroke="#dfe8ff" stroke-width="1"/>
+<circle cx="302.0" cy="612.0" r="6" fill="#2c3644" stroke="#e8e0cf" stroke-width="1.2"/><text x="302.0" y="615.5" font-family="DejaVu Sans" font-size="9" fill="#e8e0cf" text-anchor="middle">L</text>
+<circle cx="322.0" cy="336.0" r="6" fill="#2c3644" stroke="#e8e0cf" stroke-width="1.2"/><text x="322.0" y="339.5" font-family="DejaVu Sans" font-size="9" fill="#e8e0cf" text-anchor="middle">L</text>
+<circle cx="314.0" cy="830.0" r="4" fill="#ff9d2a" stroke="#ffe0b0" stroke-width="1"/>
+<circle cx="354.0" cy="926.0" r="4" fill="#ff9d2a" stroke="#ffe0b0" stroke-width="1"/>
+<circle cx="278.0" cy="518.0" r="4" fill="#ff9d2a" stroke="#ffe0b0" stroke-width="1"/>
+<circle cx="274.0" cy="358.0" r="4" fill="#ff9d2a" stroke="#ffe0b0" stroke-width="1"/>
+<text x="274.0" y="724.0" font-family="DejaVu Sans, sans-serif" font-size="9.5" fill="#a9c7ab" text-anchor="middle" font-weight="normal">black rock</text>
+<text x="274.0" y="744.0" font-family="DejaVu Sans, sans-serif" font-size="9.5" fill="#a9c7ab" text-anchor="middle" font-weight="normal">bluff</text>
+<text x="230.0" y="788.0" font-family="DejaVu Sans, sans-serif" font-size="10.5" fill="#bfe3ff" text-anchor="end" font-weight="bold">Shore path loop</text>
+<text x="354.0" y="752.0" font-family="DejaVu Sans, sans-serif" font-size="10.5" fill="#ffd0b0" text-anchor="start" font-weight="bold">Upper road (main)</text>
+<text x="310.0" y="412.0" font-family="DejaVu Sans, sans-serif" font-size="10" fill="#ffd0b0" text-anchor="start" font-weight="normal">The Drifts: narrows</text>
+<text x="310.0" y="436.0" font-family="DejaVu Sans, sans-serif" font-size="10" fill="#ffd0b0" text-anchor="start" font-weight="normal">to 14 m, snow banks</text>
+<text x="370.0" y="972.0" font-family="DejaVu Sans, sans-serif" font-size="10" fill="#ffd0b0" text-anchor="start" font-weight="normal">Gate road: narrowed</text>
+<text x="370.0" y="996.0" font-family="DejaVu Sans, sans-serif" font-size="10" fill="#ffd0b0" text-anchor="start" font-weight="normal">to 14-16 m (was 18-22)</text>
+<polygon points="310.0,673.8 335.8,648.0 321.4,612.4 274.4,659.4" fill="#ffffff" fill-opacity="0.06" stroke="#ffffff" stroke-width="1.4" stroke-dasharray="5,3" />
+<circle cx="314.0" cy="652.0" r="3" fill="#ffffff"/>
+<text x="296.5" y="631.5" font-family="DejaVu Sans, sans-serif" font-size="10" fill="#ffffff" text-anchor="middle" font-weight="normal">camera view</text>
+<rect x="40" y="1102.0" width="100.0" height="6" fill="#e8ecf2"/>
+<rect x="140.0" y="1102.0" width="100.0" height="6" fill="#59616e"/>
+<text x="40" y="1122.0" font-family="DejaVu Sans" font-size="11" fill="#e8ecf2">0</text>
+<text x="140.0" y="1122.0" font-family="DejaVu Sans" font-size="11" fill="#e8ecf2" text-anchor="middle">50 m</text>
+<text x="240.0" y="1122.0" font-family="DejaVu Sans" font-size="11" fill="#e8ecf2" text-anchor="middle">100 m</text>
+<text x="474.0" y="104" font-family="DejaVu Sans" font-size="14" font-weight="bold" fill="#f2f4f7">Legend</text>
+<rect x="474.0" y="111" width="22" height="12" fill="#6b717b" fill-opacity="0.55" stroke="#a4abb5" stroke-dasharray="6,4"/>
+<text x="504.0" y="121" font-family="DejaVu Sans" font-size="11.5" fill="#dfe5ec">CURRENT walkable ground (shipped)</text>
+<rect x="474.0" y="130" width="22" height="12" fill="#d9e2ee" fill-opacity="0.40" stroke="#ffffff"/>
+<text x="504.0" y="140" font-family="DejaVu Sans" font-size="11.5" fill="#dfe5ec">PROPOSED main route ground</text>
+<line x1="474.0" y1="155" x2="496.0" y2="155" stroke="#ff9d5c" stroke-width="3"/>
+<text x="504.0" y="159" font-family="DejaVu Sans" font-size="11.5" fill="#dfe5ec">PROPOSED main route (trodden path)</text>
+<rect x="474.0" y="168" width="22" height="12" fill="#6fa8d6" fill-opacity="0.55" stroke="#a9d2f2"/>
+<text x="504.0" y="178" font-family="DejaVu Sans" font-size="11.5" fill="#dfe5ec">PROPOSED side path / loop / spur</text>
+<rect x="474.0" y="187" width="22" height="12" fill="#2f4034" fill-opacity="0.95" stroke="#6c8a6f"/>
+<text x="504.0" y="197" font-family="DejaVu Sans" font-size="11.5" fill="#dfe5ec">solid island (rock / pines): makes a loop</text>
+<rect x="474.0" y="206" width="22" height="12" fill="#1d3550" fill-opacity="0.9" stroke="#3b5a7a"/>
+<text x="504.0" y="216" font-family="DejaVu Sans" font-size="11.5" fill="#dfe5ec">drop: sea ice / ravine / gorge below (vista)</text>
+<polygon points="485.0,221.0 487.6,227.4 494.5,227.9 489.3,232.4 490.9,239.1 485.0,235.5 479.1,239.1 480.7,232.4 475.5,227.9 482.4,227.4" fill="#ff7a3c" stroke="#1a0d05" stroke-width="1"/>
+<text x="504.0" y="235" font-family="DejaVu Sans" font-size="11.5" fill="#dfe5ec">landmark (one per zone)</text>
+<circle cx="485.0" cy="250" r="7" fill="#9eccff" stroke="#ffffff" stroke-width="1.5"/><path d="M485.0,245 q3,4 0,8 q-3,-4 0,-8z" fill="#ffffff"/>
+<text x="504.0" y="254" font-family="DejaVu Sans" font-size="11.5" fill="#dfe5ec">waypoint (ward flame)</text>
+<rect x="479.0" y="263" width="12" height="12" fill="#8a5a2b" stroke="#f0d2a8" stroke-width="1.5"/><text x="485.0" y="273" font-family="DejaVu Sans" font-size="9" fill="#fff" text-anchor="middle" font-weight="bold">C</text>
+<text x="504.0" y="273" font-family="DejaVu Sans" font-size="11.5" fill="#dfe5ec">cellar door</text>
+<circle cx="485.0" cy="288" r="8" fill="none" stroke="#ffd24a" stroke-width="2.5"/><circle cx="485.0" cy="288" r="2.5" fill="#ffd24a"/>
+<text x="504.0" y="292" font-family="DejaVu Sans" font-size="11.5" fill="#dfe5ec">event</text>
+<polygon points="485.0,300 491.0,307 485.0,314 479.0,307" fill="#4b7bff" stroke="#dfe8ff" stroke-width="1"/>
+<text x="504.0" y="311" font-family="DejaVu Sans" font-size="11.5" fill="#dfe5ec">champion pack (hand-placed)</text>
+<polygon points="485.0,318 492.0,326 485.0,334 478.0,326" fill="#e3b341" stroke="#3a2a00" stroke-width="1"/>
+<text x="504.0" y="330" font-family="DejaVu Sans" font-size="11.5" fill="#dfe5ec">unique pack (guards a dead end)</text>
+<rect x="480.0" y="341" width="10" height="8" fill="#c99a3a" stroke="#fff3cf" stroke-width="1"/>
+<text x="504.0" y="349" font-family="DejaVu Sans" font-size="11.5" fill="#dfe5ec">cache chest (dead-end reward)</text>
+<circle cx="485.0" cy="364" r="6" fill="#2c3644" stroke="#e8e0cf" stroke-width="1.2"/><text x="485.0" y="367.5" font-family="DejaVu Sans" font-size="9" fill="#e8e0cf" text-anchor="middle">L</text>
+<text x="504.0" y="368" font-family="DejaVu Sans" font-size="11.5" fill="#dfe5ec">lore prop (one line)</text>
+<circle cx="485.0" cy="383" r="4" fill="#ff9d2a" stroke="#ffe0b0" stroke-width="1"/>
+<text x="504.0" y="387" font-family="DejaVu Sans" font-size="11.5" fill="#dfe5ec">warm lantern at a junction</text>
+<circle cx="485.0" cy="402" r="5" fill="none" stroke="#7ee0a1" stroke-width="2"/>
+<text x="504.0" y="406" font-family="DejaVu Sans" font-size="11.5" fill="#dfe5ec">dead end that pays</text>
+<rect x="476.0" y="418" width="18" height="6" fill="#e05cf0" stroke="#fff" stroke-width="1"/>
+<text x="504.0" y="425" font-family="DejaVu Sans" font-size="11.5" fill="#dfe5ec">zone edge (unchanged line)</text>
+<text x="474.0" y="453" font-family="DejaVu Sans" font-size="14" font-weight="bold" fill="#f2f4f7">Notes</text>
+<text x="474.0" y="471" font-family="DejaVu Sans" font-size="11" fill="#c9d1db">Edges, the bridge and the gate stay on the same</text>
+<text x="474.0" y="485.5" font-family="DejaVu Sans" font-size="11" fill="#c9d1db">lines, so Saltwick and Blackpine are untouched.</text>
+<text x="474.0" y="505.0" font-family="DejaVu Sans" font-size="11" fill="#c9d1db">Main route ~490 m (today 469 m): it now turns up to</text>
+<text x="474.0" y="519.5" font-family="DejaVu Sans" font-size="11" fill="#c9d1db">38 degrees, so on screen you walk up, up-right and</text>
+<text x="474.0" y="534.0" font-family="DejaVu Sans" font-size="11" fill="#c9d1db">right, not only up-right. Narrower (14-28 m, was</text>
+<text x="474.0" y="548.5" font-family="DejaVu Sans" font-size="11" fill="#c9d1db">16-36 m). Side ground: shore loop ~120 m, three</text>
+<text x="474.0" y="563.0" font-family="DejaVu Sans" font-size="11" fill="#c9d1db">spurs ~25-35 m each (~215 m in all).</text>
+<text x="474.0" y="582.5" font-family="DejaVu Sans" font-size="11" fill="#c9d1db">Trash split (PROPOSED): main ~105, shore loop ~25,</text>
+<text x="474.0" y="597.0" font-family="DejaVu Sans" font-size="11" fill="#c9d1db">Drovers' Camp ~12, Salting Shed spur ~8 = 150 (§7</text>
+<text x="474.0" y="611.5" font-family="DejaVu Sans" font-size="11" fill="#c9d1db">total kept).</text>
+<text x="474.0" y="631.0" font-family="DejaVu Sans" font-size="11" fill="#c9d1db">Every dead end pays: a cellar, the cairn event, the</text>
+<text x="474.0" y="645.5" font-family="DejaVu Sans" font-size="11" fill="#c9d1db">unique and a cache.</text>
+<text x="474.0" y="665.0" font-family="DejaVu Sans" font-size="11" fill="#c9d1db">The whale and the sea are BELOW the road on the</text>
+<text x="474.0" y="679.5" font-family="DejaVu Sans" font-size="11" fill="#c9d1db">up-left side: the only way a fixed 55-degree camera</text>
+<text x="474.0" y="694.0" font-family="DejaVu Sans" font-size="11" fill="#c9d1db">sees far.</text>
+<text x="474.0" y="713.5" font-family="DejaVu Sans" font-size="11" fill="#c9d1db">Pack dots are not drawn; packs still stand every</text>
+<text x="474.0" y="728.0" font-family="DejaVu Sans" font-size="11" fill="#c9d1db">15-20 m along whichever path you walk.</text>
+<circle cx="514.0" cy="1086" r="26" fill="none" stroke="#59616e"/>
+<line x1="514.0" y1="1086" x2="514.0" y2="1062" stroke="#aab4c2" stroke-width="2"/>
+<text x="514.0" y="1056" font-family="DejaVu Sans" font-size="10" fill="#aab4c2" text-anchor="middle">-z</text>
+<line x1="514.0" y1="1086" x2="497.0" y2="1069" stroke="#ffffff" stroke-width="2.5"/>
+<text x="550.0" y="1080" font-family="DejaVu Sans" font-size="10.5" fill="#ffffff">white arrow = screen-up in game</text>
+<text x="550.0" y="1095" font-family="DejaVu Sans" font-size="10.5" fill="#aab4c2">(the camera looks along -x -z);</text>
+<text x="550.0" y="1109" font-family="DejaVu Sans" font-size="10.5" fill="#aab4c2">vistas work on the up-left side</text>
+</svg>

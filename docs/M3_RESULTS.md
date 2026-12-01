@@ -203,7 +203,7 @@ no clip, so it plants no foot). `Tuning.footstep_every` and `Tuning.footprint_ev
   the square (the same with `square.tscn`), the square with the gear kit (`-- gear`), and the hound viewer.
   `test_smoke` and `test_square` still drive 900 frames each through the real input actions with the new hero.
 
-## Evidence (`~/.local/share/openclaw/rimeblood/m3/`)
+## Evidence (`~/.local/share/rimeblood-agents/evidence/m3/`)
 
 | File | What it shows |
 |---|---|

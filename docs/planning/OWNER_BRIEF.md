@@ -51,7 +51,7 @@ Owner, in reply to the 3D brief's decision list:
 The owner installed Blender 5.3.0 as a Flatpak (`org.blender.Blender`, system install). `blender` on the PATH is a small wrapper at `~/.local/bin/blender` that runs the Flatpak; headless `blender --background --python ...` works. The Flatpak has host file access.
 
 ## M0 GPU result (owner ran the bench, 2026-11-28)
-RTX 2070 at 1080p, V-Sync off, fog, snow and fire light on, placeholder CC0 models: 150 enemies about 280 fps average (1% low about 165-177); 250 enemies about 185 fps (1% low about 118). All three crowd presets are within a few percent of each other; preset c (baked far tier) cuts draw calls by about 30% but does not raise fps. Full table: `~/.local/share/openclaw/rimeblood/owner-results/m0_gpu_bench_2026-11-28.txt`. **The Godot decision stands.** His CPU is an Intel Core Ultra 7 270K Plus.
+RTX 2070 at 1080p, V-Sync off, fog, snow and fire light on, placeholder CC0 models: 150 enemies about 280 fps average (1% low about 165-177); 250 enemies about 185 fps (1% low about 118). All three crowd presets are within a few percent of each other; preset c (baked far tier) cuts draw calls by about 30% but does not raise fps. Full table: `docs/planning/owner-results/m0_gpu_bench_2026-11-28.txt`. **The Godot decision stands.** His CPU is an Intel Core Ultra 7 270K Plus.
 
 ## Decisions on 2026-11-28 (the plan's departures from Diablo II, and the gamepad)
 Owner: "all good to the 9 questions, it's basically D2 but better which is what I want, which is also basically a mix of D2 + PoE, but also its own game, not just a clone of those two games." So, as recommended:
