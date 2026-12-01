@@ -7,7 +7,7 @@ Failures:
   1. A relative markdown link in a tracked .md file points at a missing file.
   2. A repo path in backticks (e.g. `tools/run_tests.sh`, `res://scenes/main/arena.tscn`) in a doc outside
      docs/planning/ does not exist. Globs (`data/enemies/*.tres`) must match at least one file.
-  3. AGENTS.md does not list a test scene in tools/tests/.
+  3. The test-and-bench skill (.claude/skills/test-and-bench/SKILL.md) does not list a test scene in tools/tests/.
   4. A folder under assets/characters/ has no row in assets/CREDITS.md or no licence file.
 docs/planning/ holds dated research notes: only their links are checked, not paths they mention.
 """
@@ -19,7 +19,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-ROOT_DIRS = ("assets/", "data/", "docs/", "scenes/", "scripts/", "systems/", "tools/")
+ROOT_DIRS = (".claude/", "assets/", "data/", "docs/", "scenes/", "scripts/", "systems/", "tools/")
 LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
 CODE = re.compile(r"`([^`\s]+)`")
 
@@ -59,11 +59,12 @@ def main() -> int:
                 continue
             if not exists(p):
                 problems.append(f"{rel_md}: `{code}` does not exist")
-    agents = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
+    catalogue = ".claude/skills/test-and-bench/SKILL.md"
+    listed = (ROOT / catalogue).read_text(encoding="utf-8")
     for scene in sorted((ROOT / "tools/tests").glob("test_*.tscn")):
         rel = scene.relative_to(ROOT).as_posix()
-        if rel not in agents:
-            problems.append(f"AGENTS.md does not list {rel}")
+        if rel not in listed:
+            problems.append(f"{catalogue} does not list {rel}")
     credits = (ROOT / "assets/CREDITS.md").read_text(encoding="utf-8")
     for d in sorted(p for p in (ROOT / "assets/characters").iterdir() if p.is_dir()):
         rel = d.relative_to(ROOT / "assets").as_posix()

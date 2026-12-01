@@ -1,309 +1,131 @@
 # Rimeblood: agent guide
 
-Rules for any AI agent or contributor working in this repo (Claude Code reads this via `CLAUDE.md`).
+Rules for any AI agent or contributor working in this repo. Claude Code reads it through `CLAUDE.md`; opencode reads it
+directly. Detail that only some tasks need lives in skills under `.claude/skills/` (listed at the end): load one when the
+task touches its area.
 
 ## What this is
-A 3D action RPG (working title) in Godot 4.7.2: typed GDScript, Forward+ renderer, Jolt physics, Linux first,
-gamepad first with keyboard and mouse. Read `docs/planning/OWNER_BRIEF.md` (owner decisions override
-everything else) and `docs/planning/research/RIMEBLOOD_3D_BRIEF.md` before changing behaviour.
-The plan is `docs/GAME_PLAN.md` (owner-approved for M1a). **M0, the engine spike, passed** on the owner's
-RTX 2070 (`docs/M0_RESULTS.md`). **M1a, combat feel**, is the grey-box strip (`docs/M1A_RESULTS.md`): the
-Leechwright's first skills, two enemy families, Thralls, corpses, potions, death and saves. **M1b, the loot loop**
-(`docs/M1B_RESULTS.md`): the §6 drop roll, items, sockets and Banked Fire, the inventory, Brannoc, the stash,
-the Hearth-Pot, the loot filter, drop sounds, and the six-slot skill screen. **M2, the look test**
-(`docs/M2_RESULTS.md`): Saltwick's fire square at night (`tools/play.sh square`), the night look, Open Vein, the
-Whiteout toggle and the §9 readability rules. **M3, the art route** (`docs/M3_RESULTS.md`): the headless Blender
-pipeline (`tools/art/`), the Leechwright on a real CC0 rig with gear on sockets and tints, the Sledge-Hound's clips and
-its viewer (`tools/play.sh gear`, `tools/play.sh hound`). **M4a, the road out** (`docs/M4A_RESULTS.md`): Saltwick Hold,
-Drift Road and Blackpine Wood as hand-built zones joined by edges that load in the background, waypoints, the map, the
-full stash (material and shared tabs, a separate shared-stash save), Tova and Old Hessa, the Rime-Callers, 4 cellars and
-2 events, saves across zones (`tools/play.sh road`). **M4b, the kit and the Mill** (`docs/M4B_RESULTS.md`): the
-ten-skill kit, §5's minion rules, Frostgate Mill and the Sledge-Hound (`tools/play.sh mill`, `hound_fight`). **M4c, the
-Barrows and Skarrow** (`docs/M4C_RESULTS.md`): the Thaw Barrows generator (3 seeded floors of prefab rooms behind the mill's
-Barrow Door), the Barrow-Kin and the Rimelice, the Gnawing Hall and Skarrow Hollowbelly (the owner's Mixamo clips on the
-UBC rig at 2.5x), his feast and its three denials (`tools/play.sh barrows`, `skarrow_fight`). Art direction
-(text only; the concept images are not in the repo): `docs/planning/ART_DIRECTION.md`. The Leechwright is
-**masked** (cracked porcelain, no facial animation; owner, 2026-11-28).
-Names: the frozen people are **the Hollowed** (never "Hollowborn"), the fire class is the **Hearthkeeper**, the
-combiner is the **Hearth-Pot**.
+A 3D action RPG (working title) in Godot 4.7.2: typed GDScript, Forward+ renderer, Jolt physics, Linux first, gamepad
+first with keyboard and mouse. Read `docs/planning/OWNER_BRIEF.md` (owner decisions override everything else) and
+`docs/planning/research/RIMEBLOOD_3D_BRIEF.md` before changing behaviour. The plan is `docs/GAME_PLAN.md`
+(owner-approved for M1a). Art direction (text only; the concept images are not in the repo):
+`docs/planning/ART_DIRECTION.md`.
 
-## Working rules
+Milestones so far, each with a results doc (`docs/M*_RESULTS.md`): M0 the engine spike (passed on the owner's RTX 2070,
+`docs/M0_RESULTS.md`), M1a combat feel, M1b the loot loop, M2 the look test, M3 the art route, M4a the road out, M4b the
+kit and the Mill, M4c the Barrows and Skarrow, M4d Frozen loot and the Whiteout. What to run as a player:
+`docs/PLAYTEST.md`.
+
+Names: the frozen people are **the Hollowed** (never "Hollowborn"), the fire class is the **Hearthkeeper**, the combiner
+is the **Hearth-Pot**. The Leechwright is **masked** (cracked porcelain, no facial animation; owner, 2026-11-28).
+
+## Rules
 - Everything original: no names, text, item lists, lore or assets from other games. All names are working names.
-- Every action must work on gamepad **and** keyboard/mouse. Input actions are written by
-  `tools/setup_input.gd`; edit that and re-run it, never hand-edit `[input]` in `project.godot`. The layout
-  is Diablo IV's (owner, 2026-11-28): click-to-move, no WASD. R3 / middle mouse is target lock; B dodges in
-  play and cancels in menus; Start pauses. Code reads actions, never raw keys, and the HUD shows bindings
-  through `Bindings.label()` (`systems/bindings.gd`), so a rebind screen only has to edit the InputMap.
-- Items are data: bases, affixes, Cinders, gems, uniques, Forgings, treasure classes and quality odds in
-  `data/items/items.json`, filter presets in `data/items/filters.json`, shown names in `strings/items_en.json`.
-  The drop roll (`systems/items/loot.gd`) and the Forging matcher are pure functions of a seeded
-  RandomNumberGenerator: keep them that way (the statistics test depends on it). Item icons fall back to drawing in code
-  (`scripts/ui/item_icons.gd`; warm palette, rarity only in the frame) where no AI or pipeline icon exists; drop sounds are generated by
-  `tools/gen_sounds.py` (re-run it after changing it; it is deterministic).
-- Every sound is a slot in `systems/sound_bank.gd` (`SLOTS`: files, volume, pitch), listed for the owner in
-  `docs/SOUNDS.md`; keep the two in step. A file named `<slot>.ogg`/`.wav` in `assets/sounds/` overrides a slot.
-  Recorded files need a `CREDITS.md` row each and the pack's licence beside them (`test_feel` checks). Combat
-  slots stay at least 3 dB under the Rare drop's peak.
-- The combat feel (`systems/combat/combat_feel.gd`) is visual and sound only, all pooled, behind one switch
+- Every action works on gamepad **and** keyboard/mouse, in Diablo IV's layout (owner, 2026-11-28): click-to-move, no
+  WASD. Input actions are written by `tools/setup_input.gd`: edit it and re-run it, never hand-edit `[input]` in
+  `project.godot`. Code reads actions, never raw keys. Detail: the `input-and-ui` skill.
+- Menus own the buttons while open (`Player.input_locked`): a press that opens or closes a screen must never also act in
+  the game or in the new screen.
+- Numbers and text have one home each: placeholder numbers in the `Tuning` autoload (`systems/tuning.gd`), the plan's
+  formulas in `Rules` (`systems/rules.gd`, pure, unit-tested), skill numbers in `data/skills/leechwright.json`, enemy
+  families as data (`data/enemies/*.tres`, class `EnemyDef`), items as data (`data/items/`), every shown name in
+  `strings/*.json` (IDs are snake_case).
+- Enemies and Thralls have no per-node `_process`: the `Crowd` (`systems/crowd/crowd.gd`) ticks them in one loop (the
+  LOD, the VAT far tier and the bench depend on it).
+- The combat feel (`systems/combat/combat_feel.gd`) is visual and sound only, pooled, behind one switch
   (`Tuning.combat_feel`, F9). Nothing in it may change a rule: flinches move the model, never the body.
-- Menus own the buttons while open (`Player.input_locked`); a press that opens or closes a screen must never also
-  act in the game or in the new screen. Test pad input with real joypad events on a private device id (see
-  `tools/tests/test_inventory.gd`), not one InputEventAction per action: a real button is one event.
-- Placeholder numbers live in the `Tuning` autoload (`systems/tuning.gd`); the plan's formulas in `Rules`
-  (`systems/rules.gd`, pure, unit-tested); skill numbers in `data/skills/leechwright.json`; enemy families
-  are data (`data/enemies/*.tres`, class `EnemyDef`); every shown name lives in `strings/en.json` (IDs are
-  snake_case).
-- Enemies and Thralls have no per-node `_process`: the `Crowd` (`systems/crowd/crowd.gd`) ticks them in one
-  loop. Keep it that way; the crowd tricks (LOD, VAT far tier) and the bench depend on it.
-- Agent runs never touch the owner's save (`user://saves/`): tests use `make_strip()` with a `user://test_*`
-  path or none; a direct run of the game takes `-- save=off`.
-- Blender 5.3 is installed (Flatpak; `blender` runs headless), but nothing in the game or tests may depend on it.
-  The art pipeline (`tools/art/build.sh`, M3) is the only Blender user; its outputs in `assets/art/` are committed.
-  The Flatpak needs absolute script paths (`blender -b --python "$PWD/tools/art/..."`).
-- Art (M3): the hero is `assets/art/hero/leechwright.glb`, made by `tools/art/build_hero.py` (never edit a .glb by
-  hand: change the script or its JSON and re-run `tools/art/build.sh`, then `tools/art/test_pipeline.sh`). Gear hangs on
-  socket bones (`socket_hand_r`, `socket_hand_l`, `socket_head`) through `HeroGear`; a gear model is
-  `assets/art/gear/<base id>.glb`, authored in the socket's frame (`tools/art/README.md`). Body, gloves, boots and belt
-  tint the model's material slots of those names (`data/items/tints.json`, `systems/items/hero_tints.gd`). Pipeline
-  icons are `assets/art/icons/<base id>.png`; other items keep the drawn icons. Every AI-made file needs a row in
-  `assets/AI_ASSETS.md` and a CREDITS row marked "AI-generated". **AI art is allowed for any game asset (owner, 2026-11-30):** UI art,
-  textures, icons, props, characters and concept-to-model work. Keep the log complete (it feeds the Steam AI disclosure),
-  and use no paid or sign-up AI tool without the owner's approval.
-  M4a: the owner's Gemini images are in `assets/art/ai/` (icons, the mask face, the wool detail, the ward banner's cloth),
-  each behind a `Tuning` switch (`ai_icons`, `hero_mask_ai`, `hero_cloth_ai`); the banner prop is
-  `assets/art/props/ward_banner.glb` (`tools/art/build_banner.py`).
+- The drop roll (`systems/items/loot.gd`), the Forging matcher and the Barrows generator
+  (`scripts/world/zones/barrow_layout.gd`, `generate(seed)`) are pure functions of their seed: keep them that way (the
+  statistics test and the Barrows test depend on it).
+- Frozen drops are 4% per equipment roll from monsters and chests, 8% in the Whiteout, 10% from bosses, and never from
+  vendors, gambling or the Hearth-Pot (numbers in `data/items/items.json` "frozen").
+- Towns are at peace: no attacks or skills in a town (`Player.in_town`, set by the Overworld; a relit stronghold
+  counts); dodge and potions still work.
+- Bosses (`scripts/enemies/boss_leash.gd`) do not reset when kited: they leash only beyond 60 m with no hit either way
+  for 8 s, walk home keeping their health, and reset in full only when the hero dies.
+- No solid dressing stands on the navmesh: anything that looks solid gets a collider and a navmesh cut
+  (`test_solids` checks every zone).
+- Agent runs never touch the owner's save (`user://saves/`): tests use `make_strip()` with a `user://test_*` path or
+  none and write only `user://test_*` files, and a direct run of the game takes `-- save=off`.
+- Nothing in the game or the tests may depend on Blender; only the art pipeline uses it (the `art-and-audio` skill).
 
-## Layout
-- `scenes/` scenes: `main/world.tscn` (M4a: the hero, camera and crowd; zones load into it), `zones/*.tscn` (M4a: one per
-  zone and cellar, generated by `tools/build_zones.gd`), `main/strip.tscn` (the M1a strip, **main scene**), `main/square.tscn` (M2's look-test square,
-  generated by `tools/build_square.gd`), `main/arena.tscn` (the M0 arena: bench and tests), `viewer/hound_viewer.tscn`
-  (M3's boss clip review), `player/`, `fx/`
-- `scripts/` per-feature nodes: `player/` (`Player`, `LeechwrightSkills`), `camera/` (fixed ARPG camera),
-  `enemies/` (`Enemy`, `EnemyDef`), `skills/` (the M0 area burst, bench only), `world/` (`GameWorld` and its
-  `Strip` and `Arena`), `ui/` (`GameHud`, `GameMenu`, `InventoryView`, `ItemIcons`; the UI overhaul's `UiSkin` (one Theme, texture slots in `assets/ui/`, see its README), `MenuTopBar`, `HintBar`, `DollFigure` (the Leechwright rendered behind the paper doll), `ItemCard` (the detail card), `ItemMarks` (rarity patterns and letters, socket pips), `CompareTable` (the compare view's rows and totals), `CursorView` (a cursor-driven page) and `CharacterView` (S8), `SkillsView` (S9; its layout `data/skills/leechwright_tree.json`)), `world/ground_items.gd` (drops, labels,
-  beams, sounds), `player/hero_gear.gd` (gear on the hand and head sockets, tints), `enemies/chain_lash.gd` (the
-  Sledge-Hound's code-driven chain lash), `viewer/` (the hound viewer)
-- `systems/` game-wide logic: `tuning.gd` (autoload), `rules.gd`, `character_state.gd` (the saved hero: gear,
-  backpack, stash, pot, skill slots), `game_data.gd` (JSON tables), `items/` (Item, Loot, Forging, HearthPot,
-  InventoryGrid, LootFilter, Vendor), `combat/` (projectiles, hit feedback, Open Vein's beam), `crowd/` (Crowd,
-  corpses, mesh merge, VAT baker, shader), `look/` (M2's night look: `NightLook`, its shaders, footprints, ambience;
-  values in `Tuning`)
-- M4c: `scripts/world/zones/barrow_layout.gd` (the Barrows generator: `generate(seed)` is pure; one floor per instance) and
-  `gnawing_hall_layout.gd`; `scripts/enemies/skarrow.gd` (Skarrow's fight, numbers in `data/bosses/skarrow.json`; the
-  Overworld keeps the hound's brain in `boss_brain` and Skarrow's in `skarrow_brain`); M4d: `systems/whiteout_clock.gd` (Blackpine's Whiteout clock, saved
-  with the hero; numbers in `data/world/zones.json` "whiteout"; the Overworld applies it) and the Hearth-Pot's Thaw
-  (`systems/items/hearth_pot.gd`; Frozen rates in `Loot.frozen_rate`, switch `Tuning.frozen_drops`); `data/enemies/barrow_kin.tres`,
-  `rimelice.tres`, `skarrow.tres`; `tools/art/build_skarrow.py` (`skarrow.json`) and `tools/capture/capture_m4c.tscn`
-- `scripts/world/` M4a: `overworld.gd` (the world: zone loading, edges, packs, waypoints, cellars, saves; its town portal is `town_portal.gd`), `zone.gd` (one
-  loaded zone), `zone_dressing.gd` (what you see, built in steps), `zone_events.gd` (the two events), `zones/*_layout.gd`
-  (each zone's road, edges, places and packs: one table for the builder and the dressing); `scripts/ui/world_map.gd`
-  (corner and full map), `scripts/ui/waypoint_menu.gd`; `systems/items/shared_stash.gd`, `healer.gd` (Tova), `gambler.gd`
-  (Old Hessa)
-- `data/` content (`enemies/`, `skills/`, `items/`, `world/zones.json`: M4a's zones, levels per tier, edges, families,
-  density, events); `strings/` shown text (`world_en.json`: M4a)
-- `assets/` files the game loads; third-party files only with a row in `assets/CREDITS.md`
-- `tools/` setup, bake, tests, bench and capture scripts; `tools/art/` the Blender pipeline (M3); `docs/` results and
-  playtest notes
-- `assets/art/` the pipeline's outputs (hero, gear, hound, icons, `manifest.json`), committed
-
-## Import, bake, test
+## Commands
 ```
 godot --headless --audio-driver Dummy --path . --import          # import assets (run after pulling new assets)
 tools/run_tests.sh                                                # import check + every test; fails on FAIL or SCRIPT ERROR
 tools/run_tests.sh movement enemies                               # just these tests
-python3 tools/check_docs.py                                       # doc links and referenced files exist
-python3 tools/gen_sounds.py                                       # regenerate the placeholder drop sounds (deterministic)
-godot --headless --audio-driver Dummy --path . -s res://tools/setup_input.gd   # rewrite the input map
-godot --headless --audio-driver Dummy --path . -s res://tools/build_strip.gd   # rebuild the strip (main scene) and bake its navmesh
-godot --headless --audio-driver Dummy --path . -s res://tools/build_arena.gd   # rebuild the M0 arena and bake its navmesh
-godot --headless --audio-driver Dummy --path . -s res://tools/build_square.gd  # rebuild M2's square (colliders, navmesh) from square_layout.gd
-godot --headless --audio-driver Dummy --path . -s res://tools/build_zones.gd   # M4a: rebuild scenes/zones/ and scenes/main/world.tscn (import first)
 godot --headless --audio-driver Dummy --path . -s res://tools/check_scripts.gd # quick: every script compiles
-godot --headless --audio-driver Dummy --path . -s res://tools/bake_vat.gd      # re-bake the VAT far tier after a model change
-tools/art/build.sh                                                # M3: rebuild assets/art/ with headless Blender (about 11 s)
-tools/art/test_pipeline.sh                                        # M3: the pipeline script test (needs Blender and the sources)
+python3 tools/check_docs.py                                       # doc links and referenced files exist
 ```
-Test scenes (each runs headless: `godot --headless --audio-driver Dummy --fixed-fps 60 --path . res://tools/tests/<name>.tscn`):
-- `tools/tests/test_movement.tscn`: input map (the Diablo IV layout, R3 lock, B cancels, no WASD), stick movement, click-and-hold movement, right-stick and mouse facing, click-to-move round a wall
-- `tools/tests/test_navmesh.tscn`: no navmesh islands on or inside obstacles, every polygon reachable, spawns reachable, clicks on obstacles stop on the near side
-- `tools/tests/test_enemies.tscn`: enemies spawn on the navmesh, reach the player, the area burst removes them
-- `tools/tests/test_crowd_modes.tscn`: every crowd preset switches at run time and does what it claims
-- `tools/tests/test_bench.tscn`: the CPU bench prints its table; the GPU bench logic writes its summary
-- `tools/tests/test_rules.tscn`: the plan's formulas and worked sums, skill points, belt and refill, death penalty, saving (round trip, backups, the v1 fixture)
-- `tools/tests/test_combat.tscn`: each M1a mechanic on the strip (five abilities, dodge, lock, tells, collisions, potions, hit-stop, occluders, far-tier shadows)
-- `tools/tests/test_playthrough.tscn`: a scripted hero goes from level 1 to 4 with every ability, kills the champions and the unique, dies, and its save round-trips
-- `tools/tests/test_items.tscn`: every step of the drop roll, sockets and the Forging matcher, the Hearth-Pot, the grid, the filter presets, Brannoc, gear numbers, saves with items (and the v1 migration), the drop sounds differ
-- `tools/tests/test_loot_stats.tscn`: the statistics test (large seeded samples against §6's weights; 4 standard errors, chi-square at p = 0.001)
-- `tools/tests/test_inventory.tscn`: the grid on a gamepad by real joypad events (move, pick up, place, equip, socket, stash, sell, buy, stoke, drop, tabs) and with the mouse
-- `tools/tests/test_loot_loop.tscn`: the M1b owner checks 1-7 on the strip with drops, the skill-slot screen, and a reload
-- `tools/tests/test_feel.tscn`: the Leech Bolt feel pass (wisp per hit, pools under a long split hold, the F9 switch, each action's sound slot, a file overriding a slot, balance unmoved)
-- `tools/tests/test_smoke.tscn`: the main scene as the game starts it, 900 frames through the real input actions
-- `tools/tests/test_square.tscn` (M2): the look-test square as `tools/play.sh square` starts it: 20 Hollowed, every one and the road's end reachable, no walking off the cliff, the dressing, 900 frames of play (walk, Leech Bolt, Open Vein, attack, dodge, F9, F10)
-- `tools/tests/test_look.tscn` (M2): the night look and the §9 readability rules (eyes, rims, hero lights, the 6 m clearing, Whiteout outlines within 12 m, labels and beams above fog, blood fresh, steaming, gone at 30 s, the grade, the Whiteout and F9 switches)
-- `tools/tests/test_open_vein.tscn` (M2): Open Vein's numbers, range, heal, cost, synergies and channel on the M1 strip
-- `tools/tests/test_m2_bench.tscn` (M2): the M2 bench's logic headless (both legs walked and fought, the pass rule, its output file never the owner's)
-- `tools/tests/test_world.tscn` (M4a): the zone data, every zone and cellar loaded, every place, edge and pack spawn reachable on the navmesh, §7 density, monster levels from the data and item level = monster level, the Rime-Caller's shard and shield, Iceskin and Heatless, the 4 cellars in and out, 900+ frames of play per zone
-- `tools/tests/test_edge.tscn` (M4a): the Drift Road -> Blackpine Wood crossing loads in the background with no frame over 33 ms (headless proxy) and no fade, the road behind freed, the way back, the town gate, the fade when an edge is not ready, the closed pass
-- `tools/tests/test_saves_world.tscn` (M4a): the stash tabs, stacks to 999, separate character and shared-stash files with backups, every save fixture (character v1, v2, v3; shared v1), quit and reload in each zone, the waypoint menu on the pad and the mouse, the map's explored ground (shown and saved), the stash screen
-- `tools/tests/test_town_events.tscn` (M4a): Brannoc, Tova (healing, draughts, respec) and Old Hessa (gamble odds over a seeded sample, item level, prices); Keep the Cairn Lit and Free the Frozen
-- `tools/tests/test_road_bot.tscn` (M4a, about 1 minute): a new hero walks Saltwick -> Drift Road (both cellars, the cairn) -> Blackpine Wood's waypoint -> home, fighting; prints level and time per zone against §7
-- `tools/tests/test_ai_assets.tscn` (M4a): the owner's AI files (assets/art/ai/) load and are keyed, the icon switch both ways, the mask texture and its switch, the wool on the mantle, the ward banner on the navmesh without blocking it
-- `tools/tests/test_perf.tscn` (perf pass, `docs/PERF_RESULTS.md`): pines, rocks and road props merged per cell in each outdoor zone (all placed, none wider than a cell, no zone-wide MultiMesh, a drawable budget), spawns never mark a family's shared clips changed, the enemy shadow cull and the moon's fitted shadow (and both switches off); part 2: every `a_tree` spawn has its tree, a night-look body is one surface, the proposed leash (off by default), a 140-enemy crowd's CPU budget, the barrows' walls merged per cell
-- `tools/tests/test_m4a_bench.tscn` (bench v3, `docs/PERF_RESULTS.md` "Bench v3", about 25 s): the M4a bench's realistic mode on a short road (the hero's kit, the awake crowd bounded by §7, the kill rate, a real death and the walk back, out of Saltwick's wall corner), stress mode (still a pile), and the per-frame trace's CSV (columns, each part on its own frame)
-- `tools/tests/test_skills_m4b.tscn` (M4b): §5's data for the five M4b skills, gates and points, each skill's behaviour, the
-  minion cap, all ten from a button, the Mixamo hero clips
-- `tools/tests/test_minions.tscn` (M4b): §5's minion rules for Thralls and Wailers
-- `tools/tests/test_paths.tscn` (M4b): the Drain, Wall and Choir paths at level 10 against §5's table and the bench rule
-- `tools/tests/test_mill.tscn` (M4b): Frostgate Mill: the pass, reachability, 60 trash, the relight, the quest point, Edda
-- `tools/tests/test_hound_fight.tscn` (M4b): the level 8 reference bot beats the Sledge-Hound, every move, bands, tells
-- `tools/tests/test_hound_faint.tscn` (M4b): the hero dies in each of the hound's moves; it resets, the save is valid
-- `tools/tests/test_barrows.tscn` (M4c): the generator (a pure function of its seed, 40 more seeds), every room, stair,
-  waypoint and pack of each floor reachable on its baked navmesh, §7's density and levels, the sealed Barrow Door, the
-  stairs down to the Gnawing Hall and back, the floor waypoints and a reload there, the `barrows` and `skarrow_fight` starts
-- `tools/tests/test_barrow_kin.tscn` (M4c): the two families' data against §7, the shield's block by the shot's direction
-  (front only; ground skills never), the Rimelice swarm check, both fight in the Crowd's loop
-- `tools/tests/test_skarrow_fight.tscn` (M4c, about 10 s): the level 10 Drain reference bot beats Skarrow; every move and
-  clip, bands, tells, caps, phases, the call, the belly, slows, the grab, feasts, the win (the bot's fight time varies
-  run to run, about 165-265 s, because the navigation server's avoidance is threaded)
-- `tools/tests/test_skarrow_faint.tscn` (M4c): the hero dies in each of his ten moves and while held; he resets clean,
-  the hero wakes at floor 3's waypoint, the save is valid
-- `tools/tests/test_skarrow_feast.tscn` (M4c): the feast heals 4%; denied by Raise Thrall and Red Thaw (used up), by a
-  fire bowl (burned), by 101 damage in the channel (Open Vein; he staggers), and not by 90
-- `tools/tests/test_frozen.tscn` (M4d): Frozen loot and Tinder: the 4 / 8 / 10% rates per equipment roll (never vendors,
-  gambling or the pot), seed determinism, every thaw's output space, the Thaw recipe (no Tinder, two blocks, exactly one
-  burned), the stored roll through a save, blocks can't be worn or socketed but stash, beam and cue, the pot on the pad and
-  the mouse, Banked Fire on a thawed lancet
-- `tools/tests/test_whiteout.tscn` (M4d): Blackpine's Whiteout: the clock (20 on / 10 off in play time, the first cycle,
-  paused, saved, the v4 fixture migrated and the v5 one), the level rule and the Cinder row, a phase change that spawns
-  and deletes nothing, storm packs (level + 2, +30%, XP, Cinders, Frozen), the look and outlines following the hero, the
-  elite every 2 minutes with no duplicate after a zone change or a reload, the map's line, the `whiteout` practice start
-- `tools/tests/test_ui_frame.tscn` (UI overhaul, `docs/planning/UI_OVERHAUL_SPEC.md` §13): S1 the frame shell (top bar, tabs
-  wrap, hint bar from the live bindings and a remap, the 1920 x 1080 reference at 2560 x 1440, the Theme and its texture slots);
-  vendor buyback (sell -> listed, buy back the very item for the same gold, 12 kept, refusals, cleared on reload);
-  S2 the inventory's zones at 64 px cells, the D2 / PoE paper doll (and its figure), focus memory per zone;
-  S3 the detail card (sockets, Forging banner, requirement, scrolling on RS and the wheel), socket pips by shape, §12's
-  rarity frame patterns and letters, the socketing preview; S4 the compare toggle (L3 / Shift / the chip; the owner's
-  C1-C5: the table, remembered, never flipped by the left stick, RS picks the ring and A equips into it, a staff's
-  off-hand losses); S8 the Character sheet (zones, hold-A points pausing every 5 and stopping at 0, LT / RT columns);
-  S9 the Skills trees (30 nodes, 20 later, rows by gate, LT / RT trees with memory, X then a slot's button, the list,
-  refused in combat); S10 accessibility (text size by the pad, at 150% the compare table scrolls and no cell, hint or
-  status cell overlaps; PlayStation glyphs change every hint; rarity letters off and on); S5 the shop in the frame (the stock under RT, the pot under Y, LT on the backpack, the other cursor
-  as a dim outline, sell / buy / prices, Y to the pot and back)
-- `tools/tests/test_solids.tscn` (owner bug 2026-11-30, "walks through buildings"): in every zone and M2's square no
-  solid dressing stands on the navmesh and every layout prop's drawn footprint is off it (`tools/audit/audit_solids.tscn`
-  lists offenders; it found 62 before the fix), every start, place, spawn, landing and the town portal's spot is still on
-  it, click-to-move goes round a longhouse and a road pine, and a chasing Hollowed goes round the pine
-- `tools/tests/test_boss_leash.tscn` (owner 2026-11-30): bosses (`BossLeash`, shared by the hound and Skarrow) do not
-  reset when kited past their yard, leash only beyond 60 m with no hit for 8 s, walk home keeping their health, keep it
-  across a zone change, and reset in full when the hero dies
-- `tools/tests/test_town_peace.tscn` (owner 2026-11-30): no attacks or skills in a town by real pad events (a quiet,
-  rate-limited refusal; dodge and potions work; Thralls do not fight; a monster that follows him in gives up), all back
-  outside, a relit mill is a town
-- `tools/tests/test_portal.tscn` (owner 2026-11-30): the town portal by real pad events (hold d-pad up 2 s, to town, a
-  save and reload with it open, back to the exact spot with A, both close, a new one replaces the old, letting go /
-  the left stick / a hit cancel, a cellar and its way back down, refused in town, inside a boss's room (its leash) while
-  it lives but not elsewhere in its zone, and in the practice starts; its sound slots)
-- `tools/tests/test_ui_check.tscn` (UI overhaul): `tools/play.sh ui`'s start: a new, never-saved level 11 hero between
-  the stash and Brannoc with points unspent and the kit for every menu pad check; S6 the stash in the frame on the pad (the six
-  tabs' order and fit, X to the open tab, material counts and the stored line); S7 the Hearth-Pot panel (the five
-  recipes and Forgings, the lit recipe, "Stoke gives" for deterministic recipes only, "a random roll" for Thaw)
-- `tools/tests/test_art.tscn` (M3): the pipeline's hero and hound as Godot imports them against `assets/art/manifest.json`, sockets, every clip moving the skeleton, the 3 weapons and the helm on and off through the inventory, tints on their slots only, the icons, the hound viewer's keys and the chain lash
-
-Test rules: tests extend `tools/tests/test_base.gd`, print `PASS`/`FAIL` lines and exit with the failure count.
-They strip joypad events first (a controller on this PC would steer the test player), and the hero ignores every pad but
-the tests' private one (`TEST_PAD`, 7; `Player.only_pad_device`): send test pad events on that device and write only
-`user://test_*` files, which they delete. To press a button in a test use `Input.parse_input_event` with an
-`InputEventAction` (`Input.action_press` does not reach `_unhandled_input`). A test that fails to parse never quits by itself: `run_tests.sh`
-stops it as soon as Godot prints a parse or compile error, has a per-scene timeout (`TIMEOUT`, default 120 s; a test may raise its own with a `## timeout: N` line)
-and each test has a watchdog.
-
-## Bench
-```
-godot --headless --audio-driver Dummy --fixed-fps 60 --path . res://tools/bench/bench.tscn -- count=150 preset=c
-tools/bench/run_cpu_bench.sh                                      # every count x preset, markdown table (about 1.5 min)
-tools/bench/run_m1a_bench.sh                                      # M1a rows: ring, dense, summoner (about 2 min)
-tools/bench/run_m1b_bench.sh                                      # M1b: the same rows with and without drops (about 2 min)
-tools/bench/run_gpu_bench.sh                                      # OWNER ONLY: opens a window on his desktop
-tools/bench/run_m2_bench.sh                                       # OWNER ONLY: M2's pass rule with full lighting (the square, about 2 min)
-tools/bench/run_m2_bench.sh --headless --quick                    # agent check of its logic (writes user://bench_m2_check.*)
-tools/bench/run_m4a_bench.sh                                      # OWNER ONLY: M4a's pass rule over the three zones and the bridge edge, realistic mode: a hero who can die and fights as a player does (about 15 min; bench v3)
-tools/bench/run_m4a_bench.sh --stress                             # OWNER ONLY: the worst-case pile (a hero who cannot die drags 100+); not the pass/fail run; writes bench_m4a_stress.*
-tools/bench/run_m4a_bench.sh --headless --quick                   # agent check of its logic (writes user://bench_m4a_check.*; with --stress bench_m4a_stress_check.*)
-godot --headless --audio-driver Dummy --fixed-fps 60 --disable-vsync --path . res://tools/bench/m4a_bench.tscn -- out=bench_m4a_dev [mode=stress]   # the whole road headless in about 30 s: the crowd, the kills, the trace's shape
-godot --headless --audio-driver Dummy --disable-vsync --path . res://tools/bench/spike_probe.tscn -- spike=12   # perf: the M4a walk, every slow frame with its cause
-godot --headless --audio-driver Dummy --path . res://tools/bench/spike_probe.tscn -- uncap=1 spike=8 barrows=1   # perf part 2: no 6.9 ms headless sleep, the barrows too, a PROFILE table
-tools/bench/run_m4a_bench.sh --tune=hostile_leash_m:40 --out=bench_m4a_leash40   # OWNER ONLY: an A/B run with Tuning values set (printed with the results)
-# perf: draw calls per zone need a renderer: tools/bench/zone_draws.tscn and tools/capture/perf_look.tscn (ab=1, a same-run look A/B) on the virtual display below
-```
-Presets: `a` AnimationPlayer per enemy, `a_tree` AnimationTree per enemy, `b` = a + LOD (**the game's
-default**), `c` = b + VAT far tier (in reserve), `c_only` = a + VAT, `off` no animation. Agents never run
-`run_gpu_bench.sh` on the owner's desktop; to check its logic use `--headless --quick`, or a virtual display
-(below) with `--quick`. The M4a bench (v3) has two modes and writes a per-frame CSV beside its summary
-(`tools/bench/frame_trace.gd`); its realistic hero is `tools/bench/bench_hero.gd`. `bench_m4a.*` and
-`bench_m4a_stress.*` are the owner's. Agent checks write `user://bench_gpu_check.*`; `user://bench_gpu.*` is the owner's
-result and must never be overwritten (the confirmed 2026-11-28 run is kept in `docs/m0/`).
+The test catalogue, test rules, benches, captures and practice starts: the `test-and-bench` skill.
 
 ## Baked files
-- `scenes/main/arena.tscn` is generated by `tools/build_arena.gd` (layout, navmesh bake, island pruning,
-  stable node IDs: a rebuild of an unchanged layout is byte-identical). Commit it: the owner opens the project
-  and presses F5 without running tools.
-- `assets/art/` (M3) is generated by `tools/art/build.sh` and committed for the same reason (the game never needs
-  Blender). `tools/art/test_pipeline.sh` proves a rebuild matches (bones, sockets, material slots, clips and lengths,
-  icon sizes); the .glb bytes may differ between Blender runs, the manifest may not.
-- `scenes/main/square.tscn` (M2) is generated by `tools/build_square.gd` from `scripts/world/square_layout.gd` (colliders
-  and the navmesh; what you see is built at run time by `square_dressing.gd`). Commit it for the same reason.
-- `scenes/zones/*.tscn` and `scenes/main/world.tscn` (M4a) are generated by `tools/build_zones.gd` from
-  `scripts/world/zones/*_layout.gd` and `data/world/zones.json` (colliders, the navmesh cut at each edge line, edge caps and
-  navigation links, markers); what you see is built at run time by `zone_dressing.gd`. A rebuild of an unchanged layout is
-  byte-identical. Commit them.
-- `assets/vat/*.res` (far-tier vertex animation, 3.2 MB for the minion) is generated by `tools/bake_vat.gd`
-  and **committed**, for the same reason: the game and the tests must run from a fresh checkout without a
-  bake step, and the bake is deterministic (re-baking an unchanged model gives a byte-identical file, so it
-  adds nothing to history). Re-bake and commit only when a model or its clips change. Revisit (Git LFS or a
-  bake-on-import plugin) when more than about three enemy types have bakes.
+Generated files are committed so the owner can open the project and press F5 without running tools, and the game and
+tests run from a fresh checkout with no bake step. Rebuild and commit them when their source changes:
+```
+godot --headless --audio-driver Dummy --path . -s res://tools/build_strip.gd   # the strip (main scene) and its navmesh
+godot --headless --audio-driver Dummy --path . -s res://tools/build_arena.gd   # the M0 arena and its navmesh
+godot --headless --audio-driver Dummy --path . -s res://tools/build_square.gd  # M2's square (colliders, navmesh)
+godot --headless --audio-driver Dummy --path . -s res://tools/build_zones.gd   # scenes/zones/ and world.tscn (import first)
+godot --headless --audio-driver Dummy --path . -s res://tools/bake_vat.gd      # the VAT far tier, after a model change
+```
+- `scenes/main/arena.tscn` comes from `tools/build_arena.gd` (layout, navmesh bake, island pruning, stable node IDs).
+- `scenes/main/square.tscn` comes from `tools/build_square.gd` and `scripts/world/square_layout.gd` (colliders and the
+  navmesh; what you see is built at run time by `square_dressing.gd`).
+- `scenes/zones/*.tscn` and `scenes/main/world.tscn` come from `tools/build_zones.gd`, the `scripts/world/zones/*_layout.gd`
+  files and `data/world/zones.json` (colliders, the navmesh cut at each edge line, edge caps and navigation links,
+  markers); what you see is built at run time by `zone_dressing.gd`.
+- A rebuild of an unchanged arena or zone layout is byte-identical.
+- `assets/art/` comes from `tools/art/build.sh` (see the `art-and-audio` skill).
+- `assets/vat/*.res` (far-tier vertex animation, 3.2 MB for the minion) comes from `tools/bake_vat.gd`. The bake is
+  deterministic, so an unchanged model adds nothing to history; re-bake only when a model or its clips change. Revisit
+  (Git LFS or a bake-on-import plugin) when more than about three enemy types have bakes.
 
-## Silence, screens and storage
+## Machine, silence and storage
 - All automated runs are silent: always `--audio-driver Dummy`. Never play sound through the owner's speakers.
-- Never open a window on the owner's desktop. For pictures, render on a virtual display with software Vulkan
-  and write frames outside the repo:
-  ```
-  env -u WAYLAND_DISPLAY VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json \
-    xvfb-run -a -s "-screen 0 1280x720x24" godot --display-driver x11 --audio-driver Dummy --resolution 1280x720 \
-    --path . res://tools/capture/capture.tscn -- out=$HOME/.cache/openclaw/project-scratch/rimeblood-capture count=150 preset=c
-  ```
-  `tools/capture/capture_strip.tscn` (M1a), `tools/capture/capture_m1b.tscn` (loot, inventory, slots) and
-  `tools/capture/capture_feel.tscn` (a bolt in flight, an impact with the wisp; add `--fixed-fps 60`) take
-  the same arguments; `tools/capture/capture_m2.tscn` takes the M2 owner's five screenshots (`shots=` to pick);
-  `tools/capture/capture_m4a.tscn` M4a's (each zone, the edge, the waypoint menu, the stash, the map, a cellar),
-  `tools/capture/capture_m4c.tscn` M4c's (the Barrow Door, each floor, the hall, each of Skarrow's tells, a burning corpse),
-  `tools/capture/capture_ui.tscn` the UI overhaul's menu screens (run it at 1920x1080), `tools/capture/capture_m3.tscn` M3's (the hero at night bare and in gear, the inventory's icons, a frame per hound clip). Software rendering is fine for looking, useless for GPU numbers.
-- Under the dummy audio driver the game logs the drop sound it would play but does not play it (with
-  `--fixed-fps` the dummy driver never frees a finished sound, which shows as a leak at exit).
-- Never put project files, worktrees, builds or scratch under `/tmp`. Work in a git worktree under
-  `~/.local/share/openclaw/` (the owner opens `~/Projects/rimeblood` in Godot; don't work in it directly).
-  Throwaway files go in `~/.cache/openclaw/project-scratch/` (cleared after 7 days); downloaded source archives
-  in `~/.local/share/openclaw/rimeblood/downloads/`, never in the repo.
+- Never open a window on the owner's desktop. Pictures render on a virtual display (the `test-and-bench` skill). Never
+  run the owner-only benches (`run_gpu_bench.sh`, `run_m2_bench.sh`, `run_m4a_bench.sh`) except as an agent check
+  (`--headless --quick`, or `--quick` on a virtual display), and never overwrite the owner's bench results.
+- The owner opens `~/Projects/rimeblood` in Godot: don't work in it directly. Work in a git worktree under
+  `~/Projects/rimeblood-wt/`.
+- Never put project files, worktrees, builds or scratch under `/tmp`, and nothing below goes in the repo.
+- Throwaway files go in `~/.cache/rimeblood-agents/scratch/` (a cache: it may be wiped).
+- Files that must survive go in `~/.local/share/rimeblood-agents/`: downloaded source archives in `downloads/` (the art
+  build's only copy) and the UI pass's originals and shots in `ui-overhaul/`.
+- No `sudo` installs. Spending: none approved.
 
 ## Git and licensing
 - Private repo github.com/tim-carey-code/rimeblood. Commit with the repo's configured GitHub noreply identity
   (`git config user.email`); never commit secrets or personal data. Work on a branch; the owner merges to `main`.
-- Assets: CC0 only until the owner approves otherwise, fetched over plain HTTP from the author's official
-  page (no sign-ups, no purchases, no paid services). Every third-party file needs a row in
-  `assets/CREDITS.md` (name, author, URL, licence, date) in the same commit, with its licence file beside it.
-- No `sudo` installs. Spending: none approved.
+- Assets: CC0 only until the owner approves otherwise, fetched over plain HTTP from the author's official page (no
+  sign-ups, no purchases, no paid services). Every third-party file needs a row in `assets/CREDITS.md` (name, author,
+  URL, licence, date) in the same commit, with its licence file beside it.
+- AI art is allowed for any game asset (owner, 2026-11-30). Every AI-made file needs a row in `assets/AI_ASSETS.md`
+  (it feeds the Steam AI disclosure) and a CREDITS row marked "AI-generated". Use no paid or sign-up AI tool without
+  the owner's approval.
 
 ## Gotchas (Godot 4.7.2)
-- Scripts run with `-s` cannot name autoloads (`Tuning`) or classes that use them at compile time; load those
-  at run time (see `tools/bake_vat.gd`).
+- Scripts run with `-s` cannot name autoloads (`Tuning`) or classes that use them at compile time; load those at run
+  time (see `tools/bake_vat.gd`).
 - New `class_name` scripts are unknown to `-s` tools until an `--import` has refreshed the class cache.
 - The navigation map's first iteration can come before the arena's region joins it: wait for
   `Arena.navigation_ready()` before spawning or querying paths.
 - Baked navmesh polygons sit about 0.5 m above the floor; snap spawn points to the ground (`Crowd._ground`).
-- `Performance.TIME_PROCESS`, `TIME_PHYSICS_PROCESS` and `TIME_NAVIGATION_PROCESS` are the maximum over the
-  last second, not per-frame values. The bench uses its own clocks.
-- `MeshInstance3D.bake_mesh_from_current_skeleton_pose` fails headless (the dummy renderer registers no
-  skins); corpses are skinned on the CPU (`Corpses.bake_pose`).
-- A MultiMesh's unwritten instances hold garbage transforms that blow up its bounding box (it then fails to
-  draw): size it to exactly the instances written, or set a custom AABB.
-- Hit-stop works through `Engine.time_scale`; its once-a-second limit counts wall-clock time, because frame
-  deltas summed under `--fixed-fps` (tests) went wrong while time was slowed.
+- `Performance.TIME_PROCESS`, `TIME_PHYSICS_PROCESS` and `TIME_NAVIGATION_PROCESS` are the maximum over the last
+  second, not per-frame values. The bench uses its own clocks.
+- `MeshInstance3D.bake_mesh_from_current_skeleton_pose` fails headless (the dummy renderer registers no skins); corpses
+  are skinned on the CPU (`Corpses.bake_pose`).
+- A MultiMesh's unwritten instances hold garbage transforms that blow up its bounding box (it then fails to draw): size
+  it to exactly the instances written, or set a custom AABB.
+- Hit-stop works through `Engine.time_scale`; its once-a-second limit counts wall-clock time, because frame deltas
+  summed under `--fixed-fps` (tests) went wrong while time was slowed.
+
+## Skills (load when the task needs them)
+- `.claude/skills/test-and-bench/SKILL.md`: the test rules and every test scene, the benches, captures on a virtual
+  display, the `tools/play.sh` practice starts.
+- `.claude/skills/art-and-audio/SKILL.md`: the Blender pipeline, the hero's sockets, gear and tints, icons, the AI asset
+  switches, the sound bank and drop sounds.
+- `.claude/skills/world-and-bosses/SKILL.md`: zones, edges and cellars, the Barrows, the Whiteout, bosses, towns and
+  NPCs, items, loot and the Hearth-Pot.
+- `.claude/skills/input-and-ui/SKILL.md`: the input layout and bindings, testing pad input, the menu frame and its
+  screens.
