@@ -51,6 +51,7 @@ var shoulder_extra := 30.0            ## m of snow beyond the merged walk
 var splat: Array = []                 ## painted ground: {kind: "rock" | "needles" | "ice", poly: PackedVector2Array}
 var side_road_width := 2.4            ## the trodden path along a side path (the main road's is road_width)
 var corner_spots: Array = []          ## the walk's and islands' corners (merge_paths): no collider stands near one
+var caches: Array = []                ## M4e (D6): dead-end rewards, {id, at}: a chest in the open (the cellar row at 1 pick)
 var lanterns: Array = []              ## Vector2: warm lanterns at the junctions (§2 rule 9, rule 13): a post and a dim light
 var guide_rope := false               ## Blackpine (the Whiteout zone): guide-rope posts along the main road (rule 13)
 const GUIDE_POST_EVERY := 24.0        ## m between guide-rope posts
@@ -469,6 +470,8 @@ func quiet_spots_paths() -> Array:
 		out.append([event.at, 18.0])
 	for e: Dictionary in elites:
 		out.append([e.at, ELITE_CLEAR])
+	for c: Dictionary in caches:
+		out.append([c.at, 5.0])
 	return out
 
 ## The trash each path carries (§2 rule 7: side paths about 30%): each side path's own `trash`, the main road the rest.
@@ -675,4 +678,67 @@ static func _edge_within(p: Vector2, poly: PackedVector2Array, cap: float) -> fl
 			continue
 		best = minf(best, p.distance_to(Geometry2D.get_closest_point_to_segment(p, a, b)))
 	return best
+
+# --- M4e: routes (the road bot's two styles, the bench's main road plus a loop) -------------------------------------
+
+## The way a player walks a zone, as steps [kind ("go", "cellar", "event"), Vector2, id]. Along the main road; `style`
+## "loop": at each loop's fork, out along the loop to its far end, back along the main road to the fork, then on;
+## "full": the loops so, and each spur out and back as it is passed (its cellar door or the event at its end);
+## "main": the main road only. An M4a single-road layout: its centre line (and, "full", its doors and event as passed).
+func route(style := "main") -> Array:
+	var main: Array = centre
+	var marks := []                   # [distance along the main road of the path's start, path]
+	for p: Dictionary in paths:
+		var c: Array = p.centre
+		marks.append([S.distance_along(main, _v2(c[0])), p])
+	marks.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
+	var steps := []
+	var walked := 0.0
+	for i in range(1, main.size()):
+		var next := walked + _v2(main[i]).distance_to(_v2(main[i - 1]))
+		for m: Array in marks:
+			if float(m[0]) <= walked or float(m[0]) > next:
+				continue
+			var p: Dictionary = m[1]
+			var c: Array = p.centre
+			if p.kind == "loop" and style in ["loop", "full"]:
+				for k in c.size():
+					steps.append(["go", _v2(c[k]), ""])
+				var back_to := S.distance_along(main, _v2(c[c.size() - 1]))
+				var back := []
+				var d := 0.0
+				for k in range(1, main.size()):
+					d += _v2(main[k]).distance_to(_v2(main[k - 1]))
+					if d > float(m[0]) and d < back_to:
+						back.append(["go", _v2(main[k]), ""])
+				back.reverse()
+				steps.append_array(back)
+				steps.append(["go", _v2(c[0]), ""])
+			elif p.kind != "loop" and style == "full":
+				for k in c.size():
+					steps.append(["go", _v2(c[k]), ""])
+				var tip: Vector2 = _v2(c[c.size() - 1])
+				for door: Dictionary in cellar_doors:
+					if (door.at as Vector2).distance_to(tip) < 14.0:
+						steps.append(["cellar", door.at, str(door.id)])
+				if not event.is_empty() and (event.at as Vector2).distance_to(tip) < 14.0:
+					steps.append(["event", event.at, str(event.id)])
+				for k in range(c.size() - 2, -1, -1):
+					steps.append(["go", _v2(c[k]), ""])
+		steps.append(["go", _v2(main[i]), ""])
+		walked = next
+	if not multi_path() and style == "full":
+		var out := []
+		for st: Array in steps:
+			for door: Dictionary in cellar_doors:
+				if (st[1] as Vector2).distance_to(door.at) < 30.0 and not out.any(func(o: Array) -> bool: return o[2] == door.id):
+					out.append(["cellar", door.at, str(door.id)])
+			if not event.is_empty() and (st[1] as Vector2).distance_to(event.at) < 3.0:
+				out.append(["event", event.at, str(event.id)])
+			out.append(st)
+		steps = out
+	return steps
+
+static func _v2(c: Array) -> Vector2:
+	return Vector2(float(c[0]), float(c[1]))
 

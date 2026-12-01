@@ -1041,6 +1041,11 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -91, 0, -1075)
 [node name="Waypoint" type="Marker3D" parent="Places" unique_id=141880871]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -104, 0, -1077)
 
+[node name="Cache_sluice" type="Marker3D" parent="Places" unique_id=1999677477]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -149, 0, -983)
+metadata/kind = "cache"
+metadata/cache = "sluice"
+
 [node name="Mill Fire" type="Marker3D" parent="Places" unique_id=1955750273]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -95, 0, -1080)
 metadata/kind = "mill_fire"

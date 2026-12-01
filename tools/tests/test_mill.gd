@@ -179,6 +179,9 @@ func _climb(w: Overworld, z: Zone) -> void:
 				on_spur += int(m.get_meta("mix")[f])
 	check(not sluice.is_empty() and reachable(w, z.start_point(), Vector3(tip[0], 0, tip[1])) and gorge < 5.0 and on_spur == 10,
 		"the Sluice spur: its ledge reachable, the gorge %.1f m beyond the ledge's edge, %d trash on it" % [gorge, on_spur])
+	var cache := z.place("Cache_sluice")
+	check(cache != null and str(cache.get_meta("kind", "")) == "cache" and reachable(w, z.start_point(), cache.global_position + Vector3(0, 0, 1.0)),
+		"the cache on the Sluice ledge is reachable (S8)")
 	var yard_ok := true
 	for k in range(c.size() - 5, c.size()):
 		yard_ok = yard_ok and Vector2(c[k][0], c[k][1]).distance_to(Vector2(-95.0, c[k][1])) < 0.01

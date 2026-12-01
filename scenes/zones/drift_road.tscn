@@ -2800,6 +2800,16 @@ metadata/out = Vector2(1, 0)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -43, 0, -315)
 metadata/event = "keep_the_cairn_lit"
 
+[node name="Cache_salting_shed" type="Marker3D" parent="Places" unique_id=2110755413]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 53, 0, -98)
+metadata/kind = "cache"
+metadata/cache = "salting_shed"
+
+[node name="Cache_drowned_longhouse" type="Marker3D" parent="Places" unique_id=1789351269]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22, 0, -176)
+metadata/kind = "cache"
+metadata/cache = "drowned_longhouse"
+
 [node name="Spawns" type="Node3D" parent="." unique_id=1530318879]
 
 [node name="Champions0" type="Marker3D" parent="Spawns" unique_id=569763619]
@@ -3121,7 +3131,7 @@ metadata/progress = 0.258051478646161
 metadata/path = 1
 
 [node name="Pack23" type="Marker3D" parent="Spawns" unique_id=251318743]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.707758, 0, -173.12845)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.801584, 0, -228.68437)
 metadata/mix = {
 "hollowed": 10
 }
@@ -3131,11 +3141,11 @@ metadata/minions = 0
 metadata/radius = 4.1
 metadata/minion_affix = ""
 metadata/title = ""
-metadata/progress = 0.28535022431545515
+metadata/progress = 0.4559628035065369
 metadata/path = 1
 
 [node name="Pack24" type="Marker3D" parent="Spawns" unique_id=251318745]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.354521, 0, -227.09761)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.61202, 0, -162.76521)
 metadata/mix = {
 "hollowed": 9
 }
@@ -3145,7 +3155,7 @@ metadata/minions = 0
 metadata/radius = 3.95
 metadata/minion_affix = ""
 metadata/title = ""
-metadata/progress = 0.4501148763372178
+metadata/progress = 0.2710140780762106
 metadata/path = 1
 
 [node name="Pack25" type="Marker3D" parent="Spawns" unique_id=251318747]

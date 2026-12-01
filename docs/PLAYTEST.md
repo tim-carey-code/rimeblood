@@ -2,6 +2,31 @@
 
 Each milestone ends with something for the owner to run. Newest first.
 
+## M4e S9: the whole run, and the bench (about 90 minutes plus 15)
+
+The road with every M4e layout (S2, S4, S6, S7, S8), still in grey placeholder dressing.
+
+1. **Full run with a new hero**, Saltwick to Skarrow: `tools/play.sh barrows -- fresh` is not it (that starts at the
+   mill); use `tools/play.sh road -- fresh` and play on through the mill and the Barrows. Note your time, your level at
+   the hound and at Skarrow, and your deaths. (The bots: a full clear of Drift Road takes about 5.6 min of game time and
+   leaves at level 5, Blackpine's waypoint at level 6; main road only, 2.7 min, level 4, and level 5 at the waypoint. The
+   bots are not players: nothing is tuned from them.)
+2. **Then the bench, on your PC with Ollama off**: `tools/bench/run_m4a_bench.sh` (realistic). It now walks the main road
+   plus one loop per zone (Drift Road's shore path, Blackpine's Stream walk). Paste the summary back. This run becomes
+   M4e's baseline (D10): the dressing slices (S3, S5, the town's lanterns and smoke) wait for it to pass.
+
+## M4e S8: four cellars and the caches (about 10 minutes)
+
+Plan §3.5 and D6. Each cellar is its own room now: the Salting Shed a long gallery (a cold sea-grey light), the
+Ice-House a round chamber with one shaft of cold light from a roof hatch, the Root Cellar a pillared crypt, the Charcoal
+Kiln a small vault with an ember glow (the one warm cellar). Their props come with the Rimeblood kit. Four caches stand
+at dead ends: at the Salting Shed and by the drowned longhouses on Drift Road's shore path, on Blackpine's Stream walk,
+and on the Mill's Sluice ledge. A cache gives one pick of the cellar chest's loot, once until the areas reset (a rest at
+the town fire). The lore lines (the drovers' tally board, the miller's ledger, the Hollow Pine's post) wait for your
+words (D11).
+
+Visit all four cellars. Does each feel like a different place? Did each cache feel worth the walk?
+
 ## M4e S7: Saltwick Hold, the structural part (about 5 minutes)
 
 Plan §3.1. The two corners where the gate lane meets the market are chamfered (where the bench hero used to stick); the

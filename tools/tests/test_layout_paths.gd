@@ -221,6 +221,7 @@ func _dressing(lay: ZoneLayout) -> void:
 func _m4a_untouched() -> void:
 	var town: ZoneLayout = load(str(GameData.zone("saltwick").layout)).new()
 	_saltwick(town)
+	_cellars()
 	var mill: ZoneLayout = load(str(GameData.zone("frostgate_mill").layout)).new()
 	check(mill.multi_path() and mill.paths.size() == 1 and mill.drops.size() >= 1 and mill.lanterns.size() == 2,
 		"Frostgate Mill is an M4e layout (S6): the Sluice spur, the Millrace gorge, two junction lanterns")
@@ -263,4 +264,26 @@ func _saltwick(town: ZoneLayout) -> void:
 	check(corners_off and pines_in == 0 and fence >= 16, "Saltwick: the Bore's plot is off the walk, fenced (%d pieces) and clear of pines (%d)" % [fence, pines_in])
 	var feet_ok := (consts.WHALE_GATE_FEET as Array).all(func(f: Vector2) -> bool: return not S.in_poly(f, town.walk) and S.edge_distance(f, town.walk) < 2.0)
 	check(feet_ok, "Saltwick: the whale-rib gate's feet stand just outside the gate lane's walls")
+
+## M4e S8 (plan §3.5): four cellar rooms, not one. Each takes its own Barrows prefab shape (the Salting Shed a gallery,
+## the Ice-House a round chamber, the Root Cellar a crypt, the Charcoal Kiln a vault) and keeps its id, origin, one pack
+## and one chest; its stair, chest, pack and start stand on its ground, clear of its pillars.
+func _cellars() -> void:
+	var want := {"cellar_drift_1": "gallery", "cellar_drift_2": "round", "cellar_blackpine_1": "crypt", "cellar_blackpine_2": "vault"}
+	var areas := {}
+	var ok := true
+	var data: Dictionary = GameData.world()
+	for cid: String in want:
+		var cl: ZoneLayout = load(str(GameData.zone(cid).layout)).new(cid)
+		var packs: Array = cl.packs(data.zones[cid], data.packs)
+		var spots: Array = [cl.get("chest_at"), cl.get("exit_at"), cl.hero_start, packs[0].at]
+		var clear := true
+		for p: Vector2 in spots:
+			clear = clear and S.in_poly(p, cl.walk) and not cl.obstacles.any(func(o: Dictionary) -> bool: return (o.at as Vector2).distance_to(p) < 2.0)
+		ok = ok and str(cl.get("prefab")) == want[cid] and packs.size() == 1 and clear
+		areas[cid] = roundi(absf(S.area(cl.walk)))
+	var distinct := {}
+	for v: int in areas.values():
+		distinct[v] = true
+	check(ok and distinct.size() == 4, "the four cellars are four rooms (%s), each with its stair, chest, start and one pack on its ground, clear of its pillars" % str(areas))
 

@@ -178,6 +178,8 @@ func _build_zone(zid: String, z: Dictionary, lay: ZoneLayout) -> void:
 		_marker(places, "Door_" + c.id, c.at, {"cellar": c.id, "out": c.out})
 	if not lay.event.is_empty():
 		_marker(places, "Event", lay.event.at, {"event": lay.event.id})
+	for c: Dictionary in lay.caches:
+		_marker(places, "Cache_" + str(c.id), c.at, {"kind": "cache", "cache": c.id})     # M4e (D6)
 	for p: Dictionary in lay.places:
 		var meta := {"kind": p.kind}
 		for k: String in p:

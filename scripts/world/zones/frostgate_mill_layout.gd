@@ -42,6 +42,7 @@ func _init() -> void:
 		{"id": "sluice", "kind": "spur", "trash": 10, "centre": [[-116.0, -967.0, 4.5], [-132.0, -972.0, 4.5], [-145.0, -979.0, 4.5]]},
 	]
 	clearings = [{"at": Vector2(-147.0, -980.0), "r": 6.5}]    # the sluice ledge
+	caches = [{"id": "sluice", "at": Vector2(-149.0, -983.0)}]  # M4e S8 (D6): on the ledge (the miller's ledger waits for the owner's words)
 	shoulder_extra = 24.0
 	merge_paths()
 	# The rock rib inside the switchback (no path goes round it: it is the bend's inside, rock to the walk's edge).

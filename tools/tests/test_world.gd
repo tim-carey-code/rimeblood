@@ -94,6 +94,7 @@ func _reach(w: Overworld, z: Zone) -> void:
 		await _pines(w, z)
 		if z.layout.multi_path():
 			_paths(w, z)
+			await _caches(w, z)
 
 ## M4e (roadmap M4E plan §5.2 S2): every path of a several-path layout is walkable end to end (sampled every 6 m on the
 ## navmesh, reachable from the waypoint), both ways round each island are open (a hero can go round it), every pack
@@ -205,6 +206,39 @@ func _pines(w: Overworld, z: Zone) -> void:
 	var leafs := z.dressing._materials.get("leafs") as ShaderMaterial
 	check(leafs != null and float(leafs.get_shader_parameter("rim")) == Tuning.pine_rim and Tuning.pine_rim > 0.0 and Tuning.pine_rim < Tuning.enemy_rim,
 		"%s: the needles have a faint cold rim (%.2f, under the enemies' %.2f)" % [z.zone_id, Tuning.pine_rim, Tuning.enemy_rim])
+
+## M4e S8 (D6): each cache at a dead end is reachable, gives its loot once (the "cache" row: the cellar chest's at 1
+## pick), says it is empty after, and fills again when the areas reset (a rest at the town fire).
+func _caches(w: Overworld, z: Zone) -> void:
+	var caches := z.places().filter(func(m: Marker3D) -> bool: return str(m.get_meta("kind", "")) == "cache")
+	check(caches.size() == z.layout.caches.size() and caches.size() >= 1, "%s: %d cache(s) at its dead ends" % [z.zone_id, caches.size()])
+	var row: Dictionary = Loot.db().treasure.get("cache", {})
+	var cellar_row: Dictionary = Loot.db().treasure.cellar
+	var same := int(row.get("picks", 0)) == 1
+	for k: String in ["nodrop", "gold", "potion", "equipment", "cinder", "gem"]:
+		same = same and is_equal_approx(float(row.get(k, -1.0)), float(cellar_row[k]))
+	var was := w.loot_enabled
+	w.loot_enabled = true
+	var ok := true
+	for m: Marker3D in caches:
+		var reach := reachable(w, z.start_point(), m.global_position + Vector3(0, 0, 1.0))
+		w.put_hero(NavigationServer3D.map_get_closest_point(w.get_world_3d().navigation_map, m.global_position + Vector3(0, 0, 1.0)))
+		await frames(2)
+		w.ground.clear()
+		var u := w.nearest_use(w.player)
+		var n0 := w.ground.count()
+		w.use(u)
+		var n1 := w.ground.count()
+		w.use(u)
+		var n2 := w.ground.count()
+		w.rest()
+		w.ground.clear()
+		w.use(u)
+		var n3 := w.ground.count()
+		ok = ok and reach and u.get("kind", "") == "cache" and n1 > n0 and n2 == n1 and n3 > 0
+		w.ground.clear()
+	w.loot_enabled = was
+	check(same and ok, "%s: each cache is reachable, gives the cellar chest's row at 1 pick once, then is empty until the areas reset" % z.zone_id)
 
 ## §7 Density: the trash total, champion packs and uniques per zone; packs every 15-20 m.
 func _density(w: Overworld, z: Zone) -> void:
