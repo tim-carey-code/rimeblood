@@ -48,6 +48,9 @@ func run() -> void:
 	check(hall_door != null and str(hall_door.get_meta("to")) == "gnawing_hall", "the third floor's deepest room has the Gnawing Hall's door")
 	await w.use_stair(hall_door)
 	check(w.current.zone_id == "gnawing_hall" and w.current.data.kind == "arena", "down the door: the Gnawing Hall")
+	check(hero.state.location == "gnawing_hall" and hero.state.waypoints.has("gnawing_hall") and w.current.place("Waypoint") != null
+		and Overworld._xz(w.current.place("Waypoint").global_position).distance_to(Overworld._xz(w.current.start_point())) < 12.0,
+		"coming in touches the hall's waypoint, just inside its door (owner 2026-12-01)")
 	var hall := w.current
 	check(reachable(w, hall.start_point(), hall.place("Boss").global_position), "the hall's middle is reachable from its door")
 	check((hall.layout.get("bowls") as Array).size() == 4, "the hall has four fire bowls (§2)")

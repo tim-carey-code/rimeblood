@@ -4,7 +4,8 @@ extends "res://tools/tests/test_base_m4a.gd"
 ## him where it lands; during the Hollow Call and the Feast, which deal no blow, he dies while it runs; the Grab kills him
 ## in the fist), and once more while held. Each time: Skarrow resets at once (full life, phase 1, home, no decal, no
 ## cracked ice, the Hollowed gone, the hero out of his hand, the belly down, his old meals back), the hero wakes at the
-## third floor's waypoint, alive and full, and the save loads with Skarrow not slain. Run:
+## Gnawing Hall's waypoint by its door (owner 2026-12-01; the third floor's before), alive and full, and the save loads
+## with Skarrow not slain. Run:
 ##   godot --headless --audio-driver Dummy --fixed-fps 60 --path . res://tools/tests/test_skarrow_faint.tscn
 ## timeout: 400
 
@@ -98,9 +99,10 @@ func _faint(w: Overworld, id: String) -> void:
 	while t < 12.0 and not (hero.alive and not w._busy):
 		await frames(1)
 		t += 1.0 / 60.0
-	check(hero.alive and near(hero.life, hero.max_life(), 0.5) and w.current.zone_id == "barrows_3" and hero.state.location == "barrows_3" and hero._model.visible,
-		"%s: he wakes at the third floor's waypoint (%s), full life, seen, in %.1f s" % [id, w.current.zone_id, t])
+	var door_d := Overworld._xz(hero.global_position).distance_to(Overworld._xz(w.current.start_point())) if w.current else INF
+	check(hero.alive and near(hero.life, hero.max_life(), 0.5) and w.current.zone_id == "gnawing_hall" and hero.state.location == "gnawing_hall" and door_d < 2.0 and hero._model.visible,
+		"%s: he wakes at the Gnawing Hall's door (%s, %.1f m from it), full life, seen, in %.1f s" % [id, w.current.zone_id, door_d, t])
 	var back := CharacterState.new()
 	var err := back.load_from(SAVE)
-	check(err == "" and back.level == 10 and back.location == "barrows_3" and not back.quests.has("skarrow_slain"),
-		"%s: the save is valid (%s): level 10, wakes on the third floor, Skarrow not slain" % [id, err if err != "" else "loads"])
+	check(err == "" and back.level == 10 and back.location == "gnawing_hall" and back.waypoints.has("gnawing_hall") and not back.quests.has("skarrow_slain"),
+		"%s: the save is valid (%s): level 10, wakes at the hall's door, Skarrow not slain" % [id, err if err != "" else "loads"])

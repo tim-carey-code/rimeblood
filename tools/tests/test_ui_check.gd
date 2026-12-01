@@ -8,7 +8,7 @@ extends "res://tools/tests/test_base_m4a.gd"
 ##   godot --headless --audio-driver Dummy --fixed-fps 60 --path . res://tools/tests/test_ui_check.tscn
 
 const DEVICE := 7
-const BUTTONS := {"A": JOY_BUTTON_A, "B": JOY_BUTTON_B, "X": JOY_BUTTON_X, "Y": JOY_BUTTON_Y, "Start": JOY_BUTTON_START,
+const BUTTONS := {"A": JOY_BUTTON_A, "B": JOY_BUTTON_B, "X": JOY_BUTTON_X, "Y": JOY_BUTTON_Y, "Start": JOY_BUTTON_START, "Back": JOY_BUTTON_BACK,
 	"up": JOY_BUTTON_DPAD_UP, "down": JOY_BUTTON_DPAD_DOWN, "left": JOY_BUTTON_DPAD_LEFT, "right": JOY_BUTTON_DPAD_RIGHT}
 const AXES := {"LT": JOY_AXIS_TRIGGER_LEFT, "RT": JOY_AXIS_TRIGGER_RIGHT}
 
@@ -189,9 +189,17 @@ func _s7_pot() -> void:
 	st.pot.clear()
 	await pad("Start")
 	check(menu.is_open() and view.side == "pot", "(setup) Start opens the inventory with the Hearth-Pot")
-	var ids: Array = view.recipe_rows().map(func(r: Array) -> String: return r[0])
-	check(ids.slice(0, 5) == ["kindle_up", "brighten", "thaw", "pierce", "recast"] and view.recipe_rows()[3][2] and view.recipe_rows()[4][2]
-		and ids.slice(5).all(func(i: String) -> bool: return i == ""), "the recipe list: the five recipes (Pierce and Recast marked later), then the known Forgings")
+	# Owner 2026-12-01: the list shows only recipes found (stoked, or taught by a quest later), folded until opened.
+	st.recipes_known = []
+	var forg := st.forgings_known.size()
+	check(not view.recipes_open and view.recipe_rows().all(func(r: Array) -> bool: return r[0] == "") and view.recipe_rows().size() == forg
+		and view.recipes_to_find() == HearthPot.RECIPES.size() + GameData.items().forgings.size() - forg,
+		"the recipe book is folded and lists only what is found: no recipes yet, %d Forging(s), %d to find" % [forg, view.recipes_to_find()])
+	await pad("Back")
+	check(view.recipes_open and not w.world_map.full and menu.is_open(), "View / Back opens the recipe book (not the map: the menu owns the button)")
+	await pad("Back")
+	check(not view.recipes_open, "and folds it again")
+	await pad("Back")
 	check(view.pot_preview().recipe == "" and view.pot_preview().text == GameData.text("pot_gives_empty"), "an empty pot says: put ingredients in, then Stoke")
 	# S7.1: 3 Smoor in: Kindle Up lights and says "Stoke gives: Balefire".
 	for i in 3:
@@ -204,6 +212,8 @@ func _s7_pot() -> void:
 	# S7.2: Y stokes.
 	await pad("Y")
 	check(st.pot.count() == 1 and (st.pot.items()[0] as Item).id == "bale", "S7.2 Y stokes: a Balefire Cinder")
+	check(st.recipes_known == ["kindle_up"] and view.recipe_rows()[0][0] == "kindle_up", "stoking Kindle Up finds it: the book lists it")
+	check(not st.learn_recipe("kindle_up") and st.learn_recipe("thaw") and st.recipes_known.has("thaw"), "learn_recipe (the quest hook) adds a recipe once")
 	check(view.pot_preview().recipe == "" and view.pot_preview().text == GameData.text("pot_gives_none"), "one Balefire alone matches nothing (and says so)")
 	view.set_cursor("side", st.pot.pos_of(st.pot.items()[0]))
 	await pad("X")

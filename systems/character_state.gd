@@ -49,6 +49,10 @@ var chest_opened := false
 var filter := "default"
 var labels := true
 var forgings_known: Array[String] = []
+## Owner 2026-12-01: the Hearth-Pot recipes this hero has found (HearthPot.RECIPES); the pot lists only these and the
+## Forgings found. Learned by stoking one, or by learn_recipe (a quest's hook). A save from before has every recipe:
+## it showed them all.
+var recipes_known: Array[String] = []
 var next_uid := 1
 var portal := {}                             ## the open town portal: {"zone", "pos": [x, y, z], "town"} or {} (TownPortal)
 var last_town := TOWN                        ## the last town (or relit stronghold) visited: where a town portal goes
@@ -86,6 +90,7 @@ func reset_new(start_gold: int) -> void:
 	filter = "default"
 	labels = true
 	forgings_known = []
+	recipes_known = []
 	next_uid = 1
 	location = TOWN
 	portal = {}
@@ -309,6 +314,16 @@ func place_stat(stat_id: String) -> bool:
 	changed.emit()
 	return true
 
+# --- The Hearth-Pot's recipe book --------------------------------------------------------------
+
+## Learns a Hearth-Pot recipe (stoking it, or a quest step). True if it is new.
+func learn_recipe(recipe_id: String) -> bool:
+	if not HearthPot.RECIPES.has(recipe_id) or recipes_known.has(recipe_id):
+		return false
+	recipes_known.append(recipe_id)
+	changed.emit()
+	return true
+
 # --- Skill slots --------------------------------------------------------------------------------
 
 ## A newly learned active skill goes on the first empty slot (none empty: it waits for the skill screen).
@@ -449,7 +464,7 @@ func to_dict() -> Dictionary:
 		"ranks": ranks.duplicate(), "belt": belt.duplicate(), "gold": gold, "kills": kills,
 		"equipment": eq, "backpack": backpack.to_list(), "stash": stash.to_list(), "pot": pot.to_list(),
 		"slots": slots.duplicate(), "chest_opened": chest_opened, "filter": filter, "labels": labels,
-		"forgings_known": forgings_known.duplicate(), "next_uid": next_uid,
+		"forgings_known": forgings_known.duplicate(), "recipes_known": recipes_known.duplicate(), "next_uid": next_uid,
 		"location": location, "waypoints": waypoints.duplicate(), "explored": _explored_out(), "explored_grid": explored_grid.duplicate(true),
 		"quests": quests.duplicate(), "whiteout": whiteout.to_dict(),
 		"portal": portal.duplicate(true), "last_town": last_town, "tips_seen": tips_seen.duplicate(),
@@ -516,6 +531,10 @@ func from_dict(d: Dictionary) -> String:
 	if not FILTERS.has(filter):
 		filter = "default"
 	labels = bool(data.get("labels", true))
+	recipes_known = []
+	for r: Variant in data.get("recipes_known", HearthPot.RECIPES):
+		if HearthPot.RECIPES.has(str(r)) and not recipes_known.has(str(r)):
+			recipes_known.append(str(r))
 	tips_seen = []
 	for t: Variant in data.get("tips_seen", []):
 		tips_seen.append(str(t))

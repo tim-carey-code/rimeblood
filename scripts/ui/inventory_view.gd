@@ -73,6 +73,7 @@ var doll_drawn := {}                    ## slot -> how it was last drawn: {label
 ## S4: the compare toggle (L3 / Shift / the card's chip). A mode, not a layer: B never turns it off; it stays on across
 ## tabs, panels and menu openings for the session (D2: remember), unless Options says "always start off".
 var compare := false
+var recipes_open := false             ## owner 2026-12-01: the pot's found-recipe list is folded until opened
 var _ring_choice := ""                  ## "ring_l" / "ring_r" chosen with RS; forgotten when the menu closes
 const SCROLL_SPEED := 700.0             ## px a second while RS is held over the card
 const MAT_COLS := 8                 ## the material tab: one slot per material, 8 a row (M4a)
@@ -403,6 +404,8 @@ func _process(delta: float) -> void:
 	if Input.is_action_just_pressed("inv_drop"):
 		_mouse_mode = false
 		drop_action()
+	if side == "pot" and Input.is_action_just_pressed("inv_recipes"):
+		toggle_recipes()
 	if Input.is_action_just_pressed("inv_prev_panel"):
 		panel_trigger(-1)
 	if Input.is_action_just_pressed("inv_next_panel"):
@@ -426,6 +429,10 @@ func _gui_input(event: InputEvent) -> void:
 		_mouse_mode = true
 		_mouse_pos = event.position
 		if event.button_index == MOUSE_BUTTON_LEFT and card_click(event.position):
+			accept_event()
+			return
+		if event.button_index == MOUSE_BUTTON_LEFT and side == "pot" and recipes_header_rect().has_point(event.position):
+			toggle_recipes()
 			accept_event()
 			return
 		var n := node_at(event.position)
@@ -835,6 +842,7 @@ func stoke() -> void:
 	if r == "":
 		say("msg_thaw_" + why if why != "" else "msg_stoke_nothing")
 	else:
+		state().learn_recipe(r)          # owner 2026-12-01: a recipe stoked is a recipe found
 		var outs: Array[String] = []
 		for it: Item in state().pot.items():
 			outs.append(it.display_name())
@@ -1110,17 +1118,29 @@ func _draw_side() -> void:
 			UiSkin.draw_glyph(self, sr.position + Vector2(10, (sr.size.y - 30) * 0.5), Bindings.label("inv_use", true), 30.0)
 		_draw_pot_panel()
 
-## S7 (§5.7): the recipe list beside the pot grid (read-only, not a cursor stop): the five recipes (Pierce and Recast
-## marked as later), then each known Forging with its Cinder order; the one the contents match is lit. Under it the
-## "Stoke gives" line: the result for deterministic recipes only (Kindle Up, Brighten), "a random roll" for Thaw.
+## S7 (§5.7), owner 2026-12-01: the recipe book beside the pot grid (read-only, not a cursor stop). Its header names how
+## many recipes are found and folds the list open and shut (View / Back, R or a click). Open, it lists the found recipes
+## and Forgings (the one the contents match is lit) and how many are still to find. Under it the "Stoke gives" line:
+## the result for deterministic recipes only (Kindle Up, Brighten), "a random roll" for Thaw.
 func _draw_pot_panel() -> void:
 	var rx := SIDE_ORIGIN.x + CharacterState.POT.x * C + 28
 	var ry := SIDE_ORIGIN.y + 18
 	var w := SIDE_RECT.end.x - 20 - rx
-	UiSkin.draw_header(self, Vector2(rx, ry), GameData.text("pot_recipes"), 20)
-	ry += 12
+	var rows := recipe_rows()
+	var pad := world != null and world.player.device == Player.Device.PAD
+	var head := GameData.text("pot_recipes_count") % rows.size()
+	UiSkin.draw_header(self, Vector2(rx, ry), ("▾ " if recipes_open else "▸ ") + head, 20)
+	var hint := GameData.text("pot_recipes_hide" if recipes_open else "pot_recipes_show") % Bindings.label("inv_recipes", pad)
+	draw_string(_font(), Vector2(rx, ry + 30), hint, HORIZONTAL_ALIGNMENT_LEFT, w, UiSkin.fs(14), UiSkin.DIM)
+	ry += 42
 	var pv := pot_preview()
-	for row: Array in recipe_rows():
+	var shown: Array = rows if recipes_open else []
+	if recipes_open and rows.is_empty():
+		shown = [["", GameData.text("pot_recipes_none"), true]]
+	var left := recipes_to_find()
+	if recipes_open and left > 0:
+		shown = shown + [["", GameData.text("pot_recipes_more") % left, true]]
+	for row: Array in shown:
 		var para := TextParagraph.new()
 		para.width = w - 14
 		para.add_string(row[1], _font(), UiSkin.fs(15))
@@ -1142,10 +1162,23 @@ func _draw_pot_panel() -> void:
 	draw_style_box(UiSkin.box("panel_inset"), lb)
 	line.draw(get_canvas_item(), lb.position + Vector2(12, 10), UiSkin.HEAD if pv.recipe != "" else UiSkin.DIM)
 
-## The recipe list: [recipe id ("" for a Forging row), text, later?].
+## The recipe book's header (a click folds the list open or shut).
+func recipes_header_rect() -> Rect2:
+	var rx := SIDE_ORIGIN.x + CharacterState.POT.x * C + 28
+	return Rect2(rx - 6, SIDE_ORIGIN.y + 4, SIDE_RECT.end.x - 14 - rx, 50)
+
+func toggle_recipes() -> void:
+	recipes_open = not recipes_open
+	sound("ui_select")
+	queue_redraw()
+
+## The found recipes and Forgings: [recipe id ("" for a Forging row), text, dim?]. Pierce and Recast (later) are not
+## listed (owner 2026-12-01: only what has been found).
 func recipe_rows() -> Array:
-	var rows: Array = [["kindle_up", GameData.text("recipe_kindle_up"), false], ["brighten", GameData.text("recipe_brighten"), false],
-		["thaw", GameData.text("recipe_thaw"), false], ["pierce", GameData.text("recipe_pierce"), true], ["recast", GameData.text("recipe_recast"), true]]
+	var rows: Array = []
+	for r: String in HearthPot.RECIPES:
+		if state().recipes_known.has(r):
+			rows.append([r, GameData.text("recipe_" + r), false])
 	for f: String in state().forgings_known:
 		var fd: Dictionary = GameData.items().forgings[f]
 		var order: Array[String] = []
@@ -1153,6 +1186,14 @@ func recipe_rows() -> Array:
 			order.append(GameData.text("cinder_" + c))
 		rows.append(["", GameData.text("recipe_forging") % [GameData.text("forging_" + f), " → ".join(order)], false])
 	return rows
+
+## Recipes and Forgings in the game not found yet.
+func recipes_to_find() -> int:
+	var known := state().forgings_known.size()
+	for r: String in HearthPot.RECIPES:
+		if state().recipes_known.has(r):
+			known += 1
+	return HearthPot.RECIPES.size() + (GameData.items().forgings as Dictionary).size() - known
 
 ## What Stoke would do with the pot as it is: {"recipe": the matched recipe id or "", "text": the line to show}. Pure:
 ## HearthPot.match_recipe only names a result for the deterministic recipes; Thaw's is rolled on Stoke, so it says
@@ -1445,6 +1486,8 @@ func hints() -> Array:
 		h.append([["menu_ring_left", "menu_ring_right"], GameData.text("hint_other_ring"), "Click a tab"])
 	if not held and side == "pot" and not h.any(func(e: Array) -> bool: return str(e[0]) == "inv_use"):
 		h.append(["inv_use", t.call("hint_stoke")])
+	if side == "pot":
+		h.append(["inv_recipes", t.call("hint_recipes_hide" if recipes_open else "hint_recipes"), "Click Recipes"])
 	elif in_vendor():
 		h.append(["inv_use", t.call("panel_pot")])
 	if sides.has("shop"):

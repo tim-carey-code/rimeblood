@@ -117,8 +117,12 @@ func run() -> void:
 		total += float(e[1])
 	for e: Array in Loot.eligible_bases(3):
 		exp_t[db.bases[e[0]].type] = float(e[1]) / total
-	check(chi(types, exp_t, N_BASES, "item type at ilvl 3") and within(types.get("ring", 0) / float(N_BASES), 0.5 / 12.0, N_BASES, "item type at ilvl 3: ring"),
-		"item types follow the eligible bases' weights (each 1/12, rings and amulets 1/24)")
+	# Owner 2026-12-01: the two knives (Gutting Lancet, Skinning Knife) at 0.5 like rings and amulets: total 11.
+	check(is_equal_approx(total, 11.0) and float(db.bases.gutting_lancet.weight) == 0.5 and float(db.bases.skinning_knife.weight) == 0.5,
+		"the knives weigh half (owner 2026-12-01): the ilvl 3 weights total %.1f" % total)
+	check(chi(types, exp_t, N_BASES, "item type at ilvl 3") and within(types.get("ring", 0) / float(N_BASES), 0.5 / 11.0, N_BASES, "item type at ilvl 3: ring")
+		and within((types.get("lancet", 0) + types.get("dagger", 0)) / float(N_BASES), 1.0 / 11.0, N_BASES, "item type at ilvl 3: knives"),
+		"item types follow the eligible bases' weights (each 1/11, rings, amulets and the two knives 1/22)")
 	# 5. Magic affixes: 25% both, 25% prefix only, 50% suffix only; every eligible rank equally likely.
 	r = rng(505)
 	var shape := {"both": 0, "prefix": 0, "suffix": 0}

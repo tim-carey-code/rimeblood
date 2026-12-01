@@ -745,6 +745,8 @@ func take_stair(to: String, arrive := "Start") -> bool:
 	put_hero(_stair_arrival(z, arrive))
 	_wp_was_near = true
 	await navigation_ready()
+	if z.layout.waypoint_on_entry:
+		touch_waypoint(z.zone_id)          # the Gnawing Hall (owner 2026-12-01): you wake at its door after a death
 	save_game()
 	await _fade_to(0.0)
 	_busy = false

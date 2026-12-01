@@ -1,8 +1,29 @@
 # M4e playtest: open calls for the owner (2026-12-01)
 
-The playtest items below change gameplay numbers or rules, so nothing here is built yet. Each has what the code does
+The playtest items below change gameplay numbers or rules. The owner chose on 2026-12-01 (first section), and those choices are built. Each has what the code does
 now, two or three options, and a recommendation. The owner's notes are in `m4e_playtest_2026-12-01.md`; the bugs and
 UX fixes that did not need a call are in the same PR as this file.
+
+## Owner decisions (2026-12-01), built on the same PR
+1. **Cellar chests and caches: B for cellar chests and A for caches.** A cellar chest always holds at least one
+   Magic-or-better item (`"magic_floor": 1` on the "cellar" row). A weaker equipment pick is re-rolled at Magic on its
+   own base, and if there is none to re-roll, a Magic item is added. A cache's equipment rolls with the champion's
+   quality bonus (`"source": "champion"` on the "cache" row; its gold is unchanged).
+2. **Knives: C.** The Gutting Lancet and the Skinning Knife weigh 0.5 (`data/items/items.json` bases), so they are
+   about 9% of equipment drops together.
+3. **Skarrow: B.** The Gnawing Hall has a waypoint stone just inside its door, touched on the way in, so a death wakes
+   the hero at the hall's door. Skarrow still resets in full when the hero dies.
+4. **Recipe list: only recipes found, folded.** The pot lists only the recipes and Forgings the hero has found, under a
+   "Recipes found: n" header that folds open and shut (View / Back, R, or a click). It also says how many are still to
+   find. A recipe is found by stoking it. An older save keeps every recipe, because it already showed them all. This
+   becomes its own journal tab later.
+   - **Quest hook:** the owner wants a main-quest step to introduce the Hearth-Pot. The quest design is a separate
+     thread. When it lands, the step calls `CharacterState.learn_recipe(id)` (for example Kindle Up) to teach a
+     recipe. Until then a new hero starts with none found, and the pot's "Stoke gives" line shows what three of a
+     kind would make.
+   - The owner noted that quests are not in the game plan yet and should be planned.
+
+The sections below are the options as they were proposed.
 
 ## 1. Cellar chests and caches feel unrewarding
 **Now** (`data/items/items.json` "treasure"): a cellar chest makes 2 picks and a cache 1, each 55% equipment, 30%

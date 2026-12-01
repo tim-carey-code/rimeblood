@@ -29,6 +29,7 @@ func run() -> void:
 	_gear()
 	_saves()
 	_sounds()
+	_chests_2026_12_01()
 
 func _data(db: Dictionary) -> void:
 	var names := ["gutting_lancet", "skinning_knife", "hatchet", "driftwood_staff", "clay_vessel", "hide_shield", "wool_hood",
@@ -506,3 +507,38 @@ func _sounds() -> void:
 			print("  rare %s vs %s %s" % [str(rare), id, str(o)])
 	check(distinct, "the Rare sound differs from every other drop sound in length or brightness (rare: %.2f s, %.1fk crossings/s)" % [rare.x, rare.y])
 	check(rare.x > sig.magic.x + 0.4 and rare.x > sig.plain.x + 0.8, "the Rare sound rings longer than Magic and Plain")
+
+## Owner 2026-12-01: a cellar chest always holds at least one Magic-or-better item; a cache's equipment rolls with the
+## champion's quality bonus; both stay pure functions of the seed.
+func _chests_2026_12_01() -> void:
+	var good := ["magic", "rare", "set", "unique"]
+	var r := rng(1201)
+	var all_ok := true
+	var n_items := 0
+	for i in 2000:
+		var drops := Loot.roll_source("cellar", 6, "normal", 0.0, r)
+		var ok := drops.any(func(d: Dictionary) -> bool:
+			var it: Item = d.get("item", null)
+			return it != null and (it.kind == "frozen" or (it.kind == "equip" and good.has(it.quality))))
+		all_ok = all_ok and ok
+		n_items += drops.size()
+	check(all_ok, "every one of 2000 cellar chests holds a Magic-or-better item (%.2f things a chest)" % (n_items / 2000.0))
+	var a := Loot.roll_source("cellar", 6, "normal", 0.0, rng(77))
+	var b := Loot.roll_source("cellar", 6, "normal", 0.0, rng(77))
+	check(a.size() == b.size() and range(a.size()).all(func(k: int) -> bool: return str(a[k]) == str(b[k]) if a[k].get("item") == null else (a[k].item as Item).to_dict() == (b[k].item as Item).to_dict()),
+		"the floor keeps a chest a pure function of its seed")
+	var counts := {"cache": 0, "trash": 0}
+	var eq := {"cache": 0, "trash": 0}
+	for tc: String in counts:
+		var rr := rng(4242)
+		for i in 20000:
+			for d: Dictionary in Loot.roll_source(tc, 6, "normal", 0.0, rr):
+				var it: Item = d.get("item", null)
+				if it and it.kind == "equip":
+					eq[tc] += 1
+					if it.quality == "rare":
+						counts[tc] += 1
+	var cache_rare: float = counts.cache / float(maxi(1, eq.cache))
+	var trash_rare: float = counts.trash / float(maxi(1, eq.trash))
+	check(str(Loot.db().treasure.cache.get("source", "")) == "champion" and cache_rare > trash_rare * 1.25,
+		"a cache's equipment rolls as a champion's: Rare %.1f%% against a monster's %.1f%%" % [cache_rare * 100.0, trash_rare * 100.0])

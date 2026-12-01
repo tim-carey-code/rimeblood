@@ -19,6 +19,7 @@ var shoulder := PackedVector2Array()  ## the snow you see beyond it (trees and r
 var edges: Array = []                 ## {id, to, at: Vector2 (on the edge line), out: Vector2 (leaving this zone), half, kind, closed}
 var hero_start := Vector2.ZERO        ## where a waypoint traveller or a new hero stands
 var waypoint := Vector2.INF           ## the waypoint stone
+var waypoint_on_entry := false        ## coming in by a stair touches the waypoint at once (the Gnawing Hall: its stone is beside the way in)
 var cellar_doors: Array = []          ## {id, at: Vector2}
 var event := {}                       ## {id, at: Vector2}
 var places: Array = []                ## town: {kind, at: Vector2} (fire, stash, brannoc, tova, hessa, chest)
