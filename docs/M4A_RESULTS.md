@@ -178,7 +178,7 @@ respawn at the last waypoint or town, levelling, waypoints, the minimap. Four fi
    warm flame. On both maps the waypoint is a blue-white flame on a small stone (grey until found) and the town fire an
    orange disc; the legend says so. `test_saves_world` checks the cold light, the stone and no campfire in Saltwick,
    Drift Road and Blackpine, and the two map colours. Before / after (Saltwick, the fire top left, the waypoint bottom
-   right; and the full map): `~/.local/share/openclaw/rimeblood/m4a/fixes/m4a_12_saltwick_fire_and_waypoint_{before,after}.png`,
+   right; and the full map): `~/.local/share/rimeblood-agents/evidence/m4a/fixes/m4a_12_saltwick_fire_and_waypoint_{before,after}.png`,
    `m4a_12b_saltwick_full_map_{before,after}.png` (`tools/capture/capture_m4a.tscn`, `shots=saltwick_waypoint`).
 4. **The zones read less empty.** The road's walkable ground is 16-24 m wide, so trees kept 2.5 m beyond its edge sat at
    the frame's edge or off it. Two changes, no layout redesign: (a) **road pines**, pines standing on the road's own
@@ -266,7 +266,7 @@ also did both cellars and the cairn on Drift Road). Two notes for balance work: 
 unique with its minions (a player who dodges would not); and enemies near the town gate follow the hero into the town
 square (nothing stops a chase at an edge).
 
-## Evidence (`~/.local/share/openclaw/rimeblood/m4a/`)
+## Evidence (`~/.local/share/rimeblood-agents/evidence/m4a/`)
 
 Software-rendered on a virtual display (lavapipe): fine for looking, useless for GPU numbers.
 

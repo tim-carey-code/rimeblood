@@ -2,7 +2,7 @@
 
 Date: 2026-11-28 · Godot 4.7.2.stable.arch_linux · Blender 5.3.0 (headless, `--disable-autoexec --factory-startup`)
 Everything ran headless with `--audio-driver Dummy`: no window, no audio. The repo and its worktrees were not touched.
-Scratch project: `~/.cache/openclaw/project-scratch/m1a-gates/`, deleted after the run. Scripts and filtered output are kept in `m1a/anim_gates_scripts/`.
+Scratch project: an agent scratch folder (today `~/.cache/rimeblood-agents/scratch/`), deleted after the run. Scripts and filtered output are kept in `~/.local/share/rimeblood-agents/evidence/m1a/anim_gates_scripts/`.
 
 ---
 

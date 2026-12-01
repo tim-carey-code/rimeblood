@@ -1,0 +1,12 @@
+Rimeblood M4a bench (the road out: Saltwick -> Drift Road -> Blackpine Wood), 2026-11-29T18:15:17
+Run by the owner from wt-m4b (m4b/mill @ 5e76510, = main).
+Godot 4.7.2-stable (arch_linux) | forward_plus | GPU: NVIDIA GeForce RTX 2070 | 1920x1080 | V-Sync off | X11
+CPU: Intel(R) Core(TM) Ultra 7 270K Plus | 62 kills, hero level 3 | crossed the bridge: yes, edge fades: 0 | routes { "saltwick": "4/4", "drift_road": "19/19", "blackpine": "10/10" } | output bench_m4a
+leg              frames fps avg  ms p50  ms p95  ms p99  ms max  >16.6   >33  draws  gpu ms pass
+Saltwick Hold      2537   293.8    3.42    4.28    4.86    6.79      0     0    667    3.25 PASS
+Drift Road        40231   179.3    4.35   12.99   16.24   37.82    320     7   1031    5.27 FAIL
+Blackpine Wood     8530    79.0   12.34   18.17   22.76   41.27    879    16   1499   12.13 FAIL
+edge (bridge)      5846    76.0   13.11   18.26   21.60   41.27    763    18   1550   12.56 FAIL
+whole run         51298   150.5    4.77   15.06   18.29   41.27   1199    23                FAIL
+Pass rule (GAME_PLAN §10): 95th-percentile frame under 16.6 ms and no frame over 33 ms. Whole run: FAIL. The edge (§11 M4: no pause crossing Drift Road -> Blackpine Wood): FAIL
+script errors: 0

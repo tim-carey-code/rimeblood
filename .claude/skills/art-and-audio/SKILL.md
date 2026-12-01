@@ -18,14 +18,14 @@ The licensing rules (CC0, CREDITS rows, the AI log) are in `AGENTS.md`; this is 
   ```
   `tools/art/test_pipeline.sh` proves a rebuild matches (bones, sockets, material slots, clips and lengths, icon sizes);
   the .glb bytes may differ between Blender runs, the manifest may not.
-- Source packs come from `RIMEBLOOD_DOWNLOADS`. The scripts still default it to the old
-  `~/.local/share/openclaw/rimeblood/downloads`; agents keep downloads in `~/.local/share/rimeblood-agents/downloads/`,
-  so set `RIMEBLOOD_DOWNLOADS` to that folder when you run the pipeline. `tools/art/README.md` has the rest.
-- `tools/art/process_ui_textures.py` still defaults its `src` to the old
-  `~/.local/share/openclaw/rimeblood/ui-overhaul/texture-originals`; pass
-  `src=~/.local/share/rimeblood-agents/ui-overhaul/texture-originals` instead.
+- Source packs come from `RIMEBLOOD_DOWNLOADS` (default `~/.local/share/rimeblood-agents/downloads/`, the only copy).
+  `tools/art/README.md` has the rest.
+- `tools/art/process_ui_textures.py` reads the owner's UI originals from
+  `~/.local/share/rimeblood-agents/ui-overhaul/texture-originals` by default (`src=` to change it).
 
 ## The hero and gear
+- The mask target is sheet 13's beaked, round-eyed mechanical mask, **not** cracked porcelain (owner, 2026-12-01; see
+  `docs/planning/ART_DIRECTION.md`). `build_hero.py`, `hero_mask_ai` and the UI doll still make the old porcelain one.
 - The hero is `assets/art/hero/leechwright.glb`, made by `tools/art/build_hero.py`. Never edit a .glb by hand: change
   the script or its JSON and re-run `tools/art/build.sh`, then `tools/art/test_pipeline.sh`.
 - Gear hangs on socket bones (`socket_hand_r`, `socket_hand_l`, `socket_head`) through `HeroGear`

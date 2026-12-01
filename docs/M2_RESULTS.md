@@ -96,7 +96,7 @@ ran the square for 1,200 frames, exit 0, no errors or warnings; the same for the
 `test_square` and `test_smoke` each drive 900 frames through the real input actions.
 
 **Screenshots and clip** (software Vulkan on a virtual display, 1920 x 1080; looks only, the frame rate there means
-nothing), in `~/.local/share/openclaw/rimeblood/m2/`:
+nothing), in `~/.local/share/rimeblood-agents/evidence/m2/`:
 
 | File | What it shows |
 |---|---|

@@ -1,0 +1,10 @@
+Code: perf/world-frames @ a5ecc24
+Rimeblood M4a bench, 2026-11-29T22:43:07 | RTX 2070 | 1920x1080 | V-Sync off | X11 | 59 kills, level 3 | crossed: yes, fades 0
+leg              frames fps avg  ms p50  ms p95  ms p99  ms max  >16.6   >33  draws  gpu ms pass
+Saltwick Hold      2107   244.0    4.11    4.92    5.39    6.99      0     0    513    3.94 PASS
+Drift Road        22862   103.1    8.79   15.96   35.31   71.56   1029   806    812    9.29 FAIL
+Blackpine Wood     7930    71.9   12.35   34.79   38.35   43.66    973   644    976   13.31 FAIL
+edge (bridge)      4942    66.5   12.85   35.66   38.51   45.01    904   624   1096   14.33 FAIL
+whole run         32899    96.6    9.56   20.34   36.04   71.56   2002  1450                FAIL
+Real window size: 1920x1080 VALID | script errors: 0
+Note: columns after fps avg are p50, p95, p99, max (header labels sit one column left).

@@ -17,7 +17,7 @@ kit and the Mill, M4c the Barrows and Skarrow, M4d Frozen loot and the Whiteout.
 `docs/PLAYTEST.md`.
 
 Names: the frozen people are **the Hollowed** (never "Hollowborn"), the fire class is the **Hearthkeeper**, the combiner
-is the **Hearth-Pot**. The Leechwright is **masked** (cracked porcelain, no facial animation; owner, 2026-11-28).
+is the **Hearth-Pot**. The Leechwright is **masked**, no facial animation (owner, 2026-11-28). The mask is sheet 13's long beaked, round-eyed mechanical mask, **not** cracked porcelain (owner, 2026-12-01); the in-game hero still wears the old porcelain mask until it is rebuilt.
 
 ## Rules
 - Everything original: no names, text, item lists, lore or assets from other games. All names are working names.
@@ -76,7 +76,7 @@ godot --headless --audio-driver Dummy --path . -s res://tools/bake_vat.gd      #
   files and `data/world/zones.json` (colliders, the navmesh cut at each edge line, edge caps and navigation links,
   markers); what you see is built at run time by `zone_dressing.gd`.
 - A rebuild of an unchanged arena or zone layout is byte-identical.
-- M4e layouts (a layout that sets `paths`; roadmap `M4E_REGION1_PLAN.md` §3 "Engineering basis"): the main road, side
+- M4e layouts (a layout that sets `paths`; roadmap `docs/planning/roadmap/M4E_REGION1_PLAN.md` §3 "Engineering basis"): the main road, side
   paths and clearings merge into one walk (`merge_paths()`: inward corners rounded by `corner_round`), each loop's middle
   becomes a solid island (walls round it), `drops` mark where the ground falls away (no snow or trees; the rock lip),
   `elites` are hand-placed, and trash stands at stations on each path (each side path's `trash`, the main road the rest).

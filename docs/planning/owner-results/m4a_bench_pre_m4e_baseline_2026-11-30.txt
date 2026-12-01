@@ -1,0 +1,32 @@
+Rimeblood M4a bench (the road out: Saltwick -> Drift Road -> Blackpine Wood), 2026-11-30T13:59:13
+Mode: realistic (a hero who can die, with a kit for each zone, fighting as he goes: the pass/fail run)
+Godot 4.7.2-stable (arch_linux) | forward_plus | GPU: NVIDIA GeForce RTX 2070 | window 1920x1080 | V-Sync off | X11 | screen 180 Hz | fps cap none
+CPU: Intel(R) Core(TM) Ultra 7 270K Plus | 276 kills, 0 deaths, hero level 6 | crossed the bridge: yes, edge fades: 0 | routes { "saltwick": "4/4", "drift_road": "20/20", "blackpine": "10/10" } | output bench_m4a_fans_fixed_no_ollama
+leg              frames fps_avg  p50_ms  p95_ms  p99_ms  max_ms  >16.6   >33  draws  gpu_ms pass
+Saltwick Hold      2646   306.4    3.26    3.87    4.22    6.76      0     0    498    3.10 PASS
+Drift Road       133845   306.2    3.30    3.76    4.05   22.16     13     0    356    3.11 PASS
+Blackpine Wood    31653   293.9    3.42    3.91    4.22    7.47      0     0    330    3.24 PASS
+edge (bridge)     18446   305.2    3.31    3.77    4.06    7.47      0     0    337    3.12 PASS
+whole run        168144   303.8    3.32    3.81    4.09   22.16     13     0                PASS
+Pass rule (GAME_PLAN §10): 95th-percentile frame under 16.6 ms and no frame over 33 ms. Whole run: PASS. The edge (§11 M4: no pause crossing Drift Road -> Blackpine Wood): PASS
+Real window size (every recorded frame): 1920x1080, expected 1920x1080: VALID
+The crowd and the hero (GAME_PLAN §7: 30-45 on screen at peak, about 30 kills a minute):
+Saltwick Hold    awake mean 0.0, p95 0, max 0 | on screen mean 0.0, p95 0, max 0 (alive max 31) | 0 kills in 0.1 min: 0.0 a minute while fighting (0.0 min), 0.0 over the leg | deaths 0 (dead 0 s, walking back 0 s) | hero level 1 -> 1
+Drift Road       awake mean 3.0, p95 9, max 10 | on screen mean 3.0, p95 9, max 18 (alive max 41) | 166 kills in 7.3 min: 34.7 a minute while fighting (4.8 min), 22.8 over the leg | deaths 0 (dead 0 s, walking back 0 s) | hero level 1 -> 5
+Blackpine Wood   awake mean 3.7, p95 12, max 20 | on screen mean 3.5, p95 11, max 20 (alive max 51) | 110 kills in 1.8 min: 90.1 a minute while fighting (1.2 min), 61.3 over the leg | deaths 0 (dead 0 s, walking back 0 s) | hero level 5 -> 6
+Outdoors         276 kills in 6.0 min of fighting: 46.0 a minute (the plan's rate is an outdoor average: this is the number judged)
+UNREPRESENTATIVE: Drift Road: the awake crowd peaked at 10, under half of the plan's 30-45
+Where the time goes, each part on its own frame (ms; '-' = not measured; unaccounted = wall - max(game cpu + render cpu, gpu frame): the present, the blit, the compositor, waits):
+Saltwick Hold    p50 / p95 / max: game cpu 0.53 / 0.99 / 4.95 | render cpu 0.31 / 0.43 / 1.65 | gpu viewport 3.11 / 3.52 / 4.61 | gpu frame (with skinning, particles) 3.13 / 3.56 / 4.72 | gpu interval 3.24 / 3.68 / 5.79
+                 means, all frames (2646): wall 3.26 = game cpu 0.61 + draw 2.47 (of it render cpu 0.32) + after draw 0.19 | gpu viewport 3.10, gpu frame 3.14, gpu interval 3.26 | unaccounted 0.26 | awake 0.00, on screen 0.00
+                 means, frames over 33 ms (0): wall - = game cpu - + draw - (of it render cpu -) + after draw - | gpu viewport -, gpu frame -, gpu interval - | unaccounted - | awake -, on screen -
+                 slow frames: no frame over 33 ms
+Drift Road       p50 / p95 / max: game cpu 0.69 / 1.17 / 21.27 | render cpu 0.27 / 0.34 / 2.48 | gpu viewport 3.18 / 3.40 / 3.86 | gpu frame (with skinning, particles) 3.22 / 3.45 / 3.87 | gpu interval 3.33 / 3.57 / 22.91
+                 means, all frames (133845): wall 3.27 = game cpu 0.74 + draw 2.35 (of it render cpu 0.27) + after draw 0.17 | gpu viewport 3.11, gpu frame 3.15, gpu interval 3.27 | unaccounted 0.25 | awake 3.00, on screen 3.03
+                 means, frames over 33 ms (0): wall - = game cpu - + draw - (of it render cpu -) + after draw - | gpu viewport -, gpu frame -, gpu interval - | unaccounted - | awake -, on screen -
+                 slow frames: no frame over 33 ms
+Blackpine Wood   p50 / p95 / max: game cpu 0.83 / 1.46 / 6.69 | render cpu 0.29 / 0.34 / 0.71 | gpu viewport 3.26 / 3.62 / 3.91 | gpu frame (with skinning, particles) 3.30 / 3.66 / 3.95 | gpu interval 3.43 / 3.77 / 7.61
+                 means, all frames (31653): wall 3.40 = game cpu 0.90 + draw 2.34 (of it render cpu 0.28) + after draw 0.16 | gpu viewport 3.24, gpu frame 3.28, gpu interval 3.40 | unaccounted 0.25 | awake 3.73, on screen 3.53
+                 means, frames over 33 ms (0): wall - = game cpu - + draw - (of it render cpu -) + after draw - | gpu viewport -, gpu frame -, gpu interval - | unaccounted - | awake -, on screen -
+                 slow frames: no frame over 33 ms
+Per-frame trace (168144 rows; GPU times matched to their frame on 168140): /home/tim/.local/share/godot/app_userdata/Rimeblood/bench_m4a_fans_fixed_no_ollama.csv

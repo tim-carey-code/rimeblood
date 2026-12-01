@@ -145,8 +145,8 @@ default**), `c` = b + VAT far tier (in reserve), `c_only` = a + VAT, `off` no an
 (`tools/bench/frame_trace.gd`); its realistic hero is `tools/bench/bench_hero.gd`. `bench_m4a.*` and
 `bench_m4a_stress.*` are the owner's. Agent checks write `user://bench_gpu_check.*`; `user://bench_gpu.*` is the owner's
 result and must never be overwritten (the confirmed 2026-11-28 run is kept in `docs/m0/`).
-The CPU, M1a and M1b bench scripts still default their raw output (`OUT`) to an old `~/.cache/openclaw/...` folder: set
-`OUT=` under `~/.cache/rimeblood-agents/scratch/` when you run them.
+The CPU, M1a and M1b bench scripts write their raw output (`OUT`) under `~/.cache/rimeblood-agents/scratch/rimeblood-bench/`
+by default.
 
 ## Captures (pictures)
 Never open a window on the owner's desktop. Render on a virtual display with software Vulkan and write frames outside the
@@ -163,9 +163,8 @@ arguments; `tools/capture/capture_m2.tscn` takes the M2 owner's five screenshots
 `tools/capture/capture_m4c.tscn` M4c's (the Barrow Door, each floor, the hall, each of Skarrow's tells, a burning corpse),
 `tools/capture/capture_ui.tscn` the UI overhaul's menu screens (run it at 1920x1080), `tools/capture/capture_m3.tscn` M3's
 (the hero at night bare and in gear, the inventory's icons, a frame per hound clip). Software rendering is fine for
-looking, useless for GPU numbers. Some capture scripts' header comments still name an old `~/.cache/openclaw/...` output folder: pass `out=` under
-`~/.cache/rimeblood-agents/scratch/` instead. `capture_ui.gd` and `tools/export_ui_slots.gd` name
-`~/.local/share/openclaw/rimeblood/ui-overhaul/...`: use `~/.local/share/rimeblood-agents/ui-overhaul/...`.
+looking, useless for GPU numbers. Pass `out=` under `~/.cache/rimeblood-agents/scratch/`; the UI pass's shots and slot
+templates (`capture_ui.gd`, `tools/export_ui_slots.gd`) go under `~/.local/share/rimeblood-agents/ui-overhaul/`.
 
 ## Practice starts (`tools/play.sh`)
 `tools/play.sh` is the owner's launcher: it opens a window, so agents never run it. Its header lists each start (the
