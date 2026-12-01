@@ -96,6 +96,27 @@ func run() -> void:
 	await w.travel_to("frostgate_mill")
 	for i in 20:
 		await frames(1)
-	check(hero.in_town, "a relit Frostgate Mill is a town")
+	check(hero.in_town, "a relit Frostgate Mill yard is peaceful")
+	# The mill climb belongs to the same zone as the yard. Leaving it must restore
+	# combat and monster aggro even though there is no zone transition.
+	var mill_yard := hero.global_position
+	var climb := w.crowd.ground(NavigationServer3D.map_get_closest_point(w.get_world_3d().navigation_map, Vector3(-110, 0, -972)))
+	w.put_hero(climb)
+	await frames(10)
+	check(w.current.zone_id == "frostgate_mill" and not hero.in_town, "leaving the mill yard restores combat on its climb")
+	check(w.portal.refusal() == "", "a town portal is allowed on the hostile mill climb")
+	w.crowd.clear_hostiles()
+	hero.refill()
+	var c2 := casts(hero)
+	await pad_press(JOY_BUTTON_X, 20)
+	check(casts(hero) > c2, "Leech Bolt casts on the mill climb")
+	var climb_foe := w.crowd.spawn_enemy(load("res://data/enemies/hollowed.tres"), hero.global_position + Vector3(2, 0, 0), {"level": 7, "aggro": false})
+	await frames(30)
+	check(climb_foe.aggro, "a monster notices the hero on the mill climb")
+	w.crowd.enemies.erase(climb_foe)
+	climb_foe.queue_free()
+	w.put_hero(mill_yard)
+	await frames(10)
+	check(hero.in_town and w.portal.refusal() == "msg_portal_in_town", "returning to the mill yard restores town peace")
 	w.queue_free()
 	await frames(3)
