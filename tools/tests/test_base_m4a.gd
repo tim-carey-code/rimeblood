@@ -46,7 +46,7 @@ func walk_to(w: Overworld, to: Vector3, stop := 1.5, limit_s := 60.0) -> bool:
 	return false
 
 ## Where a hero touching a waypoint stands: in the gap between two of its ring stones, 2.3 m from its carved stone
-## (both solid since the owner's 2026-11-30 walk-through fix; the touch reach is 2.6 m).
+## (both solid since the owner's 2026-11-30 walk-through fix; the touch reach is Overworld.WAYPOINT_TOUCH, 3.2 m).
 static func waypoint_spot(centre: Vector3) -> Vector3:
 	return centre + Vector3(cos(TAU / 10.0), 0.0, sin(TAU / 10.0)) * 2.3
 

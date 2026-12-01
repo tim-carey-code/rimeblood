@@ -60,6 +60,8 @@ func read_csv(path: String) -> Array:
 			out.append(line.split(","))
 	return out
 
+var snag_wall: StaticBody3D
+
 func run() -> void:
 	_pure()
 	# --- Realistic, a clean short road ---
@@ -104,11 +106,24 @@ func run() -> void:
 		if not w.ready_done or b._leg != 1:
 			continue
 		var hero := w.player
-		# Saltwick's wall corner by the gate road (two edge walls meet at about (19.5, -8.5)): a hero pressed into it
-		# cannot walk out along his path. The bench's hero steps another way, as a player would.
+		# A snag (the Drift Road leg starts in Saltwick's gate road): a short wall (a collider the navmesh does not know, as a
+		# prop the hero is pressed on) put right across the gate road just ahead of him, on his way south to the gate. He cannot walk on along his path; the bench's hero steps another
+		# way, as a player would. (Until 2026-11-30 this used a wall corner at (19.5, -8.5); the walk-through fix rebaked the
+		# town's navmesh and that corner no longer snags.) The wall goes after 12 s.
 		if not snagged and hero.alive and not w._busy:
 			snagged = true
-			w.put_hero(Vector3(19.52095, 0.001, -8.469357))
+			w.put_hero(Vector3(23.0, 0.001, -14.0))
+			snag_wall = StaticBody3D.new()
+			var sh := CollisionShape3D.new()
+			var bx := BoxShape3D.new()
+			bx.size = Vector3(2.6, 2.0, 0.4)
+			sh.shape = bx
+			snag_wall.add_child(sh)
+			w.add_child(snag_wall)
+			snag_wall.global_position = Vector3(23.0, 1.0, -15.4)
+			get_tree().create_timer(12.0).timeout.connect(func() -> void:
+				if is_instance_valid(snag_wall):
+					snag_wall.queue_free())
 		# In a fight out on the road: one blow from dead, and a real blow from the nearest of the pack lands.
 		if w.deaths == 0 and hero.alive and b.bot._standing and hero.global_position.z < -52.0:
 			var near := w.crowd.hostiles_near(hero.global_position, 14.0)
@@ -133,7 +148,7 @@ func run() -> void:
 		"death: dead %.1f s (the game's delay), then %.0f s walking the road back" % [float(d.get("dead_s", 0.0)), float(d.get("walk_back_s", 0.0))])
 	check(str(b.reached.get("drift_road", "")) == "5/5" and w.player.alive and not b.bot.returning, "death: and he finished the road (%s)" % str(b.reached.get("drift_road", "")))
 	check(int(d.get("unstuck", 0)) >= 1 and int(d.get("given_up", 0)) == 0 and b.summary_text.contains("stepped out of a snag"),
-		"snag: put in Saltwick's wall corner, he stepped out (%d tries) and gave up on no road point; the summary says so" % int(d.get("unstuck", 0)))
+		"snag: pressed on a wall across his path in Saltwick, he stepped out (%d tries) and gave up on no road point; the summary says so" % int(d.get("unstuck", 0)))
 	var rows := read_csv("user://bench_m4a_check.csv")
 	var hi := FrameTrace.COLUMNS.find("hero")
 	var states := {}

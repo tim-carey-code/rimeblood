@@ -32,7 +32,7 @@ const PRELOAD_M := 70.0               ## start loading the next zone this far be
 const UNLOAD_M := 90.0                ## free a zone once you are this far back from the edge it shares (beyond PRELOAD_M)
 const SPAWN_M := 55.0                 ## packs spawn within this distance
 const DESPAWN_M := 95.0               ## sleeping packs beyond this are put away (their dead are remembered)
-const WAYPOINT_TOUCH := 2.6
+const WAYPOINT_TOUCH := 3.2               ## m; 2.6 until the waypoint's stones became solid (2026-11-30): the ring's outside is ~2.85
 const DRESS_BUDGET_US := 4000         ## dressing a loading zone: at most about 4 ms a frame
 const FADE_TIME := 0.25
 const AUTOSAVE_S := 30.0
@@ -888,7 +888,7 @@ func _places() -> Array:
 		var reach := NPC_REACH
 		if m.name == "Waypoint":
 			kind = "waypoint"
-			reach = 3.0
+			reach = 3.6                       # from outside its (solid) stone ring
 			if current.is_stronghold() and not mill_relit():
 				continue
 		elif kind == "mill_fire":

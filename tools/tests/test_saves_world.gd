@@ -121,7 +121,7 @@ func _saves_per_zone() -> void:
 	for zid: String in ["drift_road", "blackpine", "saltwick"]:
 		st.find_waypoint(zid)
 		await w.travel_to(zid)
-		w.put_hero(w.current.waypoint_point() + Vector3(0, 0, 0.5))
+		w.put_hero(waypoint_spot(w.current.waypoint_point()))
 		await frames(10)
 		check(st.location == zid, "%s: touching its waypoint makes it where you wake" % zid)
 		# Walk off a little, quit (the window's close saves), load.
@@ -212,7 +212,7 @@ func _waypoint_menu() -> void:
 	st.waypoints = ["saltwick"]
 	w.put_hero(w.current.start_point() + Vector3(-6, 0, 0))
 	await frames(5)
-	var reached := await walk_to(w, w.current.waypoint_point(), 1.5, 10.0)
+	var reached := await walk_to(w, waypoint_spot(w.current.waypoint_point()), 1.5, 10.0)
 	await frames(15)
 	check(reached and st.waypoints.has("drift_road") and st.location == "drift_road", "walking up to Drift Road's waypoint finds it")
 	var lit := w.current.dressing.waypoint_fire.get_node("Flames") as GPUParticles3D

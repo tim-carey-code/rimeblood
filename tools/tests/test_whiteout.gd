@@ -221,7 +221,7 @@ func _world() -> void:
 	check(w.whiteout_active() and Tuning.whiteout and wc.elites == e_before and w.whiteout_elites.size() <= 1,
 		"back in the wood: the look returns, no extra elite for the trip (%d alive)" % w.whiteout_elites.size())
 	# Reload: the clock comes back where it was; no elite is owed or duplicated.
-	w.put_hero(w.current.waypoint_point() + Vector3(0, 0, 0.5))
+	w.put_hero(waypoint_spot(w.current.waypoint_point()))
 	await frames(10)
 	wc.elite_left = 50.0
 	var saved_left := wc.left

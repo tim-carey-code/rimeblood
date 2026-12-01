@@ -77,6 +77,13 @@ func _markers(w: Overworld, z: Zone) -> void:
 		if not on_nav(w, w.portal.town_spot(z), 0.6):
 			bad.append("town portal spot")
 	check(bad.is_empty(), "%s: every start, place, spawn and landing is still on the navmesh (%s)" % [z.zone_id, ", ".join(bad)])
+	var wp := z.waypoint_point()
+	if wp != Vector3.INF:
+		var worst := 0.0
+		for k in 10:
+			var q := nav(w, wp + Vector3(cos(TAU * k / 10.0), 0, sin(TAU * k / 10.0)) * 3.0)
+			worst = maxf(worst, Vector2(q.x - wp.x, q.z - wp.z).length())
+		check(worst <= Overworld.WAYPOINT_TOUCH, "%s: the waypoint is touched from every side of its stone ring (farthest standing spot %.2f m, reach %.1f m)" % [z.zone_id, worst, Overworld.WAYPOINT_TOUCH])
 
 ## Click-to-move from one side of a longhouse to the other goes round it.
 func _house_detour(w: Overworld) -> void:
