@@ -626,6 +626,11 @@ func _s9_skills() -> void:
 		for n: Dictionary in t.nodes:
 			rows_ok = rows_ok and int(n.row) >= 0 and int(n.row) < 6 and int(n.col) >= 0 and int(n.col) < 2
 	check(rows_ok and Array(sv.layout.gates).map(func(g: Variant) -> int: return int(g)) == [1, 6, 12, 18, 24, 30], "6 rows at the gates 1, 6, 12, 18, 24, 30, two nodes a row at most")
+	# Owner playtest 2026-12-01: a locked node says "Unlocks at level n", whole (no ellipsis), and not "you are level".
+	var lock_text := GameData.text("skills_gate_node") % 30
+	var lock_w := UiSkin.font().get_string_size(lock_text, HORIZONTAL_ALIGNMENT_LEFT, -1, mini(UiSkin.fs(14), 17)).x
+	check(lock_text == "Unlocks at level 30" and lock_w <= SkillsView.NODE.x - 40 and not GameData.text("skills_gate_line").contains("you are"),
+		"a locked node reads \"%s\" and fits (%.0f of %.0f px)" % [lock_text, lock_w, SkillsView.NODE.x - 40])
 	# A places a point; the d-pad moves across nodes; up from the top row reaches the slot bar.
 	sv.set_cursor("vein", "leech_bolt")
 	await pad("down")

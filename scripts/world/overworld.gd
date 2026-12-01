@@ -67,6 +67,10 @@ var _pack_counter := 1000
 var _spawn_queue: Array = []
 var _autosave_t := AUTOSAVE_S
 var _wp_was_near := false
+var _portal_tip_checked := false      ## the first town check of a session has run (a hero waking outside a town is told too)
+var _portal_tip_due := false          ## the town portal tip waits for the message line
+var portal_tips := 0                  ## times the town portal tip was shown (tests)
+const PORTAL_TIP_S := 6.0
 var whiteout_speed := 1.0             ## M4d QA: the Whiteout clock runs this many times faster (`-- whiteout_speed=N`)
 var whiteout_practice := false        ## M4d `tools/play.sh whiteout`: a level 6 hero at Blackpine's waypoint in the storm, unsaved
 var whiteout_log: Array[String] = []  ## phases begun, in order (tests)
@@ -281,9 +285,36 @@ func _set_current(z: Zone) -> void:
 ## A town (or the relit mill) entered becomes where a town portal goes.
 func _note_town(z: Zone) -> void:
 	if player and player.state and portal:
+		var was := player.in_town
 		player.in_town = in_town_at(z, player.global_position)
 		if player.in_town:
 			player.state.last_town = z.zone_id
+		elif was or not _portal_tip_checked:
+			_teach_portal()
+		_portal_tip_checked = true
+
+## Owner playtest 2026-12-01: the town portal was taught only under the map. Stepping out of a town (or waking out of
+## one) says how to open one, until the hero has opened a portal once (CharacterState.tips_seen). It waits for the
+## message line to be free (the zone's name shows first).
+func _teach_portal() -> void:
+	_portal_tip_due = not player.state.tips_seen.has("town_portal")
+
+## A full backpack out in the field: say how to get to town (owner playtest 2026-12-01).
+func no_room_text() -> String:
+	if player == null or player.in_town:
+		return super.no_room_text()
+	var pad := player.device == Player.Device.PAD
+	return GameData.text("msg_no_room_portal") % Bindings.label("town_portal", pad)
+
+func _tick_portal_tip() -> void:
+	if not _portal_tip_due or hud == null or hud._msg_t > 0.0 or _busy:
+		return
+	_portal_tip_due = false
+	if player.in_town or player.state.tips_seen.has("town_portal"):
+		return
+	var pad := player.device == Player.Device.PAD
+	hud.show_message(GameData.text("tip_town_portal") % Bindings.label("town_portal", pad), PORTAL_TIP_S)
+	portal_tips += 1
 
 ## Relighting the mill makes its yard peaceful, not the monster-filled climb outside it.
 ## This boundary covers Edda, the stash, fire and Barrow Door but ends before climb packs.
@@ -327,6 +358,7 @@ func _process(delta: float) -> void:
 		_tick_edges()
 		_tick_spawns()
 		_tick_waypoint()
+	_tick_portal_tip()
 	_autosave_t -= delta
 	if _autosave_t <= 0.0:
 		_autosave_t = AUTOSAVE_S
@@ -1213,7 +1245,7 @@ func relight_mill() -> bool:
 	touch_waypoint(current.zone_id)
 	player.refill()
 	if hud:
-		hud.show_message(GameData.text("msg_relit"), 4.0)
+		hud.show_message(GameData.text("msg_relit"), 7.0)     # longer: it names the mill's services (owner playtest 2026-12-01)
 	_note_town(current)                  # the relit mill is a town now: no attacks or skills here (owner 2026-11-30)
 	save_game()
 	return true

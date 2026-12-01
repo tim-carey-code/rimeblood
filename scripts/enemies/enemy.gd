@@ -223,7 +223,8 @@ func _ready() -> void:
 	agent = NavigationServer3D.agent_create()
 	NavigationServer3D.agent_set_map(agent, get_world_3d().navigation_map)
 	NavigationServer3D.agent_set_radius(agent, def.get_radius())
-	NavigationServer3D.agent_set_max_speed(agent, maxf(move_speed, def.lunge_speed))
+	_agent_max_speed = maxf(move_speed, def.lunge_speed)
+	NavigationServer3D.agent_set_max_speed(agent, _agent_max_speed)
 	NavigationServer3D.agent_set_neighbor_distance(agent, 3.0)
 	NavigationServer3D.agent_set_max_neighbors(agent, 8)
 	NavigationServer3D.agent_set_time_horizon_agents(agent, 0.6)
@@ -367,7 +368,7 @@ func _ally_tick(dt: float, map: RID) -> int:
 		if state == State.WINDUP or state == State.RECOVER:
 			_set_state(State.CHASE)
 		if to_hero > Tuning.thrall_follow:
-			return _walk_to(hero.global_position, 3.0, dt, map, false)
+			return _walk_to(hero.global_position, 3.0, dt, map, false, Tuning.player_speed * Tuning.thrall_catchup)
 		_stand()
 		return 0
 	return _fight(dt, map)
@@ -530,7 +531,10 @@ func _stand() -> void:
 	_push_velocity()
 
 ## Path towards a point. Stops within `stop` metres; `home_walk` ends the walk home when it arrives.
-func _walk_to(goal: Vector3, stop: float, dt: float, map: RID, home_walk: bool) -> int:
+var _agent_max_speed := 0.0
+
+## `min_speed`: a floor on the walk's speed (a minion catching up with the hero); 0 = its own speed.
+func _walk_to(goal: Vector3, stop: float, dt: float, map: RID, home_walk: bool, min_speed := 0.0) -> int:
 	var queries := 0
 	var flat := goal - global_position
 	flat.y = 0.0
@@ -554,6 +558,10 @@ func _walk_to(goal: Vector3, stop: float, dt: float, map: RID, home_walk: bool) 
 	var speed := def.lunge_speed if lunge_t > 0.0 else move_speed
 	if slow_t > 0.0:
 		speed *= 1.0 - slow
+	speed = maxf(speed, min_speed)
+	if speed > _agent_max_speed and agent.is_valid():
+		_agent_max_speed = speed          # avoidance would clamp the catch-up back to the body's own speed
+		NavigationServer3D.agent_set_max_speed(agent, speed)
 	desired_velocity = _steer() * speed
 	_push_velocity()
 	return queries

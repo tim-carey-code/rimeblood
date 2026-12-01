@@ -301,6 +301,10 @@ func click_interact(screen_pos: Vector2, ground_point: Vector3) -> bool:
 		player.move_to(NavigationServer3D.map_get_closest_point(get_world_3d().navigation_map, what.pos))
 	return true
 
+## What a full backpack says when an item will not go in (the Overworld adds the town portal).
+func no_room_text() -> String:
+	return GameData.text("msg_no_room")
+
 ## Picks up a drop: gold to the purse, a potion to the belt (else the backpack), anything else to the backpack.
 func pick_up(e: Dictionary) -> bool:
 	if e.is_empty():
@@ -320,7 +324,7 @@ func pick_up(e: Dictionary) -> bool:
 	st.new_item(it)
 	if not st.backpack.add(it):
 		if hud:
-			hud.show_message(GameData.text("msg_no_room"))
+			hud.show_message(no_room_text())
 		ui_sound("ui_error")
 		return false
 	st.changed.emit()

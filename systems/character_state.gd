@@ -57,6 +57,9 @@ var waypoints: Array[String] = [TOWN]         ## M4a: waypoints found (by zone i
 var explored := {}                            ## M4a: zone id -> PackedByteArray, one bit per map cell (WorldMap.CELL m)
 var explored_grid := {}                       ## M4e (v6): zone id -> the grid those bits lie on [origin x, origin z, cells x, cells z]
 var quests := {}                              ## M4b: quest id -> true when done (sledge_hound_slain, frostgate_relit)
+## Teaching tips already learned (owner playtest 2026-12-01): "town_portal" once a portal has been opened. Saved
+## (optional: an older save has none).
+var tips_seen: Array[String] = []
 var whiteout := WhiteoutClock.fresh()         ## M4d: Blackpine Wood's storm, its phase and seconds left in play time
 ## Ranks a scene lends the hero without saving them (M2's look test makes Open Vein usable at any level).
 ## They count as a rank, like item "+skills", never as placed points, so they add no synergy.
@@ -91,6 +94,7 @@ func reset_new(start_gold: int) -> void:
 	explored = {}
 	explored_grid = {}
 	quests = {}
+	tips_seen = []
 	whiteout = WhiteoutClock.fresh()
 	# The starting kit (M1a's stub weapon, now an item): a Plain Gutting Lancet, no sockets.
 	equipment["main_hand"] = new_item(Item.make_equip("gutting_lancet", "plain", 1, 0))
@@ -448,7 +452,7 @@ func to_dict() -> Dictionary:
 		"forgings_known": forgings_known.duplicate(), "next_uid": next_uid,
 		"location": location, "waypoints": waypoints.duplicate(), "explored": _explored_out(), "explored_grid": explored_grid.duplicate(true),
 		"quests": quests.duplicate(), "whiteout": whiteout.to_dict(),
-		"portal": portal.duplicate(true), "last_town": last_town,
+		"portal": portal.duplicate(true), "last_town": last_town, "tips_seen": tips_seen.duplicate(),
 	}
 
 func _explored_out() -> Dictionary:
@@ -512,6 +516,9 @@ func from_dict(d: Dictionary) -> String:
 	if not FILTERS.has(filter):
 		filter = "default"
 	labels = bool(data.get("labels", true))
+	tips_seen = []
+	for t: Variant in data.get("tips_seen", []):
+		tips_seen.append(str(t))
 	location = str(data.get("location", TOWN))
 	waypoints = []
 	for w: Variant in data.get("waypoints", [TOWN]):
