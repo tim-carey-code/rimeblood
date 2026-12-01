@@ -19,7 +19,9 @@ const SKIP := ["Ground", "Floor", "Snow", "Sea", "Drift", "Stream", "Backdrop", 
 	"/Island_",
 	# M4e: guide-rope posts and lantern posts (thin, merged into one mesh) stand just outside the walk; checked from the
 	# layout (layout_offenders).
-	"/Posts", "LanternGlass"]
+	"/Posts", "LanternGlass",
+	# M4e S7: Saltwick's whale-rib arch spans the gate lane overhead; its feet are checked from the layout.
+	"/WhaleGate"]
 ## Allowed on the navmesh on purpose: the town's people, and Saltwick's gate posts (the gate's opening is the way out).
 const ALLOWED := ["Brannoc/", "Tova/", "Hessa/", "Edda/", "Edge_saltwick_gate/"]
 
@@ -57,6 +59,13 @@ static func layout_offenders(w: Node3D, z: Zone) -> Array:
 			if Vector2(q.x - p.x, q.z - p.z).length() < 0.15:
 				out.append({"zone": z.zone_id, "name": "island %d at %s" % [k, str(v)], "centre": p})
 				break
+	# M4e S7: the whale-rib gate's feet stand off the walkable ground (the arch passes overhead).
+	var consts: Dictionary = (lay.get_script() as Script).get_script_constant_map()
+	for f: Vector2 in consts.get("WHALE_GATE_FEET", []):
+		var p := Vector3(f.x, 0.0, f.y)
+		var q := NavigationServer3D.map_get_closest_point(map, p)
+		if Vector2(q.x - p.x, q.z - p.z).length() < 0.6:
+			out.append({"zone": z.zone_id, "name": "whale rib foot at %s" % str(f), "centre": p})
 	# M4e: guide-rope posts and junction lanterns stand just off the walkable ground.
 	for p2: Vector2 in lay.guide_posts() + lay.lantern_spots():
 		var p := Vector3(p2.x, 0.0, p2.y)

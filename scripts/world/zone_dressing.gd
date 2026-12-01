@@ -48,6 +48,8 @@ func steps(w: Node3D, layout: ZoneLayout) -> Array[Callable]:
 				_fire(fire))
 		out.append(_backdrop)
 		out.append(_town_extras)
+		if consts.has("WHALE_GATE_FEET"):
+			out.append(_whale_gate.bind(consts.WHALE_GATE_FEET))
 		out.append(_banners)
 	elif zl.kind == "cellar":
 		out.append(_make_materials)
@@ -425,6 +427,7 @@ func _sea() -> void:
 
 ## M4e: an island (solid ground inside the walk, that a loop goes round): black rock blocks along its edge and a few
 ## inside, merged per cell like the pines. Grey Kenney placeholders until the Rimeblood kit (plan K1/K2).
+const WHEEL_SCALE := 1.5              ## Frostgate Mill's water wheel (M4e: 1.5x)
 const ISLAND_RIM_INSET := 1.8         ## m: the island's edge rocks stand this far inside its walls
 const DROP_DEPTH := {"sea": 14.0, "ravine": 40.0, "gorge": 30.0}   ## m below the road: what lies at the foot of a drop
 
@@ -581,6 +584,37 @@ func _town_extras() -> void:
 				glow.omni_range = 6.0
 				glow.position = pos + Vector3(3.0, 1.2, 0.0)
 				holder.add_child(glow)
+
+## M4e S7 (plan §3.1): the whale-rib gate, two great ribs lashed into an arch over the gate lane, their feet just outside
+## its walls. A grey-bone placeholder (bent cylinders merged into one mesh) until the Rimeblood kit's landmark (K2).
+func _whale_gate(feet: Array) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var apex_y := 7.6
+	var mid: Vector2 = ((feet[0] as Vector2) + (feet[1] as Vector2)) * 0.5
+	for f: Vector2 in feet:
+		var pts: Array[Vector3] = []
+		for k in 9:
+			var t := k / 8.0
+			var xz := f.lerp(mid, sin(t * PI * 0.5) * 0.98)
+			pts.append(Vector3(xz.x, apex_y * sin(t * PI * 0.5) + 0.2 * sin(t * PI), xz.y + 0.6 * sin(t * PI)))
+		for k in pts.size() - 1:
+			var a := pts[k]
+			var b := pts[k + 1]
+			var cm := CylinderMesh.new()
+			cm.top_radius = lerpf(0.34, 0.2, (k + 1) / 8.0)
+			cm.bottom_radius = lerpf(0.34, 0.2, k / 8.0)
+			cm.height = a.distance_to(b) + 0.15
+			cm.radial_segments = 8
+			var up := (b - a).normalized()
+			var side := up.cross(Vector3.FORWARD if absf(up.dot(Vector3.FORWARD)) < 0.9 else Vector3.RIGHT).normalized()
+			var basis := Basis(side, up, side.cross(up)).orthonormalized()
+			st.append_from(cm, 0, Transform3D(basis, (a + b) * 0.5))
+	var mi := MeshInstance3D.new()
+	mi.name = "WhaleGate"
+	mi.mesh = st.commit()
+	mi.material_override = _prop_material(Color(0.72, 0.69, 0.62), 0.6, 0.7, 0.6)
+	add_child(mi)
 
 func _box(parent: Node3D, n: String, pos: Vector3, size: Vector3, c: Color) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
@@ -1060,7 +1094,9 @@ func _mill() -> void:
 	var w: Vector2 = consts.WHEEL
 	var wheel := Node3D.new()
 	wheel.name = "WaterWheel"
-	wheel.position = Vector3(w.x, 3.2, w.y)
+	# M4e (plan §3.4): 1.5x its M4b size, the landmark seen from the climb's last bend; it stays where it was.
+	wheel.scale = Vector3.ONE * WHEEL_SCALE
+	wheel.position = Vector3(w.x, 3.2 * WHEEL_SCALE, w.y)
 	add_child(wheel)
 	var wood := _prop_material(Color(0.24, 0.18, 0.13), 1.0, 0.6, 0.7)
 	var rim := MeshInstance3D.new()

@@ -219,15 +219,48 @@ func _dressing(lay: ZoneLayout) -> void:
 
 ## The M4a layouts are single-road layouts, untouched (their scenes rebuild byte-identical: checked by the builder).
 func _m4a_untouched() -> void:
-	var ok := true
-	for p: String in ["frostgate_mill"]:
-		var script: GDScript = load(str(GameData.zone(p).layout))
-		var l: ZoneLayout = script.new()
-		ok = ok and not l.multi_path() and l.islands.is_empty() and l.drops.is_empty() and l.walk == S.corridor(l.centre)
-	check(ok, "the M4a layouts not yet redone (Frostgate Mill) are single roads, their walk the old corridor")
+	var town: ZoneLayout = load(str(GameData.zone("saltwick").layout)).new()
+	_saltwick(town)
+	var mill: ZoneLayout = load(str(GameData.zone("frostgate_mill").layout)).new()
+	check(mill.multi_path() and mill.paths.size() == 1 and mill.drops.size() >= 1 and mill.lanterns.size() == 2,
+		"Frostgate Mill is an M4e layout (S6): the Sluice spur, the Millrace gorge, two junction lanterns")
 	var drift: ZoneLayout = load(str(GameData.zone("drift_road").layout)).new()
 	check(drift.multi_path() and drift.islands.size() == 1 and drift.drops.size() >= 1 and drift.paths.size() == 4,
 		"Drift Road is an M4e layout (S2): 4 side paths, 1 island, the sea as a drop")
 	var wood: ZoneLayout = load(str(GameData.zone("blackpine").layout)).new()
 	check(wood.multi_path() and wood.islands.size() == 2 and wood.drops.size() >= 1 and wood.paths.size() == 4 and wood.guide_rope and wood.lanterns.size() >= 5,
 		"Blackpine Wood is an M4e layout (S4): 4 side paths (2 loops), 2 pine-stand islands, the ravine, guide-rope posts, junction lanterns")
+
+## M4e S7 (plan §3.1): Saltwick Hold. The gate lane's two corners chamfered (no right angle where the bench hero stuck);
+## the Watch Ledge at the overlook road's end with its cold beacon; the Bore's plot fenced, off the walk and clear of
+## pines; the whale-rib gate's feet outside the lane. The square, the services and the portal's spot are tested elsewhere.
+func _saltwick(town: ZoneLayout) -> void:
+	var consts: Dictionary = (town.get_script() as Script).get_script_constant_map()
+	var sharp := 0
+	var near_lane := 0
+	var p := S.ccw(town.walk)
+	for i in p.size():
+		var a: Vector2 = p[(i - 1 + p.size()) % p.size()]
+		var b: Vector2 = p[i]
+		var c: Vector2 = p[(i + 1) % p.size()]
+		var turn := absf(rad_to_deg((b - a).angle_to(c - b)))
+		if turn >= 80.0 and (b.distance_to(Vector2(19, -9)) < 2.5 or b.distance_to(Vector2(27, -9)) < 2.5):
+			sharp += 1
+		if b.distance_to(Vector2(19, -9)) < 2.5 or b.distance_to(Vector2(27, -9)) < 2.5:
+			near_lane += 1
+	check(sharp == 0 and near_lane >= 4, "Saltwick: the gate lane's corners are chamfered (no right angle there; %d chamfer points)" % near_lane)
+	var ledge := Geometry2D.intersect_polygons(town.walk, PackedVector2Array([Vector2(-20, -54), Vector2(20, -54), Vector2(20, -80), Vector2(-20, -80)]))
+	var ledge_area := 0.0
+	for q: PackedVector2Array in ledge:
+		ledge_area += absf(S.area(q))
+	var beacon: Vector2 = consts.BEACON
+	check(ledge_area >= 120.0 and S.in_poly(beacon, town.walk) and S.edge_distance(beacon, town.walk) >= 2.5,
+		"Saltwick: the Watch Ledge (%.0f m² past the overlook road) with its beacon %.1f m from any edge" % [ledge_area, S.edge_distance(beacon, town.walk)])
+	var plot: Rect2 = consts.BORE_PLOT
+	var corners_off := [plot.position, plot.end, Vector2(plot.position.x, plot.end.y), Vector2(plot.end.x, plot.position.y)].all(func(v: Vector2) -> bool: return not S.in_poly(v, town.walk))
+	var pines_in: int = ((town.get_script() as Script).call("pines") as Array).filter(func(t: Array) -> bool: return plot.has_point(Vector2(t[0], t[1]))).size()
+	var fence: int = (consts.PROPS as Array).filter(func(pr: Array) -> bool: return str(pr[0]) == "town/fence" and plot.grow(0.5).has_point(Vector2(pr[1], pr[2]))).size()
+	check(corners_off and pines_in == 0 and fence >= 16, "Saltwick: the Bore's plot is off the walk, fenced (%d pieces) and clear of pines (%d)" % [fence, pines_in])
+	var feet_ok := (consts.WHALE_GATE_FEET as Array).all(func(f: Vector2) -> bool: return not S.in_poly(f, town.walk) and S.edge_distance(f, town.walk) < 2.0)
+	check(feet_ok, "Saltwick: the whale-rib gate's feet stand just outside the gate lane's walls")
+
