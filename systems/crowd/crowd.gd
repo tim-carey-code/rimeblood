@@ -126,6 +126,10 @@ func describe() -> String:
 func hero_alive() -> bool:
 	return player != null and player.get("alive") != false
 
+## The hero is in a town (owner 2026-11-30: no fighting there, Diablo II's): monsters neither wake on him nor follow him in.
+func hero_in_town() -> bool:
+	return player != null and bool(player.get("in_town"))
+
 ## Shared AnimationTree graph per enemy type: a Transition node between walk and attack.
 func shared_tree_root(d: EnemyDef) -> AnimationNode:
 	if _tree_roots.has(d.id):

@@ -319,11 +319,16 @@ func _hostile_tick(dt: float, map: RID) -> int:
 	if not aggro:
 		if returning:
 			return _walk_to(home, 0.8, dt, map, true)
-		if hero and crowd.hero_alive() and global_position.distance_squared_to(hero.global_position) < Tuning.aggro_radius * Tuning.aggro_radius:
+		if hero and crowd.hero_alive() and not crowd.hero_in_town() and global_position.distance_squared_to(hero.global_position) < Tuning.aggro_radius * Tuning.aggro_radius:
 			crowd.wake(self)
 		else:
 			_stand()
 			return 0
+	if crowd.hero_in_town():
+		# Owner 2026-11-30: the hero cannot fight in a town, so nothing follows him in (Diablo II's); it walks home and
+		# wakes again when he comes out.
+		give_up()
+		return _walk_to(home, 0.8, dt, map, true)
 	if Tuning.hostile_leash_m > 0.0 and pack >= 0 and global_position.distance_squared_to(home) > Tuning.hostile_leash_m * Tuning.hostile_leash_m:
 		give_up()
 		return _walk_to(home, 0.8, dt, map, true)

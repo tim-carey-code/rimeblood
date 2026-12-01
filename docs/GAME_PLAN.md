@@ -197,7 +197,8 @@ Play-time factor: the first playable has about 25 minutes of killing in a 60–7
 
 **No fighting in towns (Decided, owner 2026-11-30; Diablo II's).** In Saltwick Hold and any relit stronghold (Frostgate
 Mill) attacks and skills do nothing, with a quiet "Not in town" at most every 2.5 s; moving, dodging, potions, the
-people, the stash, the town portal and the menus all work, and raised Thralls follow without fighting.
+people, the stash, the town portal and the menus all work, and raised Thralls follow without fighting. Monsters do not
+follow you into a town either: they give up and walk home, and wake again when you come out.
 
 **Boss leashes (Decided, owner 2026-11-30).** No leash while a fight is on: kiting a boss far does not reset him. He
 gives up only when you are beyond about 60 m and neither of you has hit the other for about 8 s; he then walks home

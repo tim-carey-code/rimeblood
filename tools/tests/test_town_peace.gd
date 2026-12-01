@@ -71,6 +71,13 @@ func run() -> void:
 	check(w.crowd.pick_foe_for_ally(thrall) == null, "a Thrall in town picks no foe (it follows)")
 	w.crowd.enemies.erase(thrall)
 	thrall.queue_free()
+	# A monster that followed him in gives up and walks home (he cannot fight back here).
+	var hits0 := hero.hits_taken
+	var chaser := w.crowd.spawn_enemy(load("res://data/enemies/hollowed.tres"), hero.global_position + Vector3(2, 0, 0), {"level": 1, "aggro": true})
+	await frames(90)
+	check(not chaser.aggro and hero.hits_taken == hits0, "a monster that follows him into town gives up, landing no blow (aggro %s, blows %d)" % [chaser.aggro, hero.hits_taken - hits0])
+	w.crowd.enemies.erase(chaser)
+	chaser.queue_free()
 	# Out on the Drift Road: everything works.
 	st.find_waypoint("drift_road")
 	await w.travel_to("drift_road")
