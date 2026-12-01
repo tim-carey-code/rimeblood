@@ -25,7 +25,7 @@ manifest reader). `compare_manifest.py` is the test's comparison (plain Python, 
 
 ## Sources
 
-The scripts read the CC0 packs from `RIMEBLOOD_DOWNLOADS` (default `~/.local/share/openclaw/rimeblood/downloads`),
+The scripts read the CC0 packs from `RIMEBLOOD_DOWNLOADS` (default `~/.local/share/rimeblood-agents/downloads`),
 never from the repo. Rows with checksums are in [assets/CREDITS.md](../../assets/CREDITS.md).
 
 | Folder under downloads | Pack | Page |

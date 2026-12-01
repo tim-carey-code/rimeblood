@@ -8,7 +8,7 @@ cd "$(dirname "$0")/../.."
 RUNS=${RUNS:-2}
 FRAMES=${FRAMES:-600}
 WARMUP=${WARMUP:-480}
-OUT=${OUT:-"$HOME/.cache/openclaw/project-scratch/rimeblood-bench/m1b_$(date +%Y%m%d_%H%M%S).jsonl"}
+OUT=${OUT:-"$HOME/.cache/rimeblood-agents/scratch/rimeblood-bench/m1b_$(date +%Y%m%d_%H%M%S).jsonl"}
 mkdir -p "$(dirname "$OUT")"
 : > "$OUT"
 ROWS=(

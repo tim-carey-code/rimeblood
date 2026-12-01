@@ -12,6 +12,8 @@ extends "res://tools/tests/test_base_m4a.gd"
 const SAVE := "user://test_whiteout_hero.json"
 const SHARED := "user://test_whiteout_hero_shared.json"
 
+const S := preload("res://scripts/world/zones/zone_shape.gd")
+
 func _init() -> void:
 	watchdog_s = 280.0
 
@@ -25,6 +27,7 @@ func run() -> void:
 	_rules()
 	_saves()
 	await _world()
+	await _narrow_paths()
 	await _practice()
 	_cleanup()
 	check(not FileAccess.file_exists(SAVE), "test save files cleaned up")
@@ -77,7 +80,7 @@ func _rules() -> void:
 func _saves() -> void:
 	var v4 := CharacterState.new()
 	check(v4.load_from("res://tools/tests/fixtures/save_v4.json") == "" and v4.whiteout.phase == "off" and is_equal_approx(v4.whiteout.left, 600.0)
-		and v4.to_dict().save_version == 5, "v4 -> v5: the Whiteout clock starts as a new hero's; saved as v5")
+		and v4.to_dict().save_version == CharacterState.SAVE_VERSION, "v4 -> v5 (-> v%d): the Whiteout clock starts as a new hero's; saved as the current version" % CharacterState.SAVE_VERSION)
 	var v5 := CharacterState.new()
 	check(v5.load_from("res://tools/tests/fixtures/save_v5.json") == "" and v5.whiteout.is_on() and absf(v5.whiteout.left - 431.5) < 0.01
 		and absf(v5.whiteout.elite_left - 47.25) < 0.01 and v5.whiteout.cycles == 3 and v5.whiteout.elites == 19 and v5.location == "blackpine",
@@ -99,6 +102,66 @@ func _markers(w: Overworld, variant := "normal") -> Array[Marker3D]:
 		if m.get_meta("variant") == variant and not w.memory[w.current.zone_id].spawned.has(m.name):
 			out.append(m)
 	return out
+
+## M4e (roadmap M4E plan §3.3, S4): in the storm, every pack on Blackpine Wood's side paths (9-14 m wide where packs
+## stand) spawns with its +30% on walkable ground, each member once; and a Whiteout elite called while the hero stands on
+## a narrow path lands on walkable ground too.
+func _narrow_paths() -> void:
+	var w := await _storm_world()
+	var wc := w.player.state.whiteout
+	await w.travel_to("blackpine")
+	await w.navigation_ready()
+	wc.set_phase("on", 600.0)
+	await frames(3)
+	var z := w.current
+	var lay := z.layout
+	var map := w.get_world_3d().navigation_map
+	var off: Array[String] = []
+	var dup := 0
+	var members := 0
+	var extra := 0
+	for m in z.spawn_markers():
+		if not m.has_meta("path") or int(m.get_meta("path")) == 0:
+			continue
+		var specs := w.pack_members(z, m)
+		var own := 0
+		for f: String in (m.get_meta("mix") as Dictionary):
+			own += int(m.get_meta("mix")[f])
+		extra += specs.size() - own
+		var seen := {}
+		for sp: Array in specs:
+			members += 1
+			var p: Vector3 = sp[4]
+			var q := NavigationServer3D.map_get_closest_point(map, p)
+			if not lay.on_ground(Vector2(p.x, p.z)) or Vector2(q.x - p.x, q.z - p.z).length() > 0.2:
+				off.append("%s#%d" % [m.name, int(sp[2])])
+			if seen.has(int(sp[2])):
+				dup += 1
+			seen[int(sp[2])] = true
+	check(members > 100 and extra > 20 and off.is_empty() and dup == 0,
+		"storm packs on the side paths: %d members (%d of them the storm's +30%%), all on walkable ground, none twice (off: %s)" % [members, extra, ", ".join(off)])
+	var bad := 0
+	var made := 0
+	for path: Dictionary in lay.paths:
+		var c: Array = path.centre
+		var mid: Vector2 = S.at_distance(c, S.length(c) * 0.6)[0]
+		w.put_hero(NavigationServer3D.map_get_closest_point(map, Vector3(mid.x, 0, mid.y)))
+		await frames(2)
+		for k in 3:
+			wc.elites += 1
+			var e := w.spawn_whiteout_elite()
+			if e == null:
+				continue
+			made += 1
+			if not lay.on_ground(Vector2(e.global_position.x, e.global_position.z)) or not z.contains(e.global_position):
+				bad += 1
+		for e in w.whiteout_elites:
+			if is_instance_valid(e):
+				w.crowd.damage_enemy(e, 99999.0, w.player)
+		w.whiteout_elites.clear()
+	check(made >= 9 and bad == 0, "Whiteout elites called on the narrow paths land on walkable ground (%d of %d)" % [made - bad, made])
+	w.queue_free()
+	await frames(3)
 
 func _world() -> void:
 	var w := await _storm_world()

@@ -53,6 +53,7 @@
 	"msg_not_material": "Only Cinders, gems and Tinder go in the material tab",
 	"msg_waypoint_found": "Waypoint found: %s",
 	"msg_cellar_chest": "The cellar's chest gives up its hoard",
+	"msg_cache": "You open the cache",
 	"msg_tova_heal": "Tova binds your wounds",
 	"msg_respec": "Tova unpicks your choices: every stat and skill point is yours to place again",
 	"msg_respec_level": "Tova's free respec is only until level %d",

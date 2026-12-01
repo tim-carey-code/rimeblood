@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="538" height="486" viewBox="0 0 538 486">
+<rect width="538" height="486" fill="#0f141c"/>
+<polygon points="109.0,172.0 103.0,234.0 57.0,244.0 57.7,268.9 57.4,269.2 56.7,270.2 55.6,272.5 55.1,273.6 54.4,276.0 54.2,277.2 54.0,279.7 54.0,280.9 54.3,283.4 54.6,284.6 55.3,287.0 55.8,288.1 57.0,290.3 57.7,291.3 58.3,292.0 59.0,316.0 101.0,324.0 105.0,350.0 113.0,390.0 -13.0,390.0 -13.0,172.0" fill="#1d3550" fill-opacity="0.85" stroke="#3b5a7a" stroke-width="1"/>
+<polygon points="192.6,60.0 204.8,75.8 216.8,103.7 217.0,104.3 219.0,135.8 215.0,169.2 204.7,193.7 204.4,195.0 204.5,196.1 208.9,215.2 200.6,244.2 177.5,266.1 158.3,280.1 157.4,281.1 150.1,295.5 149.7,296.8 149.8,297.9 152.1,313.3 152.6,314.6 166.0,336.5 177.5,366.1 176.0,393.0 177.9,425.1 162.4,426.5 160.0,395.3 159.8,394.2 152.4,373.9 152.2,373.3 140.0,351.5 121.9,326.2 119.7,313.0 119.3,311.7 118.4,310.6 117.2,309.9 99.7,304.4 78.5,293.1 77.2,292.6 75.9,292.7 73.2,293.0 70.6,292.8 68.2,292.1 65.9,290.9 63.9,289.3 62.3,287.4 61.1,285.1 60.3,282.7 60.0,280.2 60.2,277.7 60.9,275.2 62.1,273.0 63.7,271.0 65.6,269.3 67.8,268.1 70.3,267.3 72.8,267.0 75.3,267.2 77.8,267.9 80.0,269.1 82.0,270.7 83.7,272.6 84.9,274.9 85.7,276.3 86.8,277.1 106.2,287.5 106.9,287.8 113.4,289.8 114.8,290.0 116.2,289.7 117.4,288.9 118.2,287.8 132.3,259.7 156.2,242.0 156.8,241.5 168.3,228.7 169.1,227.5 169.3,226.2 169.1,221.9 168.7,220.6 167.9,219.4 157.9,209.3 139.1,174.8 139.0,174.2 135.0,136.2 137.0,104.3 137.1,103.7 148.9,76.2 160.8,60.3" fill="#8a93a0" fill-opacity="0.85" stroke="#ffffff" stroke-width="1"/>
+<polyline points="170.0,426.0 169.0,410.0 168.0,394.0 165.0,370.0 153.0,344.0 137.0,320.0 133.0,294.0 145.0,270.0 167.0,254.0 185.0,236.0 189.0,218.0 181.0,202.0 177.0,172.0 177.0,136.0 177.0,104.0 177.0,76.0 177.0,60.0" fill="none" stroke="#ff9d5c" stroke-width="2.4" stroke-linejoin="round"/>
+<polyline points="135.0,306.0 103.0,296.0 77.0,282.0" fill="none" stroke="#bfe3ff" stroke-width="1.6" stroke-linejoin="round"/>
+<circle cx="186.8" cy="224.7" r="3.6" fill="#4a4f57"/>
+<circle cx="146.1" cy="328.2" r="3.6" fill="#4a4f57"/>
+<circle cx="102.3" cy="297.6" r="1.6" fill="#4a4f57"/>
+<circle cx="164.7" cy="266.9" r="3.6" fill="#4a4f57"/>
+<circle cx="171.4" cy="244.5" r="1.6" fill="#4a4f57"/>
+<circle cx="143.1" cy="283.6" r="3.6" fill="#4a4f57"/>
+<circle cx="131.9" cy="318.4" r="4.7" fill="#d24b4b" fill-opacity="0.8"/>
+<circle cx="140.0" cy="280.0" r="4.7" fill="#d24b4b" fill-opacity="0.8"/>
+<circle cx="159.8" cy="253.3" r="3.6" fill="#d24b4b" fill-opacity="0.8"/>
+<circle cx="190.2" cy="236.1" r="5.0" fill="#d24b4b" fill-opacity="0.8"/>
+<circle cx="184.7" cy="188.2" r="2.6" fill="#d24b4b" fill-opacity="0.8"/>
+<circle cx="141.1" cy="304.8" r="4.0" fill="#d24b4b" fill-opacity="0.8"/>
+<circle cx="92.0" cy="286.8" r="2.6" fill="#d24b4b" fill-opacity="0.8"/>
+<circle cx="76.6" cy="284.9" r="3.3" fill="#d24b4b" fill-opacity="0.8"/>
+<circle cx="159.0" cy="86.0" r="7" fill="#9eccff" stroke="#ffffff" stroke-width="1.5"/>
+<line x1="177.0" y1="409.5" x2="161.0" y2="410.5" stroke="#e05cf0" stroke-width="4"/>
+<text x="290" y="24" font-family="DejaVu Sans" font-size="12" fill="#e8ecf2">frostgate_mill (built)</text>
+<text x="290" y="42" font-family="DejaVu Sans" font-size="12" fill="#e8ecf2">main road 199 m</text>
+<text x="290" y="60" font-family="DejaVu Sans" font-size="12" fill="#e8ecf2">side paths 32 m</text>
+<text x="290" y="78" font-family="DejaVu Sans" font-size="12" fill="#e8ecf2">walk 4682 m2, 0 island(s)</text>
+<text x="290" y="96" font-family="DejaVu Sans" font-size="12" fill="#e8ecf2">8 packs, 60 trash</text>
+<text x="290" y="114" font-family="DejaVu Sans" font-size="12" fill="#e8ecf2">grey: walkable; green: island</text>
+<text x="290" y="132" font-family="DejaVu Sans" font-size="12" fill="#e8ecf2">blue: drop (sea ice below)</text>
+<text x="290" y="150" font-family="DejaVu Sans" font-size="12" fill="#e8ecf2">orange: main road; pale: side paths</text>
+<text x="290" y="168" font-family="DejaVu Sans" font-size="12" fill="#e8ecf2">red: trash packs; blue/gold: elites</text>
+<text x="290" y="186" font-family="DejaVu Sans" font-size="12" fill="#e8ecf2">brown: cellar doors; yellow: event</text>
+<text x="290" y="204" font-family="DejaVu Sans" font-size="12" fill="#e8ecf2">pale blue: waypoint; magenta: edges</text>
+<text x="290" y="222" font-family="DejaVu Sans" font-size="12" fill="#e8ecf2">dark green dots: road pines</text>
+<text x="290" y="240" font-family="DejaVu Sans" font-size="12" fill="#e8ecf2">2 px = 1 m; -z (north) up</text>
+</svg>

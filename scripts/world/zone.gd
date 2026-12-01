@@ -20,9 +20,20 @@ var _contain_poly := PackedVector2Array()
 func _ready() -> void:
 	region = $NavRegion
 	data = GameData.zone(zone_id)
-	var script: GDScript = load(str(data.layout))
-	layout = script.new(zone_id) if data.kind in ["cellar", "dungeon"] else script.new()
+	layout = layout_for(zone_id)
 	_contain_poly = Geometry2D.offset_polygon(layout.walk, 2.0)[0]
+
+static var _layouts := {}             ## zone id -> its ZoneLayout, built once for the whole game
+
+## A zone's layout, built once and shared (layouts are read-only at run time). M4e: a layout with several paths takes
+## tens of milliseconds to work out (merging the paths, the islands, placing the road pines), too long for the frame a
+## zone joins in while the hero walks to its edge; Overworld.warm_layouts() builds them before the world starts.
+static func layout_for(id: String) -> ZoneLayout:
+	if not _layouts.has(id):
+		var d := GameData.zone(id)
+		var script: GDScript = load(str(d.layout))
+		_layouts[id] = script.new(id) if d.kind in ["cellar", "dungeon"] else script.new()
+	return _layouts[id]
 
 ## Starts the dressing; `budget_ms` > 0 spreads it over frames (call step_dressing() each frame), 0 builds it now.
 func begin_dressing(world: Node3D, y_offset := 0.0) -> void:

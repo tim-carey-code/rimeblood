@@ -1,12 +1,13 @@
 extends "res://tools/tests/test_base_m4a.gd"
-## timeout: 900
+## timeout: 1500
 ## M4a's road bot: a new level 1 hero walks Saltwick Hold -> Drift Road -> Blackpine Wood -> its waypoint -> home, on
 ## foot (click-to-move along the road), fighting what wakes with the real skills (Leech Bolt, Clot Shards, the basic
 ## attack; Open Vein from level 6), drinking when hurt, placing every point like a player would. It goes down both of
 ## Drift Road's cellars and keeps the cairn lit on the way, and stops in Blackpine Wood at its waypoint (half way:
 ## "early in Blackpine"), then travels home by the waypoint menu. It can die; the game brings it back at the last
 ## waypoint and it walks on. It reports its level and time per zone against §7's XP plan (level 6 early in Blackpine
-## Wood). Writes nothing. Run:
+## Wood). M4e: two routes on Drift Road, the full clear (every spur and the shore loop) and, with a new hero, the main road
+## only; both report their time and level. Writes nothing. Run:
 ##   godot --headless --audio-driver Dummy --fixed-fps 60 --path . res://tools/tests/test_road_bot.tscn
 
 const PLAN := ["clot_shards", "leech_bolt", "clot_shards", "leech_bolt", "open_vein", "clot_shards", "leech_bolt", "open_vein"]
@@ -20,7 +21,7 @@ var kills := 0
 var _zone := ""
 
 func _init() -> void:
-	watchdog_s = 880.0
+	watchdog_s = 1480.0
 
 func run() -> void:
 	w = await make_world()
@@ -37,16 +38,8 @@ func run() -> void:
 	await go(Vector3(12, 0, 0))
 	await go(Vector3(23, 0, -9))
 	await go(Vector3(23, 0, -30))
-	# Drift Road: along its centre line, both cellars and the cairn on the way.
-	for i in range(1, drift.centre.size()):
-		var c: Array = drift.centre[i]
-		var p := Vector3(c[0], 0, c[1])
-		for door: Dictionary in drift.cellar_doors:
-			if Overworld._flat_dist(p, Vector3(door.at.x, 0, door.at.y)) < 30.0 and not report.has(door.id):
-				await cellar(str(door.id), Vector3(door.at.x, 0, door.at.y))
-		if Overworld._flat_dist(p, Vector3(drift.event.at.x, 0, drift.event.at.y)) < 3.0:
-			await cairn(Vector3(drift.event.at.x, 0, drift.event.at.y))
-		await go(p)
+	# Drift Road: the full clear (M4e: every spur out and back, the shore loop, both cellars and the cairn on the way).
+	await walk_route(route(drift, true))
 	# Blackpine Wood: from the bridge to its waypoint.
 	for i in range(1, wood.centre.size()):
 		var c: Array = wood.centre[i]
@@ -85,6 +78,56 @@ func run() -> void:
 	var drift_min := (float(report.drift_road.out_t) - float(report.drift_road.in_t)) / 60.0
 	check(drift_min >= 3.0 and drift_min <= 15.0, "Drift Road took %.1f min of game time (§7: a 5-6 min clear; the bot also did 2 cellars and the cairn)" % drift_min)
 	check(menu_open and w.current.zone_id == "saltwick" and hero.alive, "from Blackpine Wood's waypoint the menu took it home to Saltwick Hold")
+	await _main_only(drift, wood, drift_min, int(report.drift_road.out_level), lvl_at_wp)
+
+## M4e (roadmap M4E plan §2 rule 10, §5.2 S2): the second style, a new hero on Drift Road's main road only (no spur, no
+## loop, no cellar, no cairn), gate to bridge. It reports its time and level against the full clear's: shorter, and the
+## same level or lower (the plan's estimate: about 4-4.5 min against 6-7, about a level lower by Skarrow).
+func _main_only(drift: ZoneLayout, wood: ZoneLayout, full_min: float, full_level: int, full_wp_level: int) -> void:
+	w.queue_free()
+	await frames(3)
+	w = await make_world()
+	hero = w.player
+	hero.leveled.connect(func(_l: int) -> void: _place())
+	placed = 0
+	var t0 := game_t
+	await go(Vector3(12, 0, 0))
+	await go(Vector3(23, 0, -9))
+	await go(Vector3(23, 0, -30))
+	var in_t := game_t
+	await walk_route(route(drift, false))
+	await go(Vector3(-38, 0, -500))
+	var main_min := (game_t - in_t) / 60.0
+	var drift_level := hero.state.level
+	print("ROAD BOT, main road only: Drift Road %.1f min, level %d (the full clear: %.1f min, level %d); %d deaths" % [main_min, drift_level, full_min, full_level, w.deaths])
+	check(w.current.zone_id == "blackpine" or Overworld._flat_dist(hero.global_position, Vector3(-38, 0, -500)) < 6.0, "main road only: the bot walked Drift Road from the gate to the bridge")
+	check(main_min < full_min and drift_level <= full_level and drift_level >= 2,
+		"main road only took %.1f min (the full clear %.1f) and left at level %d (the full clear %d)" % [main_min, full_min, drift_level, full_level])
+	# M4e S9: on through Blackpine Wood's main road to its waypoint, as the full-clear bot went.
+	var wood_t := game_t
+	for st: Array in route(wood, false):
+		if Overworld._flat_dist(st[1], Vector3(wood.waypoint.x, 0, wood.waypoint.y)) < 20.0:
+			break
+		await go(st[1])
+	await go(Vector3(wood.waypoint.x, 0, wood.waypoint.y + 1.0))
+	print("ROAD BOT, main road only: Blackpine Wood to its waypoint %.1f min, level %d there (the full clear: %d)" % [(game_t - wood_t) / 60.0, hero.state.level, full_wp_level])
+	check(Overworld._flat_dist(hero.global_position, Vector3(wood.waypoint.x, 0, wood.waypoint.y)) < 4.0 and hero.state.level <= full_wp_level,
+		"main road only, end to end: at Blackpine Wood's waypoint at level %d (the full clear %d)" % [hero.state.level, full_wp_level])
+
+## The layout's route (ZoneLayout.route): "full" or "main"; Vector2 steps become points on the ground.
+static func route(lay: ZoneLayout, full: bool) -> Array:
+	return lay.route("full" if full else "main").map(func(st: Array) -> Array: return [st[0], Vector3((st[1] as Vector2).x, 0, (st[1] as Vector2).y), st[2]])
+
+func walk_route(steps: Array) -> void:
+	for st: Array in steps:
+		match str(st[0]):
+			"go":
+				await go(st[1])
+			"cellar":
+				if not report.has(str(st[2])):
+					await cellar(str(st[2]), st[1])
+			"event":
+				await cairn(st[1])
 
 func _place() -> void:
 	var st := hero.state

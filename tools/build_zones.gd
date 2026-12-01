@@ -69,6 +69,14 @@ func _build_zone(zid: String, z: Dictionary, lay: ZoneLayout) -> void:
 		if not caps.has(e.id):
 			push_error("build_zones: %s: no cap found for edge %s" % [zid, e.id])
 			_failed = true
+	# M4e: walls round each island (solid ground inside the walk; the loops go round it).
+	for k in lay.islands.size():
+		var isl: PackedVector2Array = lay.islands[k]
+		for i in isl.size():
+			var a: Vector2 = isl[i]
+			var b: Vector2 = isl[(i + 1) % isl.size()]
+			if a.distance_to(b) > 0.05:
+				_wall(region, "Island%d_%03d" % [k, i], a, b)
 	# Obstacles on the ground, huts and houses.
 	for i in lay.obstacles.size():
 		var o: Dictionary = lay.obstacles[i]
@@ -170,6 +178,8 @@ func _build_zone(zid: String, z: Dictionary, lay: ZoneLayout) -> void:
 		_marker(places, "Door_" + c.id, c.at, {"cellar": c.id, "out": c.out})
 	if not lay.event.is_empty():
 		_marker(places, "Event", lay.event.at, {"event": lay.event.id})
+	for c: Dictionary in lay.caches:
+		_marker(places, "Cache_" + str(c.id), c.at, {"kind": "cache", "cache": c.id})     # M4e (D6)
 	for p: Dictionary in lay.places:
 		var meta := {"kind": p.kind}
 		for k: String in p:
@@ -189,8 +199,21 @@ func _build_zone(zid: String, z: Dictionary, lay: ZoneLayout) -> void:
 		m.set_meta("minion_affix", p.get("minion_affix", ""))
 		m.set_meta("title", p.get("title", ""))
 		m.set_meta("progress", lay.progress(p.at))
+		if p.has("path"):
+			m.set_meta("path", p.path)                 # M4e: which path's stations it stands on (0: the main road)
+	if lay.multi_path():
+		_bake_ground(zone, lay)
 	var out := "res://scenes/zones/%s.tscn" % zid
 	_save(zone, out)
+
+## M4e: the zone's baked ground (ZoneLayout.bake_ground()), stored on the zone for the snow shader: meta "ground" (RGBA8,
+## deflated, base64), "ground_box" (Rect2), "ground_size" (Vector2i).
+func _bake_ground(zone: Node, lay: ZoneLayout) -> void:
+	var g := lay.bake_ground()
+	zone.set_meta("ground", Marshalls.raw_to_base64((g.data as PackedByteArray).compress(FileAccess.COMPRESSION_DEFLATE)))
+	zone.set_meta("ground_box", g.box)
+	zone.set_meta("ground_size", g.size)
+	print("build_zones: %s: ground baked, %d x %d texels" % [lay.id, (g.size as Vector2i).x, (g.size as Vector2i).y])
 
 ## Saltwick's houses, props and fire ring (as M2's builder, from the town's rows).
 func _town_colliders(region: Node, lay: ZoneLayout) -> void:

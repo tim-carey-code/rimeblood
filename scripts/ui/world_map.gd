@@ -9,6 +9,7 @@ extends CanvasLayer
 ## The corner map shows the button under it.
 
 const CELL := 4.0
+const _SHAPE := preload("res://scripts/world/zones/zone_shape.gd")
 const EXPLORE_M := 18.0
 const MINI := Vector2(280, 280)
 const MINI_SPAN := 110.0               ## metres across the corner map
@@ -81,10 +82,16 @@ func grid(zone_id: String) -> Dictionary:
 	var img := Image.create(size.x, size.y, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
 	var expanded: PackedVector2Array = Geometry2D.offset_polygon(walk, 1.0)[0]
+	var islands: Array = z.layout.islands     # M4e: solid ground inside the walk is not drawn as ground
 	for j in size.y:
 		for i in size.x:
 			var c := box.position + Vector2(i + 0.5, j + 0.5) * CELL
-			mask[j * size.x + i] = 1 if Geometry2D.is_point_in_polygon(c, expanded) else 0
+			var on := Geometry2D.is_point_in_polygon(c, expanded)
+			if on and not islands.is_empty():
+				for isl: PackedVector2Array in islands:
+					if Geometry2D.is_point_in_polygon(c, isl) and _SHAPE.edge_distance(c, isl) > 1.0:
+						on = false
+			mask[j * size.x + i] = 1 if on else 0
 	var g := {"origin": box.position, "size": size, "walk": mask}
 	_grid[zone_id] = g
 	_img[zone_id] = img
@@ -100,6 +107,14 @@ func _bits(zone_id: String) -> PackedByteArray:
 	var g: Dictionary = _grid[zone_id]
 	var n := ceili((g.size as Vector2i).x * (g.size as Vector2i).y / 8.0)
 	var b: PackedByteArray = st.explored.get(zone_id, PackedByteArray())
+	# M4e (save v6): the bits were laid on the grid the save names; if the zone's ground has moved since, each explored
+	# cell moves to the cell under the same place in the world (a v5 save's grids are frozen: data/world/map_grids_v5.json).
+	var now := [(g.origin as Vector2).x, (g.origin as Vector2).y, (g.size as Vector2i).x, (g.size as Vector2i).y]
+	var was: Array = st.explored_grid.get(zone_id, [])
+	if not b.is_empty() and was.size() == 4 and not same_grid(was, now):
+		b = remap_bits(b, was, now)
+		st.explored[zone_id] = b
+	st.explored_grid[zone_id] = now
 	if b.size() != n:
 		var nb := PackedByteArray()
 		nb.resize(n)
@@ -108,6 +123,31 @@ func _bits(zone_id: String) -> PackedByteArray:
 		b = nb
 		st.explored[zone_id] = b
 	return b
+
+static func same_grid(a: Array, b: Array) -> bool:
+	return a.size() == 4 and b.size() == 4 and absf(float(a[0]) - float(b[0])) < 0.01 and absf(float(a[1]) - float(b[1])) < 0.01 \
+			and int(a[2]) == int(b[2]) and int(a[3]) == int(b[3])
+
+## Explored bits laid on grid `was` ([origin x, origin z, cells x, cells z]) moved onto grid `now` by world position:
+## each explored cell's centre marks the new cell it falls in. Cells off the new grid are dropped.
+static func remap_bits(b: PackedByteArray, was: Array, now: Array) -> PackedByteArray:
+	var wo := Vector2(float(was[0]), float(was[1]))
+	var ws := Vector2i(int(was[2]), int(was[3]))
+	var no := Vector2(float(now[0]), float(now[1]))
+	var ns := Vector2i(int(now[2]), int(now[3]))
+	var out := PackedByteArray()
+	out.resize(ceili(ns.x * ns.y / 8.0))
+	for k in mini(ws.x * ws.y, b.size() * 8):
+		if not _bit(b, k):
+			continue
+		var c := wo + Vector2(k % ws.x + 0.5, k / ws.x + 0.5) * CELL
+		var i := floori((c.x - no.x) / CELL)
+		var j := floori((c.y - no.y) / CELL)
+		if i < 0 or j < 0 or i >= ns.x or j >= ns.y:
+			continue
+		var nk := j * ns.x + i
+		out[nk >> 3] = out[nk >> 3] | (1 << (nk & 7))
+	return out
 
 static func _bit(b: PackedByteArray, k: int) -> bool:
 	return (b[k >> 3] >> (k & 7)) & 1 == 1

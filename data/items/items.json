@@ -92,7 +92,8 @@
 		"mini_boss": {"picks": 5, "nodrop": 0, "gold": 15, "potion": 5, "equipment": 70, "cinder": 6, "gem": 4},
 		"act_boss": {"picks": 7, "nodrop": 0, "gold": 10, "potion": 5,  "equipment": 72, "cinder": 8, "gem": 5},
 		"chest":    {"picks": 1, "nodrop": 40, "gold": 30, "potion": 10, "equipment": 18, "cinder": 1, "gem": 1},
-		"cellar":   {"picks": 2, "nodrop": 0,  "gold": 30, "potion": 10, "equipment": 55, "cinder": 3, "gem": 2}
+		"cellar":   {"picks": 2, "nodrop": 0,  "gold": 30, "potion": 10, "equipment": 55, "cinder": 3, "gem": 2},
+		"cache":   {"picks": 1, "nodrop": 0,  "gold": 30, "potion": 10, "equipment": 55, "cinder": 3, "gem": 2}
 	},
 	"gold": {"per_level": 4, "spread": 0.5, "mult": {"normal": 1, "minion": 1, "champion": 2, "unique": 3, "boss": 5}},
 	"potions": {"fireside_plain": 0.03, "fireside_full": 0.005, "blood_share": 0.5},

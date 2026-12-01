@@ -12,13 +12,24 @@ const GATE := [[23.0, -28.0, 4.0], [23.0, -36.0, 4.0], [23.0, -44.0, 4.0]]
 
 ## The square's walkable ground with its east side opened into the market (x 9-31) and the gate lane (x 19-27).
 ## The first 13 points keep the square's order (the cliff fence is drawn along points 4-12, as in M2).
+## M4e S7 (roadmap M4E_REGION1_PLAN.md §3.1): the two corners where the gate lane meets the market are chamfered by 1.5 m
+## (the bench hero's stuck corner, never cut), and the overlook road ends in the Watch Ledge, about 16 x 10 m over the
+## glacier, with a cold signal beacon on it.
 const WALK := [
 	Vector2(31.0, 9.0), Vector2(-9.0, 9.0), Vector2(-9.0, -9.0), Vector2(-3.6, -9.0),
 	Vector2(-3.8, -18.0), Vector2(-2.8, -28.0), Vector2(-4.0, -38.0), Vector2(-2.9, -48.0),
-	Vector2(-6.0, -53.0), Vector2(-7.0, -59.0), Vector2(-5.0, -63.5), Vector2(-0.5, -64.5), Vector2(3.2, -62.5),
-	Vector2(3.6, -56.0), Vector2(3.8, -48.0), Vector2(4.4, -38.0), Vector2(3.6, -28.0), Vector2(4.0, -18.0),
-	Vector2(3.6, -9.0), Vector2(19.0, -9.0), Vector2(19.0, -44.0), Vector2(27.0, -44.0), Vector2(27.0, -9.0), Vector2(31.0, -9.0),
+	Vector2(-6.0, -53.0), Vector2(-7.5, -59.5), Vector2(-6.0, -64.2), Vector2(-0.5, -65.5), Vector2(5.5, -65.0),
+	Vector2(8.6, -61.5), Vector2(8.4, -55.5), Vector2(3.8, -48.0), Vector2(4.4, -38.0), Vector2(3.6, -28.0), Vector2(4.0, -18.0),
+	Vector2(3.6, -9.0), Vector2(17.5, -9.0), Vector2(19.0, -10.5), Vector2(19.0, -44.0), Vector2(27.0, -44.0), Vector2(27.0, -10.5),
+	Vector2(28.5, -9.0), Vector2(31.0, -9.0),
 ]
+## The Watch Ledge's cold signal beacon (unlit: the great fire stays the town's only open flame).
+const BEACON := Vector2(1.5, -61.0)
+## The Bore's plot (GAME_PLAN.md §8, for M5): fenced, snowed over, not walkable in M4e. x 30-44, z -34 to -14.
+const BORE_PLOT := Rect2(30.0, -34.0, 14.0, 20.0)
+## The whale-rib gate over the lane, facing Drift Road: the ribs' feet stand just outside the lane's walls.
+const WHALE_GATE := Vector2(23.0, -28.0)
+const WHALE_GATE_FEET := [Vector2(18.2, -28.0), Vector2(27.8, -28.0)]
 const SHELF := SQ.SHELF
 const EDGE_FROM := SQ.EDGE_FROM
 const EDGE_TO := SQ.EDGE_TO
@@ -50,13 +61,36 @@ const PROPS := [
 	["nature/rock_tallA", 6.2, -24.0, 20.0, 3.0, Vector3.ZERO],
 	["nature/rock_tallB", 6.8, -35.0, 70.0, 3.4, Vector3.ZERO],
 	["nature/rock_tallC", 6.0, -46.0, 140.0, 3.0, Vector3.ZERO],
-	["nature/rock_largeA", 5.6, -58.0, 10.0, 4.0, Vector3.ZERO],
-	["nature/rock_tallA", 7.0, -63.0, 200.0, 4.2, Vector3.ZERO],
+	["nature/rock_largeA", 10.8, -57.0, 10.0, 4.0, Vector3.ZERO],
+	["nature/rock_tallA", 11.2, -63.0, 200.0, 4.2, Vector3.ZERO],
 	["nature/stone_tallA", -1.2, -34.0, 0.0, 1.6, Vector3(1.0, 1.4, 1.0)],
 	["nature/log_stack", 29.0, 4.0, 0.0, 3.0, Vector3(1.4, 1.1, 2.2)],
 	["town/stall-bench", 14.0, -7.0, 0.0, 2.4, Vector3(2.4, 0.9, 0.9)],
 	["town/fence", 17.8, -30.0, 90.0, 3.0, Vector3.ZERO],
 	["town/fence", 28.2, -30.0, 90.0, 3.0, Vector3.ZERO],
+	# M4e S7: the Watch Ledge's beacon (grey placeholder: a stone base and its iron basket come with the kit).
+	["nature/stone_tallA", 1.5, -61.0, 0.0, 2.2, Vector3(1.4, 2.4, 1.4)],
+	# M4e S7: the Bore plot's fence (BORE_PLOT; grey placeholders, off the walk: no colliders).
+	["town/fence", 31.75, -34.0, 0.0, 3.0, Vector3.ZERO],
+	["town/fence", 31.75, -14.0, 0.0, 3.0, Vector3.ZERO],
+	["town/fence", 35.25, -34.0, 0.0, 3.0, Vector3.ZERO],
+	["town/fence", 35.25, -14.0, 0.0, 3.0, Vector3.ZERO],
+	["town/fence", 38.75, -34.0, 0.0, 3.0, Vector3.ZERO],
+	["town/fence", 38.75, -14.0, 0.0, 3.0, Vector3.ZERO],
+	["town/fence", 42.25, -34.0, 0.0, 3.0, Vector3.ZERO],
+	["town/fence", 42.25, -14.0, 0.0, 3.0, Vector3.ZERO],
+	["town/fence", 30.0, -32.25, 90.0, 3.0, Vector3.ZERO],
+	["town/fence", 44.0, -32.25, 90.0, 3.0, Vector3.ZERO],
+	["town/fence", 30.0, -28.75, 90.0, 3.0, Vector3.ZERO],
+	["town/fence", 44.0, -28.75, 90.0, 3.0, Vector3.ZERO],
+	["town/fence", 30.0, -25.25, 90.0, 3.0, Vector3.ZERO],
+	["town/fence", 44.0, -25.25, 90.0, 3.0, Vector3.ZERO],
+	["town/fence", 30.0, -21.75, 90.0, 3.0, Vector3.ZERO],
+	["town/fence", 44.0, -21.75, 90.0, 3.0, Vector3.ZERO],
+	["town/fence", 30.0, -18.25, 90.0, 3.0, Vector3.ZERO],
+	["town/fence", 44.0, -18.25, 90.0, 3.0, Vector3.ZERO],
+	["town/fence", 30.0, -14.75, 90.0, 3.0, Vector3.ZERO],
+	["town/fence", 44.0, -14.75, 90.0, 3.0, Vector3.ZERO],
 ]
 const PACKS := []
 const VALLEY_Y := SQ.VALLEY_Y
@@ -137,6 +171,8 @@ static func pines() -> Array:
 				continue
 			if Geometry2D.is_point_in_polygon(p, walk_poly) or edge_distance(p, WALK) < 3.0:
 				continue
+			if BORE_PLOT.grow(1.5).has_point(p):
+				continue                  # M4e: the Bore's plot is snowed over, not wooded
 			var clear := true
 			for h: Array in HOUSES:
 				if house_rect(h).grow(1.8).has_point(p):

@@ -5,7 +5,7 @@ extends Node
 ## Silent; the owner's save is never touched. Run under Xvfb with software Vulkan, frames outside the repo:
 ##   env -u WAYLAND_DISPLAY VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json \
 ##     xvfb-run -a -s "-screen 0 1280x720x24" godot --display-driver x11 --audio-driver Dummy --resolution 1280x720 \
-##     --path . res://tools/capture/capture_m1b.tscn -- out=$HOME/.cache/openclaw/project-scratch/rimeblood-capture
+##     --path . res://tools/capture/capture_m1b.tscn -- out=$HOME/.cache/rimeblood-agents/scratch/rimeblood-capture
 
 var out_dir := ""
 var strip: Strip

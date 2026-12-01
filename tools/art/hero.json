@@ -1,5 +1,5 @@
 {
- "_comment": "The Leechwright (M3). Sources are paths under the downloads folder (RIMEBLOOD_DOWNLOADS, default ~/.local/share/openclaw/rimeblood/downloads). Clips: game name <- source clip. Colours are linear RGB. Material slot names are what the game tints (coat, gloves, boots, belt) or leaves fixed. M4b: mixamo_clips come from the owner's Mixamo downloads (mixamo_dir, or RIMEBLOOD_MIXAMO), retargeted through mixamo_bonemap; in_place keeps the hips over the feet (the game moves the hero); they are never committed raw.",
+ "_comment": "The Leechwright (M3). Sources are paths under the downloads folder (RIMEBLOOD_DOWNLOADS, default ~/.local/share/rimeblood-agents/downloads). Clips: game name <- source clip. Colours are linear RGB. Material slot names are what the game tints (coat, gloves, boots, belt) or leaves fixed. M4b: mixamo_clips come from the owner's Mixamo downloads (mixamo_dir, or RIMEBLOOD_MIXAMO), retargeted through mixamo_bonemap; in_place keeps the hips over the feet (the game moves the hero); they are never committed raw.",
  "body_source": "quaternius_ubc/extracted/Universal Base Characters[Standard]/Base Characters/Godot - UE/Superhero_Male_FullBody.gltf",
  "body_mesh": "SuperHero_Male",
  "drop_objects": [

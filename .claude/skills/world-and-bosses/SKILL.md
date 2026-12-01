@@ -1,0 +1,59 @@
+---
+name: world-and-bosses
+description: Rimeblood's world and gameplay code - zones, edges, cellars and events, the Thaw Barrows generator, the Whiteout clock, the bosses (Sledge-Hound, Skarrow), towns and their NPCs, items, loot, Frozen blocks and the Hearth-Pot, and where the player, combat, crowd and night-look code lives. Load before changing zones, bosses, items or gameplay.
+---
+
+# World, bosses and items
+
+The rules that break silently (the Crowd loop, seeded generators, Frozen rates, town peace, the boss leash, no solids on
+the navmesh) are one line each in `AGENTS.md`; this is the detail and the code map.
+
+## Scenes
+- `scenes/main/strip.tscn`: the M1a strip, **the main scene**. `scenes/main/arena.tscn`: the M0 arena (bench and tests).
+- `scenes/main/square.tscn`: M2's look-test square.
+- `scenes/main/world.tscn` (M4a): the hero, camera and crowd; zones load into it. `scenes/zones/*.tscn`: one per zone,
+  cellar and Barrows floor. How each is generated: "Baked files" in `AGENTS.md`.
+
+## Zones (M4a)
+- `scripts/world/overworld.gd`: the world (zone loading, edges, packs, waypoints, cellars, saves); its town portal is
+  `scripts/world/town_portal.gd`.
+- `scripts/world/zone.gd` (one loaded zone), `scripts/world/zone_dressing.gd` (what you see, built in steps),
+  `scripts/world/zone_events.gd` (the two events), `scripts/world/zones/*_layout.gd` (each zone's road, edges, places and
+  packs: one table for the builder and the dressing).
+- Data: `data/world/zones.json` (zones, levels per tier, edges, families, density, events); shown text in
+  `strings/world_en.json`.
+- Towns and NPCs: `systems/items/shared_stash.gd`, `systems/items/healer.gd` (Tova), `systems/items/gambler.gd`
+  (Old Hessa); Brannoc is the smith (`systems/items/vendor.gd`).
+
+## The Thaw Barrows and Skarrow (M4c)
+- `scripts/world/zones/barrow_layout.gd` is the generator (`generate(seed)`); one floor per instance.
+  `scripts/world/zones/gnawing_hall_layout.gd` is the boss room.
+- Skarrow's fight is `scripts/enemies/skarrow.gd`, its numbers `data/bosses/skarrow.json`. The Overworld keeps the
+  hound's brain in `boss_brain` and Skarrow's in `skarrow_brain`.
+- Families: `data/enemies/barrow_kin.tres`, `data/enemies/rimelice.tres`, `data/enemies/skarrow.tres`. Skarrow's model
+  is `tools/art/build_skarrow.py` (`tools/art/skarrow.json`).
+- The Sledge-Hound's chain lash is code-driven: `scripts/enemies/chain_lash.gd`.
+- Both bosses share `scripts/enemies/boss_leash.gd` (`BossLeash`).
+
+## The Whiteout and Frozen loot (M4d)
+- Blackpine's Whiteout clock is `systems/whiteout_clock.gd`, saved with the hero; its numbers are in
+  `data/world/zones.json` "whiteout"; the Overworld applies it.
+- Frozen rates live in `Loot.frozen_rate` (switch `Tuning.frozen_drops`); the Hearth-Pot's Thaw is in
+  `systems/items/hearth_pot.gd`.
+
+## Items
+- Items are data: bases, affixes, Cinders, gems, uniques, Forgings, treasure classes and quality odds in
+  `data/items/items.json`; filter presets in `data/items/filters.json`; shown names in `strings/items_en.json`.
+- `systems/items/` holds Item, Loot, Forging, HearthPot, InventoryGrid, LootFilter and Vendor (the drop roll and the
+  Forging matcher stay seeded: see `AGENTS.md`).
+- Drops on the ground (labels, beams, sounds): `scripts/world/ground_items.gd`.
+- `systems/character_state.gd` is the saved hero (gear, backpack, stash, pot, skill slots); `systems/game_data.gd` loads
+  the JSON tables.
+
+## The rest of the gameplay code
+- `scripts/player/`: `Player` and `LeechwrightSkills`; `scripts/camera/`: the fixed ARPG camera; `scripts/enemies/`:
+  `Enemy` and `EnemyDef`; `scripts/skills/`: the M0 area burst (bench only); `scripts/world/`: `GameWorld` and its
+  `Strip` and `Arena`.
+- `systems/combat/`: projectiles, hit feedback, Open Vein's beam. `systems/crowd/`: Crowd, corpses, mesh merge, the VAT
+  baker and its shader.
+- `systems/look/`: M2's night look (`NightLook`, its shaders, footprints, ambience; values in `Tuning`).

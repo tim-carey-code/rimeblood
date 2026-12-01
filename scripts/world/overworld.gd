@@ -44,7 +44,7 @@ var zones := {}                       ## id -> Zone (in the tree)
 var current: Zone
 var shared := SharedStash.new()
 var shared_path := SharedStash.DEFAULT_PATH
-var memory := {}                      ## zone id -> {"dead": {pack: [idx]}, "spawned": {pack: true}, "chest": bool}
+var memory := {}                      ## zone id -> {"dead": {pack: [idx]}, "spawned": {pack: true}, "chest": bool, "caches": {id: true}}
 var fades := 0                        ## times a fade had to cover an edge that was not ready (tests: 0)
 var travels := 0
 var zone_log: Array[String] = []      ## zones entered, in order (tests, the bot)
@@ -131,6 +131,7 @@ func _ready() -> void:
 	var barrows_new := barrows_start and not (save_enabled and load_on_start and FileAccess.file_exists(save_path))
 	if barrows_new:
 		start = "frostgate_mill"
+	warm_layouts()
 	_load_now(start)
 	_set_current(zones[start])
 	auto_spawn = false
@@ -225,7 +226,7 @@ func _add_zone(z: Zone) -> void:
 	$Zones.add_child(z)
 	zones[z.zone_id] = z
 	if not memory.has(z.zone_id):
-		memory[z.zone_id] = {"dead": {}, "spawned": {}, "chest": false}
+		memory[z.zone_id] = {"dead": {}, "spawned": {}, "chest": false, "caches": {}}
 	memory[z.zone_id].spawned = {}
 	var order := ["saltwick", "drift_road", "blackpine", "frostgate_mill"].find(z.zone_id)
 	z.begin_dressing(self, -0.03 * maxi(0, order))
@@ -280,9 +281,19 @@ func _set_current(z: Zone) -> void:
 ## A town (or the relit mill) entered becomes where a town portal goes.
 func _note_town(z: Zone) -> void:
 	if player and player.state and portal:
-		player.in_town = portal.is_town_zone(z) and not in_cellar()
+		player.in_town = in_town_at(z, player.global_position)
 		if player.in_town:
 			player.state.last_town = z.zone_id
+
+## Relighting the mill makes its yard peaceful, not the monster-filled climb outside it.
+## This boundary covers Edda, the stash, fire and Barrow Door but ends before climb packs.
+func in_town_at(z: Zone, at: Vector3) -> bool:
+	if z == null or in_cellar() or not portal.is_town_zone(z):
+		return false
+	if z.zone_id == "frostgate_mill":
+		var yard := z.place("Boss")
+		return yard != null and _xz(at).distance_to(_xz(yard.global_position)) <= 35.0
+	return true
 
 ## The neighbours of the start zone, in at once when the hero starts next to an edge (never in normal play).
 func _open_neighbours_now() -> void:
@@ -353,6 +364,13 @@ func _tick_loads() -> void:
 		_pending_open.erase(id)
 		return
 
+## M4e: every outdoor and town zone's layout worked out before the world starts (Zone.layout_for): a zone streaming in at
+## an edge then only reads it. About 60-100 ms once, at start.
+func warm_layouts() -> void:
+	for zid: String in GameData.world().zones:
+		if str(GameData.zone(zid).get("kind", "")) in ["town", "outdoor", "stronghold"]:
+			Zone.layout_for(zid).warm()
+
 ## Opens the edges between a zone that is in and every loaded neighbour.
 func _join(z: Zone) -> void:
 	for e in z.edge_markers():
@@ -374,6 +392,9 @@ func _tick_edges() -> void:
 			if z != current and not z.is_cellar() and z.contains(player.global_position):
 				_set_current(z)
 				break
+	# The mill's yard and hostile climb share a zone; crossing the safe-yard boundary
+	# must update combat state even when no zone edge was crossed.
+	_note_town(current)
 	# Load ahead, fade if the hero is at an edge that is not ready, free what is far behind.
 	var waiting := false
 	for e in current.edge_markers():
@@ -784,6 +805,27 @@ func _leave_cellar_silently() -> void:
 		current = zones.get(str(_cellar_return.get("zone", "")))
 	_cellar_return = {}
 
+## M4e (D6): a cache at a dead end: once per area reset, the "cache" treasure class (the cellar chest's row at 1 pick) at
+## the monster level of its place on the road.
+func open_cache(m: Marker3D) -> void:
+	if m == null:
+		return
+	var mem: Dictionary = memory[current.zone_id]
+	if not mem.has("caches"):
+		mem["caches"] = {}
+	var cid := str(m.get_meta("cache", m.name))
+	if (mem.caches as Dictionary).has(cid):
+		if hud:
+			hud.show_message(GameData.text("msg_chest_empty"))
+		return
+	mem.caches[cid] = true
+	ui_sound("ui_chest_open")
+	var lvl := current.monster_level(current.layout.progress(Vector2(m.global_position.x, m.global_position.z)), Tuning.world_tier + 1)
+	var drops := Loot.roll_source("cache", lvl, "normal", player.state.mod("magic_find"), loot_rng, frozen_chance("normal"))
+	scatter(drops, m.global_position + Vector3(0, 0, 1.2))
+	if hud:
+		hud.show_message(GameData.text("msg_cache"))
+
 ## The cellar's chest: once per area reset, the "cellar" treasure class at the cellar's monster level.
 func open_cellar_chest() -> void:
 	var mem: Dictionary = memory[current.zone_id]
@@ -936,6 +978,7 @@ func use(what: Dictionary) -> bool:
 		"stash": open_stash()
 		"chest": open_chest()
 		"cellar_chest": open_cellar_chest()
+		"cache": open_cache(what.marker as Marker3D)
 		"brannoc", "tova", "hessa", "edda": open_keeper(str(what.kind))
 		"relight": relight_mill()
 		"barrow_door", "stair_up", "stair_down", "hall_door": use_stair(what.marker as Marker3D)
@@ -975,7 +1018,7 @@ func interact_point(_p: Vector3) -> bool:
 
 const HINTS := {"fire": "msg_rest_hint", "chest": "hint_chest", "stash": "hint_stash", "brannoc": "hint_brannoc",
 	"item": "hint_pickup", "tova": "hint_tova", "hessa": "hint_hessa", "waypoint": "hint_waypoint",
-	"cellar_door": "hint_cellar", "cellar_exit": "hint_cellar_exit", "cellar_chest": "hint_chest", "event": "hint_event",
+	"cellar_door": "hint_cellar", "cellar_exit": "hint_cellar_exit", "cellar_chest": "hint_chest", "cache": "hint_chest", "event": "hint_event",
 	"relight": "hint_relight", "edda": "hint_edda", "barrow_door": "hint_barrow_door", "stair_up": "hint_stair_up",
 	"stair_down": "hint_stair_down", "hall_door": "hint_hall_door", "portal": "hint_portal", "portal_town": "hint_portal_town"}
 
@@ -1007,7 +1050,7 @@ func reset_area() -> void:
 	projectiles.clear()
 	_spawn_queue.clear()
 	for zid: String in memory:
-		memory[zid] = {"dead": {}, "spawned": {}, "chest": false}
+		memory[zid] = {"dead": {}, "spawned": {}, "chest": false, "caches": {}}
 	if events:
 		events.reset()
 

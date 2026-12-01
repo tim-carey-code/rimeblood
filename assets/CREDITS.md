@@ -25,7 +25,7 @@ Generated from the above (not third-party files themselves): `assets/vat/*.res`,
 `manifest.json`), written by the Blender pipeline in `tools/art/` from the Quaternius packs above (the gear models and
 icons are modelled by script in this repo, no third-party mesh). AI-made files: listed below and in [AI_ASSETS.md](AI_ASSETS.md) (M4a). `assets/art/props/ward_banner.glb` is modelled by `tools/art/build_banner.py` (no third-party mesh). They are committed on purpose (see `AGENTS.md`, "Baked files").
 
-Downloaded archives are kept outside the repo, in `~/.local/share/openclaw/rimeblood/downloads/`.
+Downloaded archives are kept outside the repo, in `~/.local/share/rimeblood-agents/downloads/`.
 
 Made in this repo (not third-party): `assets/sounds/drop_*.wav`, the placeholder drop sounds, synthesised in
 code by `tools/gen_sounds.py` (deterministic; no recordings or samples). Item icons are drawn in code
@@ -35,7 +35,7 @@ code by `tools/gen_sounds.py` (deterministic; no recordings or samples). Item ic
 
 The owner downloaded three Kenney packs on 2026-11-28 (each zip's `License.txt`: CC0 1.0; the three pages below
 were checked with a plain fetch). Only the files the game uses are in the repo, each pack's licence beside them;
-the zips stay in `~/.local/share/openclaw/rimeblood/downloads/`. Which slot uses which file: [docs/SOUNDS.md](../docs/SOUNDS.md).
+the zips stay in `~/.local/share/rimeblood-agents/downloads/`. Which slot uses which file: [docs/SOUNDS.md](../docs/SOUNDS.md).
 
 | File | Pack | Author | Source | Licence | Date |
 |---|---|---|---|---|---|

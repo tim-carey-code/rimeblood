@@ -1,7 +1,7 @@
 extends ZoneLayout
 ## Frostgate Mill (GAME_PLAN.md §2: a stronghold, level 7; §7: 60 trash and the Sledge-Hound, about 4 minutes): a frozen
-## watermill at the end of a short climb from Blackpine Wood's pass. The road (about 110 m, black pines close on both
-## sides) carries the trash; it opens into the mill yard (about 40 x 60 m), where the hound waits harnessed to its
+## watermill at the end of a short climb from Blackpine Wood's pass. The climb (M4e: about 130 m, a switchback round a rock
+## rib with the Millrace gorge below and the Sluice spur over it; 50 trash, the spur 10) carries the trash; it opens into the mill yard (about 40 x 60 m), where the hound waits harnessed to its
 ## sledge of corpses, round the mill's great fire, cold. The millrace crosses the yard frozen (walkable ice); the mill
 ## house and its wheel stand on the yard's east side. Kill the hound and relight the fire: the waypoint wakes, the yard
 ## becomes a second town (Edda the miller heals and sells draughts; a stash) and the hero gets a quest skill point.
@@ -30,12 +30,31 @@ func _init() -> void:
 	kind = "stronghold"
 	mood = "wood"
 	seed_value = 7307
+	# M4e (roadmap M4E_REGION1_PLAN.md §3.4): a switchback climb round a rock rib (two bends; the last one faces the yard,
+	# so the wheel comes into view as you turn), the Millrace gorge below on the left, and the Sluice spur to a ledge
+	# over it. The yard (from (-96, -1018) on) is unchanged.
 	centre = PASS.duplicate(true) + [
-		[-100.5, -935.0, 6.0], [-103.0, -955.0, 9.0], [-101.0, -978.0, 10.0], [-97.0, -1000.0, 9.0], [-96.0, -1018.0, 12.0],
+		[-101.0, -935.0, 6.5], [-107.0, -948.0, 7.5], [-115.0, -960.0, 8.0], [-117.0, -973.0, 8.0], [-111.0, -985.0, 8.0],
+		[-100.0, -993.0, 8.0], [-91.0, -1002.0, 8.5], [-89.0, -1011.0, 9.5], [-93.0, -1019.0, 12.0],
 		[-95.0, -1034.0, 19.0], [-95.0, -1052.0, 21.0], [-95.0, -1068.0, 20.0], [-95.0, -1082.0, 14.0], [-95.0, -1090.0, 8.0],
 	]
-	walk = S.corridor(centre)
-	shoulder = S.corridor(centre, 24.0)
+	paths = [
+		{"id": "sluice", "kind": "spur", "trash": 10, "centre": [[-116.0, -967.0, 4.5], [-132.0, -972.0, 4.5], [-145.0, -979.0, 4.5]]},
+	]
+	clearings = [{"at": Vector2(-147.0, -980.0), "r": 6.5}]    # the sluice ledge
+	caches = [{"id": "sluice", "at": Vector2(-149.0, -983.0)}]  # M4e S8 (D6): on the ledge (the miller's ledger waits for the owner's words)
+	shoulder_extra = 24.0
+	merge_paths()
+	# The rock rib inside the switchback (no path goes round it: it is the bend's inside, rock to the walk's edge).
+	splat.append({"kind": "rock", "poly": PackedVector2Array([Vector2(-104, -956), Vector2(-110, -964), Vector2(-106, -976),
+			Vector2(-97, -986), Vector2(-91, -985), Vector2(-96, -972)])})
+	var gorge := PackedVector2Array([Vector2(-127, -925), Vector2(-131, -945), Vector2(-133, -958), Vector2(-154, -962),
+			Vector2(-155, -998), Vector2(-132, -1003), Vector2(-129, -1034), Vector2(-190, -1034), Vector2(-190, -925)])
+	var clear := S._largest(S.offset(walk, 3.0))
+	for q: PackedVector2Array in Geometry2D.clip_polygons(gorge, clear):
+		if not Geometry2D.is_polygon_clockwise(q) and absf(S.area(q)) > 50.0:
+			drops.append({"kind": "gorge", "poly": q})
+	lanterns = [Vector2(-116.0, -967.0), Vector2(-90.0, -1007.0)]
 	edges = [
 		{"id": "frostgate_pass", "to": "blackpine", "at": Vector2(-99, -915), "out": Vector2(0.5, 8).normalized(), "half": 4.0, "kind": "pass"},
 	]
@@ -62,7 +81,7 @@ func _init() -> void:
 	]
 	streams.append({"a": Vector2(-124.0, -1040.0), "b": Vector2(-66.0, -1040.0), "width": 3.5})
 	# Logs and stones on the climb (walk round them); nothing in the yard, where the hound fights.
-	var spots := S.inside(seed_value + 3, walk, 10, 3.0, 10.0, _keep_clear())
+	var spots := S.inside(seed_value + 3, walk, 10, 3.0, 10.0, _keep_clear() + keep_off_corners(), islands)
 	for i in spots.size():
 		var s: Array = spots[i]
 		if Vector2(s[0], s[1]).distance_to(YARD) < YARD_RADIUS + 4.0:
@@ -71,7 +90,7 @@ func _init() -> void:
 			obstacles.append({"model": "nature/log", "at": Vector2(s[0], s[1]), "rot": s[2], "scale": 3.0, "size": Vector3(3.6, 0.9, 1.0)})
 		else:
 			obstacles.append({"model": "nature/rock_largeA", "at": Vector2(s[0], s[1]), "rot": s[2], "scale": 2.2, "size": Vector3(1.6, 1.4, 1.6)})
-	for s: Array in S.inside(seed_value + 5, walk, 10, 1.0, 8.0, _keep_clear()):
+	for s: Array in S.inside(seed_value + 5, walk, 10, 1.0, 8.0, _keep_clear(), islands):
 		drifts.append(s)
 
 func _keep_clear() -> Array:
@@ -86,5 +105,10 @@ func _keep_clear() -> Array:
 ## The yard stays clear of packs: only the hound fights there.
 func quiet_spots() -> Array:
 	var out := super.quiet_spots()
+	out.append([YARD, YARD_RADIUS])
+	return out
+
+func quiet_spots_paths() -> Array:
+	var out := super.quiet_spots_paths()
 	out.append([YARD, YARD_RADIUS])
 	return out

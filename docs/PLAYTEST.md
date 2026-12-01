@@ -2,6 +2,101 @@
 
 Each milestone ends with something for the owner to run. Newest first.
 
+## M4e S9: the whole run, and the bench (about 90 minutes plus 15)
+
+The road with every M4e layout (S2, S4, S6, S7, S8), still in grey placeholder dressing.
+
+1. **Full run with a new hero**, Saltwick to Skarrow: `tools/play.sh barrows -- fresh` is not it (that starts at the
+   mill); use `tools/play.sh road -- fresh` and play on through the mill and the Barrows. Note your time, your level at
+   the hound and at Skarrow, and your deaths. (The bots: a full clear of Drift Road takes about 5.6 min of game time and
+   leaves at level 5, Blackpine's waypoint at level 6; main road only, 2.7 min, level 4, and level 5 at the waypoint. The
+   bots are not players: nothing is tuned from them.)
+2. **Then the bench, on your PC with Ollama off**: `tools/bench/run_m4a_bench.sh` (realistic). It now walks the main road
+   plus one loop per zone (Drift Road's shore path, Blackpine's Stream walk). Paste the summary back. This run becomes
+   M4e's baseline (D10): the dressing slices (S3, S5, the town's lanterns and smoke) wait for it to pass.
+
+## M4e S8: four cellars and the caches (about 10 minutes)
+
+Plan §3.5 and D6. Each cellar is its own room now: the Salting Shed a long gallery (a cold sea-grey light), the
+Ice-House a round chamber with one shaft of cold light from a roof hatch, the Root Cellar a pillared crypt, the Charcoal
+Kiln a small vault with an ember glow (the one warm cellar). Their props come with the Rimeblood kit. Four caches stand
+at dead ends: at the Salting Shed and by the drowned longhouses on Drift Road's shore path, on Blackpine's Stream walk,
+and on the Mill's Sluice ledge. A cache gives one pick of the cellar chest's loot, once until the areas reset (a rest at
+the town fire). The lore lines (the drovers' tally board, the miller's ledger, the Hollow Pine's post) wait for your
+words (D11).
+
+Visit all four cellars. Does each feel like a different place? Did each cache feel worth the walk?
+
+## M4e S7: Saltwick Hold, the structural part (about 5 minutes)
+
+Plan §3.1. The two corners where the gate lane meets the market are chamfered (where the bench hero used to stick); the
+overlook road ends in the Watch Ledge with a cold beacon (unlit: the great fire stays the only open flame); the Bore's
+plot east of the gate lane is fenced and snowed over (not walkable until M5); a whale-rib arch stands over the gate lane
+(a grey placeholder until the Rimeblood kit). Still to come, with the dressing pass after a passing bench on your PC:
+the small lanterns, chimney smoke, coast props and townsfolk; the beacon's lore line waits for your wording (D11).
+
+```
+tools/play.sh road
+```
+
+Do your errands: fire, stash, Brannoc, Tova, the gate. Under a minute? Press into the lane corners with the stick: do you
+slide out? Walk up to the Watch Ledge: is it worth the walk?
+
+## M4e S6: the Frostgate Mill climb (about 10 minutes)
+
+Plan §3.4. The straight climb from the pass is now a switchback round a rock rib (two bends; the last one turns to face
+the yard), with the Millrace gorge below on the left and the Sluice spur to a ledge over it (10 of the climb's 60 trash).
+The yard is as it was; the water wheel is 1.5x. The built map is `docs/m4e/frostgate_mill.svg`.
+
+```
+tools/play.sh mill           # your M4b slot (save v6)
+tools/play.sh hound_fight    # the yard and the hound, unchanged
+```
+
+Climb to the hound. Does the wheel come into view on the last bend? Then fight him: does the fight feel the same as before?
+
+## M4e S4: Blackpine Wood laid out again (about 15 minutes)
+
+Plan §3.3. From the bridge: the Stream gate, the Fork (the Logging track with the camp's two huts, or the Stream walk on
+the right beside a frozen stream; they meet at the waypoint, which has not moved), the Root cellar spur (left of the
+camp: a unique and cellar 1), the Hollow Pine loop (left: a clearing on the lip of the Blackwater Ravine with Free the
+Frozen), the Charcoal Pit spur (right: a unique and cellar 2), then the pass. Warm lanterns stand at the junctions and
+guide-rope posts line the main road's edge (grey placeholders; the look comes in S5). The built map is
+`docs/m4e/blackpine.svg`.
+
+```
+tools/play.sh whiteout       # a level 6 hero at the waypoint in the storm, never saved
+```
+
+On the pad, in the storm: take both halves of the Fork and the Hollow Pine loop, find both cellars. Did you ever lose
+the way? Could you tell the main road from a side path in the fog (the lanterns, the posts, the trodden snow)?
+
+## M4e: Region 1 comes alive, S1-S2 (the layout engine and the new Drift Road; about 15-20 minutes)
+
+Plan: `~/.local/share/openclaw/rimeblood/roadmap/M4E_REGION1_PLAN.md` (§3.2, §5.2). The Drift Road is laid out again:
+a main road that turns, the Salting Shed spur (cellar 1), the Wreck Fork (the upper road or the shore loop round a black
+rock bluff), the Whale Strand (the waypoint, moved about 30 m), Cairn Head (Keep the Cairn Lit, a dead end over the sea),
+the Drifts (a 14 m choke) and the Drovers' Camp (the unique and cellar 2). The dressing is still the grey M4a kit: the
+look comes in S3 (after a passing bench on your PC and the Rimeblood kit). The built map is `docs/m4e/drift_road.svg`
+(open it in a browser).
+
+```
+tools/play.sh road           # your M4a slot: it migrates to save v6 and keeps its explored map and waypoints
+tools/play.sh road -- fresh  # or start that slot over
+```
+
+On the pad:
+1. **S1 (optional): your old map.** Load your M4a or M4b hero and open the map on the Drift Road (View / Tab): the ground
+   you had walked before still shows where it is in the world (a spot that is now the rock bluff is not drawn). An open
+   town portal from before still works: using it puts you on walkable ground next to where it was.
+2. **S2: the main road only.** From Saltwick's gate to the bridge on the main road, ignoring every side path. Note the
+   time (the bot takes about 2.6 minutes of game time and leaves at level 4).
+3. **S2: everything.** Take the shore loop at the Wreck Fork (left, by the sea), find both cellars (the Salting Shed
+   spur on the right just past the first bends; the Drovers' Camp on the right after the Drifts) and the cairn (Cairn
+   Head, left, after the Whale Strand). The full clear is about 6 minutes for the bot.
+4. **Questions.** Did the hero stick anywhere (a corner, between a rock and the edge)? Did any click stop on snow that
+   looked walkable? Did a side path feel worth the walk? Was the main road always the obvious way on?
+
 ## UI overhaul: the menu frame, inventory, detail card, compare, shop, stash, Hearth-Pot (S1-S7), the town portal
 
 The menu is one full-screen frame now (`docs/planning/UI_OVERHAUL_SPEC.md`, the look from `UI_STYLE_SHEET.md` with

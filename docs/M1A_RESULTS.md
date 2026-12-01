@@ -154,7 +154,7 @@ Asked of a helper with the files already on disk (no new downloads); full report
 
 - **Quadruped (the Sledge-Hound): YES** (after the owner downloaded the pack, 2026-11-28). Quaternius'
   **Ultimate Animated Animals** (CC0 1.0, per the `License.txt` inside the archive; kept outside the repo in
-  `~/.local/share/openclaw/rimeblood/downloads/quaternius_ultimate_animated_animals/`) has a Wolf (51 bones),
+  `~/.local/share/rimeblood-agents/downloads/quaternius_ultimate_animated_animals/`) has a Wolf (51 bones),
   Husky, Fox and ShibaInu sharing one clip set: `Gallop` (run), `Walk`, `Attack` (bite), `Idle_HitReact1/2`
   (hit), `Death`, `Gallop_Jump` and `Jump_ToIdle` (pounce), `Idle`, `Idle_2`, `Idle_2_HeadLow`, `Eating`. All
   four import into Godot 4.7.2 and every clip moves the skeleton; the Wolf's clips play on the Fox (56 of 56

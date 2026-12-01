@@ -14,7 +14,14 @@ const MIN_W := 0.8
 const SKIP := ["Ground", "Floor", "Snow", "Sea", "Drift", "Stream", "Backdrop", "Cliff", "Sky", "Fog", "Glow", "Light", "Beam", "Flames", "Smoke", "Ice", "Banner", "Cloth",
 	# perf/world-frames: pines, rocks and the road's props are merged into one mesh per 24 m cell; a cell is not one prop.
 	# Those props are checked from the layout they are drawn from (layout_offenders).
-	"/Trees_", "/Rocks_", "/Road_", "/Walls_"]
+	"/Trees_", "/Rocks_", "/Road_", "/Walls_",
+	# M4e: an island's rocks are merged per cell too; the island itself is checked from the layout (layout_offenders).
+	"/Island_",
+	# M4e: guide-rope posts and lantern posts (thin, merged into one mesh) stand just outside the walk; checked from the
+	# layout (layout_offenders).
+	"/Posts", "LanternGlass",
+	# M4e S7: Saltwick's whale-rib arch spans the gate lane overhead; its feet are checked from the layout.
+	"/WhaleGate"]
 ## Allowed on the navmesh on purpose: the town's people, and Saltwick's gate posts (the gate's opening is the way out).
 const ALLOWED := ["Brannoc/", "Tova/", "Hessa/", "Edda/", "Edge_saltwick_gate/"]
 
@@ -41,6 +48,30 @@ static func layout_offenders(w: Node3D, z: Zone) -> Array:
 			if Vector2(q.x - p.x, q.z - p.z).length() < 0.15:
 				out.append({"zone": z.zone_id, "name": "obstacle %d (%s)" % [i, o.get("model", "")], "centre": p})
 				break
+	# M4e: an island (solid rock inside the walk, walled round): its rocks stand inside it, so no point 1 m in from its
+	# edge may be on the navmesh.
+	const S := preload("res://scripts/world/zones/zone_shape.gd")
+	for k in lay.islands.size():
+		var inner: PackedVector2Array = S._largest(S.offset(S.ccw(lay.islands[k]), -1.0))
+		for v: Vector2 in inner:
+			var p := Vector3(v.x, 0.0, v.y)
+			var q := NavigationServer3D.map_get_closest_point(map, p)
+			if Vector2(q.x - p.x, q.z - p.z).length() < 0.15:
+				out.append({"zone": z.zone_id, "name": "island %d at %s" % [k, str(v)], "centre": p})
+				break
+	# M4e S7: the whale-rib gate's feet stand off the walkable ground (the arch passes overhead).
+	var consts: Dictionary = (lay.get_script() as Script).get_script_constant_map()
+	for f: Vector2 in consts.get("WHALE_GATE_FEET", []):
+		var p := Vector3(f.x, 0.0, f.y)
+		var q := NavigationServer3D.map_get_closest_point(map, p)
+		if Vector2(q.x - p.x, q.z - p.z).length() < 0.6:
+			out.append({"zone": z.zone_id, "name": "whale rib foot at %s" % str(f), "centre": p})
+	# M4e: guide-rope posts and junction lanterns stand just off the walkable ground.
+	for p2: Vector2 in lay.guide_posts() + lay.lantern_spots():
+		var p := Vector3(p2.x, 0.0, p2.y)
+		var q := NavigationServer3D.map_get_closest_point(map, p)
+		if Vector2(q.x - p.x, q.z - p.z).length() < 0.15:
+			out.append({"zone": z.zone_id, "name": "post at %s" % str(p2), "centre": p})
 	return out
 
 func _init() -> void:

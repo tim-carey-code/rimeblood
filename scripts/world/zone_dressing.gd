@@ -10,6 +10,7 @@ extends SquareDressing
 ## The work is split into steps (steps()) so a zone loading near an edge can build a few each frame (Zone).
 ## Kenney kits (CC0), re-tinted by M2's prop shader; the look does the work.
 
+const S := preload("res://scripts/world/zones/zone_shape.gd")
 const ICE_COLOR := Color(0.16, 0.24, 0.34)
 const ROCK_MODELS := ["nature/rock_largeA", "nature/rock_largeB", "nature/rock_tallA", "nature/rock_tallB", "nature/stone_tallA"]
 
@@ -47,6 +48,8 @@ func steps(w: Node3D, layout: ZoneLayout) -> Array[Callable]:
 				_fire(fire))
 		out.append(_backdrop)
 		out.append(_town_extras)
+		if consts.has("WHALE_GATE_FEET"):
+			out.append(_whale_gate.bind(consts.WHALE_GATE_FEET))
 		out.append(_banners)
 	elif zl.kind == "cellar":
 		out.append(_make_materials)
@@ -83,15 +86,29 @@ func steps(w: Node3D, layout: ZoneLayout) -> Array[Callable]:
 		out.append(_merged_obstacles)
 		out.append(_drifts)
 		out.append(_streams)
-		if zl.sea_side != 0:
+		if zl.sea_side != 0 or not zl.drops.is_empty():
 			out.append(_sea)
+		if not zl.islands.is_empty():
+			out.append(_islands)
+		if not zl.lanterns.is_empty() or zl.guide_rope:
+			out.append(_wayfinding)
 	if zl.kind == "stronghold":
 		out.append(_mill)
 	out.append(_edges)
 	out.append(_waypoint)
 	out.append(_cellar_doors)
 	out.append(_event_props)
+	if not zl.caches.is_empty():
+		out.append(_caches)
 	return out
+
+## M4e (D6): each cache, a small iron-bound chest in the open at a dead end (grey placeholder until the kit; low, so no
+## collider: you stand at it to open it).
+func _caches() -> void:
+	for c: Dictionary in zl.caches:
+		var at: Vector2 = c.at
+		var chest := _box(self, "Cache_" + str(c.id), Vector3(at.x, 0, at.y), Vector3(1.1, 0.7, 0.75), Color(0.34, 0.23, 0.14))
+		chest.rotation.y = 0.4
 
 func build_all(w: Node3D, layout: ZoneLayout) -> void:
 	for s in steps(w, layout):
@@ -105,21 +122,33 @@ func _ready() -> void:
 
 func _outdoor_ground() -> void:
 	lay = zl
-	var poly := zl.shoulder
-	var idx := Geometry2D.triangulate_polygon(poly)
+	# M4e: no snow over a drop (the ground falls away there: the sea ice shows below).
+	var polys: Array = [zl.shoulder]
+	for d: Dictionary in zl.drops:
+		var next := []
+		for q: PackedVector2Array in polys:
+			var cut := Geometry2D.clip_polygons(q, d.poly)
+			if cut.any(func(r: PackedVector2Array) -> bool: return Geometry2D.is_polygon_clockwise(r)):
+				push_error("ZoneDressing: %s: a drop lies wholly inside the snow; it must reach past the shoulder" % zl.id)
+				next.append(q)
+				continue
+			next.append_array(cut)
+		polys = next
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in range(0, idx.size(), 3):
-		var t: Array[Vector3] = []
-		for k in 3:
-			var v: Vector2 = poly[idx[i + k]]
-			t.append(Vector3(v.x, y_offset, v.y))
-		if (t[1] - t[0]).cross(t[2] - t[0]).y > 0.0:
-			t = [t[0], t[2], t[1]]
-		for v in t:
-			st.set_normal(Vector3.UP)
-			st.set_uv(Vector2(v.x, v.z) * 0.1)
-			st.add_vertex(v)
+	for poly: PackedVector2Array in polys:
+		var idx := Geometry2D.triangulate_polygon(poly)
+		for i in range(0, idx.size(), 3):
+			var t: Array[Vector3] = []
+			for k in 3:
+				var v: Vector2 = poly[idx[i + k]]
+				t.append(Vector3(v.x, y_offset, v.y))
+			if (t[1] - t[0]).cross(t[2] - t[0]).y > 0.0:
+				t = [t[0], t[2], t[1]]
+			for v in t:
+				st.set_normal(Vector3.UP)
+				st.set_uv(Vector2(v.x, v.z) * 0.1)
+				st.add_vertex(v)
 	ground = MeshInstance3D.new()
 	ground.name = "Snow"
 	ground.mesh = st.commit()
@@ -138,8 +167,27 @@ func _outdoor_ground() -> void:
 	ground_material.set_shader_parameter("road_count", road.size())
 	ground_material.set_shader_parameter("road_width", zl.road_width)
 	ground_material.set_shader_parameter("fire_xz", Vector2(9999.0, 9999.0))
+	var gm := ground_map()
+	if gm:
+		var box: Rect2 = get_parent().get_meta("ground_box")
+		ground_material.set_shader_parameter("use_ground_map", true)
+		ground_material.set_shader_parameter("ground_map", gm)
+		ground_material.set_shader_parameter("ground_box", Vector4(box.position.x, box.position.y, 1.0 / box.size.x, 1.0 / box.size.y))
 	ground.material_override = ground_material
 	add_child(ground)
+
+## M4e: the zone's baked ground (tools/build_zones.gd, ZoneLayout.bake_ground()) as a texture, or null (an M4a zone, or
+## a dressing built outside its zone).
+func ground_map() -> ImageTexture:
+	var z := get_parent()
+	if z == null or not z.has_meta("ground"):
+		return null
+	var size: Vector2i = z.get_meta("ground_size")
+	var raw := Marshalls.base64_to_raw(str(z.get_meta("ground"))).decompress(size.x * size.y * 4, FileAccess.COMPRESSION_DEFLATE)
+	if raw.size() != size.x * size.y * 4:
+		push_error("ZoneDressing: %s: the baked ground does not unpack" % zl.id)
+		return null
+	return ImageTexture.create_from_image(Image.create_from_data(size.x, size.y, false, Image.FORMAT_RGBA8, raw))
 
 ## Pines (black and close in Blackpine Wood): merged per cell (perf/world-frames; was a MultiMesh per model per
 ## chunk of 150, each as wide as the zone, so every pine was drawn in every pass wherever the camera was).
@@ -346,17 +394,38 @@ func _sea() -> void:
 	mat.roughness = 0.35
 	mi.material_override = mat
 	mi.position = Vector3(-260.0, -14.0, -260.0)
+	if zl.multi_path() and not zl.drops.is_empty():
+		# M4e: the ice under the drops, 60 m past them (the coast's drops reach in where the corridor's half did not); a
+		# ravine's frozen river lies deeper and darker (Blackpine's Blackwater Ravine, 40 m down).
+		var box := Rect2((zl.drops[0].poly as PackedVector2Array)[0], Vector2.ZERO)
+		for d: Dictionary in zl.drops:
+			for v: Vector2 in (d.poly as PackedVector2Array):
+				box = box.expand(v)
+		box = box.grow(60.0)
+		pm.size = box.size
+		var depth: float = DROP_DEPTH.get(str(zl.drops[0].get("kind", "sea")), 14.0)
+		mi.position = Vector3(box.get_center().x, -depth, box.get_center().y)
+		if str(zl.drops[0].get("kind", "sea")) != "sea":
+			mat.albedo_color = Color(0.13, 0.16, 0.21)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.add_to_group("shadow_floor")             # seen far below the road: the moon's shadow reaches it (NightLook)
+	# Seen far below the road: the moon's shadow reaches it (NightLook). M4e: only the sea ice (14 m down, as M4a's): a
+	# ravine's or gorge's dim river far below needs no shadow, and in its group it would hold the whole zone at the full
+	# 70 m shadow (perf/world-frames' fit).
+	if not zl.multi_path() or str(zl.drops[0].get("kind", "sea")) == "sea":
+		mi.add_to_group("shadow_floor")
 	add_child(mi)
-	# The rock lip along the walk's sea side (the second half of the corridor polygon).
+	# The rock lip along the walk's sea side (the second half of the corridor polygon; M4e: the walk's sides that face a
+	# drop).
 	var n := zl.walk.size() / 2
 	var rng := RandomNumberGenerator.new()
 	rng.seed = zl.seed_value + 99
 	var list := []
-	for i in range(n, zl.walk.size() - 1):
+	var drops := zl.drop_polys()
+	for i in range(0 if zl.multi_path() else n, zl.walk.size() - (0 if zl.multi_path() else 1)):
 		var a: Vector2 = zl.walk[i]
-		var b: Vector2 = zl.walk[i + 1]
+		var b: Vector2 = zl.walk[(i + 1) % zl.walk.size()]
+		if zl.multi_path() and not S.in_any((a + b) * 0.5, drops, 6.0):
+			continue
 		var steps_n := maxi(1, int(a.distance_to(b) / 2.6))
 		var dir := (b - a).normalized()
 		var outv := Vector2(dir.y, -dir.x)
@@ -365,6 +434,108 @@ func _sea() -> void:
 			list.append([p.x, p.y, 0, rng.randf_range(1.4, 2.4), rng.randf() * TAU])
 	for c: Array in _cells_of(list):
 		_merged_cell(["nature/cliff_block_rock"], c[1], c[0], "SeaLip_%d_%d" % [(c[0] as Vector2i).x, (c[0] as Vector2i).y])
+
+## M4e: an island (solid ground inside the walk, that a loop goes round): black rock blocks along its edge and a few
+## inside, merged per cell like the pines. Grey Kenney placeholders until the Rimeblood kit (plan K1/K2).
+const WHEEL_SCALE := 1.5              ## Frostgate Mill's water wheel (M4e: 1.5x)
+const ISLAND_RIM_INSET := 1.8         ## m: the island's edge rocks stand this far inside its walls
+const DROP_DEPTH := {"sea": 14.0, "ravine": 40.0, "gorge": 30.0}   ## m below the road: what lies at the foot of a drop
+
+func _islands() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = zl.seed_value + 77
+	var list := []
+	for isl: PackedVector2Array in zl.islands:
+		# The edge blocks stand just inside the island's walls (none on the walkable ground round it).
+		var rim: PackedVector2Array = S._largest(S.offset(S.ccw(isl), -ISLAND_RIM_INSET))
+		for i in rim.size():
+			var a: Vector2 = rim[i]
+			var b: Vector2 = rim[(i + 1) % rim.size()]
+			var steps_n := maxi(1, int(a.distance_to(b) / 2.0))
+			for k in steps_n:
+				var p := a.lerp(b, (k + rng.randf()) / steps_n)
+				list.append([p.x, p.y, 0, rng.randf_range(1.4, 2.0), rng.randf() * TAU])
+		var box := Rect2(isl[0], Vector2.ZERO)
+		for v in isl:
+			box = box.expand(v)
+		for k in int(absf(S.area(isl)) / 30.0):
+			var p := Vector2(rng.randf_range(box.position.x, box.end.x), rng.randf_range(box.position.y, box.end.y))
+			if S.in_poly(p, isl) and S.edge_distance(p, isl) > 2.0:
+				list.append([p.x, p.y, 0, rng.randf_range(2.2, 3.4), rng.randf() * TAU])
+	if zl.mood == "wood":
+		# A pine stand (Blackpine): close pines over the island, a few rocks at its edge.
+		_pine_materials()
+		var pines := []
+		for isl: PackedVector2Array in zl.islands:
+			var box := Rect2(isl[0], Vector2.ZERO)
+			for v in isl:
+				box = box.expand(v)
+			for k in int(absf(S.area(isl)) / 9.0):
+				var p := Vector2(rng.randf_range(box.position.x, box.end.x), rng.randf_range(box.position.y, box.end.y))
+				if S.in_poly(p, isl) and S.edge_distance(p, isl) > 1.4:
+					pines.append([p.x, p.y, rng.randi_range(0, 5), rng.randf_range(3.6, 6.0), rng.randf() * TAU])
+		for c: Array in _cells_of(pines):
+			_merged_cell(PINE_MODELS, c[1], c[0], "Island_%d_%d_pines" % [(c[0] as Vector2i).x, (c[0] as Vector2i).y])
+		list = list.filter(func(p: Array) -> bool: return rng.randf() < 0.35)
+	for c: Array in _cells_of(list):
+		_merged_cell(["nature/cliff_block_rock"], c[1], c[0], "Island_%d_%d" % [(c[0] as Vector2i).x, (c[0] as Vector2i).y])
+
+## M4e wayfinding (rule 9, rule 13): a warm lantern on a post at each junction (an unshadowed light, kept dimmer than a
+## fire), and in the Whiteout zone guide-rope posts along the main road. The posts are thin (no collider: you brush past
+## them) and merged into one mesh; grey placeholders until the Rimeblood kit (plan K1/K2).
+var lantern_lights: Array[OmniLight3D] = []
+var guide_post_count := 0
+
+func _wayfinding() -> void:
+	var wood := _prop_material(Color(0.20, 0.14, 0.10), 0.0, 0.85, 0.6)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var post := CylinderMesh.new()
+	post.top_radius = 0.09
+	post.bottom_radius = 0.12
+	post.height = 1.5
+	var tall := CylinderMesh.new()
+	tall.top_radius = 0.1
+	tall.bottom_radius = 0.14
+	tall.height = 2.4
+	var any := false
+	for p: Vector2 in zl.guide_posts():
+		st.append_from(post, 0, Transform3D(Basis(), Vector3(p.x, y_offset + 0.75, p.y)))
+		guide_post_count += 1
+		any = true
+	for at: Vector2 in zl.lantern_spots():
+		st.append_from(tall, 0, Transform3D(Basis(), Vector3(at.x, y_offset + 1.2, at.y)))
+		any = true
+		var glow := OmniLight3D.new()
+		glow.name = "Lantern_%d_%d" % [roundi(at.x), roundi(at.y)]
+		glow.light_color = Color(1.0, 0.6, 0.25)
+		glow.light_energy = 1.1
+		glow.omni_range = 6.5
+		glow.shadow_enabled = false
+		glow.position = Vector3(at.x, 2.3, at.y)
+		add_child(glow)
+		lantern_lights.append(glow)
+		var lamp := MeshInstance3D.new()
+		lamp.name = "LanternGlass"
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.28, 0.36, 0.28)
+		lamp.mesh = bm
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(1.0, 0.62, 0.28)
+		m.emission_enabled = true
+		m.emission = Color(1.0, 0.55, 0.2)
+		m.emission_energy_multiplier = 1.4
+		lamp.material_override = m
+		lamp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		lamp.position = Vector3(at.x, 2.25, at.y)
+		add_child(lamp)
+	if any:
+		var mi := MeshInstance3D.new()
+		mi.name = "Posts"
+		mi.mesh = st.commit()
+		mi.material_override = wood
+		add_child(mi)
+
 
 # --- Town extras, cellars, edges, waypoints, doors, events -------------------------------------------
 
@@ -424,6 +595,37 @@ func _town_extras() -> void:
 				glow.position = pos + Vector3(3.0, 1.2, 0.0)
 				holder.add_child(glow)
 
+## M4e S7 (plan §3.1): the whale-rib gate, two great ribs lashed into an arch over the gate lane, their feet just outside
+## its walls. A grey-bone placeholder (bent cylinders merged into one mesh) until the Rimeblood kit's landmark (K2).
+func _whale_gate(feet: Array) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var apex_y := 7.6
+	var mid: Vector2 = ((feet[0] as Vector2) + (feet[1] as Vector2)) * 0.5
+	for f: Vector2 in feet:
+		var pts: Array[Vector3] = []
+		for k in 9:
+			var t := k / 8.0
+			var xz := f.lerp(mid, sin(t * PI * 0.5) * 0.98)
+			pts.append(Vector3(xz.x, apex_y * sin(t * PI * 0.5) + 0.2 * sin(t * PI), xz.y + 0.6 * sin(t * PI)))
+		for k in pts.size() - 1:
+			var a := pts[k]
+			var b := pts[k + 1]
+			var cm := CylinderMesh.new()
+			cm.top_radius = lerpf(0.34, 0.2, (k + 1) / 8.0)
+			cm.bottom_radius = lerpf(0.34, 0.2, k / 8.0)
+			cm.height = a.distance_to(b) + 0.15
+			cm.radial_segments = 8
+			var up := (b - a).normalized()
+			var side := up.cross(Vector3.FORWARD if absf(up.dot(Vector3.FORWARD)) < 0.9 else Vector3.RIGHT).normalized()
+			var basis := Basis(side, up, side.cross(up)).orthonormalized()
+			st.append_from(cm, 0, Transform3D(basis, (a + b) * 0.5))
+	var mi := MeshInstance3D.new()
+	mi.name = "WhaleGate"
+	mi.mesh = st.commit()
+	mi.material_override = _prop_material(Color(0.72, 0.69, 0.62), 0.6, 0.7, 0.6)
+	add_child(mi)
+
 func _box(parent: Node3D, n: String, pos: Vector3, size: Vector3, c: Color) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.name = n
@@ -440,12 +642,16 @@ func _cellar() -> void:
 	var floor_mi := MeshInstance3D.new()
 	floor_mi.name = "Floor"
 	var pm := PlaneMesh.new()
-	pm.size = Vector2(cl.ROOM.x + 6.0, cl.ROOM.y + 22.0)
+	var fb := Rect2(cl.walk[0], Vector2.ZERO)
+	for v: Vector2 in cl.walk:
+		fb = fb.expand(v)
+	fb = fb.grow(3.0)
+	pm.size = fb.size
 	floor_mi.mesh = pm
 	floor_mi.material_override = _prop_material(Color(0.16, 0.16, 0.19), 0.15, 0.9, 0.7)
-	var o: Vector2 = cl.get("origin")
-	floor_mi.position = Vector3(o.x, 0.0, o.y + 3.0)
+	floor_mi.position = Vector3(fb.get_center().x, 0.0, fb.get_center().y)
 	add_child(floor_mi)
+	_cellar_light(cl)
 	var wall_mat := _prop_material(Color(0.2, 0.21, 0.25), 0.3, 0.85, 0.7)
 	var w: PackedVector2Array = cl.walk
 	for i in w.size():
@@ -497,6 +703,42 @@ func _cellar() -> void:
 	shaft.omni_range = 6.0
 	shaft.position = Vector3(ex.x, 3.0, ex.y + 1.0)
 	add_child(shaft)
+
+## M4e S8 (plan §3.5): each cellar's own light. The Ice-House: one shaft of cold light from a roof hatch (sheet 04). The
+## Charcoal Kiln: the one warm cellar, an ember glow. The Salting Shed: a cold sea draught's grey light; the Root Cellar:
+## dim earth. No shadows. (Their props, barrels, ice blocks on straw, shelves and roots, come with the Rimeblood kit.)
+func _cellar_light(cl: Variant) -> void:
+	var o: Vector2 = cl.get("origin")
+	match str(cl.get("look")):
+		"ice_house":
+			var shaft := SpotLight3D.new()
+			shaft.name = "RoofShaft"
+			shaft.light_color = Color(0.7, 0.8, 1.0)
+			shaft.light_energy = 3.0
+			shaft.spot_range = 9.0
+			shaft.spot_angle = 18.0
+			shaft.shadow_enabled = false
+			shaft.position = Vector3(o.x + 3.0, 7.5, o.y - 2.0)
+			shaft.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+			add_child(shaft)
+		"charcoal_kiln":
+			var ember := OmniLight3D.new()
+			ember.name = "KilnEmbers"
+			ember.light_color = Color(1.0, 0.38, 0.1)
+			ember.light_energy = 1.8
+			ember.omni_range = 8.0
+			ember.shadow_enabled = false
+			ember.position = Vector3(o.x - 4.0, 0.8, o.y - 4.0)
+			add_child(ember)
+		"salting_shed":
+			var draught := OmniLight3D.new()
+			draught.name = "SeaDraught"
+			draught.light_color = Color(0.6, 0.68, 0.78)
+			draught.light_energy = 0.8
+			draught.omni_range = 10.0
+			draught.shadow_enabled = false
+			draught.position = Vector3(o.x + 8.0, 2.4, o.y)
+			add_child(draught)
 
 # --- M4c: the Thaw Barrows and the Gnawing Hall ------------------------------------------------------------
 
@@ -902,7 +1144,9 @@ func _mill() -> void:
 	var w: Vector2 = consts.WHEEL
 	var wheel := Node3D.new()
 	wheel.name = "WaterWheel"
-	wheel.position = Vector3(w.x, 3.2, w.y)
+	# M4e (plan §3.4): 1.5x its M4b size, the landmark seen from the climb's last bend; it stays where it was.
+	wheel.scale = Vector3.ONE * WHEEL_SCALE
+	wheel.position = Vector3(w.x, 3.2 * WHEEL_SCALE, w.y)
 	add_child(wheel)
 	var wood := _prop_material(Color(0.24, 0.18, 0.13), 1.0, 0.6, 0.7)
 	var rim := MeshInstance3D.new()

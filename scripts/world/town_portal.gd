@@ -60,7 +60,7 @@ func refusal() -> String:
 		return "msg_portal_practice"
 	if z == null:
 		return "msg_portal_here"
-	if is_town_zone(z):
+	if world.in_town_at(z, world.player.global_position):
 		return "msg_portal_in_town"
 	if in_boss_room(z, world.player.global_position):
 		return "msg_portal_boss"
@@ -90,6 +90,9 @@ static func room(bid: String) -> float:
 # --- Channel -----------------------------------------------------------------------------------------
 
 func tick(delta: float) -> void:
+	if _pending_snap:
+		_pending_snap = false
+		sync_all()                    # a zone that was not on the navigation map yet: snap its portal now
 	var hero := world.player
 	var free := hero.alive and not hero.input_locked and not world._busy and not (world.world_map and world.world_map.full) \
 		and not (world.waypoint_menu and world.waypoint_menu.is_open)
@@ -181,13 +184,23 @@ func go_back() -> bool:
 	world.ui_sound("portal_travel")
 	await world._fade_to(1.0)
 	if pt.has("parent"):
-		# A cellar: its road first, then the cellar over it as its door would load it, the hero at the spot.
+		# A cellar: its road first, then the cellar over it as its door would load it, the hero at the spot. M4e: the door
+		# is where the road's layout has it now (a door can move between versions), not where the save had it.
 		world._switch_to(str(pt.parent))
 		await world.navigation_ready()
-		await world.load_cellar(to, Vector3(float(pt.door[0]), float(pt.door[1]), float(pt.door[2])), pos)
+		var door := Vector3(float(pt.door[0]), float(pt.door[1]), float(pt.door[2]))
+		var dm := world.current.place("Door_" + to) if world.current else null
+		if dm:
+			door = dm.global_position
+		await world.load_cellar(to, door, pos)
 	else:
 		world._switch_to(to)
 		world.put_hero(pos)
+	# M4e (§5.4): the saved spot onto the zone's navmesh as it is now (the ground may have changed since the save).
+	await world.navigation_ready()
+	var snapped: Array = snap_spot(world.current, pos)
+	if snapped[1] and Overworld._xz(snapped[0]).distance_to(Overworld._xz(pos)) > 0.05:
+		world.put_hero(snapped[0])
 	state().portal = {}
 	world.ui_sound("portal_close")
 	await world.navigation_ready()
@@ -197,6 +210,25 @@ func go_back() -> bool:
 	await world._fade_to(0.0)
 	world._busy = false
 	return true
+
+## M4e (save v6, roadmap M4E plan §5.4): a saved portal spot moved onto the zone's navmesh as it is now (its ground may
+## have changed since the save: a spot that is now inside a rock bluff or off the road). The nearest point of that zone's
+## own navmesh: [spot, true]; or [the spot unchanged, false] while the zone is not on the navigation map yet.
+func snap_spot(z: Zone, at: Vector3) -> Array:
+	if z == null or not is_instance_valid(z) or z.region == null or not z.region.is_inside_tree():
+		return [at, false]
+	var rid := z.region.get_rid()
+	var map := NavigationServer3D.region_get_map(rid)
+	if not map.is_valid() or NavigationServer3D.map_get_iteration_id(map) == 0:
+		return [at, false]
+	if NavigationServer3D.region_get_iteration_id(rid) == 0:
+		return [at, false]
+	var q := NavigationServer3D.region_get_closest_point(rid, at)
+	if q == Vector3.ZERO and Overworld._xz(at).length() > 1.0:
+		return [at, false]
+	return [Vector3(q.x, at.y, q.z), true]
+
+var _pending_snap := false
 
 ## Where a town's portal stands: near its start point, on its navmesh.
 func town_spot(z: Zone) -> Vector3:
@@ -226,6 +258,12 @@ func sync_zone(z: Zone) -> void:
 		if str(pt.zone) == z.zone_id:
 			want = "portal"
 			at = Vector3(float(pt.pos[0]), float(pt.pos[1]), float(pt.pos[2]))
+			var snapped: Array = snap_spot(z, at)
+			if not snapped[1]:
+				_pending_snap = true
+			elif Overworld._xz(snapped[0]).distance_to(Overworld._xz(at)) > 0.05:
+				at = snapped[0]
+				pt["pos"] = [at.x, at.y, at.z]          # kept: the next save writes the spot on the ground
 		elif str(pt.town) == z.zone_id:
 			want = "portal_town"
 			at = town_spot(z)
