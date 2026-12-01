@@ -92,6 +92,72 @@ func _reach(w: Overworld, z: Zone) -> void:
 			walked += path[i - 1].distance_to(path[i])
 		check(walked >= 380.0, "%s: a walk from one edge to the other is %.0f m" % [z.zone_id, walked])
 		await _pines(w, z)
+		if z.layout.multi_path():
+			_paths(w, z)
+
+## M4e (roadmap M4E plan §5.2 S2): every path of a several-path layout is walkable end to end (sampled every 6 m on the
+## navmesh, reachable from the waypoint), both ways round each island are open (a hero can go round it), every pack
+## stands on ground with fight room, and each side path carries its share of the trash.
+func _paths(w: Overworld, z: Zone) -> void:
+	var S := preload("res://scripts/world/zones/zone_shape.gd")
+	var lay := z.layout
+	var from := z.start_point()
+	var bad: Array[String] = []
+	var n := 0
+	var all := lay.lines()
+	for li in all.size():
+		var c: Array = all[li]
+		var name := "main" if li == 0 else str(lay.paths[li - 1].id)
+		var d := 2.0
+		while d < S.length(c) - 1.0:
+			var p: Vector2 = S.at_distance(c, d)[0]
+			d += 6.0
+			if lay.edges.any(func(e: Dictionary) -> bool: return lay.past_edge(e, p) > -1.5):
+				continue                  # the road's overlap past an edge line is the neighbour's ground
+			if lay._near_obstacle(p, 1.0):
+				continue                  # under a sledge or a rock on the road: the walk goes round it
+			n += 1
+			if lay.on_ground(p, 1.0) and not reachable(w, from, Vector3(p.x, 0, p.y)):
+				bad.append("%s %.0f m" % [name, d - 6.0])
+		var end: Array = c[c.size() - 1]
+		if li > 0 and not reachable(w, from, Vector3(end[0], 0, end[1])):
+			bad.append(name + " end")
+	check(bad.is_empty() and n > 100, "%s: every path is walkable end to end (%d points on %d paths; unreachable: %s)" % [z.zone_id, n, all.size(), ", ".join(bad)])
+	# Round each island: a path round its left and its right that does not cross it, each reachable.
+	var map := w.get_world_3d().navigation_map
+	for k in lay.islands.size():
+		var isl: PackedVector2Array = lay.islands[k]
+		var ring: PackedVector2Array = S._largest(S.offset(S.ccw(isl), 4.0))
+		var open := 0
+		for v in ring:
+			if lay.on_ground(v, 0.5) and reachable(w, from, Vector3(v.x, 0, v.y)):
+				open += 1
+		var c := Vector2.ZERO
+		for v in isl:
+			c += v
+		c /= isl.size()
+		var q := NavigationServer3D.map_get_closest_point(map, Vector3(c.x, 0, c.y))
+		check(open >= ring.size() * 0.8 and Vector2(q.x - c.x, q.z - c.y).length() > 2.0,
+			"%s: island %d is solid (off the navmesh) and the ground round it is open on every side (%d of %d points 4 m out)" % [z.zone_id, k, open, ring.size()])
+	# Fight room and shares.
+	var cramped: Array[String] = []
+	var per := {}
+	for m in z.spawn_markers():
+		var p := Vector2(m.global_position.x, m.global_position.z)
+		if str(m.get_meta("variant")) == "normal" and not lay.on_ground(p, ZoneLayout.PACK_EDGE - 0.05):
+			cramped.append(m.name)
+		if m.has_meta("path"):
+			var t := 0
+			for f: String in (m.get_meta("mix") as Dictionary):
+				t += int(m.get_meta("mix")[f])
+			per[int(m.get_meta("path"))] = int(per.get(int(m.get_meta("path")), 0)) + t
+	check(cramped.is_empty(), "%s: every trash pack has fight room (%.0f m inside the walk, off the islands; cramped: %s)" % [z.zone_id, ZoneLayout.PACK_EDGE, ", ".join(cramped)])
+	var shares := lay.path_shares(int(z.data.density.trash))
+	var ok := true
+	for li in shares.size():
+		ok = ok and int(per.get(li, 0)) == int(shares[li])
+	var main_share := float(per.get(0, 0)) / float(z.data.density.trash)
+	check(ok and main_share >= 0.6 and main_share <= 0.8, "%s: trash per path as the layout gives it %s, the main road %.0f%% (§2 rule 7: about 70%%)" % [z.zone_id, str(per), main_share * 100.0])
 
 ## M4a owner playtest ("the zones read empty"): pines on the road's own ground near its edges (colliders, the navmesh
 ## round them) and a denser band just beyond it; the 2.5 m clearances hold, each road pine has walkable ground round it,
@@ -107,7 +173,15 @@ func _pines(w: Overworld, z: Zone) -> void:
 		for q: Dictionary in lay.obstacles:
 			if q != o:
 				min_gap = minf(min_gap, (o.at as Vector2).distance_to(q.at) - ZoneLayout.ROAD_PINE_HALF - maxf((q.size as Vector3).x, (q.size as Vector3).z) * 0.5)
-	check(road.size() >= 30 and min_edge >= 2.5 and min_gap >= 2.5,
+	# M4e layouts: narrower roads (14-24 m) and no collider near a corner (§2 rule 4) leave room for fewer road pines; the
+	# near band of pines beside the road (below) carries the "not empty" look.
+	var want_road := 20 if lay.multi_path() else 30
+	var corner_gap := INF
+	for o: Dictionary in road:
+		for c: Vector2 in lay.corner_spots:
+			corner_gap = minf(corner_gap, (o.at as Vector2).distance_to(c))
+	check(corner_gap >= ZoneLayout.CORNER_CLEAR, "%s: no road pine stands within %.0f m of a corner of the ground (nearest %.1f m)" % [z.zone_id, ZoneLayout.CORNER_CLEAR, corner_gap])
+	check(road.size() >= want_road and min_edge >= 2.5 and min_gap >= 2.5,
 		"%s: %d pines on the road's ground near its edges, at least 2.5 m from the edge (%.1f) and from any obstacle (%.1f)" % [z.zone_id, road.size(), min_edge, min_gap])
 	var map := w.get_world_3d().navigation_map
 	var stuck := 0

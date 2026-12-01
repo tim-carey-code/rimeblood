@@ -95,11 +95,33 @@ func _people(w: Overworld) -> void:
 	w.menu.close()
 	await frames(2)
 
+## M4e (roadmap M4E plan §3.2): the cairn stands off the road on Cairn Head, a dead end over the sea: its clearing (the
+## event's hold radius) is all walkable ground, the sea's drop lies just beyond it on the left, and it is reachable.
+func _headland(w: Overworld, at: Vector3) -> void:
+	var S := preload("res://scripts/world/zones/zone_shape.gd")
+	var lay := w.current.layout
+	var p := Vector2(at.x, at.z)
+	var off_road := S.line_distance(p, [lay.centre])
+	var hold := float(GameData.world().events.keep_the_cairn_lit.radius)
+	var ground := true
+	for k in 12:
+		ground = ground and lay.on_ground(p + Vector2.from_angle(TAU * k / 12.0) * (hold - 2.0))
+	var sea := INF
+	for d: PackedVector2Array in lay.drop_polys():
+		sea = minf(sea, S.edge_distance(p, d))
+	var spur: Array = lay.paths.filter(func(q: Dictionary) -> bool: return q.id == "cairn_head")
+	check(off_road >= 25.0 and not spur.is_empty() and p.distance_to(Vector2(spur[0].centre[-1][0], spur[0].centre[-1][1])) < 10.0,
+		"the cairn stands at the end of the Cairn Head spur, %.0f m off the main road" % off_road)
+	check(ground and sea < hold + 8.0 and p.x < S.at_distance(lay.centre, S.distance_along(lay.centre, p))[0].x,
+		"its clearing (%.0f m round, the hold radius) is all ground, on a headland with the sea's drop %.1f m away on the left" % [hold, sea])
+	check(reachable(w, w.current.start_point(), at + Vector3(2.5, 0, 0)), "and it is reachable from the waypoint")
+
 func _cairn(w: Overworld) -> void:
 	w.player.state.find_waypoint("drift_road")
 	await w.travel_to("drift_road")
 	w.player.god = true
 	var at := w.current.place("Event").global_position
+	_headland(w, at)
 	w.put_hero(at + Vector3(2.5, 0, 0))
 	await frames(2)
 	var u := w.nearest_use(w.player)

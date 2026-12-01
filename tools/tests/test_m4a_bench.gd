@@ -17,7 +17,9 @@ extends "res://tools/tests/test_base_m4a.gd"
 
 const Bench := preload("res://tools/bench/m4a_bench.gd")
 const FrameTrace := preload("res://tools/bench/frame_trace.gd")
-const ROAD_POINTS := 8                ## of Drift Road's centre line: about 150 m, six packs
+const ROAD_POINTS := 10               ## of Drift Road's centre line: about 145 m and its first packs (M4e: 8 points were 110 m)
+const DEATH_POINTS := 7              ## M4e: to the Gate road's first bend (its packs); 5 points ended before the first fight
+const STRESS_POINTS := 16             ## M4e: the stress pile needs about 300 m of the main road (it carries 70% of the trash now)
 
 func _init() -> void:
 	watchdog_s = 1500.0                # game seconds: three short runs of the road
@@ -90,7 +92,7 @@ func run() -> void:
 	var real_peak := peak
 	await drop(b)
 	# --- Realistic, and the pack kills him ---
-	b = make_bench("realistic", 5)
+	b = make_bench("realistic", DEATH_POINTS)
 	w = b.world
 	var gold_after := -1
 	var snagged := false
@@ -146,7 +148,7 @@ func run() -> void:
 		"death: he woke at the last waypoint's fire (Saltwick: %.0f m from where he fell)" % (Overworld._flat_dist(woke_at, died_at) if woke_at != Vector3.INF else -1.0))
 	check(seen_back and float(d.get("walk_back_s", 0.0)) > 3.0 and float(d.get("dead_s", 0.0)) >= Tuning.respawn_delay * 0.8,
 		"death: dead %.1f s (the game's delay), then %.0f s walking the road back" % [float(d.get("dead_s", 0.0)), float(d.get("walk_back_s", 0.0))])
-	check(str(b.reached.get("drift_road", "")) == "5/5" and w.player.alive and not b.bot.returning, "death: and he finished the road (%s)" % str(b.reached.get("drift_road", "")))
+	check(str(b.reached.get("drift_road", "")) == "%d/%d" % [DEATH_POINTS, DEATH_POINTS] and w.player.alive and not b.bot.returning, "death: and he finished the road (%s)" % str(b.reached.get("drift_road", "")))
 	check(int(d.get("unstuck", 0)) >= 1 and int(d.get("given_up", 0)) == 0 and b.summary_text.contains("stepped out of a snag"),
 		"snag: pressed on a wall across his path in Saltwick, he stepped out (%d tries) and gave up on no road point; the summary says so" % int(d.get("unstuck", 0)))
 	var rows := read_csv("user://bench_m4a_check.csv")
@@ -157,7 +159,7 @@ func run() -> void:
 	check(states.has("alive") and states.has("dead") and states.has("returning"), "death: the trace marks his frames alive, dead and returning (%s)" % str(states.keys()))
 	await drop(b)
 	# --- Stress ---
-	b = make_bench("stress", ROAD_POINTS)
+	b = make_bench("stress", STRESS_POINTS)
 	check(await finish(b, 40000), "stress: the bench finished")
 	w = b.world
 	d = b.legs_info.get("drift_road", {})
@@ -165,9 +167,12 @@ func run() -> void:
 	check(b.summary_text.contains("Mode: STRESS") and b.summary_text.contains("not the pass/fail run") and not bool(b.info.representative),
 		"stress: labelled STRESS and not the pass/fail run")
 	check(w.player.god and b.bot == null and w.deaths == 0 and w.player.state.level <= 3, "stress: the hero cannot die and stays level 1-3 (level %d)" % w.player.state.level)
-	check(int(d.awake_max) > Bench.PLAN_AWAKE_PEAK[1] and int(d.awake_max) >= real_peak * 2,
-		"stress: it still makes the pile: %d awake at peak on the same road (realistic: %d; §7: 30-45)" % [int(d.awake_max), real_peak])
-	check(float(d.kills_per_min_fighting) < Bench.PLAN_KILLS_PER_MIN * 0.5, "stress: and kills slowly (%.0f a minute)" % float(d.kills_per_min_fighting))
+	# M4e: Drift Road's main road carries 70% of the trash now (side paths the rest: plan §2 rule 7), so the pile dragged
+	# along it is smaller than on the M4a road (over 45). It must still be the plan's peak and three times the realistic
+	# run's. (S9 gives the bench its M4e routes, main road plus one loop.)
+	check(int(d.awake_max) >= Bench.PLAN_AWAKE_PEAK[0] and int(d.awake_max) >= real_peak * 3,
+		"stress: it still makes the pile: %d awake at peak on the main road (realistic: %d; §7: 30-45)" % [int(d.awake_max), real_peak])
+	check(float(d.kills_per_min_fighting) < Bench.PLAN_KILLS_PER_MIN * 0.6, "stress: and kills slowly (%.0f a minute; the plan's 30)" % float(d.kills_per_min_fighting))
 	_trace_checks(b, "stress")
 	await drop(b)
 

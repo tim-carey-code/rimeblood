@@ -2,6 +2,32 @@
 
 Each milestone ends with something for the owner to run. Newest first.
 
+## M4e: Region 1 comes alive, S1-S2 (the layout engine and the new Drift Road; about 15-20 minutes)
+
+Plan: `~/.local/share/openclaw/rimeblood/roadmap/M4E_REGION1_PLAN.md` (§3.2, §5.2). The Drift Road is laid out again:
+a main road that turns, the Salting Shed spur (cellar 1), the Wreck Fork (the upper road or the shore loop round a black
+rock bluff), the Whale Strand (the waypoint, moved about 30 m), Cairn Head (Keep the Cairn Lit, a dead end over the sea),
+the Drifts (a 14 m choke) and the Drovers' Camp (the unique and cellar 2). The dressing is still the grey M4a kit: the
+look comes in S3 (after a passing bench on your PC and the Rimeblood kit). The built map is `docs/m4e/drift_road.svg`
+(open it in a browser).
+
+```
+tools/play.sh road           # your M4a slot: it migrates to save v6 and keeps its explored map and waypoints
+tools/play.sh road -- fresh  # or start that slot over
+```
+
+On the pad:
+1. **S1 (optional): your old map.** Load your M4a or M4b hero and open the map on the Drift Road (View / Tab): the ground
+   you had walked before still shows where it is in the world (a spot that is now the rock bluff is not drawn). An open
+   town portal from before still works: using it puts you on walkable ground next to where it was.
+2. **S2: the main road only.** From Saltwick's gate to the bridge on the main road, ignoring every side path. Note the
+   time (the bot takes about 2.6 minutes of game time and leaves at level 4).
+3. **S2: everything.** Take the shore loop at the Wreck Fork (left, by the sea), find both cellars (the Salting Shed
+   spur on the right just past the first bends; the Drovers' Camp on the right after the Drifts) and the cairn (Cairn
+   Head, left, after the Whale Strand). The full clear is about 6 minutes for the bot.
+4. **Questions.** Did the hero stick anywhere (a corner, between a rock and the edge)? Did any click stop on snow that
+   looked walkable? Did a side path feel worth the walk? Was the main road always the obvious way on?
+
 ## UI overhaul: the menu frame, inventory, detail card, compare, shop, stash, Hearth-Pot (S1-S7), the town portal
 
 The menu is one full-screen frame now (`docs/planning/UI_OVERHAUL_SPEC.md`, the look from `UI_STYLE_SHEET.md` with

@@ -76,6 +76,19 @@ godot --headless --audio-driver Dummy --path . -s res://tools/bake_vat.gd      #
   files and `data/world/zones.json` (colliders, the navmesh cut at each edge line, edge caps and navigation links,
   markers); what you see is built at run time by `zone_dressing.gd`.
 - A rebuild of an unchanged arena or zone layout is byte-identical.
+- M4e layouts (a layout that sets `paths`; roadmap `M4E_REGION1_PLAN.md` §3 "Engineering basis"): the main road, side
+  paths and clearings merge into one walk (`merge_paths()`: inward corners rounded by `corner_round`), each loop's middle
+  becomes a solid island (walls round it), `drops` mark where the ground falls away (no snow or trees; the rock lip),
+  `elites` are hand-placed, and trash stands at stations on each path (each side path's `trash`, the main road the rest).
+  The builder also bakes the zone's ground (`ZoneLayout.bake_ground()`: trodden-path distance and rock, needles, ice) into
+  the zone scene's meta for the snow shader. A layout without `paths` builds exactly as M4a's. Tests:
+  `test_layout_paths` (the engine, on `tools/tests/fixtures/paths_layout.gd`).
+- `data/world/map_grids_v5.json` is FROZEN (written once by `tools/world/freeze_map_grids.gd` on the M4a-M4d layouts):
+  the map grid a version 5 save's explored bits lie on. Save v6 records each zone's grid with its bits
+  (`CharacterState.explored_grid`), and `WorldMap` moves explored cells to a zone's current grid by world position when a
+  layout changes. Never re-run the freeze tool. A saved town portal is snapped onto its zone's navmesh when the zone is in
+  (`TownPortal.snap_spot`); a cellar portal returns to the cellar's door where the road's layout has it now.
+  `test_saves_v6` (fixtures `save_v5_m4e*.json`).
 - `assets/art/` comes from `tools/art/build.sh` (see the `art-and-audio` skill).
 - `assets/vat/*.res` (far-tier vertex animation, 3.2 MB for the minion) comes from `tools/bake_vat.gd`. The bake is
   deterministic, so an unchanged model adds nothing to history; re-bake only when a model or its clips change. Revisit

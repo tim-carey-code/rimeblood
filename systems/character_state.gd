@@ -7,7 +7,7 @@ extends RefCounted
 ## then renamed, keeping 3 backups. One slot. Life and Warmth are not saved (you load at the fire, full).
 ## The shared stash and the material tab are a separate file (systems/items/shared_stash.gd).
 
-const SAVE_VERSION := 5
+const SAVE_VERSION := 6
 const TOWN := "saltwick"                      ## M4a: where a new hero starts and where every old save wakes
 const DEFAULT_PATH := "user://saves/character.json"
 const BACKUPS := 3
@@ -50,6 +50,7 @@ var last_town := TOWN                        ## the last town (or relit strongho
 var location := TOWN                          ## M4a: the zone of the last waypoint touched (or the town); a load puts you there
 var waypoints: Array[String] = [TOWN]         ## M4a: waypoints found (by zone id), in the order found
 var explored := {}                            ## M4a: zone id -> PackedByteArray, one bit per map cell (WorldMap.CELL m)
+var explored_grid := {}                       ## M4e (v6): zone id -> the grid those bits lie on [origin x, origin z, cells x, cells z]
 var quests := {}                              ## M4b: quest id -> true when done (sledge_hound_slain, frostgate_relit)
 var whiteout := WhiteoutClock.fresh()         ## M4d: Blackpine Wood's storm, its phase and seconds left in play time
 ## Ranks a scene lends the hero without saving them (M2's look test makes Open Vein usable at any level).
@@ -83,6 +84,7 @@ func reset_new(start_gold: int) -> void:
 	last_town = TOWN
 	waypoints = [TOWN]
 	explored = {}
+	explored_grid = {}
 	quests = {}
 	whiteout = WhiteoutClock.fresh()
 	# The starting kit (M1a's stub weapon, now an item): a Plain Gutting Lancet, no sockets.
@@ -421,7 +423,7 @@ func to_dict() -> Dictionary:
 		"equipment": eq, "backpack": backpack.to_list(), "stash": stash.to_list(), "pot": pot.to_list(),
 		"slots": slots.duplicate(), "chest_opened": chest_opened, "filter": filter, "labels": labels,
 		"forgings_known": forgings_known.duplicate(), "next_uid": next_uid,
-		"location": location, "waypoints": waypoints.duplicate(), "explored": _explored_out(),
+		"location": location, "waypoints": waypoints.duplicate(), "explored": _explored_out(), "explored_grid": explored_grid.duplicate(true),
 		"quests": quests.duplicate(), "whiteout": whiteout.to_dict(),
 		"portal": portal.duplicate(true), "last_town": last_town,
 	}
@@ -524,6 +526,13 @@ func from_dict(d: Dictionary) -> String:
 	if ex is Dictionary:
 		for z: String in (ex as Dictionary):
 			explored[z] = Marshalls.base64_to_raw(str(ex[z]))
+	explored_grid = {}
+	var eg: Variant = data.get("explored_grid", {})
+	if eg is Dictionary:
+		for z: String in (eg as Dictionary):
+			var g: Variant = eg[z]
+			if g is Array and (g as Array).size() == 4 and explored.has(z):
+				explored_grid[z] = [float(g[0]), float(g[1]), int(g[2]), int(g[3])]
 	forgings_known = []
 	for f: Variant in data.get("forgings_known", []):
 		forgings_known.append(str(f))
@@ -566,7 +575,30 @@ static func migrate(d: Dictionary) -> Dictionary:
 	if v == 4:
 		out = _migrate_from_4(out)
 		v = 5
+	if v == 5:
+		out = _migrate_from_5(out)
+		v = 6
 	return out
+
+const MAP_GRIDS_V5 := "res://data/world/map_grids_v5.json"
+
+## Version 5 (M4d) -> 6 (M4e): the explored map remembers the grid its bits lie on, so a zone whose ground changes keeps
+## its map (WorldMap moves each explored cell by its place in the world). A v5 save's bits lie on the v5 grids, frozen in
+## data/world/map_grids_v5.json; a zone missing there has its map cleared (it cannot be placed).
+static func _migrate_from_5(d: Dictionary) -> Dictionary:
+	var grids: Variant = JSON.parse_string(FileAccess.get_file_as_string(MAP_GRIDS_V5)) if FileAccess.file_exists(MAP_GRIDS_V5) else null
+	var ex: Variant = d.get("explored", {})
+	var out_ex := {}
+	var out_grid := {}
+	if ex is Dictionary and grids is Dictionary:
+		for z: String in (ex as Dictionary):
+			if (grids as Dictionary).has(z):
+				out_ex[z] = ex[z]
+				out_grid[z] = grids[z]
+	d["explored"] = out_ex
+	d["explored_grid"] = out_grid
+	d["save_version"] = 6
+	return d
 
 ## Version 4 (M4b-M4c) -> 5 (M4d): the Whiteout's clock starts as a new hero's (clear, the full 10 minutes to go).
 static func _migrate_from_4(d: Dictionary) -> Dictionary:

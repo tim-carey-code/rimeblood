@@ -1,0 +1,143 @@
+{
+	"backpack": [
+		{
+			"item": {
+				"affixes": [
+					{
+						"id": "ruddy",
+						"rank": 0,
+						"value": 7
+					}
+				],
+				"fine": 0,
+				"id": "quilted_coat",
+				"ilvl": 4,
+				"kind": "equip",
+				"quality": "magic",
+				"socketed": [],
+				"sockets": 1,
+				"uid": 2
+			},
+			"x": 0,
+			"y": 0
+		}
+	],
+	"belt": [
+		"blood",
+		"blood",
+		"warmth",
+		"warmth"
+	],
+	"chest_opened": true,
+	"class": "leechwright",
+	"equipment": {
+		"main_hand": {
+			"affixes": [],
+			"fine": 0,
+			"id": "gutting_lancet",
+			"ilvl": 1,
+			"kind": "equip",
+			"quality": "plain",
+			"socketed": [],
+			"sockets": 0,
+			"uid": 1
+		}
+	},
+	"explored": {
+		"blackpine": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAPAHAP4DgP8A4D8A/B8A/gOA/wDgPwDwBwAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAPAHAP4DgP8A4D8A/A8A/gOA/wDgPwDwBwAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+		"drift_road": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAfwD4D4D/APgPwP8B+A+A/wD4DwB/AIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQD+APAfgP8B/B/A/wP8H+D/AfwfwP8A/AeAPwBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAA4A8A/wDwDwD/APgPAP8A8A8A/wDgDwAQAAAAAAAAAAAAAA==",
+		"saltwick": "AAAAAAAAAAAAAAAQ4A//8A//+P////////8f//AP/wA="
+	},
+	"filter": "strict",
+	"forgings_known": [],
+	"gold": 321,
+	"kills": 0,
+	"labels": true,
+	"last_town": "saltwick",
+	"level": 8,
+	"location": "drift_road",
+	"next_uid": 6,
+	"portal": {
+		"pos": [
+			-2.0,
+			0.0,
+			-185.0
+		],
+		"town": "saltwick",
+		"zone": "drift_road"
+	},
+	"pot": [],
+	"quests": {
+		"frostgate_relit": true,
+		"sledge_hound_slain": true
+	},
+	"ranks": {
+		"clot_shards": 1,
+		"heartburst": 1,
+		"leech_bolt": 2,
+		"open_vein": 3,
+		"raise_thrall": 1,
+		"red_mist": 1
+	},
+	"save_version": 5,
+	"skill_points": 1,
+	"slots": [
+		"basic_attack",
+		"leech_bolt",
+		"open_vein",
+		"heartburst",
+		"red_mist",
+		"clot_shards"
+	],
+	"stash": [
+		{
+			"item": {
+				"count": 5,
+				"id": "tinder",
+				"kind": "tinder",
+				"uid": 3
+			},
+			"x": 0,
+			"y": 0
+		},
+		{
+			"item": {
+				"id": "tallow",
+				"kind": "cinder",
+				"uid": 4
+			},
+			"x": 0,
+			"y": 1
+		},
+		{
+			"item": {
+				"id": "amber_rough",
+				"kind": "gem",
+				"uid": 5
+			},
+			"x": 0,
+			"y": 2
+		}
+	],
+	"stat_points": 0,
+	"stats": {
+		"agility": 15,
+		"spirit": 25,
+		"strength": 12,
+		"vitality": 18
+	},
+	"waypoints": [
+		"saltwick",
+		"drift_road",
+		"blackpine",
+		"frostgate_mill"
+	],
+	"whiteout": {
+		"cycles": 3,
+		"elite_left": 47.25,
+		"elites": 19,
+		"left": 431.5,
+		"phase": "on"
+	},
+	"xp": 7300
+}

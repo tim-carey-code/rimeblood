@@ -131,6 +131,7 @@ func _ready() -> void:
 	var barrows_new := barrows_start and not (save_enabled and load_on_start and FileAccess.file_exists(save_path))
 	if barrows_new:
 		start = "frostgate_mill"
+	warm_layouts()
 	_load_now(start)
 	_set_current(zones[start])
 	auto_spawn = false
@@ -352,6 +353,13 @@ func _tick_loads() -> void:
 		load_log.append([id, "join", Time.get_ticks_usec() - t0])
 		_pending_open.erase(id)
 		return
+
+## M4e: every outdoor and town zone's layout worked out before the world starts (Zone.layout_for): a zone streaming in at
+## an edge then only reads it. About 60-100 ms once, at start.
+func warm_layouts() -> void:
+	for zid: String in GameData.world().zones:
+		if str(GameData.zone(zid).get("kind", "")) in ["town", "outdoor", "stronghold"]:
+			Zone.layout_for(zid)
 
 ## Opens the edges between a zone that is in and every loaded neighbour.
 func _join(z: Zone) -> void:

@@ -108,6 +108,15 @@ Each runs headless (`godot --headless --audio-driver Dummy --fixed-fps 60 --path
   the stash and Brannoc with points unspent and the kit for every menu pad check; S6 the stash in the frame on the pad (the six
   tabs' order and fit, X to the open tab, material counts and the stored line); S7 the Hearth-Pot panel (the five
   recipes and Forgings, the lit recipe, "Stoke gives" for deterministic recipes only, "a random roll" for Thaw)
+- `tools/tests/test_layout_paths.tscn` (M4e S1): the layout engine on `tools/tests/fixtures/paths_layout.gd`: main road
+  and side paths merged into one walk with inward corners rounded, a loop's middle a solid island, packs at stations on
+  each path with fight room, exact density, the placed elites, drops keep snow and trees off, the baked ground, the M4a
+  layouts untouched
+- `tools/tests/test_corners.tscn` (M4e): the corner walk-out sweep: in every zone laid out by the M4e engine the hero is
+  pushed by the stick into each corner of the walkable ground and must walk straight out of it (no snag corners)
+- `tools/tests/test_saves_v6.tscn` (M4e): save version 6: a v5 hero keeps his explored map (the frozen v5 grids moved to
+  each zone's current grid), a saved town portal snapped onto the navmesh, a cellar portal back to the cellar's door where
+  the road's layout has it now
 - `tools/tests/test_art.tscn` (M3): the pipeline's hero and hound as Godot imports them against `assets/art/manifest.json`, sockets, every clip moving the skeleton, the 3 weapons and the helm on and off through the inventory, tints on their slots only, the icons, the hound viewer's keys and the chain lash
 
 
