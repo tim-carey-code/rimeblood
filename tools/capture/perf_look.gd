@@ -4,7 +4,7 @@ extends Node
 ## pixel by pixel. Software Vulkan on a virtual display, frames written outside the repo:
 ##   env -u WAYLAND_DISPLAY VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json xvfb-run -a -s "-screen 0 1920x1080x24" \
 ##     godot --display-driver x11 --audio-driver Dummy --resolution 1920x1080 --fixed-fps 60 --path . \
-##     res://tools/capture/perf_look.tscn -- out=$HOME/.cache/openclaw/project-scratch/rimeblood-look [tag=new] [toggle=1] [ref=<dir>]
+##     res://tools/capture/perf_look.tscn -- out=$HOME/.cache/rimeblood-agents/scratch/rimeblood-look [tag=new] [toggle=1] [ref=<dir>]
 ## toggle=1: each view twice in the same run, the perf switches (Tuning.enemy_shadow_cull, moon_shadow_fit) off then on,
 ## and their difference. ref=<dir>: compares each frame with the same name in <dir> (an earlier run, e.g. of the
 ## commit before); perf=0 takes the shots with both switches off. enemies=1 (part 2): bodies one merged surface against one per material. Prints PERF_LOOK lines (mean and max channel difference, share of pixels off by more than 8/255).

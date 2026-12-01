@@ -30,7 +30,7 @@ generation) `2f870e0d78d8e92f27cd7fe55953c299be7e1cb8ce571491f38b94a6d1dce24e`, 
 `6878964c240f7bba91b3f0be50fdfd960b69b61b0d3c2460f5624682a6012c07`. Side-by-side of the two icon sets:
 `~/.local/share/openclaw/rimeblood/m4a/ai_icons_side_by_side.png`.
 
-The UI pass's originals (the owner's Gemini images, 2026-11-30, in `~/.local/share/openclaw/rimeblood/ui-overhaul/texture-originals/`,
+The UI pass's originals (the owner's Gemini images, 2026-11-30, in `~/.local/share/rimeblood-agents/ui-overhaul/texture-originals/`,
 never modified, not in the repo; four are JPEG data named .png). sha256: `ui_panel.png`
 `ca86d81407215e601488c781bae98926ab6ac4da17d397a282017ac9556eac60`, `ui_pieces.png`
 `6d8a85b9c36fd8afd59b9155a4ae1b518bd24d16dd2747ebb35bf3b56f366b00`, `ui_corners.png`

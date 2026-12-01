@@ -5,7 +5,7 @@ scripts/ui/ui_skin.gd SLOTS). Deterministic (no randomness; same inputs, same PN
 
     python3 -I tools/art/process_ui_textures.py [src=<dir of the owner's originals>] [out=assets/ui] [only=a,b]
 
-The originals stay outside the repo (default src: ~/.local/share/openclaw/rimeblood/ui-overhaul/texture-originals/;
+The originals stay outside the repo (default src: ~/.local/share/rimeblood-agents/ui-overhaul/texture-originals/;
 their sha256 are in assets/AI_ASSETS.md). Every step is logged there per file.
 """
 import os
@@ -403,7 +403,7 @@ STEPS = {"panel_hide": panel_hide, "pieces": pieces, "corners": corners, "frost"
 
 
 def main():
-    src_dir = arg("src", os.path.expanduser("~/.local/share/openclaw/rimeblood/ui-overhaul/texture-originals"))
+    src_dir = arg("src", os.path.expanduser("~/.local/share/rimeblood-agents/ui-overhaul/texture-originals"))
     out_dir = arg("out", "assets/ui")
     only = [s for s in arg("only", "").split(",") if s]
     os.makedirs(out_dir, exist_ok=True)

@@ -18,7 +18,7 @@ rebuild matches what is committed; the game never needs Blender. The look of the
 `tools/art/build.sh` runs `blender -b --factory-startup --python tools/art/build.py` and writes `assets/art/`:
 
 - **Import** any of FBX, glTF/GLB or .blend (`artlib.import_any`). The sources stay outside the repo, in
-  `~/.local/share/openclaw/rimeblood/downloads/`.
+  `~/.local/share/rimeblood-agents/downloads/`.
 - **Retarget** clips from a library onto a target skeleton **by a bone map kept as data**
   (`tools/art/bonemaps/ual_to_ubc.json`, `wolf_to_hound.json`; which clip feeds which game name is data too:
   `hero.json`, `hound.json`). The retarget is rest-pose aware (each bone takes the source bone's rotation change

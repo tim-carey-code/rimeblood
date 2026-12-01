@@ -10,7 +10,7 @@ from mathutils import Matrix, Vector, Quaternion, Euler
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
 DOWNLOADS = os.environ.get("RIMEBLOOD_DOWNLOADS",
-                           os.path.expanduser("~/.local/share/openclaw/rimeblood/downloads"))
+                           os.path.expanduser("~/.local/share/rimeblood-agents/downloads"))
 
 
 def load_json(rel):
