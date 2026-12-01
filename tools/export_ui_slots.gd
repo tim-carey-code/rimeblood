@@ -2,7 +2,7 @@ extends SceneTree
 ## Writes every UI texture slot's code-drawn placeholder (scripts/ui/ui_skin.gd, SLOTS) as a PNG template, at the slot's
 ## size, for the art pass: paint over a template and save it as assets/ui/<slot>.png to replace the placeholder.
 ## Writes outside the repo only:
-##   godot --headless --audio-driver Dummy --path . -s res://tools/export_ui_slots.gd -- out=$HOME/.local/share/openclaw/rimeblood/ui-overhaul/slot-templates
+##   godot --headless --audio-driver Dummy --path . -s res://tools/export_ui_slots.gd -- out=$HOME/.local/share/rimeblood-agents/ui-overhaul/slot-templates
 
 func _init() -> void:
 	var out := ""

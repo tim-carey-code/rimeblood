@@ -68,7 +68,7 @@ fire to refill the road), with the night look on. The M1 strip (the main scene) 
 | Nature Kit 2.1 | Kenney | CC0 1.0 | 22 models | `assets/props/kenney_nature/` (licence beside them) |
 
 Both were fetched by the agent from kenney.nl (the official pages; archives kept in
-`~/.local/share/openclaw/rimeblood/downloads/`, sha256 in [assets/CREDITS.md](../assets/CREDITS.md)); every file in
+`~/.local/share/rimeblood-agents/downloads/`, sha256 in [assets/CREDITS.md](../assets/CREDITS.md)); every file in
 the repo is byte-identical to the archive's. The first fetch of each page returned 403 Forbidden; a second fetch
 worked. No download stayed blocked. No paid kit, no AI asset. The Hollowed (KayKit Skeleton Minion) and the hero
 (Kenney Mini Characters) are M0/M1's models.

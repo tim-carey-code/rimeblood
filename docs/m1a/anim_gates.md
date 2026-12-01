@@ -11,7 +11,7 @@ Scratch project: `~/.cache/openclaw/project-scratch/m1a-gates/`, deleted after t
 The owner fetched Quaternius' **Ultimate Animated Animals (July 2021)** from the author's Google Drive
 (the agent's own download hit Drive's "quota exceeded" on every file, three tries over 20 minutes). A copy
 of his zip (40,126,807 bytes, sha256 `42f0a7ce9414ac50…9e610d8e`) is extracted in
-`~/.local/share/openclaw/rimeblood/downloads/quaternius_ultimate_animated_animals/extracted/`; nothing from it
+`~/.local/share/rimeblood-agents/downloads/quaternius_ultimate_animated_animals/extracted/`; nothing from it
 is in the repo. `License.txt` in the archive reads, in full after the Patreon line: "License: CC0 1.0
 Universal (CC0 1.0) Public Domain Dedication https://creativecommons.org/publicdomain/zero/1.0/".
 

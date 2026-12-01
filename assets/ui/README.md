@@ -6,7 +6,7 @@ texture slots below. Each slot is drawn in code as a placeholder until a file re
 need a row in `assets/AI_ASSETS.md` and a CREDITS row (see `AGENTS.md`).
 
 Templates at the right sizes (the current placeholders):
-`godot --headless --audio-driver Dummy --path . -s res://tools/export_ui_slots.gd -- out=$HOME/.local/share/openclaw/rimeblood/ui-overhaul/slot-templates`
+`godot --headless --audio-driver Dummy --path . -s res://tools/export_ui_slots.gd -- out=$HOME/.local/share/rimeblood-agents/ui-overhaul/slot-templates`
 
 | Slot (file) | Size (px) | 9-slice margin (px, all four sides) | Centre | What it is |
 |---|---|---|---|---|

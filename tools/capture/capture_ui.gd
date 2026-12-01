@@ -7,7 +7,7 @@ extends Node
 ## never touched. Run at 1920 x 1080 under Xvfb with software Vulkan, frames outside the repo:
 ##   env -u WAYLAND_DISPLAY VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json \
 ##     xvfb-run -a -s "-screen 0 1920x1080x24" godot --display-driver x11 --audio-driver Dummy --resolution 1920x1080 \
-##     --path . res://tools/capture/capture_ui.tscn -- out=$HOME/.local/share/openclaw/rimeblood/ui-overhaul/build-shots
+##     --path . res://tools/capture/capture_ui.tscn -- out=$HOME/.local/share/rimeblood-agents/ui-overhaul/build-shots
 ## `shots=a,b` picks shots by name; `prefix=` prefixes the file names; `window=1280x720` renders at another window size
 ## (run xvfb and --resolution at that size too).
 

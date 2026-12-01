@@ -6,7 +6,7 @@
 #   tools/art/test_pipeline.sh
 set -uo pipefail
 cd "$(dirname "$0")/../.."
-scratch=${XDG_CACHE_HOME:-$HOME/.cache}/openclaw/project-scratch
+scratch=${XDG_CACHE_HOME:-$HOME/.cache}/rimeblood-agents/scratch
 mkdir -p "$scratch"
 out=$(mktemp -d "$scratch/rimeblood-art-test.XXXXXX")
 trap 'rm -rf "$out"' EXIT
