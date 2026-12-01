@@ -132,11 +132,12 @@ func _ai_props() -> void:
 
 ## M4e (plan §3.1 "Life"): a thin plume of smoke from every chimney in town (the great fire keeps the only open flame).
 func _chimney_smoke() -> void:
-	for at: Vector3 in chimneys:
+	for i in chimneys.size():
+		var at := chimneys[i]
 		var smoke := Feedback.make_steam()
-		smoke.name = "ChimneySmoke"
+		smoke.name = "ChimneySmoke%d" % i
 		smoke.top_level = false
-		smoke.amount = 8
+		smoke.amount = 10
 		smoke.lifetime = 5.0
 		smoke.position = at + Vector3(0, 1.4, 0)
 		smoke.visibility_aabb = AABB(Vector3(-4, -1, -4), Vector3(8, 10, 8))
@@ -146,14 +147,14 @@ func _chimney_smoke() -> void:
 		spm.initial_velocity_max = 0.6
 		spm.gravity = Vector3(0.3, 0.2, 0.08)
 		var g := Gradient.new()
-		g.set_color(0, Color(0.2, 0.21, 0.25, 0.0))
-		g.set_color(1, Color(0.2, 0.21, 0.25, 0.0))
-		g.add_point(0.3, Color(0.24, 0.25, 0.29, 0.12))
+		g.set_color(0, Color(0.4, 0.42, 0.48, 0.0))      # moonlit grey: it reads against the night sky, not as a light
+		g.set_color(1, Color(0.4, 0.42, 0.48, 0.0))
+		g.add_point(0.25, Color(0.44, 0.46, 0.52, 0.2))
 		var ramp := GradientTexture1D.new()
 		ramp.gradient = g
 		spm.color_ramp = ramp
 		smoke.process_material = spm
-		(smoke.draw_pass_1 as QuadMesh).size = Vector2(1.5, 1.5)
+		(smoke.draw_pass_1 as QuadMesh).size = Vector2(2.0, 2.0)
 		smoke.emitting = true
 		add_child(smoke)
 
@@ -648,7 +649,7 @@ func _town_extras() -> void:
 		match str(p.kind):
 			"stash":
 				# M4e: the Meshy stash chest stands here when the layout sets it down (_ai_props).
-				if not zl.ai_props.any(func(a: Dictionary) -> bool: return a.id == "stash_chest" and (a.at as Vector2).distance_to(at) < 1.0):
+				if not zl.ai_props.any(func(a: Dictionary) -> bool: return a.id == "stash_chest" and (a.at as Vector2).distance_to(at) < 1.5):
 					_box(holder, "StashChest", pos, Vector3(1.4, 0.9, 0.9), Color(0.3, 0.2, 0.14))
 			"hessa":
 				var ice := _box(holder, "IceBlock", pos + Vector3(1.4, 0, -0.6), Vector3(1.0, 1.0, 1.0), Color(0.55, 0.7, 0.85))

@@ -73,9 +73,9 @@ func _init() -> void:
 	# flame with the great fire, when the yard becomes a town). The great fire itself is the great hearth (zone_dressing.gd
 	# _mill). The mill house's door faces away from the camera, so nothing stands there.
 	ai_props = [
-		{"id": "stash_chest", "at": Vector2(-84.0, -1072.0), "rot": deg_to_rad(200.0)},
-		{"id": "mill_brazier", "at": Vector2(-81.0, -1072.6), "rot": 0.4},
-		{"id": "mill_brazier", "at": Vector2(-87.0, -1071.4), "rot": 1.9},
+		{"id": "stash_chest", "at": Vector2(-84.0, -1072.7), "rot": deg_to_rad(180.0)},     # just behind the stash spot
+		{"id": "mill_brazier", "at": Vector2(-81.0, -1073.0), "rot": 0.4},
+		{"id": "mill_brazier", "at": Vector2(-87.0, -1072.4), "rot": 1.9},
 	]
 	tree_count = 420
 	tree_spacing = 2.8

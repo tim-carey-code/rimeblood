@@ -20,6 +20,7 @@ const SHOTS := [
 	["saltwick_gate", "saltwick", Vector2(23.0, -28.0), ""],
 	["saltwick_gate_bones_close", "saltwick", Vector2(17.2, -25.6), "close"],
 	["saltwick_square", "saltwick", Vector2(0.0, -4.0), "wide"],
+	["saltwick_smoke", "saltwick", Vector2(6.0, -16.0), "wide"],
 	["saltwick_overlook", "saltwick", Vector2(1.0, -40.0), ""],
 	["drift_whale_strand", "drift_road", Vector2(4.0, -232.0), ""],
 	["drift_ward_stone_close", "drift_road", Vector2(12.0, -226.0), "close"],
@@ -108,7 +109,7 @@ func _shot(name: String) -> void:
 ## probe: lists what stands between the camera and the hero, and the hero's spot (framing checks).
 func _probe(hero: Vector3) -> void:
 	var cam := get_viewport().get_camera_3d().global_position
-	print("PROBE hero ", hero, " cam ", cam)
+	print("PROBE hero ", hero, " cam ", cam, " chimney smoke ", get_tree().root.find_children("ChimneySmoke*", "GPUParticles3D", true, false).map(func(n: Node) -> Vector3: return (n as Node3D).global_position))
 	for n in get_tree().root.find_children("*", "GeometryInstance3D", true, false):
 		var gi := n as GeometryInstance3D
 		if not gi.is_visible_in_tree():

@@ -213,6 +213,6 @@ func _placed(w: Overworld) -> void:
 			textured = textured and m != null and m.albedo_texture != null and mi.get_surface_override_material(0) == null
 	check(textured, "Saltwick draws its %d Meshy props in their own textured look" % d.ai_nodes.size())
 	var stash := w.current.place("Stash").global_position
-	check(chest != null and Vector2(chest.global_position.x - stash.x, chest.global_position.z - stash.z).length() < 0.5
-			and d.get_node_or_null("Market/StashChest") == null, "the Meshy chest stands on the stash's spot (the grey box is gone)")
+	check(chest != null and Vector2(chest.global_position.x - stash.x, chest.global_position.z - stash.z).length() < 1.0
+			and d.get_node_or_null("Market/StashChest") == null, "the Meshy chest stands at the stash's spot (the grey box is gone)")
 	check(reachable(w, w.current.start_point(), stash), "the hero still reaches the stash")

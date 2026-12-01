@@ -135,7 +135,7 @@ func _init() -> void:
 	# an upturned boat roofing a lean-to against the forge (the plan's boat shed), and whale bones by the whale-rib gate's
 	# feet. Each has its manifest collider (scripts/world/ai_props.gd).
 	ai_props = [
-		{"id": "stash_chest", "at": Vector2(14.0, -4.4), "rot": deg_to_rad(180.0)},
+		{"id": "stash_chest", "at": Vector2(14.0, -5.0), "rot": deg_to_rad(180.0)},     # just behind the stash spot
 		{"id": "smith_anvil", "at": Vector2(29.3, -5.6), "rot": deg_to_rad(-30.0)},
 		{"id": "hearth_pot", "at": Vector2(16.6, -5.0), "rot": deg_to_rad(20.0)},
 		{"id": "boat_upturned", "at": BOAT_AT, "rot": deg_to_rad(4.0)},
