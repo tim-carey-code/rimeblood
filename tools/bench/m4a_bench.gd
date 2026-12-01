@@ -146,8 +146,11 @@ func _route_for(leg: String) -> Array[Vector3]:
 			out = [Vector3(12, 0, 0), Vector3(23, 0, -9), Vector3(23, 0, -30), Vector3(23, 0, -44)]
 		"drift_road", "blackpine":
 			var lay: ZoneLayout = load("res://scripts/world/zones/%s_layout.gd" % leg).new()
-			for c: Array in lay.centre:
-				out.append(Vector3(c[0], 0, c[1]))
+			# M4e S9: the main road plus each loop (taken at its fork: Drift Road's shore path; Blackpine's Stream walk to
+			# its waypoint), the way a player who explores a little walks it.
+			for st: Array in lay.route("loop"):
+				if st[0] == "go":
+					out.append(Vector3((st[1] as Vector2).x, 0, (st[1] as Vector2).y))
 			if leg == "blackpine":
 				var cut := 0
 				for i in out.size():

@@ -266,7 +266,8 @@ result and must never be overwritten (the confirmed 2026-11-28 run is kept in `d
   in every M4e zone). Layouts are built once per game (`Zone.layout_for`; `Overworld.warm_layouts()` at start works out
   the M4e scatters, about 0.2 s), so never mutate a zone's `layout` at run time. No road pine or road prop stands within
   `ZoneLayout.CORNER_CLEAR` of a corner; junction `lanterns` and Blackpine's `guide_rope` posts stand just outside the walk
-  (no colliders). `tools/world/layout_map.gd` draws a layout as built (`docs/m4e/*.svg`).
+  (no colliders). `tools/world/layout_map.gd` draws a layout as built (`docs/m4e/*.svg`). `ZoneLayout.route(style)`
+  ("main", "loop", "full") is the walk the road bot (main and full) and the M4a bench ("loop") take.
 - `data/world/map_grids_v5.json` is FROZEN (written once by `tools/world/freeze_map_grids.gd` on the M4a-M4d layouts):
   the map grid a version 5 save's explored bits lie on. Save v6 records each zone's grid with its bits
   (`CharacterState.explored_grid`), and `WorldMap` moves explored cells to a zone's current grid by world position when a
