@@ -452,8 +452,8 @@ func _saves() -> void:
 	check(err == "", "the M1a version 1 fixture loads into version %d (%s)" % [CharacterState.SAVE_VERSION, err])
 	var vl: Item = v1.equipment.get("main_hand", null)
 	check(v1.level == 3 and v1.gold == 123 and v1.ranks.get("raise_thrall", 0) == 1 and v1.belt == ["blood", "", "", "warmth"], "its hero is unchanged (level 3, 123 gold, ranks, belt)")
-	check(vl and vl.id == "gutting_lancet" and vl.quality == "plain" and v1.backpack.count() == 0 and v1.stash.count() == 0 and v1.slots == CharacterState.DEFAULT_SLOTS and not v1.chest_opened,
-		"migration: the stub lancet becomes a Plain Gutting Lancet in the main hand; empty backpack and stash; the M1a slot layout; the chest still shut")
+	check(vl and vl.id == "gutting_lancet" and vl.quality == "plain" and v1.backpack.count() == 0 and v1.stash.count() == 0 and v1.slots == ["basic_attack", "leech_bolt", "", "raise_thrall", "", ""] and not v1.chest_opened,
+		"migration: the stub lancet becomes a Plain Gutting Lancet in the main hand; empty backpack and stash; the M1a slot layout without the skills it never learned (%s); the chest still shut" % str(v1.slots))
 	check(v1.to_dict().save_version == CharacterState.SAVE_VERSION, "and it saves as the current version (%d)" % CharacterState.SAVE_VERSION)
 	var bad := {"save_version": CharacterState.SAVE_VERSION + 1, "level": 1}
 	check(CharacterState.new().from_dict(bad) != "", "an unknown version is still refused")
