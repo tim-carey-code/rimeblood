@@ -219,12 +219,11 @@ func _dressing(lay: ZoneLayout) -> void:
 
 ## The M4a layouts are single-road layouts, untouched (their scenes rebuild byte-identical: checked by the builder).
 func _m4a_untouched() -> void:
-	var ok := true
-	for p: String in ["frostgate_mill"]:
-		var script: GDScript = load(str(GameData.zone(p).layout))
-		var l: ZoneLayout = script.new()
-		ok = ok and not l.multi_path() and l.islands.is_empty() and l.drops.is_empty() and l.walk == S.corridor(l.centre)
-	check(ok, "the M4a layouts not yet redone (Frostgate Mill) are single roads, their walk the old corridor")
+	var town: ZoneLayout = load(str(GameData.zone("saltwick").layout)).new()
+	check(not town.multi_path() and town.islands.is_empty() and town.drops.is_empty(), "Saltwick Hold (redone in S7) is laid out as before")
+	var mill: ZoneLayout = load(str(GameData.zone("frostgate_mill").layout)).new()
+	check(mill.multi_path() and mill.paths.size() == 1 and mill.drops.size() >= 1 and mill.lanterns.size() == 2,
+		"Frostgate Mill is an M4e layout (S6): the Sluice spur, the Millrace gorge, two junction lanterns")
 	var drift: ZoneLayout = load(str(GameData.zone("drift_road").layout)).new()
 	check(drift.multi_path() and drift.islands.size() == 1 and drift.drops.size() >= 1 and drift.paths.size() == 4,
 		"Drift Road is an M4e layout (S2): 4 side paths, 1 island, the sea as a drop")

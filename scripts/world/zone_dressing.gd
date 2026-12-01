@@ -425,6 +425,7 @@ func _sea() -> void:
 
 ## M4e: an island (solid ground inside the walk, that a loop goes round): black rock blocks along its edge and a few
 ## inside, merged per cell like the pines. Grey Kenney placeholders until the Rimeblood kit (plan K1/K2).
+const WHEEL_SCALE := 1.5              ## Frostgate Mill's water wheel (M4e: 1.5x)
 const ISLAND_RIM_INSET := 1.8         ## m: the island's edge rocks stand this far inside its walls
 const DROP_DEPTH := {"sea": 14.0, "ravine": 40.0, "gorge": 30.0}   ## m below the road: what lies at the foot of a drop
 
@@ -1060,7 +1061,9 @@ func _mill() -> void:
 	var w: Vector2 = consts.WHEEL
 	var wheel := Node3D.new()
 	wheel.name = "WaterWheel"
-	wheel.position = Vector3(w.x, 3.2, w.y)
+	# M4e (plan §3.4): 1.5x its M4b size, the landmark seen from the climb's last bend; it stays where it was.
+	wheel.scale = Vector3.ONE * WHEEL_SCALE
+	wheel.position = Vector3(w.x, 3.2 * WHEEL_SCALE, w.y)
 	add_child(wheel)
 	var wood := _prop_material(Color(0.24, 0.18, 0.13), 1.0, 0.6, 0.7)
 	var rim := MeshInstance3D.new()

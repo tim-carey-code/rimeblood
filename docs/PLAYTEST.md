@@ -2,6 +2,19 @@
 
 Each milestone ends with something for the owner to run. Newest first.
 
+## M4e S6: the Frostgate Mill climb (about 10 minutes)
+
+Plan §3.4. The straight climb from the pass is now a switchback round a rock rib (two bends; the last one turns to face
+the yard), with the Millrace gorge below on the left and the Sluice spur to a ledge over it (10 of the climb's 60 trash).
+The yard is as it was; the water wheel is 1.5x. The built map is `docs/m4e/frostgate_mill.svg`.
+
+```
+tools/play.sh mill           # your M4b slot (save v6)
+tools/play.sh hound_fight    # the yard and the hound, unchanged
+```
+
+Climb to the hound. Does the wheel come into view on the last bend? Then fight him: does the fight feel the same as before?
+
 ## M4e S4: Blackpine Wood laid out again (about 15 minutes)
 
 Plan §3.3. From the bridge: the Stream gate, the Fork (the Logging track with the camp's two huts, or the Stream walk on

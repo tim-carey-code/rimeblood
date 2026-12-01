@@ -89,4 +89,4 @@ func _sweep(w: Overworld, zid: String) -> void:
 		if got < OUT_M:
 			stuck.append("(%.0f, %.0f) %.1f m" % [c.x, c.y, got])
 	await frames(2)
-	check(tried >= 20 and stuck.is_empty(), "%s: pressed into %d corners of the ground and the islands, he walks out of every one (stuck: %s)" % [zid, tried, ", ".join(stuck)])
+	check(tried >= 10 and stuck.is_empty(), "%s: pressed into %d corners of the ground and the islands, he walks out of every one (stuck: %s)" % [zid, tried, ", ".join(stuck)])

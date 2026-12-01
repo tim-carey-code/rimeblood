@@ -72,6 +72,7 @@ func run() -> void:
 	check(z.place("Mill Fire") != null and z.place("Boss") != null and z.place("Edda") != null and z.place("Stash") != null and z.place("Waypoint") != null,
 		"the yard has the great fire, the hound's place, Edda's, the stash and the waypoint")
 	check(z.dressing.mill_fire != null and not z.dressing.fire_lit and z.dressing.get_node_or_null("WaterWheel") != null, "the fire is cold; the water wheel stands frozen")
+	_climb(w, z)
 	# --- Before the hound: nothing to relight, the waypoint asleep ---
 	await FIGHT.to_mill(self, w)
 	z = w.current
@@ -144,3 +145,43 @@ func run() -> void:
 	await frames(2)
 	CharacterState.delete_save(SAVE)
 	SharedStash.delete_save(SharedStash.path_for(SAVE))
+
+## M4e (roadmap M4E plan §3.4, S6): the switchback climb (two bends, about 130 m of the 200 from the pass to the fire),
+## the Sluice spur to a ledge over the Millrace gorge (10 of the 60 trash) and the gorge as a drop; the yard as it was;
+## the wheel 1.5x.
+func _climb(w: Overworld, z: Zone) -> void:
+	var S := preload("res://scripts/world/zones/zone_shape.gd")
+	var lay := z.layout
+	var c := lay.centre
+	var bends := 0
+	var sharpest := 0.0
+	for i in range(1, c.size() - 1):
+		var a := Vector2(c[i][0], c[i][1]) - Vector2(c[i - 1][0], c[i - 1][1])
+		var b := Vector2(c[i + 1][0], c[i + 1][1]) - Vector2(c[i][0], c[i][1])
+		var t := rad_to_deg(absf(a.angle_to(b)))
+		sharpest = maxf(sharpest, t)
+		if t >= 25.0:
+			bends += 1
+	check(lay.multi_path() and lay.length() >= 190.0 and lay.length() <= 215.0 and bends >= 2 and sharpest <= 40.0,
+		"the climb switches back: %.0f m from the pass to the fire, %d bends of 25 deg or more, none over 40 (%.0f)" % [lay.length(), bends, sharpest])
+	var sluice: Array = lay.paths.filter(func(p: Dictionary) -> bool: return p.id == "sluice")
+	var tip: Array = sluice[0].centre[-1] if not sluice.is_empty() else [0.0, 0.0]
+	# The ledge: the clearing at the spur's end; the gorge's lip just beyond its edge.
+	var gorge := INF
+	for cl: Dictionary in lay.clearings:
+		if (cl.at as Vector2).distance_to(Vector2(tip[0], tip[1])) < 8.0:
+			for d: PackedVector2Array in lay.drop_polys():
+				gorge = minf(gorge, S.edge_distance(cl.at, d) - float(cl.r))
+	var on_spur := 0
+	for m in z.spawn_markers():
+		if m.has_meta("path") and int(m.get_meta("path")) == 1:
+			for f: String in (m.get_meta("mix") as Dictionary):
+				on_spur += int(m.get_meta("mix")[f])
+	check(not sluice.is_empty() and reachable(w, z.start_point(), Vector3(tip[0], 0, tip[1])) and gorge < 5.0 and on_spur == 10,
+		"the Sluice spur: its ledge reachable, the gorge %.1f m beyond the ledge's edge, %d trash on it" % [gorge, on_spur])
+	var yard_ok := true
+	for k in range(c.size() - 5, c.size()):
+		yard_ok = yard_ok and Vector2(c[k][0], c[k][1]).distance_to(Vector2(-95.0, c[k][1])) < 0.01
+	var wheel := z.dressing.get_node_or_null("WaterWheel") as Node3D
+	check(yard_ok and wheel != null and is_equal_approx(wheel.scale.x, 1.5), "the yard's road is as it was; the wheel is 1.5x (%.1f)" % (wheel.scale.x if wheel else 0.0))
+
