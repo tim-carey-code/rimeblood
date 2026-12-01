@@ -1,0 +1,311 @@
+"""M4e: the owner's Meshy props (image-to-3D on the owner's paid Meshy plan; owner decision 2026-12-01) cleaned into game
+props. Each source is a Meshy .glb of one or two million triangles with a PBR material (base colour, normal and
+metal-rough textures); this makes it a low-poly prop in the K1 kit's terms (tools/art/build_kit_k1.py):
+
+  import (merging the vertices glTF splits at UV seams), apply every transform, scale to the prop's height in metres,
+  turn its front to -Y (Blender; +Z in Godot, as the K1 pieces), pivot at the base centre on the ground, decimate to the
+  triangle budget (plan section 5.3), recentre the UVs on the 0-1 tile, smooth by angle, and replace Meshy's material
+  with K1's palette slots: each face takes the slot of its colour class in the source's base colour (bright: frost and
+  snow; warm: wood, hide, rope; neutral: iron, stone, ash), mapped per prop in ai_props.json. No red in props: the
+  classes have no red slot.
+
+Also written beside each glb (not loaded by the glb; the game would lay it on, like the ward banner's canvas): the
+source's base colour downsized to texture_px (at most 1024), graded cool, red pulled down to the other channels,
+<id>_albedo.png. Which of the two reads better is the owner's art-review call.
+
+Outputs: assets/art/props/ai/<id>.glb, <id>_albedo.png, and assets/art/props/ai/manifest.json (each prop's source and
+final triangles, size in metres in Godot axes, collider, slots, texture). Deterministic: the same sources give the same
+manifest. Sources: RIMEBLOOD_DOWNLOADS/<source_dir>/ (ai_props.json; the owner's originals, never modified).
+
+    blender -b --factory-startup --python tools/art/build_ai_props.py -- <repo>/assets/art [id ...]
+"""
+import bpy, colorsys, hashlib, json, math, os, sys
+import numpy as np
+from mathutils import Matrix, Vector
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import artlib as A
+
+# K1's palette (linear; build_kit_k1.COL) and the slots the Meshy props add: iron and bone, cold like the rest.
+COL = {
+    "kit_wood": (0.105, 0.075, 0.058),
+    "kit_wood_dark": (0.055, 0.04, 0.034),
+    "kit_stone": (0.085, 0.092, 0.11),
+    "kit_rock": (0.035, 0.04, 0.05),
+    "kit_snow": (0.62, 0.67, 0.75),
+    "kit_iron": (0.04, 0.043, 0.05),
+    "kit_bone": (0.36, 0.37, 0.38),
+}
+SLOT_ORDER = list(COL)                 # a prop's slots, in this order (stable material indices)
+CLASSES = ("bright", "warm", "neutral")
+SAMPLE_PX = 128                        # the base colour is classified on a copy this small (no fine noise)
+
+
+def material(name):
+    metal = 0.35 if name == "kit_iron" else 0.0
+    return A.material(name, COL[name], rough=0.85 if name != "kit_iron" else 0.6, metal=metal)
+
+
+def sha256(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            h.update(block)
+    return h.hexdigest()
+
+
+def base_colour_image(objs):
+    """The image feeding the Principled BSDF's Base Color in the imported material (Meshy has one material)."""
+    for o in objs:
+        for slot in getattr(o, "material_slots", []):
+            m = slot.material
+            if m is None or not m.use_nodes:
+                continue
+            for n in m.node_tree.nodes:
+                if n.type == "BSDF_PRINCIPLED":
+                    links = n.inputs["Base Color"].links
+                    if links and links[0].from_node.type == "TEX_IMAGE":
+                        return links[0].from_node.image
+    raise SystemExit("build_ai_props: no base colour texture in the source")
+
+
+def pixels(img, size):
+    """The image's pixels (as stored: sRGB values for a colour texture) resized to size x size, as an (h, w, 4) array."""
+    c = img.copy()
+    c.scale(size, size)
+    arr = np.empty(size * size * 4, dtype=np.float32)
+    c.pixels.foreach_get(arr)
+    bpy.data.images.remove(c)
+    return arr.reshape(size, size, 4)
+
+
+def colour_class(rgb):
+    r, g, b = (float(x) for x in rgb)
+    h, s, v = colorsys.rgb_to_hsv(r, g, b)
+    lum = 0.3 * r + 0.59 * g + 0.11 * b
+    if lum > 0.5 and s < 0.25:
+        return "bright"
+    if 10.0 / 360.0 <= h <= 55.0 / 360.0 and s > 0.2 and v > 0.12:
+        return "warm"
+    return "neutral"
+
+
+def grade(arr):
+    """The source's base colour, graded to the game's cold palette: red pulled down to the other channels (no red in
+    props), saturation halved, a cool cast."""
+    out = arr.copy()
+    rgb = out[..., :3]
+    gb = np.maximum(rgb[..., 1], rgb[..., 2])
+    rgb[..., 0] = np.minimum(rgb[..., 0], gb + 0.06)
+    lum = (0.3 * rgb[..., 0] + 0.59 * rgb[..., 1] + 0.11 * rgb[..., 2])[..., None]
+    rgb[:] = lum + (rgb - lum) * 0.5
+    rgb *= np.array([0.94, 0.98, 1.06], dtype=np.float32)
+    np.clip(rgb, 0.0, 1.0, out=rgb)
+    out[..., 3] = 1.0
+    return out
+
+
+def write_png(arr, path):
+    h, w = arr.shape[:2]
+    img = bpy.data.images.new(os.path.basename(path), w, h, alpha=False)
+    img.pixels.foreach_set(arr.reshape(-1).astype(np.float32))
+    img.filepath_raw = path
+    img.file_format = "PNG"
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    img.save()
+    bpy.data.images.remove(img)
+
+
+def tri_count(ob):
+    return sum(len(p.vertices) - 2 for p in ob.data.polygons)
+
+
+def bounds(ob):
+    vs = [v.co for v in ob.data.vertices]
+    lo = Vector((min(v.x for v in vs), min(v.y for v in vs), min(v.z for v in vs)))
+    hi = Vector((max(v.x for v in vs), max(v.y for v in vs), max(v.z for v in vs)))
+    return lo, hi
+
+
+def single_mesh(objs):
+    """Every imported mesh unparented (world transform kept), joined into one object with its transforms applied."""
+    meshes = [o for o in objs if o.type == "MESH"]
+    for o in meshes:
+        mw = o.matrix_world.copy()
+        o.parent = None
+        o.matrix_world = mw
+    A.drop_objects([o for o in objs if o.type != "MESH"])
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in meshes:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = meshes[0]
+    if len(meshes) > 1:
+        bpy.ops.object.join()
+    ob = bpy.context.view_layer.objects.active
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    return ob
+
+
+def recentre_uvs(me):
+    """Shifts the UVs by whole tiles so their box's centre lies in the 0-1 tile (the texture maps the same)."""
+    uv = me.uv_layers.active
+    if uv is None:
+        return
+    n = len(uv.data)
+    co = np.empty(n * 2, dtype=np.float32)
+    uv.data.foreach_get("uv", co)
+    co = co.reshape(n, 2)
+    centre = (co.min(axis=0) + co.max(axis=0)) * 0.5
+    shift = np.floor(centre)
+    if shift.any():
+        co -= shift
+        uv.data.foreach_set("uv", co.reshape(-1))
+
+
+def assign_slots(ob, px, mapping):
+    """Each face takes the slot of its colour class, sampled at its UV centre on the small copy of the base colour."""
+    me = ob.data
+    uv = me.uv_layers.active.data
+    size = px.shape[0]
+    slots = []
+    for cls in CLASSES:
+        s = mapping.get(cls) or mapping["neutral"]
+        if s not in slots:
+            slots.append(s)
+    slots.sort(key=SLOT_ORDER.index)
+    me.materials.clear()
+    for s in slots:
+        me.materials.append(material(s))
+    idx = []
+    for p in me.polygons:
+        u = sum(uv[i].uv.x for i in p.loop_indices) / p.loop_total
+        v = sum(uv[i].uv.y for i in p.loop_indices) / p.loop_total
+        x = min(size - 1, max(0, int((u % 1.0) * size)))
+        y = min(size - 1, max(0, int((v % 1.0) * size)))
+        s = mapping.get(colour_class(px[y, x, :3])) or mapping["neutral"]
+        idx.append(slots.index(s))
+    # Two passes of a majority vote over each face's edge neighbours: a lone face of another slot (a fleck of frost
+    # in the ash) takes its neighbours' slot, so the slots read as areas at the game camera.
+    nbrs = [[] for _ in me.polygons]
+    by_edge = {}
+    for p in me.polygons:
+        for ek in p.edge_keys:
+            by_edge.setdefault(ek, []).append(p.index)
+    for faces in by_edge.values():
+        for a in faces:
+            for b in faces:
+                if a != b:
+                    nbrs[a].append(b)
+    for _ in range(2):
+        new = list(idx)
+        for f, ns in enumerate(nbrs):
+            if not ns:
+                continue
+            votes = {}
+            for n in ns:
+                votes[idx[n]] = votes.get(idx[n], 0) + 1
+            best = max(sorted(votes), key=lambda k: votes[k])
+            if best != idx[f] and votes[best] * 2 > len(ns):
+                new[f] = best
+        idx = new
+    counts = {s: 0 for s in slots}
+    for p, i in zip(me.polygons, idx):
+        p.material_index = i
+        counts[slots[i]] += 1
+    return slots, counts
+
+
+def collider(spec, lo, hi):
+    """The collider the game would give the prop, in Godot axes (+Y up; Blender's -Y is Godot's +Z)."""
+    sx, sy, h = hi.x - lo.x, hi.y - lo.y, hi.z - lo.z
+    k = spec.get("shrink", 1.0)
+    if spec["shape"] == "cylinder":
+        return {"shape": "cylinder", "radius": round(max(sx, sy) * 0.5 * k, 3), "height": round(h, 3),
+                "centre": [0.0, round(h * 0.5, 3), 0.0]}
+    return {"shape": "box", "size": [round(sx * k, 3), round(h, 3), round(sy * k, 3)], "centre": [0.0, round(h * 0.5, 3), 0.0]}
+
+
+def build_one(p, src_dir, out_dir):
+    A.reset()
+    src = os.path.join(src_dir, p["source"])
+    if not os.path.exists(src):
+        raise SystemExit("pipeline: missing source %s (the owner's Meshy original; see tools/art/README.md)" % src)
+    digest = sha256(src)
+    if digest != p["sha256"]:
+        raise SystemExit("pipeline: %s is not the logged original (sha256 %s)" % (src, digest))
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=src, merge_vertices=True)
+    objs = [o for o in bpy.data.objects if o not in before]
+    img = base_colour_image(objs)
+    small = pixels(img, SAMPLE_PX)
+    tex_px = min(1024, int(p.get("texture_px", 512)))
+    albedo = grade(pixels(img, tex_px))
+    ob = single_mesh(objs)
+    ob.name = "AIProp_" + p["id"]
+    ob.data.name = ob.name
+    source_tris = tri_count(ob)
+    # Height, facing, pivot.
+    lo, hi = bounds(ob)
+    k = p["height_m"] / (hi.z - lo.z)
+    ob.data.transform(Matrix.Rotation(math.radians(p.get("yaw_deg", 0)), 4, "Z") @ Matrix.Scale(k, 4))
+    lo, hi = bounds(ob)
+    ob.data.transform(Matrix.Translation((-(lo.x + hi.x) * 0.5, -(lo.y + hi.y) * 0.5, -lo.z)))
+    # Decimate to the budget.
+    mod = ob.modifiers.new("Decimate", "DECIMATE")
+    mod.decimate_type = "COLLAPSE"
+    mod.ratio = min(1.0, p["tris"] / float(max(1, source_tris)))
+    mod.use_collapse_triangulate = True
+    A.apply_modifier(ob, "Decimate")
+    me = ob.data
+    recentre_uvs(me)
+    for poly in me.polygons:
+        poly.use_smooth = True
+    me.set_sharp_from_angle(angle=math.radians(40.0))
+    slots, counts = assign_slots(ob, small, p["slots"])
+    # The images and materials of the source go; only the palette slots are exported.
+    for im in list(bpy.data.images):
+        bpy.data.images.remove(im)
+    lo, hi = bounds(ob)
+    glb = os.path.join(out_dir, p["id"] + ".glb")
+    A.export_glb(glb, [ob], animations=False)
+    png = os.path.join(out_dir, p["id"] + "_albedo.png")
+    write_png(albedo, png)
+    tris = tri_count(ob)
+    print("build_ai_props: %s: %d -> %d triangles, %.2f x %.2f x %.2f m, slots %s -> %s" % (
+        p["id"], source_tris, tris, hi.x - lo.x, hi.z - lo.z, hi.y - lo.y,
+        ", ".join("%s %d" % (s, counts[s]) for s in slots), glb))
+    return {
+        "source": p["source"], "source_sha256": digest, "source_tris": source_tris, "kind": p["kind"],
+        "tris": tris, "budget": 15000 if p["kind"] == "landmark" else 5000,
+        "size_m": [round(hi.x - lo.x, 3), round(hi.z - lo.z, 3), round(hi.y - lo.y, 3)],
+        "collider": collider(p["collider"], lo, hi), "slots": [s for s in slots if counts[s]],
+        "texture": {"file": os.path.basename(png), "px": tex_px},
+    }
+
+
+def build(art_dir, only=None):
+    cfg = A.load_json("ai_props.json")
+    src_dir = os.path.join(A.DOWNLOADS, cfg["source_dir"])
+    out_dir = os.path.join(art_dir, cfg["out_dir"])
+    os.makedirs(out_dir, exist_ok=True)
+    man_path = os.path.join(out_dir, "manifest.json")
+    man = {}
+    if only and os.path.exists(man_path):
+        with open(man_path) as f:
+            man = json.load(f)
+    out = []
+    for p in cfg["props"]:
+        if only and p["id"] not in only:
+            continue
+        man[p["id"]] = build_one(p, src_dir, out_dir)
+        out.append(os.path.join(out_dir, p["id"] + ".glb"))
+    with open(man_path, "w") as f:
+        json.dump(man, f, indent=1, sort_keys=True)
+        f.write("\n")
+    return out
+
+
+if __name__ == "__main__":
+    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    art = os.path.abspath(argv[0]) if argv else os.path.join(A.REPO, "assets", "art")
+    for o in build(art, set(argv[1:]) or None):
+        print("build_ai_props: ->", o)

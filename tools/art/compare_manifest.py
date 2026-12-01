@@ -74,6 +74,22 @@ def main():
         "%s %dx%d" % (k, v[0], v[1]) for k, v in sorted(old["icons"].items())))
     for k in old["icons"]:
         check(os.path.exists(os.path.join(old_dir, "icons", k)), "icon %s is committed" % k)
+    # M4e's Meshy props (build_ai_props.py): the rebuild reproduces each prop's triangles, size, collider and slots, and
+    # every prop stays inside its budget (plan section 5.3: under 5k for a prop, 15k for a landmark).
+    ai_rel = os.path.join("props", "ai", "manifest.json")
+    if os.path.exists(os.path.join(old_dir, ai_rel)):
+        oa = json.load(open(os.path.join(old_dir, ai_rel)))
+        na_path = os.path.join(new_dir, ai_rel)
+        na = json.load(open(na_path)) if os.path.exists(na_path) else {}
+        check(sorted(na) == sorted(oa), "the rebuild wrote every Meshy prop (%s)" % ", ".join(sorted(oa)))
+        for pid, o in sorted(oa.items()):
+            n = na.get(pid, {})
+            keys = ("source_sha256", "tris", "size_m", "collider", "slots", "texture")
+            check(all(n.get(k) == o[k] for k in keys), "Meshy prop %s: the same triangles (%d), size %s m, collider (%s) and slots (%s)" % (
+                pid, o["tris"], "x".join("%.2f" % v for v in o["size_m"]), o["collider"]["shape"], ", ".join(o["slots"])))
+            check(o["tris"] < o["budget"], "Meshy prop %s: %d triangles, inside its %s budget of %d" % (pid, o["tris"], o["kind"], o["budget"]))
+            for f in (pid + ".glb", o["texture"]["file"]):
+                check(os.path.exists(os.path.join(old_dir, "props", "ai", f)), "Meshy prop %s: %s is committed" % (pid, f))
     print("compare_manifest: %d failed" % fails)
     sys.exit(fails)
 

@@ -66,3 +66,8 @@ Owner: "all good to the 9 questions, it's basically D2 but better which is what 
 9. **Rename** "Emberkeeper", "Ember Pot" (too close to Torchlight's Embermage and Ember gems) and "Hollowborn" (a 2026 Steam game title). **New names (owner, 2026-11-28): the Hollowed** (was Hollowborn), **Hearthkeeper** (was Emberkeeper), **the Hearth-Pot** (was the Ember Pot). Cinders and Forgings keep their names.
 - **Gamepad layout approved as a start** (remappable): A basic attack or pick up/talk; X, Y, B, RB, RT skills 1-5 with the movement skill on RB; hold LB for skills 6-10; LT dodge; R3 target lock; D-pad potions.
 - **Guiding line for every design call:** D2's systems plus PoE's pace, but its own game, not a clone of either.
+
+## Decisions on 2026-12-01 (AI 3D)
+- **Meshy approved** as an image-to-3D tool, next to Tripo3D (owner, 2026-12-01). The owner is on a **paid Meshy plan**, so
+  the outputs are his for commercial use. Cleaned in the Blender pipeline (`tools/art/build_ai_props.py`) and logged in
+  `assets/AI_ASSETS.md`. The first batch is props only; the Meshy creature (the rigged Hollowed) waits for its own slice.
