@@ -19,6 +19,8 @@ var placed := 0
 var report := {}                      ## zone -> {"in_t", "in_level", "out_t", "out_level", "kills"}
 var kills := 0
 var _zone := ""
+const BRIDGE_DRIFT := Vector3(-33, 0, -466)       ## Drift Road's side of the bridge (the edge is at (-34, -480))
+const BRIDGE_BLACKPINE := Vector3(-36, 0, -496)   ## Blackpine Wood's side
 
 func _init() -> void:
 	watchdog_s = 1480.0
@@ -40,6 +42,14 @@ func run() -> void:
 	await go(Vector3(23, 0, -30))
 	# Drift Road: the full clear (M4e: every spur out and back, the shore loop, both cellars and the cairn on the way).
 	await walk_route(route(drift, true))
+	# Over the bridge, back onto Drift Road and over again, on purpose: the report keeps each zone's first entry.
+	await go(BRIDGE_BLACKPINE)
+	var drift_in: float = report.drift_road.in_t if report.has("drift_road") else -1.0
+	await go(BRIDGE_DRIFT)
+	var stepped_back := w.current.zone_id == "drift_road"
+	await go(BRIDGE_BLACKPINE)
+	check(stepped_back and w.current.zone_id == "blackpine" and reentries >= 2 and report.has("drift_road") and is_equal_approx(float(report.drift_road.in_t), drift_in),
+			"stepping back over the bridge and on again kept Drift Road's clock from its first entry (%d re-entries)" % reentries)
 	# Blackpine Wood: from the bridge to its waypoint.
 	for i in range(1, wood.centre.size()):
 		var c: Array = wood.centre[i]
@@ -69,7 +79,7 @@ func run() -> void:
 		if report.has(z):
 			var r: Dictionary = report[z]
 			print("  %-11s  %5.1f min  level %d -> %d  kills %d" % [z, (float(r.out_t) - float(r.in_t)) / 60.0, int(r.in_level), int(r.out_level), int(r.kills)])
-	print("  total %.1f min, level %d (%d XP), %d kills, %d deaths, %d refills, cellars %s, cairn %s" % [game_t / 60.0, hero.state.level, hero.state.xp, kills, w.deaths, w.refills,
+	print("  total %.1f min, level %d (%d XP), %d kills, %d deaths, %d refills, %d zone re-entries, cellars %s, cairn %s" % [game_t / 60.0, hero.state.level, hero.state.xp, kills, w.deaths, w.refills, reentries,
 			str(["cellar_drift_1", "cellar_drift_2"].filter(func(c: String) -> bool: return report.has(c))), w.events.status("drift_road")])
 	check(report.has("drift_road") and report.has("blackpine"), "the bot walked Saltwick -> Drift Road -> Blackpine Wood on foot")
 	check(report.has("cellar_drift_1") and report.has("cellar_drift_2"), "it cleared both of Drift Road's cellars on the way")
@@ -90,6 +100,8 @@ func _main_only(drift: ZoneLayout, wood: ZoneLayout, full_min: float, full_level
 	hero = w.player
 	hero.leveled.connect(func(_l: int) -> void: _place())
 	placed = 0
+	report = {}                         # a new hero: its own zone clocks (the full clear's are already checked)
+	_zone = ""
 	var t0 := game_t
 	await go(Vector3(12, 0, 0))
 	await go(Vector3(23, 0, -9))
@@ -140,11 +152,22 @@ func _place() -> void:
 	if st.rank("open_vein") > 0:
 		st.assign_slot(5, "open_vein")
 
+## A zone's clock runs from its first entry to its last exit. The bot can be pushed back over an edge (the Drift Road /
+## Blackpine bridge) and step in again: that re-entry keeps the first entry's time and level and adds on to its kills.
+## (It used to restart the clock, so a step back near the bridge read as a 0.7 min clear of Drift Road: the flaky
+## "Drift Road took" check, which failed only in full runs, where a busier CPU changes the threaded avoidance.)
+var reentries := 0
 func _enter(zid: String) -> void:
 	if _zone != "":
 		_close()
 	_zone = zid
-	report[zid] = {"in_t": game_t, "in_level": hero.state.level, "kills": kills}
+	if report.has(zid):
+		var r: Dictionary = report[zid]
+		r.kills = kills - int(r.kills)      # back to a start count, so _close gives every kill made here in all visits
+		reentries += 1
+		print("bot t=%.0fs: back into %s (its clock keeps its first entry, %.0fs)" % [game_t, zid, float(r.in_t)])
+	else:
+		report[zid] = {"in_t": game_t, "in_level": hero.state.level, "kills": kills}
 
 func _close() -> void:
 	if report.has(_zone):
