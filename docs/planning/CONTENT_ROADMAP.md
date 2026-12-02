@@ -167,7 +167,7 @@ The Whiteout lifts any zone to the hero's level (§2).
 
 **Per act (PROPOSED):** a town and its fire, a stronghold, 3 outdoor zones (or generated veins in Chapter III), a
 generated dungeon, a boss arena, the mini-boss and the act boss, 2–3 named uniques, 2 new families or Kept variants,
-2 champion affixes, about 6 cellars, 3 events, the act's main and side quests (the quest plan's format), NPC talk for
+2 champion affixes, about 6 cellars, 3 events, the act's 4–6 main and 3–4 side quests (the quest plan's format, `data/quests/act_N.json`; the quest-point budget is the quest plan's §8.4, and fold-point acts carry no points, so a fold keeps the totals), NPC talk for
 the act (each NPC's per-act state, SB §11), barks, the act card, lore finds, the act's loot band (about 10 uniques,
 1–2 sets, a Cinder band, 3 Forgings), its skill gates, and its sound and voice slots.
 
