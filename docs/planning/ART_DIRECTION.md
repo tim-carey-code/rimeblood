@@ -217,3 +217,29 @@ What this sheet does not show: hands, the lancet-blade and the blood coil, legs,
 - Concept art is reference, not assets. Nothing here goes into the game directly.
 - 3D models will be stylised, not photoreal. The sheets set **shape, palette and mood**; the meshes will be simpler.
 - The AI-art copyright question (plan question 28) is still open. Concept art used only as internal reference does not ship, so it is low risk either way.
+
+## Scale (2026-12-02)
+
+The owner's playtest note: the hero looked far too small, and even the townsfolk looked huge beside him. Measured (bind
+pose, top of the model above the soles, at the scale the game uses; `tools/world/measure_heights.gd` prints the table):
+the hero was 1.95 m to the hood's peak (1.81 m body), the townsfolk 1.86 m, the Leeched 1.73 m. On height they were
+nearly even; the townsfolk read huge because the Kenney stand-ins are chibi (a third of their height is head) and twice
+the hero's bulk. One metre is one unit, and this is the scale every model is built to:
+
+| Who | Height (top of model) | Now |
+|---|---|---|
+| **The hero (Leechwright)** | **2.25 m to the hood's peak (about 2.1 m to the crown of the head)** | the M3 model at scale 1.15 (`scenes/player/player.tscn`, `model_scale`) |
+| Townsfolk (Brannoc, Tova, Hessa, Edda, the frozen villagers) | 1.6-1.7 m: a head under the hero | Kenney mini stand-ins at 2.1 (`Tuning.npc_model_scale`) |
+| Common Leeched (minion, Thrall) | 1.7-1.8 m | KayKit skeleton at 0.8 |
+| Bigger trash (Barrow-kin, Rime-callers, Wailers) | 2.0-2.3 m: the hero's height | 0.85-0.95 |
+| Small vermin (Rimelice) | about 1 m | 0.45 |
+| Bosses | 2.5 m and up (Sledge-Hound 2.7 m, Skarrow 4.5 m) | |
+| Doors | a storey is 2.6 m (house kit), a cellar hatch 2.2 m | |
+
+- **The Meshy hero** (coming) is built to **2.25 m to the top of the hood, about 2.1 m to the crown, at scale 1**; then
+  `model_scale` goes back to 1.0 and the Kenney-era 1.15 is retired. Check it with `measure_heights.gd` before import.
+- The hero's collision capsule is 1.95 m tall and keeps its 0.4 m radius (the navmesh agent is 0.5 m by 2.0 m, so no
+  navmesh changes). The gait's ground speed is measured at scale 1 and multiplied by `model_scale`, so the feet keep pace.
+- The masked head, the mask and the gear ride the model's bones, so they scale with it; the paper doll renders the model
+  on its own and is unchanged.
+- Before/after pictures at the game camera: `tools/capture/capture_scale.tscn` (the hero beside Brannoc and Tova and among the common monsters, at the default and nearest zoom; it prints each body's height on screen in px).

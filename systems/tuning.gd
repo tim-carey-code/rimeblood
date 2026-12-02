@@ -25,6 +25,7 @@ var occluder_fade := true          ## level blocks between the camera and the he
 # --- Player movement ---
 var player_speed := 6.5            ## m/s
 var player_turn_speed := 14.0      ## rad/s
+var npc_model_scale := 2.1         ## the stand-in townsfolk (Kenney mini, 0.78 m) at 1.63 m, a head under the hero (ART_DIRECTION "Scale")
 var stick_deadzone := 0.2
 var click_arrive_distance := 0.35  ## m: click-move stops this close to the clicked point
 var crowd_wade_slow := 0.7         ## speed factor while pushing through 3+ enemies (the crowd never fully blocks)

@@ -23,7 +23,7 @@ const WORLD_MASK := 1
 const ENEMY_MASK := 4
 
 @export var model_scene: PackedScene
-@export var model_scale := 1.0
+@export var model_scale := 1.0      ## the model's scale in play (player.tscn: 1.15, ART_DIRECTION "Scale")
 @export var walk_anim := &"run"
 @export var idle_anim := &"idle"
 
@@ -264,10 +264,11 @@ func _load_gait() -> void:
 		if g is Dictionary:
 			gait = g
 
-## Playback speed of a moving clip so the feet keep pace with the ground (1.0 without a gait entry).
+## Playback speed of a moving clip so the feet keep pace with the ground (1.0 without a gait entry). The gait is measured
+## on the model at scale 1; a bigger model's stride is longer by its scale.
 func clip_speed(clip: StringName, ground_speed: float) -> float:
 	var g: Dictionary = gait.get(String(clip), {})
-	var natural := float(g.get("ground_speed", 0.0))
+	var natural := float(g.get("ground_speed", 0.0)) * model_scale
 	return clampf(ground_speed / natural, 0.5, 2.0) if natural > 0.01 else 1.0
 
 ## Footsteps from the animation (M3): each frame, any plant of the playing run or walk clip that the clip's position
