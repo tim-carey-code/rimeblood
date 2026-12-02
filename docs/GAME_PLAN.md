@@ -299,7 +299,7 @@ at a town fire, or on a reload (§10's area reset). The town portal's "boss room
 | **Heartwring** (24) | Open Vein, Blood Chain | Wrings one enemy: 60–90 Blood damage. On a kill, a 5 m burst for 50% and 20% Warmth back | 24, 2 s cooldown | +14%/rank | +5%/pt Open Vein | C2 (short); pull, burst |
 | **Red Sun** (30) | Heartburst, Heartwring | A small sun of stolen heat for 8 s. Pulses 40–60 in 7 m each second. Kills add 1 s | 45, 20 s cooldown | +12%/rank | +4%/pt Heartburst | C3; sphere, light, heat haze |
 
-**Open (name):** the capstone **Red Sun** now shares its name with the story's great evil (spine). It may be a deliberate echo (the craft is the Red Sun's own in small) or need a new name: the owner's call. The skill is not built yet; `skill_red_sun` keeps its string until then.
+**Name (decided, owner 2026-12-02; story bible round 3 Q6):** the capstone **Red Sun** shares its name with the story's great evil on purpose: the hero's strongest spell is a small copy of the enemy.
 
 ### Clot
 
