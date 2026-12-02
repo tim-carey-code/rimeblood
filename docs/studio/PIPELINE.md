@@ -75,23 +75,33 @@ Performance, QA. Kept variants and champion-style variants take only the starred
       loop. Existing tests still pass (`test_world`, the road bot).
 - [ ]* Engine check: `tools/bench/run_m4a_bench.sh --headless --quick` and `test_perf`.
 
-**Source and model (C0 sets the real steps; this is the expected route)**
+**Source and model (the route C0 measured on Tim's Hollowed, `docs/C0_RESULTS.md`)**
 - [ ] Art Director: the look brief and the ChatGPT prompt (`docs/planning/ART_DIRECTION.md`); Tim makes or approves the
       source image. **Sign-off.**
-- [ ] Tim runs Meshy image-to-3D (and its rig, if used) on his plan. **Credits beyond the plan: sign-off first.**
+- [ ] Tim runs Meshy on his plan: image-to-3D, then Meshy's auto-rig, then the family's clips from Meshy's animation
+      library (idle, a walk or run, an attack, a death, and its own), exported as one rigged .glb. A humanoid gets
+      Meshy's Mixamo-named skeleton, so the rig and clips need no retarget. **Credits beyond the plan: sign-off first.**
+      A creature Meshy cannot rig (four legs, wings) goes the M3 hound's way instead: a bone map onto a Quaternius
+      animal and its clips (`tools/art/bonemaps/`, `build_hound.py`).
 - [ ] The original goes to `~/.local/share/rimeblood-agents/ai-originals/` unchanged, and a copy to
       `~/.local/share/rimeblood-agents/downloads/meshy/`, where the pipeline reads it by sha256.
-- [ ] A build script in `tools/art/` (the pattern of `build_ai_props.py` and `build_skarrow.py`, its numbers in JSON):
-      import, scale, pivot, decimate to budget, material slots, sockets, the rig or a bone map onto one we have.
-- [ ] Clips named for the game (`idle`, `walk`, `run`, `attack`, `hit`, `death`, plus the family's own), from CC0
-      libraries, Mixamo (Tim downloads) or Meshy's, retargeted through `tools/art/bonemaps/`.
+- [ ] A row in `tools/art/creatures.json` (`build_creature.py`): the source and its sha256, the triangle budget
+      (**6,000 for a trash monster**, about 15,000 for a boss; C0's bench), the texture size (1024), objects to drop, and
+      the clips: each game name (`idle`, `walk`, `run`, `attack`, `death`, plus the family's own) from a Meshy clip, with
+      a trim window for one blow out of a long flurry and `in_place` for a clip that walks off. Sockets, if the family
+      holds something, are added in the script (`artlib.add_socket`). A clip Meshy lacks (a hit react) comes from
+      Mixamo (Tim downloads) through the rest-aware retarget, or the game's code-driven flinch.
+- [ ] Review frames: `tools/art/render_creature.py` (every clip at a few times; Workbench, seconds).
 - [ ] `tools/art/build.sh`, then `tools/art/test_pipeline.sh`; output in `assets/art/<id>/`, listed in the manifest.
       Nothing in the game or tests needs Blender.
 - [ ] Rows in `assets/AI_ASSETS.md` and `assets/CREDITS.md` ("AI-generated"), with the prompt and the clean-up steps.
 
 **Into the game**
 - [ ] The `EnemyDef` points at the real model, clips and impact times (the tell must still match the blow).
-- [ ] The far tier: set `vat_path` and run `tools/bake_vat.gd` (deterministic; where the files live is C0's question, §7).
+- [ ] The far tier: set `vat_path` to `res://assets/vat/<model>.vat`, run `tools/bake_vat.gd` (writes that small
+      descriptor: model, clips, the model's sha256), then `--import`: the `vat_import` plugin bakes it into
+      `.godot/imported/`. Nothing baked is committed (C0). Godot's vertex count must stay under 16,384 (one texture
+      column per vertex): about 12,000 triangles for a Meshy body; `test_creature` checks the descriptors.
 - [ ]* Captures at the game camera on the virtual display: idle, walk, attack, death, the far tier, at night.
 - [ ] Tim sees the model and every clip by eye. **Sign-off.**
 - [ ] Sound slots in `systems/sound_bank.gd` and `docs/SOUNDS.md` (in step); combat slots 3 dB under the Rare drop.
@@ -199,12 +209,12 @@ sign-off where §2 asks.
 
 | Question | Options | Settles it |
 |---|---|---|
-| **Where the far-tier animation files live** (`assets/vat/*.res`; 3.2 MB for the minion; AGENTS.md says revisit past about three enemy types) | Bake on import (a plugin, nothing committed) if it works; else Git LFS | C0, with the Engine & Performance Engineer (D4). The owner sees the choice before it lands |
-| How a Meshy creature gets its rig and clips | Meshy's own rig and clips, or a bone map onto UBC or the Quaternius animals and our retarget | C0, on Tim's `hollow_rigged.glb` (in `~/.local/share/rimeblood-agents/ai-originals/`) |
-| Triangle and texture budgets for a monster and a boss at crowd sizes | Set from the bench | C0, with the Engine & Performance Engineer |
-| What a family really costs (hours, credits, Tim's review time) | | C0 fills §8; the content roadmap's calendar is re-estimated from it |
+| What a family really costs in Tim's review time and Meshy credits | | C0 ran on a creature Tim had already made, so it spent no credits and its review is still to come: the first new family fills its row in §8 |
 
-When C0 answers one, this table loses that row and the checklists above take the answer.
+C0 settled the other three (`docs/C0_RESULTS.md`, 2026-12-02): the far-tier files are **baked at import** by the
+`vat_import` plugin (nothing committed; the owner sees it in C0's PR); a Meshy humanoid keeps **Meshy's own rig and
+clips**; a trash monster's budget is **6,000 triangles and a 1024 px base colour** (a boss about 15,000, under the far
+tier's 16,384-vertex ceiling). The checklists above carry the answers.
 
 ---
 
@@ -214,4 +224,4 @@ Filled in as content is made, so the roadmap's sizes become measured ones.
 
 | Content | Milestone | Agent hours | Meshy credits | Tim's hours | Triangles | VAT size | Notes |
 |---|---|---|---|---|---|---|---|
-| *(C0's creature goes here first)* | | | | | | | |
+| The Hollowed, Meshy body (`hollow_meshy`, a test monster) | C0 | about 2 (the pipeline, plugin and bench included; a second family about 0.5) | 0 spent in C0 (Tim's existing model) | not yet (sign-off pending) | 5,999 | 3.7 MB at import, not in git | Meshy rig and clips used as they are; 8 clips |

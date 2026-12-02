@@ -1,0 +1,9 @@
+{
+ "model": "res://assets/art/creatures/hollow_meshy.glb",
+ "clips": [
+  "attack",
+  "run"
+ ],
+ "fps": 30.0,
+ "model_sha256": "501a5d95707913314d9098c84668aa0de36414f02a49ec4a36bed27c2a4f49e2"
+}

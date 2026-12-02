@@ -45,8 +45,9 @@ extends Resource
 @export var boss_life := 0.0
 @export var boss_xp := 0.0
 @export var boss_tc := ""
-## Baked vertex animation for the far tier (written by tools/bake_vat.gd).
-@export_file("*.res") var vat_path := ""
+## The far tier's vertex animation: a descriptor (assets/vat/*.vat, written by tools/bake_vat.gd) that the vat_import
+## plugin bakes at import (C0); load(vat_path) returns the VatData.
+@export_file("*.vat") var vat_path := ""
 
 func get_health() -> float:
 	return health if health > 0.0 else Tuning.enemy_health

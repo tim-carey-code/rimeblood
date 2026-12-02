@@ -19,6 +19,10 @@ config/features=PackedStringArray("4.7", "Forward Plus")
 
 Tuning="*res://systems/tuning.gd"
 
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/vat_import/plugin.cfg")
+
 [display]
 
 window/size/viewport_width=1920

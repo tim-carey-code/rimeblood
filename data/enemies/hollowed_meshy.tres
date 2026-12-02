@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="EnemyDef" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_def.gd" id="1_def"]
+[ext_resource type="PackedScene" path="res://assets/art/creatures/hollow_meshy.glb" id="2_model"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"hollowed_meshy"
+name_id = "enemy_hollowed"
+model_scene = ExtResource("2_model")
+model_scale = 1.05
+tint = Color(0.62, 0.74, 0.86, 1)
+walk_anim = &"run"
+walk_anim_speed = 1.27
+attack_anim = &"attack"
+attack_impact = 0.5
+idle_anim = &"idle"
+death_anim = &"death"
+life_mult = 1.0
+hit_share = 0.05
+attack_interval = 1.8
+tell = 0.5
+attack_range = 1.6
+speed = 3.5
+lunge_speed = 8.0
+radius = 0.45
+xp_mult = 1.0
+vat_path = "res://assets/vat/hollow_meshy.vat"

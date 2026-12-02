@@ -1,3 +1,4 @@
+@tool
 class_name VatBaker
 extends RefCounted
 ## Bakes a skinned, animated model into vertex-animation textures (CPU skinning, sampled at `fps`).
