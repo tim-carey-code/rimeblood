@@ -146,6 +146,8 @@ On the pad:
    reload is checked by the tests, not here.)
 11. **S7 Hearth-Pot.** Put the 3 Smoor in (X): Kindle Up lights and the line says "Stoke gives: Balefire Cinder". Y
    stokes. Take it out, put the Frozen block and the Tinder in: Thaw lights and the line says "a random roll".
+   Since the owner's 2026-12-01 calls, the recipe list shows only recipes you have found (stoked once). It is folded
+   under "Recipes found: n": View / Back (R, or a click on it) opens and folds it.
 12. **S8 Character.** Life, Warmth, Defence and the four resistances should read from the sofa. Hold A on Vitality:
     points go in steadily, pause at every 5 (press A again) and stop at 0. LT / RT jump between Attributes and Offence.
 13. **S9 Skills.** LT / RT jump between the three trees and come back to the same node. Place a point in Heartburst (A),
@@ -576,6 +578,7 @@ Everything from M1a stays. New:
 |---|---|---|
 | Inventory (paper doll, backpack, Hearth-Pot) | Start (opens on the inventory; LB / RB to the other tabs) | I (or Esc) |
 | Pick up an item, open the chest, talk to Brannoc, open the stash | A next to it (the item's label grows when A will take it) | Left-click the item, its label, the chest, Brannoc or the stash |
+| Choose among items lying on top of each other (owner playtest 2026-12-01) | d-pad right moves A's pick to the next item in reach (the hint shows "2 of 3") | Left-click the label you want |
 | Gold and potions | Walk over them | Walk over them |
 | Item labels on / off | Options tab (View is the full map since M4a) | L; hold Alt to show them while they are off |
 | Loot filter: Show all, Default, Strict, Very strict | Options tab | Z |

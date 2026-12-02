@@ -44,9 +44,9 @@ static func reference_hero(st: CharacterState) -> void:
 ## floor's waypoint after a death.
 static func to_hall(t: Node, w: Overworld) -> void:
 	w.player.state.find_waypoint("barrows_3")
-	w.player.state.location = "barrows_3"
 	if w.current == null or w.current.zone_id != "gnawing_hall":
-		await w.take_stair("gnawing_hall")
+		w.player.state.location = "barrows_3"
+		await w.take_stair("gnawing_hall")      # (owner 2026-12-01: coming in touches the hall's waypoint)
 	for i in 10:
 		await t.get_tree().physics_frame
 	if w.boss == null:

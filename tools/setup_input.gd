@@ -82,6 +82,9 @@ func _actions() -> Dictionary:
 		# Owner 2026-11-30: the town portal, free and unlimited (Diablo IV's): hold 2 s. The d-pad is free in play (the
 		# belt drinks on LB), so d-pad up; T on the keyboard. Menus read the d-pad only while they are open.
 		"town_portal": [_pad_button(JOY_BUTTON_DPAD_UP), _key(KEY_T)],
+		# Owner playtest 2026-12-01: items lying on top of each other. D-right picks which one A takes (the next in reach,
+		# its label grows). On keyboard and mouse a click on an item's label already picks it, so no key.
+		"loot_next": [_pad_button(JOY_BUTTON_DPAD_RIGHT)],
 		# Menus (M1b): LB / RB switch tabs, LT / RT the inventory's side panel (Hearth-Pot, stash, shop). In the
 		# inventory the d-pad or left stick moves the cursor, A picks up and places, X is the quick move (equip,
 		# stash, sell), Y stokes the Hearth-Pot or drinks; the mouse clicks (right click = quick move). The arrow
@@ -101,6 +104,9 @@ func _actions() -> Dictionary:
 		# buttons while open), pressed twice to confirm so it is never done by accident. The mouse drops by a click
 		# outside the panel with an item held; G does the same as R3 on the keyboard.
 		"inv_drop": [_pad_button(JOY_BUTTON_RIGHT_STICK), _key(KEY_G)],
+		# Owner 2026-12-01: the Hearth-Pot's found recipes fold open and shut: View / Back (the map only outside menus), R
+		# on the keyboard, or a click on the list's header.
+		"inv_recipes": [_pad_button(JOY_BUTTON_BACK), _key(KEY_R)],
 		# UI overhaul S3: the right stick (up / down) scrolls the detail card; PageUp / PageDown and the mouse wheel too.
 		"menu_scroll_up": [_axis(JOY_AXIS_RIGHT_Y, -1.0), _key(KEY_PAGEUP)],
 		"menu_scroll_down": [_axis(JOY_AXIS_RIGHT_Y, 1.0), _key(KEY_PAGEDOWN)],

@@ -363,7 +363,7 @@ func _draw_node(r: Rect2, id: String, st: CharacterState) -> void:
 		"placed", "available":
 			sub = GameData.text("skills_rank") % [st.placed_rank(id), 20]
 		"gate":
-			sub = GameData.text("skills_gate") % gate_of(id)
+			sub = GameData.text("skills_gate_node") % gate_of(id)
 		"needs":
 			sub = GameData.text("skills_needs_short")
 		"later":
@@ -444,7 +444,9 @@ func _draw_detail(st: CharacterState) -> void:
 		for n: String in nd:
 			names.append(GameData.skill_name(n) + (" ✓" if st.placed_rank(n) > 0 else " ✕"))
 		lines.append([GameData.text("skills_needs") % ", ".join(names), 17, UiSkin.DIM])
-	lines.append([GameData.text("skills_gate_line") % [gate_of(id), st.level], 16, UiSkin.DIM])
+	# Owner playtest 2026-12-01: "Unlocks at level n" only while it is still locked (the hero's own level is on the top bar).
+	if st.level < gate_of(id):
+		lines.append([GameData.text("skills_gate_line") % gate_of(id), 16, UiSkin.DIM])
 	var top := y
 	for l: Array in lines:
 		var p := TextParagraph.new()
