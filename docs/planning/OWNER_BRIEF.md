@@ -80,3 +80,33 @@ Owner: "all good to the 9 questions, it's basically D2 but better which is what 
   not too little."
 - **Agents may change placeholder `Tuning` numbers on their own** (said in the PR); the plan's formulas, drop rates
   and boss numbers still need the owner: "it will keep small tweaks fast and anything that shapes the game stays with me."
+
+## Decisions on 2026-12-02 (the story)
+- **Keep the world, replace the story** (owner, on a decision card): the title, the systems, the art sheets and Act 1
+  stay; the old backstory (Mother Rime stole the sun) goes. The replacement is a draft, not canon:
+  `docs/story/CLAUDE_PITCH_V2.md`. Why: the first pitches echoed too many existing games (the owner: "the story is not
+  that original is it").
+- **People speak.** "A BIG GAP ... is the 'nobody speaks' crap, can we get rid of that? We need the NPCs to speak, how
+  else are we going to tell a story." The line "nobody in this game speaks" was an art note about face rigs, not an
+  owner decision; it is withdrawn. The Leechwright stays masked with no face rig.
+- **Text plus recorded voice, like Path of Exile:** "I can record voices of characters" (owner). The panel shows the
+  text and a recording reads it; no lip-sync. Who voices which character is open.
+- **Names locked: the Leeched** (was the Hollowed) **and the Widow of Varrow** (was Mother Rime). First "I suppose",
+  then "those names are good enough to lock". The owner found "the Hollowed" too generic and "Mother Rime" too close to
+  D&D's *Rime of the Frostmaiden*. `AGENTS.md`, the plan and `strings/` still carry the old names: renaming them is its
+  own change.
+- **The replacement story's direction is approved** (the owner's answers to `CLAUDE_PITCH_V2.md` §11): it reads as
+  Rimeblood's own ("i love dark souls so fuck it", on the remaining Dark Souls echo); the Red Sun with the coal-lords is
+  evil enough; the ending stands (every hearth goes dark so the sun can rise); voices wait until the lines exist. The
+  one-page spine for his sign-off is `docs/story/STORY_SPINE.md`.
+- **The ending: "the hero is the one who takes the fall."** Read as both meanings until he says otherwise: the hero
+  pays the price (gives their own warmth for the sun's first beat) and takes the blame (walks out cold into a town of
+  dead hearths). Every hearth still goes dark. **The hero survives, cold** (owner: "surviving the cold is right ... so the endgame
+  not only will exist but makes sense story wise").
+- **The Widow of Varrow must read clearly.** The owner could not tell if she was a villain or a victim. The spine now
+  says: Chapter I's villain, right about the danger and wrong about the cure, an ally by the end. **He chose that**
+  on a decision card ("Villain first, ally at the end") over a pure villain or a pure victim.
+- **The story spine is signed off** (`docs/story/STORY_SPINE.md`): "yes the spine is good to sign off and the story
+  bible can be built on it." It is now the story's canon backbone. `GAME_PLAN.md` §2 and `AGENTS.md` still describe the
+  old story and names until they are updated.
+
