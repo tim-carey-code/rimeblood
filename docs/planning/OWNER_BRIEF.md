@@ -77,4 +77,6 @@ Owner: "all good to the 9 questions, it's basically D2 but better which is what 
 
 ## Decisions on 2026-12-02 (the studio)
 - **Ten studio roles** (`docs/studio/STUDIO.md`): "10 roles is probably right ... perfect for a small team. Not too much
-  not too little." Whether agents may change placeholder `Tuning` numbers on their own is still open.
+  not too little."
+- **Agents may change placeholder `Tuning` numbers on their own** (said in the PR); the plan's formulas, drop rates
+  and boss numbers still need the owner: "it will keep small tweaks fast and anything that shapes the game stays with me."

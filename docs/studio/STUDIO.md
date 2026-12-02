@@ -85,7 +85,8 @@ These are the rules already in use, written in one place.
   every shown name (agents draft, Tim writes the final lore words); art (concept sheets, every model or icon set before
   it ships, every animation clip by eye); number changes to the plan's formulas, drop rates and boss numbers; any
   spending, paid tool or new asset source or licence.
-- **Agents decide alone:** placeholder numbers in `Tuning` marked as placeholders, code structure, tests, tools, and
+- **Agents decide alone** (owner, 2026-12-02: "it will keep small tweaks fast and anything that shapes the game stays
+  with me"): placeholder numbers in `Tuning` marked as placeholders, code structure, tests, tools, and
   fixes that restore what a doc already says. Say so in the PR.
 - **Nothing merges without Tim.** Agents open draft PRs; Tim merges to `main`. Each PR gets an independent review
   (a role agent or a fresh session that did not write it) before Tim sees it.
