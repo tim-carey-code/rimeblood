@@ -135,3 +135,9 @@ corpse is baked lying ([the strip after the fix](c0/strip_corpses.png)). `test_c
 and the baked corpse's top is under 0.8 m (0.42 m). Lesson for the checklist: a Meshy death clip needs a trim and
 `full_death_anim`. Tim's Meshy cost for the family: 35 credits to generate and about 20-30 for the animations.
 
+
+After the fix the full run was 2,218 checks with one step failed: `test_road_bot` ("Drift Road took 0.7 min"). It passed
+alone and in a `perf playthrough portal road_bot` run twice each here (and on `main`); it has failed 2 of 8 runs on this
+branch and only inside full runs. Its report restarts a zone's clock each time the bot re-enters it (`_enter` from
+`_track`), so a bot that steps back over the Drift Road / Blackpine edge reads as a 0.7 min clear. Nothing in this PR
+touches the road, its families or the bot; a follow-up should make the report keep the first entry.
