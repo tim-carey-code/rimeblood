@@ -1,6 +1,6 @@
 """The Leechwright: a Quaternius Universal Base Character (CC0) dressed by script as the masked Leechwright
-(ART_DIRECTION: dark hood with a near-black inner hood material, the pale mask variant A with one crack through
-the viewer's-right eye, a ragged mantle, a long coat), with hand and head sockets, material slots the game tints
+(ART_DIRECTION: dark hood with a near-black inner hood material, sheet 13's beaked mechanical mask with round dark
+lenses and the breathing-coal in the beak, a ragged mantle, a long coat), with hand and head sockets, material slots the game tints
 (coat, gloves, boots, belt), and clips retargeted from the Universal Animation Library by tools/art/bonemaps/.
 Output: assets/art/hero/leechwright.glb."""
 import bpy, bmesh, json, math, os, sys
@@ -122,26 +122,64 @@ def hood_bm(head_c, opening_z, peak_z, cowl_z, r_head, r_cowl):
     return bm
 
 
-def mask_bm(c, w, h, d):
-    """Variant A: a smooth bone-white oval, a nose, closed lips, dark eye holes (red depth, no glow), one dominant
-    crack from the crown through the viewer's-right eye (the hero's left, +X) down the cheek, and a short branch.
-    Materials: 0 mask, 1 mask_eye, 2 mask_crack."""
+def mask_bm(c, w, h):
+    """Sheet 13's beaked mechanical mask (owner, 2026-12-01; STORY_BIBLE "The mask"): a domed plate over the face, two
+    round dark lenses in brass rims (dark glass with red depth, never glowing), a long beak curving down in banded
+    segments, the breathing-coal showing through a vent on each side of the beak, a filter on each cheek, rivets.
+    c is the plate's centre, w and h its half-width and half-height; the numbers are hero.json "mask".
+    Materials: 0 mask (the plate and beak), 1 mask_eye (the lens glass), 2 mask_trim (brass: rims, bands, filters,
+    rivets), 3 mask_coal (the coal behind the vents)."""
+    M = CFG["mask"]
+    MASK, EYE, TRIM, COAL = 0, 1, 2, 3
+    d = M["plate_depth"]
     bm = bmesh.new()
-    nu, nv = 36, 44
-    eye_z = c.z + 0.18 * h
-    eyes = [Vector((0.38 * w, eye_z)), Vector((-0.38 * w, eye_z))]
-    crack = [Vector((0.16 * w, c.z + h)), Vector((0.30 * w, c.z + 0.55 * h)), Vector((0.40 * w, eye_z + 0.05 * h)),
-             Vector((0.42 * w, eye_z - 0.10 * h)), Vector((0.47 * w, c.z - 0.25 * h)), Vector((0.50 * w, c.z - 0.55 * h))]
-    branch = [Vector((-0.10 * w, c.z + h)), Vector((-0.06 * w, c.z + 0.72 * h))]
 
-    def seg_dist(p, a, b):
-        ab = b - a
-        t = max(0.0, min(1.0, (p - a).dot(ab) / ab.length_squared))
-        return (a + ab * t - p).length
+    def surf(x, z):
+        """The plate's front (y, local to c) at local (x, z)."""
+        cv = math.sqrt(max(1e-6, 1.0 - (z / h) ** 2))
+        su = max(-1.0, min(1.0, x / (w * cv)))
+        return -d * math.sqrt(1.0 - su * su) * cv
 
-    def on_line(p, line, width):
-        return any(seg_dist(p, line[k], line[k + 1]) < width for k in range(len(line) - 1))
+    def face(verts, mat, out):
+        """A face whose normal points along `out` (flipped if not)."""
+        f = bm.faces.new(verts)
+        f.normal_update()
+        if f.normal.dot(out) < 0:
+            f.normal_flip()
+        f.material_index = mat
+        return f
 
+    def basis(a):
+        p = a.cross(Vector((0, 0, 1)))
+        if p.length < 1e-4:
+            p = a.cross(Vector((1, 0, 0)))
+        p.normalize()
+        return p, p.cross(a).normalized()
+
+    def ring(o, a, r, off, n):
+        p, q = basis(a)
+        return [bm.verts.new(o + a * off + (p * math.cos(2 * math.pi * i / n) + q * math.sin(2 * math.pi * i / n)) * r)
+                for i in range(n)]
+
+    def band(r0, r1, mat, out_fn):
+        n = len(r0)
+        for i in range(n):
+            vs = (r0[i], r0[(i + 1) % n], r1[(i + 1) % n], r1[i])
+            ctr = sum((v.co for v in vs), Vector()) / 4
+            face(vs, mat, out_fn(ctr))
+
+    def fan(r, tip, mat, out):
+        n = len(r)
+        for i in range(n):
+            face((r[i], r[(i + 1) % n], tip), mat, out)
+
+    def rivet(at, nrm, r=0.0032):
+        p, q = basis(nrm)
+        rr = [bm.verts.new(at + (p * math.cos(2 * math.pi * i / 5) + q * math.sin(2 * math.pi * i / 5)) * r) for i in range(5)]
+        fan(rr, bm.verts.new(at + nrm * r * 0.9), TRIM, nrm)
+
+    # the plate: the front half of an ellipsoid with a soft keel down the brow, solid (thickness inward)
+    nu, nv = 24, 28
     grid = []
     for j in range(nv + 1):
         v = -math.pi / 2 + math.pi * j / nv
@@ -151,40 +189,119 @@ def mask_bm(c, w, h, d):
             x = w * math.sin(u) * math.cos(v)
             z = h * math.sin(v)
             y = -d * math.cos(u) * math.cos(v)
-            # the nose: a soft ridge down the middle above the lips
-            nz = (z - (-0.12 * h)) / (0.22 * h)
-            y -= 0.018 * math.exp(-(x / (0.12 * w)) ** 2) * math.exp(-nz * nz)
-            # closed lips: a faint groove
-            y += 0.002 * math.exp(-(x / (0.25 * w)) ** 2) * math.exp(-((z + 0.48 * h) / (0.025 * h)) ** 2)
-            # eye sockets sink a little
-            for e in eyes:
-                ex = (x - e.x) / (0.2 * w)
-                ez = (z - (e.y - c.z)) / (0.1 * h)
-                y += 0.008 * math.exp(-(ex * ex + ez * ez))
+            y -= M["plate_keel"] * math.exp(-(x / (0.12 * w)) ** 2) * smooth(-0.1 * h, 0.4 * h, z) * math.cos(v)
             row.append(bm.verts.new((c.x + x, c.y + y, c.z + z)))
         grid.append(row)
+    plate = []
     for j in range(nv):
         for i in range(nu):
-            f = bm.faces.new((grid[j][i], grid[j][i + 1], grid[j + 1][i + 1], grid[j + 1][i]))
-            ctr = f.calc_center_median()
-            p = Vector((ctr.x - c.x, ctr.z))
-            f.material_index = 0
-            for e in eyes:
-                if ((p.x - e.x) / (0.17 * w)) ** 2 + ((p.y - e.y) / (0.075 * h)) ** 2 < 1.0:
-                    f.material_index = 1
-            if f.material_index == 0 and (on_line(p, crack, 0.022 * w) or on_line(p, branch, 0.018 * w)):
-                f.material_index = 2
-    # M4a: a front projection (UVMap) so the game can lay the AI face texture (assets/art/ai/mask_face.png, AI_ASSETS.md)
-    # on the porcelain: the oval fills the image's width, its crown at the top edge, the eyes on the image's eyes.
-    # Unused (and harmless) when the game keeps M3's plain porcelain.
+            vs = (grid[j][i], grid[j][i + 1], grid[j + 1][i + 1], grid[j + 1][i])
+            ctr = sum((vv.co for vv in vs), Vector()) / 4
+            plate.append(face(vs, MASK, ctr - c))
+    bmesh.ops.solidify(bm, geom=plate, thickness=0.006)
+
+    # the lenses: a brass rim standing off the plate, the dark glass sunk inside it, rivets round the lip
+    R, depth, rec = M["lens_radius"], M["lens_depth"], M["lens_recess"]
+    tilt = math.radians(M["lens_tilt_deg"])
+    for s in (1, -1):
+        ex, ez = s * M["lens_x_w"] * w, M["lens_z_h"] * h
+        o = c + Vector((ex, surf(ex, ez) + 0.006, ez))
+        a = Vector((s * math.sin(tilt), -math.cos(tilt), 0.0))
+        n = 20
+        out_r = lambda ctr, o=o, a=a: (ctr - o) - a * (ctr - o).dot(a)
+        in_r = lambda ctr, o=o, a=a: -((ctr - o) - a * (ctr - o).dot(a))
+        r_back, r_front = ring(o, a, R, 0.0, n), ring(o, a, R, depth, n)
+        band(r_back, r_front, TRIM, out_r)
+        r_lip = ring(o, a, 0.74 * R, depth, n)
+        band(r_front, r_lip, TRIM, lambda ctr, a=a: a)
+        r_in = ring(o, a, 0.74 * R, depth - rec, n)
+        band(r_lip, r_in, TRIM, in_r)
+        fan(r_in, bm.verts.new(o + a * (depth - rec + 0.003)), EYE, a)
+        p, q = basis(a)
+        for k in range(5):
+            ang = 2 * math.pi * (k + 0.5) / 5
+            rivet(o + a * depth + (p * math.cos(ang) + q * math.sin(ang)) * 0.87 * R, a, 0.0025)
+
+    # the beak: a lofted section from between the lenses, forward and curving down to a point, banded in brass,
+    # with a slit vent on each side where the coal shows
+    zb = M["beak_z_h"] * h
+    yb = surf(0.0, zb) + 0.012
+    L, drop = M["beak_length"], M["beak_drop"]
+    bw, bh, keel = M["beak_half_width"], M["beak_half_height"], M["beak_keel"]
+    nt, na = 28, 20
+
+    def path(t):
+        return c + Vector((0.0, yb - L * t, zb - drop * t ** 1.8))
+
+    def in_band(t):
+        return any(t0 <= t <= t1 for t0, t1 in M["beak_bands"])
+
+    v0, v1 = M["beak_vents"]
+    # a slit on each upper side of the beak (angle from its top), so the coal shows from the high game camera too
+    vang = math.radians(M["beak_vent_angle_deg"])
+    vent_i = (round(vang / (2 * math.pi) * na), na - round(vang / (2 * math.pi) * na))
+    rings = []
+    for k in range(nt + 1):
+        t = 0.96 * k / nt
+        tan = (path(min(1.0, t + 0.01)) - path(max(0.0, t - 0.01))).normalized()
+        up = tan.cross(Vector((1, 0, 0))).normalized()
+        side = up.cross(tan).normalized()
+        taper = (1.0 - t) ** M["beak_taper"]
+        grow = 1.07 if in_band(t) else 1.0
+        row = []
+        for i in range(na):
+            th = 2 * math.pi * i / na
+            sx = bw * taper * math.sin(th)
+            sz = bh * taper * (math.cos(th) * (1.0 if math.cos(th) > 0 else 0.8) + keel * math.exp(-(th if th <= math.pi else th - 2 * math.pi) ** 2 / 0.16))
+            g = grow
+            if v0 <= t <= v1 and i in vent_i:
+                g *= 0.82                      # the vent's groove
+            row.append(bm.verts.new(path(t) + (side * sx + up * sz) * g))
+        rings.append((t, row))
+    for k in range(nt):
+        t0, ra = rings[k]
+        t1, rb = rings[k + 1]
+        tm = 0.5 * (t0 + t1)
+        for i in range(na):
+            vs = (ra[i], ra[(i + 1) % na], rb[(i + 1) % na], rb[i])
+            ctr = sum((vv.co for vv in vs), Vector()) / 4
+            thm = 2 * math.pi * (i + 0.5) / na
+            mat = MASK
+            if in_band(tm):
+                mat = TRIM
+            elif v0 <= tm <= v1 and abs(abs(math.atan2(math.sin(thm), math.cos(thm))) - vang) < 0.2:
+                mat = COAL
+            face(vs, mat, ctr - path(tm))
+    tip = bm.verts.new(path(1.0))
+    fan(rings[-1][1], tip, MASK, path(1.0) - path(0.95))
+
+    # the filters: a brass can on each cheek, its face a dark plate
+    for s in (1, -1):
+        fx, fz = s * M["filter_x_w"] * w, M["filter_z_h"] * h
+        o = c + Vector((fx, surf(fx, fz) + 0.004, fz))
+        a = Vector((s * 0.6, -0.75, -0.25)).normalized()
+        fr, fl = M["filter_radius"], M["filter_length"]
+        out_r = lambda ctr, o=o, a=a: (ctr - o) - a * (ctr - o).dot(a)
+        r0, r1 = ring(o, a, fr, 0.0, 16), ring(o, a, fr, fl, 16)
+        band(r0, r1, TRIM, out_r)
+        r2 = ring(o, a, 0.78 * fr, fl, 16)
+        band(r1, r2, TRIM, lambda ctr, a=a: a)
+        fan(r2, bm.verts.new(o + a * (fl - 0.002)), MASK, a)
+
+    # rivets along the brow
+    for k in range(7):
+        x = (-0.62 + 1.24 * k / 6) * w
+        z = 0.50 * h
+        y = surf(x, z)
+        nrm = Vector((x / w ** 2, y / d ** 2, z / h ** 2)).normalized()
+        rivet(c + Vector((x, y, z)), nrm)
+
+    # a front projection (UVMap): the pipeline's meshes all carry one
     uv = bm.loops.layers.uv.new("UVMap")
     for f in bm.faces:
         for lp in f.loops:
             co = lp.vert.co
-            u = 0.5 + 0.475 * (co.x - c.x) / w
-            v_img = 0.549 * (1.0 - (co.z - c.z) / h)
-            lp[uv].uv = (u, 1.0 - v_img)
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+            lp[uv].uv = (0.5 + 0.5 * (co.x - c.x) / w, 0.5 + 0.5 * (co.z - c.z) / h)
     return bm
 
 
@@ -362,7 +479,10 @@ def build(out_dir):
     dom = dominant_groups(body)
 
     mats = {k: A.material(k, v, rough=0.9) for k, v in C.items()}
-    mats["mask"] = A.material("mask", C["mask"], rough=0.35)
+    mats["mask"] = A.material("mask", C["mask"], rough=0.5, metal=0.35)
+    mats["mask_eye"] = A.material("mask_eye", C["mask_eye"], rough=0.08)
+    mats["mask_trim"] = A.material("mask_trim", C["mask_trim"], rough=0.4, metal=0.7)
+    mats["mask_coal"] = A.material("mask_coal", C["mask_coal"], rough=0.9, emission=CFG["mask"]["coal_emission"])
     mats["saw"] = A.material("saw", C["saw"], rough=0.45, metal=0.6)
     split_body_slots(body, dom, [mats["coat"], mats["gloves"], mats["boots"], mats["skin_dark"]])
     inflate(body, {"coat": 0.010, "boots": 0.024, "gloves": 0.006})
@@ -396,8 +516,8 @@ def build(out_dir):
     # would otherwise hide it (the 40 px read is the whole point)
     mh = (top_z - head_b.z) * 0.56
     mc = Vector((0.0, front_y + 0.020, head_c.z - 0.010))
-    mask = A.new_mesh_object("Mask", mask_bm(mc, r_head * 0.68, mh, 0.060),
-                             [mats["mask"], mats["mask_eye"], mats["mask_crack"]], arm, weights="Head", thickness=0.006)
+    mask = A.new_mesh_object("Mask", mask_bm(mc, r_head * 0.68, mh),
+                             [mats["mask"], mats["mask_eye"], mats["mask_trim"], mats["mask_coal"]], arm, weights="Head")
     parts.append(mask)
     # the mantle: one rigid sheet on the upper spine (clavicles carry its sides a little)
     nc = Vector((0.0, neck_b.y + 0.01, 0.0))

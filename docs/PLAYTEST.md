@@ -371,8 +371,8 @@ block between the "copy" lines back.
 
 **Your AI images are in** (a separate commit): the painted icons in the inventory (Options -> "Painted item icons" to
 compare with the rendered set), two ward banners in Saltwick (one by the fire), and the wool as a faint detail on the
-mantle. The textured mask is built but **off**: it read worse than the plain one at the game camera (see
-[M4A_RESULTS.md](M4A_RESULTS.md)); to see it, set `hero_mask_ai = true` in `systems/tuning.gd`.
+mantle. (The textured porcelain mask that was here, off by default, is retired: the hero now wears sheet 13's beaked
+mask, 2026-12-02.)
 
 ### Please re-check after the playtest fixes (2026-11-29)
 
@@ -400,7 +400,7 @@ mantle. The textured mask is built but **off**: it read worse than the plain one
 ## M3: the art route trial (about 20 minutes)
 
 The Leechwright is a real character now: a CC0 body and rig with hands (Quaternius), dressed by a script as the
-masked Leechwright (dark hood, the old cracked porcelain mask (the target is now sheet 13's beaked mask, not yet built), ragged mantle, long coat, the bone saw on his back), with 9
+masked Leechwright (dark hood, sheet 13's beaked mechanical mask with round dark lenses and a coal breathing in the beak, ragged mantle, long coat, the bone saw on his back), with 9
 clips retargeted from a CC0 animation library. Weapons sit in his fist, the helm on his head, and armour tints his coat,
 gloves, boots and belt. The Sledge-Hound has its first clips and a code-driven chain lash. Everything comes out of one
 scripted Blender pipeline, at $0. What was built and checked: [M3_RESULTS.md](M3_RESULTS.md).

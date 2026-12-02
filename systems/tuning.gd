@@ -115,9 +115,13 @@ var hero_warm_range := 3.0
 var hero_rim_energy := 2.2         ## §9: a cold rim light behind the hero (screen-up of it)
 var hero_rim_range := 4.5
 var hero_rim_color := Color(0.62, 0.8, 1.0)
-## M3: the mask's porcelain gives off a faint cold light of its own so the pale oval stays the brightest thing on the
-## hero under any light, at the game camera's height (ART_DIRECTION "Leechwright, masked"). The eye holes never glow.
-var hero_mask_glow := 0.45
+## M3: the mask gives off a faint cold light of its own so it stays readable inside the dark hood under any light, at the
+## game camera's height. Sheet 13's beaked mask: the light is tinted by the metal's own colour (Player.mask_material).
+## The lenses never glow.
+var hero_mask_glow := 1.5
+## The breathing-coal in the beak (STORY_BIBLE "The mask"): its glow at the top of a breath, and seconds per breath.
+var hero_coal_glow := 2.5
+var hero_coal_breath := 3.6
 ## M4a owner playtest: a faint cold rim on the pines' needles (emission at grazing angles), so they read as trees at
 ## night, not dark blobs. 0 turns it off.
 var pine_rim := 0.35
@@ -128,7 +132,6 @@ var rarity_letters := true            ## S10 (D6): the rarity letter in an item 
 var glyph_set := "xbox"               ## S10: button glyphs "xbox" or "playstation" (Options; keyboard keys follow the last device)
 var compare_start_off := false        ## UI overhaul D2: the inventory's compare toggle is remembered; on = always start off (Options)
 var ai_icons := true                  ## inventory icons: the AI set (true) or M3's pipeline renders (false); Options
-var hero_mask_ai := false             ## the AI face texture on the mask (off: M3's plain porcelain read better at 40 px; see M4A_RESULTS)
 var hero_cloth_ai := true             ## the AI wool as a low-contrast detail on the mantle
 var hero_mask_glow_color := Color(0.86, 0.9, 1.0)
 var eye_color := Color(0.373, 0.882, 1.0)   ## #5fe1ff: the Leeched's glowing eyes (§9)

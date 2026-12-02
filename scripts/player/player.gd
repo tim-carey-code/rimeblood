@@ -148,37 +148,50 @@ func _dress_model() -> void:
 			var mi := n as MeshInstance3D
 			for i in mi.mesh.get_surface_count():
 				var m := mi.mesh.surface_get_material(i)
-				if m and m.resource_name == "hood_inner":
-					mi.set_surface_override_material(i, hood_inner_material())
-				elif m and m.resource_name == "mask" and m is StandardMaterial3D:
-					var porcelain := mask_material(m as StandardMaterial3D)
-					mi.set_surface_override_material(i, porcelain)
-					# M4a: with the AI face the painted eyes and crack are in the texture: one material for the face
-					if Tuning.hero_mask_ai and porcelain.albedo_texture:
-						for k in mi.mesh.get_surface_count():
-							mi.set_surface_override_material(k, porcelain)
+				var o := hero_override(m)
+				if o:
+					mi.set_surface_override_material(i, o)
 				elif m and m.resource_name == "mantle" and m is StandardMaterial3D and Tuning.hero_cloth_ai:
 					mi.set_surface_override_material(i, mantle_material(m as StandardMaterial3D))
 		return
 	_dress_greybox()
 
-const AI_MASK := "res://assets/art/ai/mask_face.png"
 const AI_WOOL := "res://assets/art/ai/cloth_wool.png"
+const COAL_SHADER := preload("res://systems/look/mask_coal.gdshader")
 
-## The mask's porcelain (M3: a faint cold self-light so it reads at 40 px). M4a: with Tuning.hero_mask_ai the owner's AI
-## face texture lies on it (the mesh's UVMap is a front projection from the pipeline); the self-light then follows the
-## texture, so the dark eye holes stay dark.
+## The game's own material for one of the hero model's slots, or null to keep the model's: the near-black inner hood,
+## the mask's plate and brass (a faint self-light so the mask reads inside the hood at 40 px) and the breathing-coal.
+## The lenses keep the model's material: dark glass, never glowing. The paper doll uses the same.
+static func hero_override(m: Material) -> Material:
+	if m == null:
+		return null
+	match m.resource_name:
+		"hood_inner":
+			return hood_inner_material()
+		"mask", "mask_trim":
+			return mask_material(m as StandardMaterial3D) if m is StandardMaterial3D else null
+		"mask_coal":
+			return mask_coal_material()
+	return null
+
+## The mask's metal (sheet 13's beaked mask; M3's rule kept): a faint cold self-light, tinted by the metal's own
+## colour, so the plate, the beak and the brass stay readable inside the dark hood under any light at the game camera.
 static func mask_material(src: StandardMaterial3D) -> StandardMaterial3D:
-	var porcelain := src.duplicate() as StandardMaterial3D
-	porcelain.emission_enabled = true
-	porcelain.emission = Tuning.hero_mask_glow_color
-	porcelain.emission_energy_multiplier = Tuning.hero_mask_glow
-	if Tuning.hero_mask_ai and ResourceLoader.exists(AI_MASK):
-		var tex: Texture2D = load(AI_MASK)
-		porcelain.albedo_texture = tex
-		porcelain.albedo_color = Color(1, 1, 1)
-		porcelain.emission_texture = tex
-	return porcelain
+	var metal := src.duplicate() as StandardMaterial3D
+	metal.emission_enabled = true
+	var c := src.albedo_color
+	metal.emission = Color(c.r, c.g, c.b) * Tuning.hero_mask_glow_color
+	metal.emission_energy_multiplier = Tuning.hero_mask_glow
+	return metal
+
+## The breathing-coal behind the beak's vents: a slow breath of warm glow (systems/look/mask_coal.gdshader).
+static func mask_coal_material() -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.resource_name = "mask_coal"
+	m.shader = COAL_SHADER
+	m.set_shader_parameter("energy", Tuning.hero_coal_glow)
+	m.set_shader_parameter("period", Tuning.hero_coal_breath)
+	return m
 
 ## M4a: the mantle with the owner's AI wool as a low-contrast detail (the texture's mean is 0.86, its spread small).
 static func mantle_material(src: StandardMaterial3D) -> StandardMaterial3D:

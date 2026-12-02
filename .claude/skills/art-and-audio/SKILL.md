@@ -25,7 +25,11 @@ The licensing rules (CC0, CREDITS rows, the AI log) are in `AGENTS.md`; this is 
 
 ## The hero and gear
 - The mask target is sheet 13's beaked, round-eyed mechanical mask, **not** cracked porcelain (owner, 2026-12-01; see
-  `docs/planning/ART_DIRECTION.md`). `build_hero.py`, `hero_mask_ai` and the UI doll still make the old porcelain one.
+  `docs/planning/ART_DIRECTION.md`). `build_hero.py` makes it (2026-12-02), its numbers in `hero.json` "mask": a plate,
+  round dark lenses in brass rims (`mask_eye`, never glowing), the beak with brass bands, filters, rivets (`mask_trim`),
+  and the breathing-coal in the beak's side vents (`mask_coal`). The game dresses those slots in `Player.hero_override()`
+  (the paper doll too): the metal's faint self-light (`hero_mask_glow`) and the coal's slow breath
+  (`systems/look/mask_coal.gdshader`, `hero_coal_glow`, `hero_coal_breath`).
 - The hero is `assets/art/hero/leechwright.glb`, made by `tools/art/build_hero.py`. Never edit a .glb by hand: change
   the script or its JSON and re-run `tools/art/build.sh`, then `tools/art/test_pipeline.sh`.
 - Gear hangs on socket bones (`socket_hand_r`, `socket_hand_l`, `socket_head`) through `HeroGear`
@@ -41,8 +45,9 @@ The licensing rules (CC0, CREDITS rows, the AI log) are in `AGENTS.md`; this is 
   palette, rarity only in the frame).
 
 ## The owner's AI images (M4a)
-- The owner's Gemini images are in `assets/art/ai/` (icons, the mask face, the wool detail, the ward banner's cloth),
-  each behind a `Tuning` switch (`ai_icons`, `hero_mask_ai`, `hero_cloth_ai`).
+- The owner's Gemini images are in `assets/art/ai/` (icons, the wool detail, the ward banner's cloth), each behind a
+  `Tuning` switch (`ai_icons`, `hero_cloth_ai`). The porcelain face texture (`mask_face.png`) is unused since the
+  beaked mask; its switch is gone.
 - The ward banner prop is `assets/art/props/ward_banner.glb` (`tools/art/build_banner.py`).
 - The owner's Meshy props (M4e, image-to-3D on his paid plan) are cleaned by `tools/art/build_ai_props.py` (data:
   `tools/art/ai_props.json`; sources in `RIMEBLOOD_DOWNLOADS/meshy/`, checked by sha256) into `assets/art/props/ai/`:

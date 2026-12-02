@@ -193,7 +193,8 @@
     "Mask": [
      "mask",
      "mask_eye",
-     "mask_crack"
+     "mask_trim",
+     "mask_coal"
     ]
    }
   },

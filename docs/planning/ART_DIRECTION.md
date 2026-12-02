@@ -39,6 +39,8 @@ fits the story can be redone. Sheet 08 is redone; nothing else is regenerated ye
 
 The owner chose sheet 13 as the Leechwright's appearance target, including its long beaked, round-eyed mechanical mask, hood, dark fur mantle, layered weathered armor and blood-magic lancet. Sheet 11's earlier mask is superseded as the appearance target. Preserve earlier references for comparison. This is a visual target, not a claim that the current in-game model matches. At gameplay scale test the mask silhouette; fur, straps and cloth should be simplified for modelling and performance. The painted concept is not a promise of in-game fidelity.
 
+**In game (2026-12-02):** `tools/art/build_hero.py` now builds sheet 13's mask on the M3 hero: a domed plate with rivets along the brow, two big round lenses (dark glass with red depth, never glowing) in brass rims, a long beak curving down in brass-banded segments, a filter can on each cheek, and the story bible's breathing-coal showing through a slit vent on each side of the beak, its glow rising and falling with a slow breath (`systems/look/mask_coal.gdshader`). At the game camera (40 px) the read is a grey plate, two brass rings and a pale beak stroke pointing down-screen, with the coal as two small warm slits: the beak shows the hero's facing even from above. A faint self-light tinted by the metal's own colour (`Tuning.hero_mask_glow`) keeps the mask readable inside the hood; it is darker than the porcelain was and is no longer a white dot. The coal's glow and breath are `Tuning.hero_coal_glow` and `hero_coal_breath`. Sheet 13's hood, fur mantle, armour and lancet are not rebuilt yet.
+
 ## The palette rule
 
 Every frame in the game should hold to three tones and nothing else:
@@ -55,7 +57,7 @@ That discipline is why sheet 3 reads so well and it is the single most achievabl
 - Long hooded coat, shoulder mantle, high collar. Back view reads as a silhouette at small size — good for a fixed high camera where the player sees the back most of the time.
 - Lancet-blade in the left hand, blood coil in the right. The coil is the VFX target for Leech Bolt / Open Vein.
 - Pouches and belt kit sell "field surgeon" without a single word of text. Keep 2–3 pouches, not all of them.
-- **DECIDED 2026-11-28 (owner): the Leechwright is masked.** No facial animation, no face rig. *Updated 2026-12-01 (owner): the mask is sheet 13's long beaked, round-eyed mechanical mask, **not** cracked porcelain; the porcelain mask below is the superseded 2026-11-28 design, still what the in-game model wears until it is rebuilt.* This is the cheap and correct answer for a solo build: the mask carries identity, and every enemy can reuse the same no-face rule.
+- **DECIDED 2026-11-28 (owner): the Leechwright is masked.** No facial animation, no face rig. *Updated 2026-12-01 (owner): the mask is sheet 13's long beaked, round-eyed mechanical mask, **not** cracked porcelain; the porcelain mask below is the superseded 2026-11-28 design (the in-game model wears the beaked mask since 2026-12-02).* This is the cheap and correct answer for a solo build: the mask carries identity, and every enemy can reuse the same no-face rule.
 - *Superseded (porcelain design, 2026-11-28)* — mask design brief for modelling: pale cracked porcelain, three vertical cracks from the brow, no mouth detail, eye holes black or faintly red. It reads at low resolution because it is one high-contrast shape against a dark hood. **Superseded in detail by `11-leechwright-mask.jpg` variant A — see below.**
 
 ### Monsters
@@ -161,7 +163,7 @@ Approved, and it does the one job a class roster needs: a silhouette that cannot
 | Animation | precise, surgical | heavy, deliberate |
 
 ### Leechwright mask (`11-leechwright-mask.jpg`) — ~~LOCKED, variant A~~ **SUPERSEDED by sheet 13 (2026-12-01)**
-*The notes below describe the porcelain design the in-game model still uses; the target is now sheet 13's beaked mechanical mask.*
+*The notes below describe the superseded porcelain design; the in-game model wears sheet 13's beaked mechanical mask since 2026-12-02.*
 Six variants in a 2 x 3 grid, each shown front and three-quarter. Labelled for reference: **A** top-left (clean, two deep brow cracks), **B** top-right (same plus fine crazing), **C** middle-left (engraved filigree brow), **D** middle-right (shattered into plates), **E** bottom-left (one crack, smaller, stained), **F** bottom-right (heavy crackle, dark grime).
 
 Build-constraint checks:

@@ -127,12 +127,22 @@ func _hero_model() -> void:
 	var mask := root.find_children("Mask", "MeshInstance3D", true, false)
 	check(mask.size() == 1, "the mask is one mesh")
 	var mats := _surface_materials(root)
-	check(mats.get("Mask", []) == ["mask", "mask_eye", "mask_crack"] and mats.get("Hood", []) == ["hood_outer", "hood_inner"],
-		"the mask has its porcelain, eye and crack materials; the hood its outer and inner")
-	var eye: StandardMaterial3D = (mask[0] as MeshInstance3D).mesh.surface_get_material(1)
-	check(eye and not eye.emission_enabled, "the mask's eyes do not glow (ART_DIRECTION: red depth, never glowing)")
-	var porcelain: StandardMaterial3D = (mask[0] as MeshInstance3D).mesh.surface_get_material(0)
-	check(porcelain.albedo_color.get_luminance() > 0.6, "the mask is the pale thing (luminance %.2f)" % porcelain.albedo_color.get_luminance())
+	check(mats.get("Mask", []) == ["mask", "mask_eye", "mask_trim", "mask_coal"] and mats.get("Hood", []) == ["hood_outer", "hood_inner"],
+		"the mask has its metal, lens, brass and coal materials; the hood its outer and inner")
+	var mm := (mask[0] as MeshInstance3D).mesh
+	var eye: StandardMaterial3D = mm.surface_get_material(1)
+	check(eye and not eye.emission_enabled, "the mask's lenses do not glow (ART_DIRECTION: dark, red depth, never glowing)")
+	var metal: StandardMaterial3D = mm.surface_get_material(0)
+	var hood: StandardMaterial3D = null
+	for mi: MeshInstance3D in root.find_children("Hood", "MeshInstance3D", true, false):
+		hood = mi.mesh.surface_get_material(0)
+	check(hood and metal.albedo_color.get_luminance() > 2.0 * hood.albedo_color.get_luminance(),
+		"the mask's metal is well above the hood's value (%.3f against %.3f)" % [metal.albedo_color.get_luminance(), hood.albedo_color.get_luminance() if hood else -1.0])
+	# sheet 13's beak: the mask reaches well forward of the face (the silhouette that reads from above)
+	var box := mm.get_aabb()
+	check(box.size.z > 0.22, "the beak stands out from the face (the mask is %.2f m deep)" % box.size.z)
+	var coal := mm.surface_get_material(3) as StandardMaterial3D
+	check(coal and coal.emission_enabled, "the breathing-coal in the beak carries its glow")
 	root.queue_free()
 	await frames(1)
 

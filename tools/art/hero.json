@@ -116,19 +116,24 @@
    0.045
   ],
   "mask": [
-   0.8,
-   0.78,
-   0.72
+   0.12,
+   0.1,
+   0.085
   ],
   "mask_eye": [
-   0.035,
-   0.004,
-   0.004
+   0.045,
+   0.005,
+   0.006
   ],
-  "mask_crack": [
-   0.06,
-   0.03,
-   0.03
+  "mask_trim": [
+   0.24,
+   0.16,
+   0.075
+  ],
+  "mask_coal": [
+   0.1,
+   0.025,
+   0.008
   ],
   "saw": [
    0.45,
@@ -206,5 +211,52 @@
    "loop": true,
    "in_place": true
   }
- ]
+ ],
+ "mask": {
+  "_comment": "Sheet 13's beaked mechanical mask (owner, 2026-12-01). Lengths in metres unless they say w or h (the plate's half-width and half-height, from the head). The coal is the story bible's breathing-coal in the beak: emission here, the slow breath in the game (Player.mask_coal_material).",
+  "plate_depth": 0.06,
+  "plate_keel": 0.006,
+  "lens_x_w": 0.46,
+  "lens_z_h": 0.2,
+  "lens_radius": 0.029,
+  "lens_depth": 0.016,
+  "lens_recess": 0.006,
+  "lens_tilt_deg": 12,
+  "beak_z_h": -0.04,
+  "beak_length": 0.2,
+  "beak_drop": 0.1,
+  "beak_half_width": 0.036,
+  "beak_half_height": 0.038,
+  "beak_keel": 0.28,
+  "beak_bands": [
+   [
+    0.09,
+    0.14
+   ],
+   [
+    0.36,
+    0.4
+   ],
+   [
+    0.62,
+    0.65
+   ]
+  ],
+  "beak_vents": [
+   0.16,
+   0.3
+  ],
+  "filter_x_w": 0.6,
+  "filter_z_h": -0.55,
+  "filter_radius": 0.018,
+  "filter_length": 0.016,
+  "coal_emission": [
+   1.0,
+   0.36,
+   0.08,
+   2.5
+  ],
+  "beak_taper": 1.15,
+  "beak_vent_angle_deg": 58
+ }
 }
