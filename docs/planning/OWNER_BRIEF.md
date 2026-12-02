@@ -80,3 +80,10 @@ Owner: "all good to the 9 questions, it's basically D2 but better which is what 
   not too little."
 - **Agents may change placeholder `Tuning` numbers on their own** (said in the PR); the plan's formulas, drop rates
   and boss numbers still need the owner: "it will keep small tweaks fast and anything that shapes the game stays with me."
+
+## Decisions on 2026-12-02 (content)
+- **World tiers become story chapters** (D1 in `docs/planning/CONTENT_ROADMAP.md`): "yeah i think tiers become
+  chapters." Each tier brings new regions, foes and bosses; the campaign is never replayed at a higher difficulty. In
+  the owner's words (2026-12-01): "new tier, new content, new challenges, new foes and bosses (some stronger old foes
+  too because why not, fit it in the story), and we also need the story to back up a huge game." `GAME_PLAN.md` §2 and
+  §8 are not yet updated; the roadmap lists the changes for approval.
