@@ -150,4 +150,13 @@ Tim: "all yes" to round 3 (`docs/story/STORY_BIBLE.md` §15). The story bible is
   chapters." Each tier brings new regions, foes and bosses; the campaign is never replayed at a higher difficulty. In
   the owner's words (2026-12-01): "new tier, new content, new challenges, new foes and bosses (some stronger old foes
   too because why not, fit it in the story), and we also need the story to back up a huge game." `GAME_PLAN.md` §2 and
-  §8 are not yet updated; the roadmap lists the changes for approval.
+  §8 now follow it (below).
+- **The content roadmap's D1–D9, all as recommended** ("All as recommended", `docs/planning/CONTENT_ROADMAP.md` §10):
+  plan all ten acts and decide each fold (Acts 2, 5, 9) when its act is about to start; level bands Chapter I 1–40,
+  II 40–52, III 52–62, the endgame 62–70; the endgame after the story as E1 and E2, the temporary Tier II dropped and
+  the `Tuning.world_tier` replay retired, Region 1's art after C1; C0 creature spike now and a decision on where the
+  far-tier animation files live (Meshy credits beyond the plan come back to the owner); grey box first, art and sound
+  one act behind; each boss its own rule and 6+ moves, move lists signed off by the owner before clips, 2–3 named
+  uniques per act; `PIPELINE.md` before C0; voices written and recorded per act (who voices whom stays the owner's
+  call); release shape decided at alpha. `GAME_PLAN.md` is updated to match (§2 chapters and bands, §8, the order of
+  work, the M5 section).

@@ -1,9 +1,9 @@
 # Rimeblood: the content roadmap
 
-**DRAFT for the owner's review.** Version 2, 2026-12-02: redone against the story bible (Producer, Game Director, World &
-Level Designer). Version 1 (2026-12-01, reviewed 2026-12-02) proposed its own acts and bosses; the story bible retired
-them (bible §13), and this version replaces them. Planning only: no code, data or save changes come with this doc, and
-`GAME_PLAN.md` stays as it is until the owner approves the updates in §2.
+**APPROVED (owner, 2026-12-02: "All as recommended" on D1–D9, §10).** Version 2, 2026-12-02: redone against the story
+bible (Producer, Game Director, World & Level Designer). Version 1 (2026-12-01, reviewed 2026-12-02) proposed its own
+acts and bosses; the story bible retired them (bible §13), and this version replaces them. Planning only: no code, data
+or save changes come with this doc. `GAME_PLAN.md` carries the updates in §2 (same PR).
 
 **Settled, not reopened here:**
 - **Tiers are chapters** (owner, 2026-12-02: "yeah i think tiers become chapters"). Each brings new places, foes and
@@ -62,15 +62,15 @@ farming the same two.
 
 ---
 
-## 2. What the story changes in `GAME_PLAN.md` (for approval)
+## 2. What the story changes in `GAME_PLAN.md` (approved, applied in this PR)
 
 The Systems & Balance Designer owns the numbers; each is checked on the bench before it goes in the plan.
 
-| Where | Today | PROPOSED | Why |
+| Where | Before | Now (approved) | Why |
 |---|---|---|---|
 | §2 regions, tiers | 4 regions × 3 tier bands (Dusk, Long Night, Black Rime) | **10 acts in 3 chapters** (Bible), one band each: **I 1–40, II 40–52, III 52–62**, then the endgame **62–70** (the pinnacle 72) | Chapter I's four regions keep the plan's own Tier I bands (§2: 1–12, 12–22, 22–32, 32–40). The bible's draft had III at 62–70; ending the story at 62 keeps §4.1's XP curve (62 needs about 12.9M XP against 1.23M at 40, so a story to 70 would be far longer) and leaves 62–70 to the endgame, where the bible puts the hero "out there every night" (D2) |
 | §2, §8 tier names | Dusk, the Long Night, Black Rime | **The Clamp, the Coal Road, the Red Sun** (Bible, LOCKED) | — |
-| §4.1 play time | Level 40 in 15–20 h; 70 in 140–180 h | Chapter I to 40 in about 15–20 h (unchanged); Chapters II–III about 12–18 h more; the endgame to 70 as the plan says | Follows the bands |
+| §4.1 play time | Level 40 in 15–20 h; 70 in 140–180 h | Chapter I to 40 in about 15–20 h (unchanged); 52 and 62 rows added (20.6 h and 47 h of killing on §4.1's curve); the play estimate for Chapters II–III is set on the bench (D2) | Follows the bands. Corrected in review: this row first said 12–18 h more, but the curve gives about 39 h of killing from 40 to 62 (roughly 65–85 h of play) |
 | §6 item tiers | Raider bases 22–30, Rimeforged 45–55 | **Raider 40–48, Rimeforged 52–60**, keeping §6's drop window, so each new chapter starts a new item tier | Otherwise Raider drops in Act 3 |
 | §4.1 resistance penalty | −30 from Tier II, −60 from Tier III | −30 from Chapter II (40+), −60 from Chapter III (52+) | — |
 | §8 Sun-shards | 1-in-8 drops from Tier III act bosses | **Three are story rewards** from the coal-lords (Acts 5–7); **the fourth is the pinnacle**, under Saltwick, reached by the Bore (Bible, LOCKED) | — |
@@ -95,10 +95,10 @@ The bible is written for ten acts with three fold points, so scope is cut by fol
 | Story bosses | 20 (3 returning) | 14 (3 returning) |
 | New regions to build | 9 (Act 1 is Shipped) | 6 |
 | New land looks (kits) | 9 | 6 |
-| Story length (Estimate) | About 30–38 h to level 62 | About 24–30 h |
+| Story length (Estimate) | About 80–105 h to level 62 on today's XP curve (corrected; quest XP or a gentler curve would shorten it, D2's bench check) | Shorter by the folded acts' content, not their levels |
 | Story complete, from M4f (Estimate) | **22–34 months** | **17–26 months** |
 
-**PROPOSED: plan for ten, and decide each fold when its act is about to start** (before C2, C5 and C9), with what the
+**Decided (D1): plan for ten, and decide each fold when its act is about to start** (before C2, C5 and C9), with what the
 earlier acts actually cost in hand. *Reason:* folding later costs nothing, because the story already allows it; folding
 now throws away acts the owner may want once the pipeline is fast.
 
@@ -285,10 +285,11 @@ stay in `GAME_PLAN.md` §1.
 
 ## 10. Owner decisions
 
-Version 1's nineteen decisions are redone here: the story bible answered the story ones, and the rest are merged. In
-the order they block work:
+**Decided (owner, 2026-12-02): "All as recommended."** Every row below stands as its recommendation; recorded in
+`OWNER_BRIEF.md`. Version 1's nineteen decisions were redone here: the story bible answered the story ones, and the rest
+are merged. In the order they block work:
 
-| # | Question | Recommendation | Needed by |
+| # | Question | Decided | Needed by |
 |---|---|---|---|
 | **D1** | **Scope:** plan for all ten acts, and decide each fold (Acts 2, 5, 9) when its act is about to start? | **Yes** | Now |
 | **D2** | **Level bands:** Chapter I 1–40, II 40–52, III 52–62, then the endgame to 70 (keeps the XP formula and the plan's Chapter I bands)? | **Yes**; the Systems Designer checks the bench | Now |

@@ -2,6 +2,8 @@
 
 **Owner-approved for M1a on 2026-11-28; later milestones' open questions listed in §14.** Writer, revision 3 (after the independent review in `plan/REVIEW_GAME_PLAN.md` and the owner's answers in OB).
 
+**World structure revised 2026-12-02 (owner: "All as recommended" to `planning/CONTENT_ROADMAP.md` D1–D9):** the three world tiers are now three story chapters with their own acts, one level band per act, and nothing is replayed at a higher difficulty. The sections below are updated to match: §2 (chapters and bands), §4.1 (death, respec, penalty), §6 (item tiers), §7, §8 and §11. The story itself is `story/STORY_BIBLE.md`; names in this plan are renamed by their own change.
+
 **Inputs:** `OWNER_BRIEF.md` (**OB**), `pitches/PITCHES.md` (**Pitches**), `research/ARPG_SYSTEMS_BRIEF.md` (**Systems §n**), `research/RIMEBLOOD_3D_BRIEF.md` (**3D §n**).
 
 **Labels.** **Decided (OB)**: the owner chose it ("OB 2026-11-28" = the section "Decisions … the plan's departures from Diablo II, and the gamepad"). **PROPOSED**: my call, with a one-line reason; the owner can overrule it. **Every number is a test value** for the bench (§10). Names are intended to be our own; none is trademark-checked yet (§14). Every departure from Diablo II is in §13.
@@ -19,7 +21,7 @@
 - **Guiding line:** D2's systems plus PoE's pace, but its own game, not a clone of either.
 - Stylised look carried by lighting, fog, snow, firelight and blood. Fixed camera angle.
 - Classes Hearthkeeper, Rimebreaker and Leechwright; **the Leechwright first**. The Hollowed, the Hearthkeeper and the Hearth-Pot are the owner's renames.
-- **The D2 departures and gamepad (OB 2026-11-28):** no misses; no durability, repairs or ethereal items; level cap 70 for now; D2-style potions with a small kill refill; a dodge roll for every class; death costs some gold plus a little XP on harder tiers, no corpse run; mana is called Warmth; no hirelings, charms or weapon swap for now; the §3 gamepad layout as a start.
+- **The D2 departures and gamepad (OB 2026-11-28):** no misses; no durability, repairs or ethereal items; level cap 70 for now; D2-style potions with a small kill refill; a dodge roll for every class; death costs some gold plus a little XP in later chapters, no corpse run; mana is called Warmth; no hirelings, charms or weapon swap for now; the §3 gamepad layout as a start.
 - Project at `~/Projects/rimeblood`, private repo. Blender 5.3.0 installed (Flatpak; `blender` runs headless).
 - **No spending:** free CC0 kits and free animation libraries until the owner sees the look test and approves a budget. AI art in the shipped game: **allowed for any asset** (owner, 2026-11-30), logged in `assets/AI_ASSETS.md` for the Steam disclosure.
 
@@ -29,7 +31,7 @@
 - **Content:** 5 families; 13 droppable bases, 30 example affixes, 8 uniques, 2 sets; 10 Cinders, 4 Forgings, 5 Hearth-Pot recipes, Frozen drops; the Whiteout on one zone.
 - **Length:** 60–75 minutes; you meet Skarrow at level 10 and leave at 11.
 
-**Order of work:** M0 engine spike (done, passed) → M1a combat feel → M1b loot loop → M2 look test → M3 art route trial → M4 first playable → M5 endgame.
+**Order of work:** M0 engine spike (done, passed) → M1a combat feel → M1b loot loop → M2 look test → M3 art route trial → M4 first playable; then M4f quests and the talk panel → C0 creature spike → C1–C10, one per act (art one act behind) → E1 the endgame after the dawn (the old M5) → E2 the fourth shard (owner, 2026-12-02; `planning/CONTENT_ROADMAP.md` §7).
 
 ---
 
@@ -59,19 +61,26 @@
 
 **Tone:** hard, hungry and quiet. Red blood steams on white snow under a black sky. No planned cutscenes.
 
-### Regions and level bands (PROPOSED)
+### Chapters, acts and level bands (Decided, owner, 2026-12-02)
 
-Fixed monster levels per world tier (Systems §6, structure A). *Reason: "item level = monster level" holds, and out-levelling an area feels real.*
+Three chapters of one campaign, ten acts, one level band per act; nothing is replayed at a higher difficulty. Fixed monster levels per area (Systems §6, structure A). *Reason: "item level = monster level" holds, and out-levelling an area feels real.* Who and why: `story/STORY_BIBLE.md` §8; the build: `planning/CONTENT_ROADMAP.md` §4. Acts 2, 5 and 9 are fold points, decided when each is about to start.
 
-| Region | Tier I (Dusk) | Tier II (Long Night) | Tier III (Black Rime) | Its own look |
+| Chapter | Act | Region | Levels | Its own look |
 |---|---|---|---|---|
-| **Saltwick Coast** | 1–12 | 38–44 | 60–63 | Grey sea ice, black rock, whale ribs, salt-crusted boats, amber windows |
-| **The Mirewold** | 12–22 | 44–50 | 63–66 | Black peat bog, half-sunk longhouses, steam vents, yellow-green marsh-lights |
-| **The Ashfell** | 22–32 | 50–56 | 66–68 | Farms whose fires were stolen: ash in the snow, charred beams, embers that flare |
-| **Varrow Glacier** | 32–40 | 56–62 | 68–70 | Blue ice canyons lit gold from below by the trapped sun |
-| **Mother Rime's heart-chamber** | — | — | 72 (pinnacle) | Red veins in blue ice around the sun |
+| **I. The Clamp** | 1 | **Saltwick Coast** | 1–12 | Grey sea ice, black rock, whale ribs, salt-crusted boats, amber windows |
+| | 2 | **The Mirewold** | 12–22 | Black peat bog, half-sunk longhouses, steam vents, yellow-green marsh-lights |
+| | 3 | **The Ashfell** | 22–32 | Farms whose fires were stolen: ash in the snow, charred beams, embers that flare |
+| | 4 | **Varrow Glacier** | 32–40 | Blue ice canyons, the clamp of ice and chain round a red heart |
+| **II. The Coal Road** | 5 | **The Lashed Fleet** | 40–44 | A hundred ships frozen and roped round a lightship |
+| | 6 | **The Warm Dark** | 44–48 | Heat without light: black sky, steam, white wheat |
+| | 7 | **Gledeholm** | 48–52 | A forge-city setting great coals in order |
+| **III. The Red Sun** | 8 | **The Undervein** (down the Bore) | 52–56 | Red-ice capillaries under the coast and the wood |
+| | 9 | **The Kept Holds** | 56–59 | Villages closed in red ice at supper |
+| | 10 | **The Heart** | 59–62 | The heart in the ice (sheet 08) |
+| **After the dawn** | — | The endgame: the Bore's deep caves, the Whiteout over every zone | Hero 62–70 (the caves 69–80, below) | Short grey days; play at night and underground |
+| | — | **The fourth shard** (the pinnacle, under Saltwick) | 72 | — |
 
-**Tier caps:** 40 / 62 / 70.
+**Chapter caps:** 40 / 52 / 62; the hero's endgame to the level cap of 70 (the Bore's caves run above it, monster level 69–80).
 
 ### How the world joins (PROPOSED)
 
@@ -82,7 +91,7 @@ Fixed monster levels per world tier (Systems §6, structure A). *Reason: "item l
 
 ### Region 1, trimmed to the first playable
 
-| Place | Kind | Level (Tier I) | First playable? | Notes |
+| Place | Kind | Level | First playable? | Notes |
 |---|---|---|---|---|
 | **Saltwick Hold** | Town | — | Yes (small) | One great fire; smith, healer, ice-cutter (gambling), stash, waypoint. The Bore later |
 | **Drift Road** | Outdoor | 1–3 | Yes | Coast road of drifts and wrecked sledges. 2 cellars, 1 event |
@@ -147,7 +156,7 @@ ring to compare), and the mouse (click, right click, wheel).
 | Inventory | 10 × 4 grid with paper doll. Sizes: ring, amulet, Cinder, gem, potion, Tinder 1×1; lancet, dagger 1×2; hand axe 1×3; staff 1×4; helm, gloves, boots, shield, vessel 2×2; belt 2×1; body 2×3; Ice Core 1×2 | M1b |
 | Character sheet | Stats with + buttons, life, Warmth, Defence, resistances, damage per skill (from §4.2), magic find. No spending hints | M1a |
 | Skill trees | 3 tabs with prerequisite arrows, current and next level, synergies. An unspent-points badge and nothing else | M1a |
-| Stash | Personal 10 × 10 tab; a material tab (Cinders, gems, Tinder, stacks to 999); 3 shared tabs. Ice Cores go in the grid tabs only (each has its own depth and modifiers; UI overhaul decision D10, from M5) | M1b / M4 |
+| Stash | Personal 10 × 10 tab; a material tab (Cinders, gems, Tinder, stacks to 999); 3 shared tabs. Ice Cores go in the grid tabs only (each has its own depth and modifiers; UI overhaul decision D10, from E1) | M1b / M4 |
 | Hearth-Pot | 3 × 4 grid, a **Stoke** button, a recipe list | M1b |
 | Loot filter / Map | Presets then an editor / corner map then a full map | M1b–M4 |
 
@@ -188,12 +197,14 @@ ring to compare), and the mouse (click, right click, wheel).
 | Level | XP | Killing time | Play time (estimate) |
 |---|---|---|---|
 | 10 | 17,100 | 0.4 h | ≈ 1 h (the first playable) |
-| 40 | — | 8.0 h | ≈ 15–20 h |
-| 70 | Last level: 1.94 million | 82 h | ≈ 140–180 h |
+| 40 (end of Chapter I) | 1.23 million in all | 8.0 h | ≈ 15–20 h |
+| 52 (end of Chapter II) | 4.54 million in all | 20.6 h | Set on the bench (D2) |
+| 62 (end of the story) | 12.9 million in all | 47.0 h | Set on the bench (D2) |
+| 70 | 25.5 million in all; last level 1.94 million | 82 h | ≈ 140–180 h |
 
-Play-time factor: the first playable has about 25 minutes of killing in a 60–75 minute run (×2.5); later farming is leaner (×1.7–2.2).
+Play-time factor: the first playable has about 25 minutes of killing in a 60–75 minute run (×2.5); later farming is leaner (×1.7–2.2). **Open (Systems & Balance Designer, D2's bench check):** on this curve Chapters II–III are about 39 h of killing (40 to 62), so roughly 65–85 h of play, far more than the roadmap's first estimate; quest and story XP, or a gentler curve from 40, would shorten it. A curve change goes to the owner.
 
-**Death (Decided, OB 2026-11-28; numbers are test values).** Lose 10% of carried gold; in Tiers II and III also 4% or 8% of the XP for your next level (never a level). Respawn at the last fire with your gear (no corpse run). A boss resets.
+**Death (Decided, OB 2026-11-28; numbers are test values).** Lose 10% of carried gold; in Chapters II and III and the endgame also 4% (Chapter II) or 8% (Chapter III and after; the chapter of the zone you die in, PROPOSED) of the XP for your next level (never a level). Respawn at the last fire with your gear (no corpse run). A boss resets.
 
 **No fighting in towns (Decided, owner 2026-11-30; Diablo II's).** In Saltwick Hold and any relit stronghold (Frostgate
 Mill) attacks and skills do nothing, with a quiet "Not in town" at most every 2.5 s; moving, dodging, potions, the
@@ -206,10 +217,10 @@ gives up only when you are beyond about 60 m and neither of you has hit the othe
 his health too, for 5 minutes of play. He heals in full only when you die (above), after 5 minutes away, when you rest
 at a town fire, or on a reload (§10's area reset). The town portal's "boss room" (40 m) is a separate radius.
 
-**Respec (PROPOSED; a departure).** Free from Tova until level 15, then one free per world tier, then a **Rekindling Mark** (Hearth-Pot: 3 Heart-Ash; M5).
+**Respec (PROPOSED; a departure).** Free from Tova until level 15, then one free per chapter, then a **Rekindling Mark** (Hearth-Pot: 3 Heart-Ash; E1).
 
 **Resistances.** Fire, Cold, Blood, Rot, each capped at 75% ("+maximum" up to 85%).
-- **World-tier penalty (PROPOSED):** 0 / −30 / −60. *Reason: three tiers over 70 levels, not 99.*
+- **Chapter penalty (Decided, owner, 2026-12-02):** 0 / −30 / −60, from Chapter II (level 40+) and Chapter III (52+); the endgame keeps −60. It follows the story chapter you have reached (the save's `chapter`), so walking back to Chapter I zones does not lift it (PROPOSED). *Reason: three chapters over 70 levels, not 99.*
 - **Status:** Chill −30% speed. Freeze at most 1 s, then 4 s immunity, only from telegraphed boss moves and one affix. Bleed and Burn deal damage over time. Rot deals damage over time and −25% healing.
 
 **Potions and the belt (Diablo II's shape).** 4 columns on the d-pad; rows: no belt 1, Rope Belt 2, Leather Girdle 3, Iron-Ring Belt 4. Potions drop and are sold; size follows ilvl (Small 1–11, Medium 12–29, Large 30+); 3% of potion drops are Plain Fireside Draught and 0.5% Full.
@@ -245,7 +256,7 @@ at a town fire, or on a reload (§10's area reset). The town portal's "boss room
 - **"+N to skills"** raises the rank, never synergy (synergies count placed points only).
 - **Minions** use their own rank and synergy terms plus "+% minion damage"; your "+% damage" doesn't reach them.
 - **Damage you take:** Clot Shell absorbs first; then physical hits apply Defence reduction (cap 75%) and elemental hits resistance; then other % reductions (Hardened Blood, Carapace) are summed and applied. Total reduction caps at 85%.
-- No critical hits in the first playable. Monster resistances are 0% in Tier I unless the family says otherwise.
+- No critical hits in the first playable. Monster resistances are 0% in Chapter I unless the family says otherwise.
 
 **Reference gear** (the bench's gear bracket, for Blood spells; no cast speed assumed): level 1 0%; level 5 +5% (a Gutting Lancet's implicit); level 8 +10% (a Magic Gutting Lancet with a low Steaming roll); level 10 +20% (an average Banked Fire on a Gutting Lancet: implicit 5% + Soot 6% + Forging average 9%).
 
@@ -365,7 +376,7 @@ The ones in **bold** are gate 6; the rest are gate 1.
 | **Socketed** (grey) | Plain or Fine with sockets | Forgings, gems, Cinders |
 | **Magic** (blue) | 1 prefix and/or 1 suffix (25% both, 25% prefix only, 50% suffix only); up to 4 sockets | The only home of the top skill-bonus ranks |
 | **Rare** (yellow) | 3–6 affixes, at most 3 prefixes and 3 suffixes; up to 2 sockets | Broad upgrades |
-| **Smithed** (orange) | Hearth-Pot crafts | Targeted gear. **After M5** |
+| **Smithed** (orange) | Hearth-Pot crafts | Targeted gear. **From Chapter II (C5–C7)** |
 | **Set** (green) | Fixed stats plus bonuses for pieces worn together | Collection |
 | **Unique** (gold) | Fixed name, base and item level; ranged stats; one signature effect | Build-defining chase |
 | **Forging** (pale red) | A Plain or Fine base with the right Cinders in order | Keeps white bases valuable |
@@ -377,7 +388,7 @@ The ones in **bold** are gate 6; the rest are gate 1.
 - **Slots:** helm, amulet, body, main hand, off-hand, gloves, belt, boots, two rings.
 - **Tier comes from base level and item level:** a base can drop when ilvl − 25 ≤ base level ≤ ilvl, all eligible bases equally weighted (rings and amulets ×0.5). *PROPOSED: this window does the job of D2's treasure-class tiers.* Every base stores `level`, `visual_slot` and `mesh_id`.
 
-| Type (slot) | Homespun (base level) | Raider (22–30) | Rimeforged (45–55) | Damage or defence (H / R / Rf) | Implicit | Max sockets | On the body |
+| Type (slot) | Homespun (base level) | Raider (40–48) | Rimeforged (52–60) | Damage or defence (H / R / Rf) | Implicit | Max sockets | On the body |
 |---|---|---|---|---|---|---|---|
 | Lancet (main) | Gutting Lancet (1) | Barbed Lancet | Rimeglass Lancet | 2–5 / 8–16 / 20–38 | +5 / 8 / 12% Blood damage | 2 | Attachment |
 | Dagger (main) | Skinning Knife (1) | Seax | Icefang Dirk | 2–6 / 9–18 / 22–42 | — | 2 | Attachment |
@@ -391,7 +402,7 @@ The ones in **bold** are gate 6; the rest are gate 1.
 | Boots | Fur Boots (1) | Iron-shod Boots | Rimewalkers | 3 / 12 / 30 | — | 0 | Tint |
 | Belt (rows) | Rope Belt (3; 2 rows) | Leather Girdle (3) | Iron-Ring Belt (4) | 2 / 8 / 20 | — | 0 | Tint |
 
-The data holds **33 tiered bases** plus rings and amulets. **The first playable drops the 13 Homespun-tier ones** (ilvl tops out near 16); Raider bases arrive in Tier II (M5), so "a higher-tier base is better" shows from M5.
+The data holds **33 tiered bases** plus rings and amulets. **The first playable drops the 13 Homespun-tier ones** (ilvl tops out near 16); Raider bases arrive with Chapter II (levels 40+) and Rimeforged with Chapter III (52+), so each new chapter starts a new item tier (owner, 2026-12-02).
 
 ### Item level and affixes
 
@@ -448,8 +459,8 @@ Coals that never go out, giving a fixed bonus by slot. **The ladder (PROPOSED), 
 | Rare | 23–30 | Starts at 0.5× #22, then 0.8× each | 42–66; the top one is **Dawn** |
 
 - **Kindle Up:** common 3 → the next; uncommon 2 + a Cut gem; rare 2 + a Bright gem.
-- Magic find doesn't affect Cinders. Cinder *n* drops only at ilvl ≥ its requirement − 2. Treasure classes weight Cinders ×1.5 in Tier II and ×2 in Tier III.
-- **Target: Dawn is rare but reachable.** Tier III farming yields about 30 Cinders an hour; Dawn is 1 in about 8,040, so about **270 h** by drops alone, or about **100 h** if you combine every rare Cinder upward. *Reason: months of evenings, not years.*
+- Magic find doesn't affect Cinders. Cinder *n* drops only at ilvl ≥ its requirement − 2. Treasure classes weight Cinders ×1.5 in Chapter II and ×2 in Chapter III and the endgame.
+- **Target: Dawn is rare but reachable.** Endgame farming yields about 30 Cinders an hour; Dawn is 1 in about 8,040, so about **270 h** by drops alone, or about **100 h** if you combine every rare Cinder upward. *Reason: months of evenings, not years.*
 
 **The first playable's 10:**
 
@@ -497,7 +508,7 @@ An iron pot of banked coals carried on your back. Put the ingredients in its gri
 | **Pierce** | An unsocketed Plain or Fine item + a **Char** + a **Cut gem** | 1 socket up to its cap, rolled evenly |
 | **Recast** | A Rare + 3 Cut gems | A new Rare on the same base and ilvl |
 
-**Tinder** is a stackable fuel: Brannoc sells it for 40 + 30 × your level (340 at level 10); chests drop 1–3. *Reason (PROPOSED): thawing becomes a gold sink, not a tax on the Cinders that Forgings need.* The recipe list shows these 5; each Forging appears once you've made it. Later: the Rekindling Mark (M5), Smithed recipes, Sun-shards.
+**Tinder** is a stackable fuel: Brannoc sells it for 40 + 30 × your level (340 at level 10); chests drop 1–3. *Reason (PROPOSED): thawing becomes a gold sink, not a tax on the Cinders that Forgings need.* The recipe list shows these 5; each Forging appears once you've made it. Later: the Rekindling Mark (E1), Smithed recipes, Sun-shards.
 
 ### Frozen drops: the exact rule (PROPOSED numbers)
 
@@ -562,7 +573,7 @@ Rows sum to 100. **Gold per pile** = 4 × monster level (±50%); champions ×2, 
 6. **Failed rolls.** If a Unique wins but none exists for that base at ≤ ilvl, the item becomes **Rare**. A failed Set becomes **Magic** (D2's rule, Systems §1).
 7. Roll affixes, then sockets; apply the filter's label, beam and sound.
 
-**30-minute sums, Tier I, 0 MF** (about 900 kills: 840 trash, 45 champions, 6 unique monsters, plus minions counted as trash):
+**30-minute sums, Chapter I, 0 MF** (about 900 kills: 840 trash, 45 champions, 6 unique monsters, plus minions counted as trash):
 
 | Item | Sum | Result |
 |---|---|---|
@@ -646,7 +657,7 @@ After its death clip a monster swaps to a **static (non-skinned) corpse mesh** (
 ### Champions, uniques and affixes
 
 - **Champion packs:** 3 champions. Blue tint, 10% larger, 15% faster.
-- **Unique monsters:** a gold name and 2 affixes (3 in Tier II, 4 in Tier III), with 4–6 minions that share one affix.
+- **Unique monsters:** a gold name and 2 affixes (3 in Chapter II, 4 in Chapter III and the endgame), with 4–6 minions that share one affix.
 - **Nine affixes:** Iceskin (−50% physical taken), Hungering (eats corpses for 5%), Snow-Wrapped (a sight-cutting bubble), Shattering (death shards, 0.8 s tell), Swift (+30% speed), Rime-Trail (a slowing trail), Heatless (can't be drained; +25% fire taken), Kin-Called (3 Hollowed every 10 s), Cold Heart (a cold ring every 6 s, 1.0 s tell, may freeze 0.5 s).
 
 ### Density
@@ -664,7 +675,7 @@ After its death clip a monster swaps to a **static (non-skinned) corpse mesh** (
 
 ### Damage ladder (Pillar 4)
 
-**Rule:** each tier's normal hit is above the highest normal hit of the tier below. No single hit, and no total from one move, exceeds 50% of R(L) in Tier I.
+**Rule:** each tier's normal hit is above the highest normal hit of the tier below. No single hit, and no total from one move, exceeds 50% of R(L) in Chapter I.
 
 | Source | Normal hit | Heavy | Biggest | Hits from full to dead (rounded up) |
 |---|---|---|---|---|
@@ -741,17 +752,18 @@ Money cost: **$0 on the free route**.
 
 ## 8. World structure and replay
 
-- **Fixed area levels:** `monster_level` per area per tier; drops read ilvl from it. **Strongholds** (1–2 per region) become waypoints or towns once relit.
+- **Fixed area levels:** `monster_level` per area (one band each, §2); drops read ilvl from it. **Strongholds** (1–2 per region) become waypoints or towns once relit.
 - **Area reset (PROPOSED):** monsters, chests and bosses (not first-kill rewards) reset on reload or when you **rest at a town fire**. *Reason: offline farming, like D2's new-game reset.*
 - **Cellars:** one room, 30–60 s, one pack and a chest. 2 per outdoor zone.
 - **Events:** **Keep the Cairn Lit** on Drift Road (hold a fire for 60 s against waves). **Free the Frozen** in Blackpine Wood (free 3 villagers before Rime-Callers refreeze them).
-- **World tiers:** Dusk, Long Night, Black Rime; each unlocks the next. M5 has only region 1, so it uses a temporary Tier II table (region 1 at 13–20).
+- **After the dawn (Bible §10, LOCKED; E1):** the sun is mended but weak. Days are short and grey, play is at night and underground, and every town guards an ordinary fire that can die. The towns get an endgame state and lighting change.
+- **Chapters, not tiers (Decided, owner, 2026-12-02):** the Clamp, the Coal Road and the Red Sun are story chapters with their own acts (§2). Nothing is replayed at a higher difficulty: the shipped `Tuning.world_tier` replay and the old temporary Tier II table are retired (`planning/CONTENT_ROADMAP.md` §2).
 
 ### The Whiteout (PROPOSED rule; a departure)
 
-- **Monster level** = your level + 2, between the area's level and the tier cap + 2 (42 / 64 / 72). Sight −40% (enemy outlines within 12 m), density +30%, Frozen ×2 (8%), Cinders ×1.5, XP +25%, a Whiteout elite every 2 minutes, Ice Cores in Tier III (Tier II in M5).
+- **Monster level** = your level + 2, between the area's level and its chapter's cap + 2 (42 / 54 / 64); **after the dawn** (E1) any zone can be lifted to the hero's level + 2, up to 72, as optional farming. Sight −40% (enemy outlines within 12 m), density +30%, Frozen ×2 (8%), Cinders ×1.5, XP +25%, a Whiteout elite every 2 minutes, Ice Cores after the dawn (E1).
 - **Trigger: a timer.** It moves to another unlocked zone **every 20 minutes of play time**; the map shows where and when. *Reason: no new item, runs only while you play, works offline.* A horn item that picks the zone could come later.
-- **Rollout:** M4 on Blackpine Wood only (20 minutes on, 10 off); full rotation in M5.
+- **Rollout:** M4 on Blackpine Wood only (20 minutes on, 10 off); from C1 it rotates through the current chapter's zones; after the dawn (E1) through every zone.
 
 ### Ice Cores and the Bore
 
@@ -761,27 +773,25 @@ Money cost: **$0 on the free route**.
 
 | Source | Chance |
 |---|---|
-| Whiteout kills (Tier III) | 0.1% each |
+| Whiteout kills (after the dawn) | 0.1% each |
 | Whiteout elites | 15% each |
-| Act bosses in Tier III | 1 depth-1 Core each |
+| Bore depth bosses (story rigs reused; PROPOSED) | 1 depth-1 Core each |
 | Bore end chests | see below |
-| **In M5 only:** Tier II Whiteout elites | 15% |
-| **In M5 only:** Skarrow in Tier II | 1 per kill |
 
-**The Bore:** a drill rig at Saltwick. A Core opens a generated ice cave (3–6 prefab rooms plus a boss room, 6–10 minutes) at monster level 68 + depth (69–80; the M5 base is temporarily 10).
+**The Bore:** a drill rig at Saltwick; in the story, Chapter III's way in (Act 8). After the dawn a Core opens a generated ice cave (3–6 prefab rooms plus a boss room, 6–10 minutes) at monster level 68 + depth (69–80).
 
 **Modifiers** (each +6% item quantity, +5% magic find): Biting Wind (−20% cold resistance), Hungry Dead (monsters heal on corpses), Thin Ice (falling-ice markers), Big Packs (+25% size), Drained Ground (−50% leech and Warmth), Short Sight (−30% light), Thick Hides (+20% life), Bitter Cold (+20% cold damage).
 
 **Cave rewards:** the end chest gives a first Core at 80% (same depth 45%, one deeper 35%, one shallower 20%) and a second at 20%: **about 1.0 back per run**, so the Bore roughly breaks even, drifting +0.15 depth per Core. The Whiteout adds the surplus: about 1.5 Cores per 13-minute sweep (507 kills × 0.1% = 0.5, plus 6.5 elites × 15% = 1.0), about 7 an hour.
 
-**Pinnacle (after M5).** Each Tier III act boss has a 1-in-8 chance to drop its **Sun-shard**. Four, joined in the Hearth-Pot, open **Mother Rime's heart-chamber** (level 72).
+**Sun-shards and the pinnacle (Decided; `story/STORY_BIBLE.md` §8, §10).** Three Sun-shards are story rewards, one from each coal-lord in Acts 5–7, and go into the Hearth-Pot for the finale. The fourth never left Saltwick: it lies in the ice under the town, the Bore's deep caves dig toward it, and what its heat woke is the pinnacle (level 72, E2).
 
-### A 30-minute farming session (Tier III, level 64)
+### A 30-minute farming session (the endgame, level 64)
 
 | Time | What happens |
 |---|---|
-| 0:00 | The map shows the Whiteout on Blackpine Wood (60–63 in Tier III, lifted to 66) |
-| 0:01–0:14 | Sweep the wood: about **507 kills** (13 min × 39), **78 equipment drops**, **6 Frozen**, **12 Cinders** (×2 Tier III, ×1.5 Whiteout), **1.5 Ice Cores**, 6 Whiteout elites |
+| 0:00 | The map shows the Whiteout on Blackpine Wood (lifted to 66 after the dawn) |
+| 0:01–0:14 | Sweep the wood: about **507 kills** (13 min × 39), **78 equipment drops**, **6 Frozen**, **12 Cinders** (×2 endgame, ×1.5 Whiteout), **1.5 Ice Cores**, 6 Whiteout elites |
 | 0:14–0:17 | Town: thaw the 4 best blocks with Tinder, stash, gamble |
 | 0:17–0:28 | A depth-6 Core with 3 modifiers (monster level 74); about 1.0 Core back |
 | 0:28–0:30 | Try a Forging on a freshly thawed Fine base |
@@ -819,7 +829,7 @@ data/loot/      treasure_classes quality magic_find frozen
 data/skills/    leechwright   (gates, needs, synergies, numbers, clip and effect ids)
 data/combat/    damage_rules  (bracket order from §4.2, caps)
 data/monsters/  families affixes corpses bosses/sledge_hound bosses/skarrow
-data/world/     zones (monster_level per tier, edges) whiteout ice_cores
+data/world/     zones (monster_level per area, edges) whiteout ice_cores
 strings/en.json (every shown name and text)
 ```
 
@@ -917,11 +927,9 @@ No dates. Each milestone ends with an owner check on his gamepad.
 - **Tests:** all of §10, including fight and faint tests for both bosses, the zone-edge test and the bench for levels 1–12.
 - **Cut order:** filter editor → events → Weeping Hood and Sunless Path → 2 cellars → the second set. Never cut the bosses, Frozen drops, Forgings or the Whiteout.
 
-### M5: endgame
+### After M4: quests, the acts and the endgame (owner, 2026-12-02)
 
-- **Scope:** Ice Cores and the Bore; Tier II (temporary table); the full Whiteout rotation; the Rekindling Mark; depth bosses on reused rigs.
-- **Owner check:** the first Core comes from Skarrow in Tier II; Bore runs return about 1.0 Core and the Whiteout tops up; Tier II is visibly harder and the resistance penalty shows on the sheet.
-- **Tests:** generator (every room reachable, navmesh baked, boss room present), Core economy statistics, the Tier II bench. **Cut order:** depth bosses → modifiers beyond 4.
+The order after M4 is `planning/CONTENT_ROADMAP.md` §7: M4f quests, the journal and the talk panel → C0 a creature spike → C1 Act 1 complete → C2–C10, one per act, with art and sound one act behind (A1–A10) → **E1 the endgame after the dawn** (the old M5: Ice Cores and the Bore's deep caves, the Whiteout over every zone, the Rekindling Mark, levels 62–70) → **E2 the fourth shard** (the pinnacle). The old M5's temporary Tier II is dropped. Each milestone's lead role, gates and tests are in the roadmap.
 
 ---
 
@@ -940,7 +948,7 @@ No dates. Each milestone ends with an owner check on his gamepad.
 
 Also watch add-on support for 4.7.2 and the name checks (§14).
 
-**Deliberately left out** (D2 items also in §13): multiplayer and co-op (Systems §7), trading, seasons, online play; hirelings unless the owner asks; mounts; weapon swap and charms for now; Smithed crafting until after M5; voice and cinematics; a rotating camera; scaling in normal areas; full modular armour before sets and uniques; a loot-selling pet.
+**Deliberately left out** (D2 items also in §13): multiplayer and co-op (Systems §7), trading, seasons, online play; hirelings unless the owner asks; mounts; weapon swap and charms for now; Smithed crafting until Chapter II (C5–C7); cinematics and lip-sync (dialogue is a text panel with a recorded voice, owner 2026-12-02); a rotating camera; scaling in normal areas; full modular armour before sets and uniques; a loot-selling pet.
 
 ---
 
@@ -953,19 +961,19 @@ Also watch add-on support for 4.7.2 and the name checks (§14).
 | 1 | Hit chance | Attack rating against Defence; items roll attack rating | No misses. Defence reduces physical damage; shields block | **Decided** | PoE-style pace | Low: a formula and an affix line |
 | 2 | Durability, ethereal | Items wear and need repair; ethereal gives +50% base stats, no repair | None of these | **Decided** | No repair trips | Medium: durability, repairs, an indestructible Cinder, ethereal rolls |
 | 3 | Level cap | 99 | 70 for now | **Decided** | One developer can't fill a 99-level curve | Medium: a longer curve and late content |
-| 4 | Tier resistance penalty | 0 / −40 / −100 (Systems §2) | 0 / −30 / −60 | PROPOSED | Three tiers over 70 levels | Low: data |
-| 5 | Death | Gold loss; XP loss in harder tiers; gear waits on your corpse | Some gold, a little XP on harder tiers; no corpse run | **Decided** | Single-player pace | Medium: corpse objects and recovery |
+| 4 | Chapter resistance penalty | 0 / −40 / −100 (Systems §2) | 0 / −30 / −60, by chapter | **Decided** (2026-12-02) | Three chapters over 70 levels | Low: data |
+| 5 | Death | Gold loss; XP loss in harder tiers; gear waits on your corpse | Some gold, a little XP in later chapters; no corpse run | **Decided** | Single-player pace | Medium: corpse objects and recovery |
 | 6 | Potion refill | Potions only drop or are bought | D2 potions plus 1 Small per 25 kills, none from boss adds | **Decided** (rate is a test value) | Fewer town trips without infinite healing | None: switch it off |
 | 7 | Resource name | Mana | "Warmth"; works like mana | **Decided** | Rimeblood's identity | None |
 | 8 | Dodge | None | A roll for every class, 2 charges, a short invulnerable window | **Decided** | Every boss move avoidable | Low: remove it, retune tells |
 | 9 | Starting skill | A basic attack (starting points not checked in our sources) | A basic attack plus a free rank in the first skill | PROPOSED | Level 1 can use a class skill | None |
 | 10 | Frozen drops | None | Some drops hidden until thawed with Tinder | PROPOSED | Rimeblood's own twist | None: rate 0 |
 | 11 | Socketing recipe | A quest reward, or an expensive Cube recipe | Pierce: a Char + a Cut gem | PROPOSED | A controlled path to sockets | Low: a quest instead |
-| 12 | Respec | One per difficulty plus a farmable token (Systems §2) | Free until 15, one per tier, then a Mark | PROPOSED | Experimenting early (pillar 2) | None: data |
+| 12 | Respec | One per difficulty plus a farmable token (Systems §2) | Free until 15, one per chapter, then a Mark | PROPOSED | Experimenting early (pillar 2) | None: data |
 | 13 | Rotating zone | Terror zones (D2R) | The Whiteout: 20 minutes of play time, monsters at your level + 2, clamped | PROPOSED | Works offline; Rimeblood's blizzard | Similar |
 | 14 | Auto-pickup | Gold is clicked | Gold and potions on walk-over | PROPOSED | Pace on a gamepad | None |
 | 15 | Hirelings, charms, weapon swap | All three exist | Left out for now; can come later | **Decided** | Scope | High / Medium / Low |
-| 16 | Crafted items | Cube crafts (orange) | Smithed, after M5 | PROPOSED | Scope | Medium |
+| 16 | Crafted items | Cube crafts (orange) | Smithed, from Chapter II (C5–C7) | PROPOSED | Scope | Medium |
 | 17 | Resistance types | Fire, cold, lightning, poison | Fire, Cold, Blood, Rot | PROPOSED | Rimeblood's themes | None |
 | 18 | Area reset | A new game resets the world | Reload or rest at a town fire | PROPOSED | Single-player save model | Low |
 | — | Skill tiers; socket caps | 1/6/12/18/24/30; Magic up to 4 sockets, Rare up to 2 | **Same as D2** | Kept | No reason to differ | — |
@@ -983,7 +991,7 @@ Also watch add-on support for 4.7.2 and the name checks (§14).
 | 1 | Use Mixamo animations (needs your Adobe ID)? | Yes; Quaternius UAL alone may lack casting clips | M1a |
 | 2 | Camera numbers: 55° pitch, 45° diagonal, one zoom? (Fixed angle is decided.) | Yes; tune in M1a | M1a |
 | 4 | A free rank in each class's first skill? (§13 #9) | Yes | M1a |
-| 10 | Respec: free until 15, one per tier, then the Rekindling Mark? (#12) | Yes | M1a / M5 |
+| 10 | Respec: free until 15, one per chapter, then the Rekindling Mark? (#12) | Yes | M1a / E1 |
 | 11 | Data as JSON? (A builder call.) | JSON | M1a |
 | 12 | Auto-pickup for gold and potions only? (#14) | Yes | M1b |
 | 27 | Budget after the look test, and which kit? | Decide after M2 (3D brief: about $200–600) | M3 |
@@ -994,8 +1002,8 @@ Also watch add-on support for 4.7.2 and the name checks (§14).
 | 17 | Socketing by the Pierce recipe, or by a quest as in D2? (#11) | The recipe | M4 |
 | 19 | Region names (Saltwick Coast, Mirewold, Ashfell, Varrow Glacier) and potion names (Blood, Warmth, Hearth)? | Yes, as working names | M4 |
 | 20 | Shared stash plus a material tab? | Yes | M4 |
-| 23 | Resistance penalty 0 / −30 / −60? (#4) | Yes | M5 |
-| 24 | Smithed (crafted) items after M5? (#16) | Yes | M5 |
+| 23 | Resistance penalty 0 / −30 / −60? (#4) | **Decided 2026-12-02:** yes, by chapter | — |
+| 24 | Smithed (crafted) items from Chapter II? (#16) | Yes | C5–C7 |
 | 25 | Second class: Hearthkeeper or Rimebreaker? | Hearthkeeper (reuses the caster clips) | After M4 |
 | 29 | Trademark check of "Rimeblood" and key names (also "Forging", near Last Epoch's forge terms)? | Yes | Before going public |
 
