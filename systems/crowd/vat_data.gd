@@ -1,4 +1,3 @@
-@tool
 class_name VatData
 extends Resource
 ## Baked vertex animation for one character (written by tools/bake_vat.gd, read by the Crowd's far tier).

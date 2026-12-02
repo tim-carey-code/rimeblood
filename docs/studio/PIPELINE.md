@@ -213,8 +213,8 @@ sign-off where §2 asks.
 
 C0 settled the other three (`docs/C0_RESULTS.md`, 2026-12-02): the far-tier files are **baked at import** by the
 `vat_import` plugin (nothing committed; the owner sees it in C0's PR); a Meshy humanoid keeps **Meshy's own rig and
-clips**; a trash monster's budget is **6,000 triangles and a 1024 px base colour** (a boss about 15,000, under the far
-tier's 16,384-vertex ceiling). The checklists above carry the answers.
+clips**; a trash monster's budget is **6,000 triangles and a 1024 px base colour** (a big or elite family up to 12,000, a
+boss about 15,000; anything in the far tier stays under its 16,384-vertex ceiling). The checklists above carry the answers.
 
 ---
 
@@ -224,4 +224,4 @@ Filled in as content is made, so the roadmap's sizes become measured ones.
 
 | Content | Milestone | Agent hours | Meshy credits | Tim's hours | Triangles | VAT size | Notes |
 |---|---|---|---|---|---|---|---|
-| The Hollowed, Meshy body (`hollow_meshy`, a test monster) | C0 | about 2 (the pipeline, plugin and bench included; a second family about 0.5) | 0 spent in C0 (Tim's existing model) | not yet (sign-off pending) | 5,999 | 3.7 MB at import, not in git | Meshy rig and clips used as they are; 8 clips |
+| The Hollowed, Meshy body (`hollow_meshy`, a test monster) | C0 | about 1 (the pipeline, plugin and bench included; a second Meshy humanoid well under 1) | 0 spent in C0 (Tim's existing model) | not yet (sign-off pending) | 5,999 | 3.7 MB at import, not in git | Meshy rig and clips used as they are; 8 clips |

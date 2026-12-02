@@ -1,4 +1,3 @@
-@tool
 class_name ModelPrep
 extends RefCounted
 ## Prepares character models for crowds: merges the skinned parts of an imported model into one
