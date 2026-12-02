@@ -7,8 +7,9 @@ no code, data or save changes come with this doc.
 - **Off hold** (owner, 2026-12-02: "Pr13 as well needs to be addressed now that the story bible is locked"). It was on
   hold until the story bible was done ("I really think the story bible needs to be fleshed out and planned deeply before
   any more quests and game content acts, etc are planned").
+- **N1–N9 decided** (owner, 2026-12-02: "All as recommended"), §10.
 - **Decisions Q1–Q9 stay approved** (owner, 2026-12-01: "questions 1-9 I agree with the recommendations"; recorded in
-  `OWNER_BRIEF.md`). Q9 is refined by the bible's talk panel (§7; Needs Tim N4).
+  `OWNER_BRIEF.md`). Q9 is refined by the bible's talk panel (§7; N4).
 - **The story now comes from** [STORY_SPINE.md](../story/STORY_SPINE.md) (signed off) and
   [STORY_BIBLE.md](../story/STORY_BIBLE.md) (version 1). Where this plan and the bible differ, the bible wins. Version 1
   of this plan (the review of 2026-12-02 and the old story questions) is in this PR's history.
@@ -48,9 +49,8 @@ Thane** (was the Hollow Reeve). The shown-text rename is PR #20, not this plan.
   line variants). **M4f builds the system, the talk panel and Act 1's Q1–Q7**; C1 (Act 1 complete) adds Q8, barks and
   the act card; each later act milestone (C2–C10) adds its `act_N.json`. This matches the content roadmap's redo
   (PR #15, 2026-12-02).
-- **What's still open** is short (§10, N1–N9): whether anyone from the relief sledge is alive, the point budget over ten
-  acts, the shipped world tiers, the side-quest titles and a few smaller calls. The lines themselves are Tim's, act by
-  act.
+- **Decided:** Q1–Q9 (2026-12-01) and N1–N9 (2026-12-02, "All as recommended"). What is left is the words: Tim writes
+  the lines, the lore finds and the act cards, act by act.
 
 ---
 
@@ -302,7 +302,7 @@ paid); `chapter` 1, `act` 1. New fixtures for each flag case; a new `test_saves_
 ### 8.4 Points and XP (Systems & Balance)
 
 Plan §4.1: 6 skill and 10 stat points from quests in the whole game. Act 1's share is Decided (Q6): 2 skill, 4 stat. Over
-ten acts, PROPOSED (N2), keeping §4.1's totals and putting points on the story's big turns:
+ten acts (Decided N2), keeping §4.1's totals and putting points on the story's big turns:
 
 | Act | Skill | Stat |
 |---|---|---|
@@ -357,9 +357,9 @@ they carry the pot (§3), each NPC's want (§7.5), the hound, the barrows and Sk
 shows (§8), the act's end and hook (§8), the quest titles (round 3 Q4), the hook into Act 2 (§8), and the chapter turn
 (§8). Dropped. Version 1's Q10–Q13 are replaced by N2, N5 and N6.
 
-**Needs Tim** (each with a recommendation):
+**Decided (owner, 2026-12-02): N1–N9 "All as recommended".**
 
-| # | Question | Recommendation |
+| # | Question | Decision (owner, 2026-12-02) |
 |---|---|---|
 | **N1** | The relief sledge: is anyone aboard alive, and when does Tova's job close? | **Nobody alive in Act 1; the job closes in Act 2** when the hero cuts the roped village free and finds one name from Tova's list among them. Keeps "bring back whoever is alive" a promise the story keeps |
 | **N2** | Quest points over ten acts (§8.4): keep §4.1's totals of 6 skill and 10 stat on the big turns, as in the table? | **Yes, as the table** |

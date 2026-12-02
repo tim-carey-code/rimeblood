@@ -153,3 +153,18 @@ Tim: "all yes" to round 3 (`docs/story/STORY_BIBLE.md` §15). The story bible is
 5. An unnamed Saltwick voice speaks the act cards, shading the truth; the last card blames the hero.
 6. The great evil's name stays **the Red Sun**.
 7. One story for all three classes, with a few class lines per act.
+
+## Decisions on 2026-12-02 (quests on the story bible)
+Tim: "All as recommended" to `docs/planning/QUESTS_PLAN.md` §10 (version 2, on story bible v1):
+1. Nobody from the relief sledge is alive in Act 1; Tova's job closes in Act 2, when one name from her list is among the
+   roped village the hero cuts free.
+2. Quest points keep §4.1's totals (6 skill, 10 stat) on the story's big turns: skill Act 1 two, Acts 3, 4, 7, 8 one
+   each; stat Act 1 four, Acts 3, 6, 7 two each; the fold-point acts (2, 5, 9) and Act 10 none.
+3. Edda's frozen sons wait for Act 4; in Act 1 she only asks.
+4. Town NPCs talk the Diablo II way (greeting, this act's view, their thread, then the service) in a paged talk panel
+   with voice (refines quest decision Q9).
+5. Pierce is taught in Act 2's stilt town and Recast in Act 3's town, each by a town quest.
+6. Quest XP is carved out of the plan's events line, at most 3% of an act's XP.
+7. The Act 1 side-quest titles are working titles, each web-checked before it ships.
+8. The Widow names Free the Frozen's cost either way; no story branches.
+9. The shipped world-tier replay is retired from the story path; the content roadmap (PR #15) owns the change.
