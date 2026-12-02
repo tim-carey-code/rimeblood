@@ -19,7 +19,7 @@ VAT files, 3.4 MB, leave). The budget for a trash monster is **6,000 triangles a
 | | |
 |---|---|
 | Agent time | About 1 hour of wall time, the pipeline script, the import plugin, the test and the bench included. A second Meshy humanoid now costs a JSON row, a `tools/art/build.sh`, an EnemyDef and a `bake_vat.gd` run: well under an hour of agent time |
-| Meshy credits | **None spent in C0**: the model already existed. What Tim spent making it (image-to-3D, auto-rig, the nine animations) is not recorded anywhere the agent can read; **Tim, please fill it in** (PIPELINE.md §8) |
+| Meshy credits | **About 55-65 a family** (Tim, 2026-12-02): 35 to generate the model, about 20-30 for the custom animations he made. None spent in C0 itself (the model already existed) |
 | Tim's time | Still to come: the by-eye sign-off (PLAYTEST.md, "C0", about 5 minutes) |
 | Repo | +2.6 MB glb (base colour embedded) and its 1.3 MB extracted texture; -3.4 MB of VAT files (no longer committed) |
 
@@ -36,7 +36,8 @@ VAT files, 3.4 MB, leave). The budget for a trash monster is **6,000 triangles a
    `tools/art/test_pipeline.sh` checks it). Drop the Icosphere, merge seam vertices, decimate to 6,000 triangles (the
    collapse keeps the skin weights), one material slot with the base colour downsized to 1024 px, clips renamed `idle`,
    `walk`, `run`, `shamble`, `attack`, `slash`, `death`, `feast` (`Regular_Jump` dropped), the claw trimmed to one
-   swipe (frames 14-50, 1.2 s, the blow 0.5 s in), the slow walk kept in place. It writes each cycle's ground speed
+   swipe (frames 14-50, 1.2 s, the blow 0.5 s in), the death trimmed to its fall (frames 30-89, 2.0 s), the slow walk
+   kept in place. It writes each cycle's ground speed
    (run 2.64 m/s at scale 1) for `walk_anim_speed`. Review frames: `tools/art/render_creature.py`
    ([the sheet](c0/hollow_meshy_clips.png): rows idle, walk, run, shamble, attack, slash, death, feast).
 4. **Into the game**: `data/enemies/hollowed_meshy.tres`, the Hollowed's numbers, name and tint on the Meshy body
@@ -123,3 +124,14 @@ game camera at night and are dropped.
   the roadmap needs.
 - **Your call when the new families come**: Meshy's `run` as the Hollowed's walk (fast and frantic) or its slower
   `walk` or `shamble`.
+
+## Owner playtest fix (2026-12-02)
+
+Tim played `tools/play.sh creature`: **the dead stayed standing, hunched.** The game cuts a death clip at 1.6 s unless the
+family sets `full_death_anim`, and Meshy's `Dead` staggers for over a second and only hits the ground at about 2.1 s; the
+corpse is baked once per family from the pose at the cut, so every corpse stood. Fixed in data: the clip is trimmed to
+the fall (frames 30-89, 2.0 s, the stagger's last half kept) and `hollowed_meshy.tres` sets `full_death_anim`, so the
+corpse is baked lying ([the strip after the fix](c0/strip_corpses.png)). `test_creature` now checks the whole clip plays
+and the baked corpse's top is under 0.8 m (0.42 m). Lesson for the checklist: a Meshy death clip needs a trim and
+`full_death_anim`. Tim's Meshy cost for the family: 35 credits to generate and about 20-30 for the animations.
+

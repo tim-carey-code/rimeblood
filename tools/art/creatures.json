@@ -14,7 +14,7 @@
     {"name": "shamble", "source": "zombie_slow_walk", "loop": true, "in_place": true},
     {"name": "attack", "source": "ZOMBIE_CLAW_ATTACK", "trim": [14, 50]},
     {"name": "slash", "source": "Charged_Upward_Slash"},
-    {"name": "death", "source": "Dead"},
+    {"name": "death", "source": "Dead", "trim": [30, 89]},
     {"name": "feast", "source": "zombie_crouching_eating_a_corpse", "loop": true}
    ]}
  ]

@@ -114,8 +114,16 @@ func run() -> void:
 	var before := c.corpses.count()
 	for e in es:
 		c.damage_enemy(e, 1e6, hero)
-	await frames(150)
-	check(c.corpses.count() >= before + 4, "killed, each plays its death clip and leaves a corpse (%d)" % (c.corpses.count() - before))
+	var dt := es[0].death_time()
+	await frames(int(dt * 60.0) + 30)
+	check(c.corpses.count() >= before + 4, "killed, each plays its whole %.1f s death clip and leaves a corpse (%d)" % [dt, c.corpses.count() - before])
+	# Owner playtest 2026-12-02: the corpses stood hunched (the death cut at 1.6 s, before Meshy's fall at 2.1 s).
+	var baked: Dictionary = c.corpses._baked.get(MESHY.id, {})
+	var top := 9.9
+	if baked.has("mesh"):
+		var box: AABB = baked.rel * (baked.mesh as ArrayMesh).get_aabb()
+		top = box.end.y
+	check(MESHY.full_death_anim and top < 0.8, "the corpse lies on the ground (its top %.2f m above the feet, under 0.8)" % top)
 	# The far tier draws it beyond Tuning.vat_distance.
 	c.set_preset("c")
 	var far := c.spawn_enemy(MESHY, c.ground(NavigationServer3D.map_get_closest_point(map, hero.global_position + Vector3(0, 0, -(Tuning.vat_distance + 8.0)))), {"level": 3, "aggro": false})

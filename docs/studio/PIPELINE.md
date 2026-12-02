@@ -88,7 +88,9 @@ Performance, QA. Kept variants and champion-style variants take only the starred
 - [ ] A row in `tools/art/creatures.json` (`build_creature.py`): the source and its sha256, the triangle budget
       (**6,000 for a trash monster**, about 15,000 for a boss; C0's bench), the texture size (1024), objects to drop, and
       the clips: each game name (`idle`, `walk`, `run`, `attack`, `death`, plus the family's own) from a Meshy clip, with
-      a trim window for one blow out of a long flurry and `in_place` for a clip that walks off. Sockets, if the family
+      a trim window for one blow out of a long flurry (and for a death, to its fall: the game cuts a death at 1.6 s
+      unless the EnemyDef sets `full_death_anim`, and bakes the corpse from that pose) and `in_place` for a clip that
+      walks off. Sockets, if the family
       holds something, are added in the script (`artlib.add_socket`). A clip Meshy lacks (a hit react) comes from
       Mixamo (Tim downloads) through the rest-aware retarget, or the game's code-driven flinch.
 - [ ] Review frames: `tools/art/render_creature.py` (every clip at a few times; Workbench, seconds).
@@ -209,7 +211,7 @@ sign-off where §2 asks.
 
 | Question | Options | Settles it |
 |---|---|---|
-| What a family really costs in Tim's review time and Meshy credits | | C0 ran on a creature Tim had already made, so it spent no credits and its review is still to come: the first new family fills its row in §8 |
+| What a family really costs in Tim's review time | | C0's credits are known (about 55-65 a family, §8); Tim's review time is filled in by the first new family |
 
 C0 settled the other three (`docs/C0_RESULTS.md`, 2026-12-02): the far-tier files are **baked at import** by the
 `vat_import` plugin (nothing committed; the owner sees it in C0's PR); a Meshy humanoid keeps **Meshy's own rig and
@@ -224,4 +226,4 @@ Filled in as content is made, so the roadmap's sizes become measured ones.
 
 | Content | Milestone | Agent hours | Meshy credits | Tim's hours | Triangles | VAT size | Notes |
 |---|---|---|---|---|---|---|---|
-| The Hollowed, Meshy body (`hollow_meshy`, a test monster) | C0 | about 1 (the pipeline, plugin and bench included; a second Meshy humanoid well under 1) | 0 spent in C0 (Tim's existing model) | not yet (sign-off pending) | 5,999 | 3.7 MB at import, not in git | Meshy rig and clips used as they are; 8 clips |
+| The Hollowed, Meshy body (`hollow_meshy`, a test monster) | C0 | about 1 (the pipeline, plugin and bench included; a second Meshy humanoid well under 1) | about 55-65 (35 to generate, 20-30 for Tim's custom animations; none in C0) | a playtest (the death bug, fixed) | 5,999 | 3.7 MB at import, not in git | Meshy rig and clips used as they are; 8 clips |

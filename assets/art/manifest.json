@@ -33,7 +33,7 @@
   "creatures/hollow_meshy.glb": {
    "animations": {
     "attack": 1.2,
-    "death": 2.967,
+    "death": 1.967,
     "feast": 5.967,
     "idle": 2.967,
     "run": 0.6,
