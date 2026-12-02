@@ -1,0 +1,253 @@
+# Rimeblood: the endgame to 99 without the grind
+
+**PROPOSED, for the owner (2026-12-02).** Game Director with the Systems & Balance Designer. Planning only: no code,
+formula or data changes come with this doc, and every number in it is an illustration for the Systems pass, not a
+setting. The XP curve from 62 to 99 and the death penalty belong to the XP curve check (`XP_CURVE_CHECK.md`, PR #23,
+decisions X2 and X4); this doc quotes that thread's numbers and designs what the player *does* after the dawn: where XP
+and loot come from, what each stretch of levels is for, and how repetition stops being the best way to play.
+
+The owner's brief (2026-12-02): "I do want up to level 99 like Diablo 2. What I want to fix is the grind though... we
+can come up with something better than thousands of hours of Baal runs and terror zones."
+
+## 1. The answer
+
+- **Diablo II's grind is not the cap; it is one best spot.** Its last levels are long, but what makes them a grind is
+  that one short run (Baal, later terror zones) gives far more XP an hour than anything else, so the best way to level
+  is to do the same five minutes thousands of times. Fix that and 99 can be long without being a slog.
+- **My pick is Direction C, "the Cold Ledger" (§4):** the Bore's deep caves are the spine and the place the story goes
+  on; the Night Watch keeps the world in use; and three rules make goals and variety pay better than repetition:
+  **Feats** (large one-off XP for doing something new), **Embers** (banked bonus XP earned by switching activities,
+  spent on kills), and **Cold Marks** (a small, felt reward every five levels, so levels 70 to 99 never go empty).
+- **The rule that replaces Baal runs:** *mixed play must level at least as fast as the best single farm.* It is
+  measurable (§8), and the bench checks it at every endgame build.
+- **Length:** the XP thread's proposed curve (X2) is about 96 h from 62 to 99 at your pace and 145 h first time, if
+  all you did was kill. Feats and Embers are budgeted to cut about a third off that for varied play, so a player
+  who does a bit of everything reaches 99 in roughly **65 h at your pace, 95–100 h first time**, while someone who
+  farms one cave type all the way gets the curve's full length. Both are a long way short of Diablo II's thousands.
+- **Three things the cap of 99 breaks today** (§6), all E1 work and flagged by both threads: the caves stop at monster
+  level 80 and the Whiteout at 72, so past about 85 every monster gives the 5% floor of XP (exactly Diablo II's trap);
+  items stop at ilvl 83; and the pinnacle sits at level 72.
+
+## 2. What the genre teaches (from general knowledge, not measured)
+
+| Game | What it does for long-term levelling | What works | What goes wrong |
+|---|---|---|---|
+| **Diablo II** | Cap 99; XP to next climbs steeply (92 is about half the XP of 99); XP is cut hard on monsters far below you; XP lost on death from Nightmare on. Later, rotating terror zones | Real, rare prestige; levels give skill and stat points; any run can drop anything | One best spot (Baal, cows, then whichever zone is terrorised). Death in the 90s costs hours. Levels past about 90 change nothing you can feel |
+| **Diablo III** | Cap 70, then endless Paragon points; rifts, Greater Rifts, bounties with caches | Bounties send you round the world for a chosen cache; Greater Rift depth is a clear goal | Endless points with no end; Greater Rift spam is the one best activity; Paragon is account-wide, so alts start strong (good) |
+| **Diablo IV** | Cap 60 plus Paragon boards to 300 (launch: cap 100, then cut); Helltides, Nightmare dungeons, the Pit, Tree of Whispers bounties; seasonal journeys | Bounty boards that point at different activities; boards with real choices per point; later seasons cut the slog hard | Launch 1–100 drew slog complaints; real-time dailies and season clocks feel like chores |
+| **Path of Exile** | Cap 100; maps on an atlas with its own passive tree; 10% XP loss on death at high levels | Huge variety of map content; an atlas tree lets you choose what you farm; 100 is optional prestige | Death loss makes 95+ a dice game; the best strategy narrows to a few farms |
+| **Last Epoch** | Cap 100, reached fairly quickly; Monoliths of Fate with branching echoes, Corruption as an endless difficulty, factions | You pick the echo and see its reward before you run it; targeted farming; level 100 doesn't gate power | Corruption pushes the same content harder forever |
+| **Grim Dawn** | Cap 100; Shattered Realm and Crucible; Devotion constellations | Devotion points come from shrines found in the world, so exploration levels you | Endgame modes are menu arenas outside the world |
+| **World of Warcraft** (not an ARPG) | Rested XP | Famous lesson: its beta *cut* XP after long play and players hated it; the same maths renamed as a *bonus* for coming back was loved | Rewarding time away from the game; needs a real-time clock |
+
+**Nine lessons, as rules for Rimeblood:**
+
+1. **No one best spot.** Variety must pay more than repetition, by design and by measurement.
+2. **Goals over grind.** Every stretch of levels has a named thing to reach, not just a number.
+3. **Levels must give something** you can feel, all the way to 99.
+4. **Bonuses, not penalties.** Reward switching activities; never cut XP for repeating one (the rested-XP lesson).
+5. **No real-time chores.** Single player and offline: nothing expires on a wall clock, no dailies, no seasons.
+   "Nights" run on play time.
+6. **Targeted farming.** You choose what you hunt and see the reward before you go, so luck can't stall you.
+7. **No cliff at the end.** The last levels are long, but measured in evenings, not months (the XP thread's X2).
+8. **Death costs minutes, not days** (the XP thread's X4: capped at about 5 minutes of play).
+9. **No endless harder replays.** The owner's rule: a new tier is new content. The depth ladder ends; it does not
+   scale the same rooms forever.
+
+## 3. What Rimeblood already has to build on
+
+| Piece | Today (`GAME_PLAN.md` §6, §8; bible §10) | Endgame use |
+|---|---|---|
+| **The Bore and Ice Cores** | A Core opens a generated ice cave, 3–6 rooms plus a boss room, 6–10 minutes, depth 1–12, monster level 68 + depth; 8 modifiers; roughly breaks even on Cores | The spine: the dig toward the fourth shard |
+| **The Whiteout** | Rotates every 20 minutes of play; after the dawn any zone at the hero's level + 2, up to 72; XP +25%, Frozen 8%, Cinders ×1.5, Cores | The clock for "nights", and one activity among several |
+| **Cinders and Forgings** | 30 Cinders, rare band 23–30 up to Dawn (about 100 h with Kindle Up); Forgings shown in the recipe list once made | Long item chases; discovering a Forging is a Feat |
+| **The Hearth-Pot** | Kindle Up, Brighten, Thaw, Forgings; later the Rekindling Mark, Smithed recipes | Targeted farming: Core recipes; Embers from Tinder |
+| **Frozen drops** | 4% / 8% Whiteout / 10% bosses; never vendors, gambling or the Pot; thaw with Tinder (a gold sink) | Unchanged; the Night Watch and caves feed them |
+| **Towns after the dawn** | Ordinary fires that can die, guarded; Saltwick blames the hero; the hero is the one person the dawn doesn't warm (LOCKED) | The Night Watch: the cold hero keeps other people's fires lit |
+| **Area reset** | Monsters, chests and bosses reset on reload or when you rest at a town fire | Resting at a fire is when banked Embers are counted |
+
+## 4. Three directions
+
+### Direction A: the Deep Bore (a depth ladder)
+
+**The idea:** the endgame *is* the Bore. Cores open caves; depth 1 to 12 is the ladder; the pinnacle is at the
+bottom. Levels come almost entirely from caves. Like Diablo III's rifts, Path of Exile's maps and Last Epoch's
+Monoliths.
+
+- **How it would work:** extend depth so monster level reaches about 100 by depth 12; more modifiers per Core with
+  depth; depth bosses (story rigs, Kept) every few depths; the Hearth-Pot upgrades Cores (3 at depth *d* → 1 at *d*+1).
+- **Good:** all new content, on Chapter III's vein generator (C8), so it obeys "new tier, new content"; a clear goal
+  (depth); cheap to extend; matches the story (digging toward the shard).
+- **Bad:** it is one activity. Whatever cave layout and modifiers give the most XP an hour becomes the new Baal run, and
+  the bench can't stop players finding it. The rest of the world goes unused after the story. Generated rooms wear thin
+  over 100 hours unless the room sets are large.
+
+### Direction B: the Long Night (an open-world loop)
+
+**The idea:** the endgame is the whole Skarn at night. The Whiteout roams every zone; every relit town posts **Watches**
+(contracts) to keep its ordinary fire alive; finishing a night's Watches gives a chosen cache. Like Diablo III's
+bounties, Diablo IV's Helltides and Tree of Whispers, and Diablo II's terror zones.
+
+- **How it would work:** every 20 minutes of play is a "night"; the map shows three Watches from different towns
+  (hunt a named thing, hold a fire, free the frozen, clear a cellar); doing all three opens a Night Cache you choose
+  (weapons, armour, Cinders or Cores).
+- **Good:** uses all ten acts' zones; cheap content (events and named hunts on existing zones); strong story (the cold
+  hero keeping fires lit for a town that blames them); variety built into the board.
+- **Bad:** it is mostly old zones at a higher level, which leans against your "never replay the same areas harder"
+  rule (the roadmap already allows the Whiteout on old zones after the dawn, but only as optional farming). Without a
+  depth or story goal, it is the terror zones you asked to get away from.
+
+### Direction C (my pick): the Cold Ledger (goals first, three activities, anti-grind rules)
+
+**The idea:** keep A's spine and B's world, and add three rules that make goals and switching pay. The name is a
+working name: Edda's sales ledger was the paper trail of the sun's sale; the hero's ledger is what the cold has cost
+them and what they've kept alive.
+
+**Three activities:**
+
+1. **The Bore (the spine, the story).** Depth 1 to 12, as A, toward the fourth shard. The endgame's story goes on
+   here in three beats (DRAFT for the Narrative Lead; the owner writes the words): around **depth 4** the first drill
+   crew, Leeched at their posts, and the council's orders in the ice; around **depth 8** the shard's heat, the ice
+   turning to water, the Bore's truth (Saltwick dug for money, not for the sun); **depth 12** the pinnacle, what the
+   shard's heat woke. Depth bosses are Kept versions of story bosses (reused rigs, as planned).
+2. **The Night Watch (the world).** B's Watches, but as one of three activities, never the main one. Every night (20
+   minutes of play, the Whiteout's clock) the map offers three Watches from different towns; at most one of them is in
+   an old zone under the Whiteout, and at least one points into the Bore (for example: "Saltwick's diggers want depth
+   5 cleared with Bitter Cold on"). Unfinished Watches wait; nothing expires in real time; at most three nights stack.
+   A town whose Watches you keep grows: Brannoc's Smithed recipes, Hessa's better gambling, a town fire you can rest
+   at in more places.
+3. **The Hearth-Pot (the craft).** The long item chases: Dawn and the rare Cinders, endgame Forgings, Smithed gear,
+   Core recipes (upgrade a Core's depth; add a Cinder to choose one modifier). Not XP by killing, but Feats come from
+   it, so a crafting evening still moves your level.
+
+**Three rules:**
+
+- **Feats: one-off XP for doing something new.** A large XP award, worth a share of a level, the first time a hero does
+  each thing on a list: each first clear of a depth, each depth boss, the pinnacle, each zone's first Night Hunt,
+  each town's fire kept for ten nights, each Forging discovered (the recipe list already tracks this), each rare
+  Cinder first made, each set completed, each Frozen unique thawed. About 100 Feats over the endgame. **Budget: Feats
+  give about a quarter to a third of the XP from 62 to 99.** They show in the Journal, so the next goal is always on
+  screen.
+- **Embers: banked warmth for switching.** When you finish an activity of a different kind from your last one (a cave
+  after a Watch, a Watch after a Forging, any of them after a Whiteout sweep), you bank Embers. Feeding a town fire
+  Tinder at night banks more (a capped gold sink, so the gold you farm turns into XP, not just thawed blocks). While
+  you hold Embers, kills give double XP and use them up. The bank holds at most about one level's worth, and it is
+  counted when you rest at a town fire (the same rest that resets the area). Repeating one activity never *loses* XP;
+  it just doesn't earn the bonus. This is the rested-XP lesson without a real-time clock: the cold hero, drawing warmth
+  to stay alive, banks it from a varied hunt.
+- **Cold Marks: something you feel every five levels.** Levels keep Diablo II's 1 skill point and 5 stat points. On
+  top, at 65, 70, 75 ... 95 (seven Marks) and a last one at 99, the hero takes a **Cold Mark**: a choice of one of three
+  small passives themed on the frozen heart (for example: "cold damage you take heals you for a little"; "Thralls
+  share your chill resistance"; "+1 to a skill tab's top skills"). Bounded, eight in all, respec with the Rekindling
+  Mark. The hero's look grows frostier with each, which also answers "what does level 90 look like" on screen. Owner
+  call: this is the biggest new system in the pick, and it can be cut to "points only" (decision E4).
+
+**What an evening looks like (level 80, about 60 minutes of play, illustrative):**
+
+| Time | What happens |
+|---|---|
+| 0:00 | Rest at Saltwick: the Embers from last session's switching are counted. The map shows three Watches and the Whiteout on the Mirewold's reed-flats |
+| 0:02–0:12 | Watch 1 (Frostgate Mill): clear a cellar in the Whiteout zone. Embers start; first-ever Night Hunt in that zone: a Feat |
+| 0:12–0:30 | Watch 2 (Saltwick diggers): a depth-7 Core with two modifiers; a new depth boss: a Feat, about a fifth of a level |
+| 0:30–0:38 | Town: thaw blocks with Tinder, feed the fire (Embers), Kindle Up two rare Cinders |
+| 0:38–0:55 | Two more caves on Cores from the Pot (Embers being spent: double XP) |
+| 0:55–1:00 | Try a Forging on a thawed 4-socket staff: a new one is a Feat |
+
+About two thirds of a level in the hour at your pace (the curve's figure at 80 is about 2.1 h a level of plain killing;
+this evening is Feat-heavy, a plain one gives less), with no step repeated more than twice.
+
+**Good:** every lesson in §2 has a home; the Bore carries the "new content" rule and the story; old zones are
+seasoning, not the meal; the anti-Baal rule is a number the bench can check. **Bad:** the most to build (Feats and
+Embers are small systems; Cold Marks is a medium one; Watches need event templates); and tuning three XP sources
+together is harder than one. **Why it is still the pick:** Directions A and B each leave one best activity, which is
+the grind you asked to get away from. C is the only one where the best way to level is to play the whole game.
+
+### Side by side
+
+| | A: the Deep Bore | B: the Long Night | **C: the Cold Ledger** |
+|---|---|---|---|
+| Best single farm? | Yes: the best cave | Yes: the best Watch zone | **No by design; measured (§8)** |
+| Named goals 62–99 | Depth only | None beyond caches | Depth, the shard's story, ~100 Feats, 8 Marks, Dawn |
+| "New tier, new content" | Yes | Leans on old zones | Yes: old zones are optional, at most 1 of 3 Watches |
+| Story after the dawn | The dig | The Watch for a town that blames you | Both |
+| Levels 70–99 feel | Points only | Points only | Points plus a Mark every 5 |
+| Build cost (E1 + E2) | Smallest | Small–medium | Medium–large |
+| Varied player to 99 (your pace) | About the curve, 96 h | About the curve, 96 h | **About 65 h** (first time about 95–100 h) |
+
+## 5. Targeted farming and catch-up
+
+- **See the reward first.** Watches name their cache before you take them; Cores show depth and modifiers; the Night
+  Cache lets you pick its kind.
+- **Core recipes** in the Hearth-Pot (no Frozen involved, so the "never from the Pot" rule holds): three Cores of a depth
+  make one a depth deeper; a Cinder added picks one modifier. The Bore can't strand you below the depth you want.
+- **Boss signature drops with a bad-luck counter (PROPOSED; a drop rule, so the owner's call, E6):** each depth boss
+  and the pinnacle has 2–3 signature items, and each kill without one raises the next kill's chance a little. The
+  counter comes into `loot.gd` as an argument, so the roll stays a pure function of its seed and inputs.
+- **The Storm Horn** (the plan's "a horn item that picks the zone could come later"): a Night Cache reward that calls
+  the Whiteout to a zone of your choice for one night.
+- **Catch-up for a second hero (PROPOSED, E7):** once any hero on the machine has reached 62, every other hero gets the
+  Embers bank pre-filled after each level-up from 62 until it is within five levels of your highest hero. Feats stay
+  per hero (they are the goals), the shared stash already carries gear. Nothing speeds up the story itself.
+
+## 6. What a cap of 99 breaks, and what E1 must fix
+
+Both threads flag these; none is decided here.
+
+| Problem | Why it matters | Proposed fix (owner and Systems pass) |
+|---|---|---|
+| **Monster levels stop at 80** (caves 69–80, the Whiteout up to 72) | XP is full only up to 5 levels below you, then −15% a level, down to 5%. A level-90 hero in a depth-12 cave (80) gets 5%. That is Diablo II's "only Baal pays" trap, rebuilt | Caves at **66 + 3 × depth** (69 to 102); the Whiteout after the dawn up to the hero's level + 2, capped at 101; Watches at the hero's level. Every activity pays at every level |
+| **Items stop at ilvl 83** and affixes at about 60 | Levels 85–99 can't find anything better | Extend ilvl to about 101 for the deep Bore and the pinnacle, with a top affix rank or two and the last Rimeforged bases (an item-tier decision, not just a number) |
+| **The pinnacle is level 72** | It would be done 25 levels before the cap | First reachable at depth 12 (monster level about 100, hero about 85–90 at your pace); repeatable for its signature drops |
+| **Trash life at 99 is about 1.6M** on today's curve (XP thread) | Fights get spongy | A Systems pass on monster life and damage 62–101, with the bench's time-to-kill bands |
+| **The XP penalty per level gap** | If any activity lags the hero by more than 5 levels, it falls off a cliff | Keep the rule, but make sure every activity tracks the hero (above), so no one is forced into one spot |
+
+## 7. The bands from 62 to 99 (goals, not gates)
+
+Hours are the XP thread's curve at your pace (first-time about one and a half times longer), before Feats and Embers.
+
+| Levels | Curve hours (your pace) | What you are chasing | Marks |
+|---|---|---|---|
+| 62–70 | about 7 h | The first Watches; depths 1–4 and the first beat of the shard's story; first rare Cinders; the Rekindling Mark | 65, 70 |
+| 70–80 | about 15 h | Depths 5–8 and the second beat; Kept depth bosses; Smithed gear; the Storm Horn | 75, 80 |
+| 80–90 | about 28 h | Depths 9–12; the pinnacle (first kill is the endgame's story end); towns kept to full | 85, 90 |
+| 90–99 | about 46 h | Dawn; the last Forgings; the pinnacle's signature drops; every Feat | 95, 99 |
+
+## 8. How we'll know it isn't a grind (tests and playtests)
+
+Your rule is real measured times, so each claim here has a check.
+
+- **The anti-Baal ratio.** The play log from PR #23 gains an "XP source" field (kill, Feat, Embers, Watch). A bench run
+  at levels 70, 80 and 90 compares XP an hour for (a) the best single activity repeated and (b) a mixed hour.
+  **Pass: (b) ≥ (a).** If a single farm wins, tune Embers or that farm, never slow everything.
+- **Feats share:** 25–33% of the XP from 62 to 99 in a full simulated run.
+- **No dead hour:** in a mixed hour at any level, at least one Feat, Mark or chase item is within reach (the Journal
+  shows the next three).
+- **Your timed playtest at E1:** level 62 to 70 with the play timer on, mixed play; the log should show no level over
+  the curve's time and no activity done more than three times in a row because it was "the best".
+- **Unit and statistics tests:** Feats grant once per hero and survive a save round-trip; the Embers bank never
+  exceeds its cap; Core recipes keep the Bore's Core economy near break-even (a Core statistics test, as planned for E1).
+
+## 9. Build order (fits the roadmap's E1 and E2)
+
+| Milestone | Adds | Roles |
+|---|---|---|
+| **E1, after the dawn** | Town night state; the Bore to depth 8 on C8's vein generator; Ice Cores and Core recipes; the Whiteout over every zone; Watches (event templates from C1); Feats and the Journal tab; Embers; the Rekindling Mark; monster levels and ilvl past 80 (§6); XP-source logging | Systems & Balance Designer (lead), World & Level Designer, Gameplay Engineer, QA Lead |
+| **E2, the fourth shard** | Depths 9–12; the pinnacle; boss signature drops; Cold Marks (if E4 is yes); the Storm Horn | Game Director (lead), Narrative Lead (the three beats), Gameplay Engineer |
+
+Cut order if E1/E2 run long: the Storm Horn → town growth beyond one perk per town → Cold Marks' look change → Cold
+Marks (to points only). **Never cut:** Feats, Embers, every activity tracking the hero's level, the anti-Baal check.
+
+## 10. Decisions for the owner
+
+| # | Question | Recommendation |
+|---|---|---|
+| **E1** | Take Direction C, the Cold Ledger, as the endgame's shape? | **Yes.** A and B each leave one best farm |
+| **E2** | The anti-Baal rule: mixed play must level at least as fast as the best single farm, checked on the bench? | **Yes** |
+| **E3** | Feats and Embers: varied play takes about a third less time than the bare curve (about 65 h to 99 at your pace), farming one thing gets the full curve? | **Yes.** If you want 99 longer or shorter, change the curve (the XP thread's X2), not these |
+| **E4** | Cold Marks: a three-way passive choice every five levels from 65, and at 99? | **Yes**, behind a cut line; points only if you'd rather keep D2's rule |
+| **E5** | Old zones: at most one of a night's three Watches, and the Whiteout, as optional? | **Yes.** Keeps "new tier, new content" while the world stays alive |
+| **E6** | Boss signature drops with a bad-luck counter? | **Yes** (a drop rule, so yours) |
+| **E7** | Catch-up for a second hero: Embers pre-filled from 62 until within five levels of your best? | **Yes** |
+| **E8** | Move the pinnacle from level 72 to the bottom of depth 12 (about 100), and run caves and the Whiteout to about 101? | **Yes**, numbers set in E1 with the XP thread |
+
+When you sign off, the cap moves from 70 to 99 in `OWNER_BRIEF.md` together with the XP thread's X2.
