@@ -104,6 +104,6 @@ Owner: "all good to the 9 questions, it's basically D2 but better which is what 
   dead hearths). Every hearth still goes dark. **The hero survives, cold** (owner: "surviving the cold is right ... so the endgame
   not only will exist but makes sense story wise").
 - **The Widow of Varrow must read clearly.** The owner could not tell if she was a villain or a victim. The spine now
-  says: Chapter I's villain, right about the danger and wrong about the cure, an ally by the end. He has been offered
-  a firmer choice either way.
+  says: Chapter I's villain, right about the danger and wrong about the cure, an ally by the end. **He chose that**
+  on a decision card ("Villain first, ally at the end") over a pure villain or a pure victim.
 

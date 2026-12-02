@@ -20,7 +20,7 @@ cut it out of the sun.
 ## Who is who
 - **The Red Sun:** the great evil. A hungry mind in the wounded sun, with veins under the whole Skarn, reaching for
   every hearth that burns a piece of its heart.
-- **The Widow of Varrow: Chapter I's villain, and by the end the hero's ally.** The hearth-witch who led the climb and
+- **The Widow of Varrow: Chapter I's villain, and by the end the hero's ally** (decided, Tim, 2026-12-02)**.** The hearth-witch who led the climb and
   banked the sun. She is **right about the danger and wrong about the cure.** Right: the thing in the ice will drink
   the world, and her ice is all that has held it for nine years. Wrong: her cure is to freeze every living person,
   whole and for ever, so it has nothing to drink, and her Rime-Callers do that to people who never agreed to it. She
