@@ -77,9 +77,10 @@ func _data() -> void:
 	var events: Dictionary = GameData.world().events
 	check(xp <= int(0.03 * Rules.xp_for_level(11)) and int(events.keep_the_cairn_lit.xp) + int(events.free_the_frozen.xp) + xp == 780,
 		"quest XP (%d) is at most 3%% of Act 1's (%d) and carved out of the events line (still 780 with it)" % [xp, Rules.xp_for_level(11)])
-	var refund := int(QuestBook.quest("tallow_then_soot").reward.gold)
-	var lancet := Item.make_equip("gutting_lancet", "plain", 1, 2)
-	check(refund == Vendor.new(1).buy_price(lancet, 1), "Tallow, Then Soot pays back the lancet's price (%d gold)" % refund)
+	var ts := QuestBook.steps("tallow_then_soot")
+	check(str(ts[0].get("gives", [])).replace(".0", "") == str([["equip", "gutting_lancet", "plain", 1, 2]]) and not ts.any(func(x: Dictionary) -> bool: return x.on == "buy")
+		and int(QuestBook.quest("tallow_then_soot").reward.get("gold", 0)) == 0,
+		"Tallow, Then Soot: Brannoc gives the 2-socket lancet (owner playtest: a new hero has no gold), nothing to buy, no refund")
 	for qid in ids:
 		var r: Dictionary = QuestBook.quest(qid).get("reward", {})
 		for row: Array in r.get("items", []):
@@ -127,15 +128,16 @@ func _events() -> void:
 	var stat0 := st.stat_points
 	QuestBook.handle(st, "talk", ["tova"])
 	check(QuestBook.is_done(st, "the_relief_sledge") and st.stat_points == stat0 + 2, "Tova: done, 2 stat points")
-	# buy, forge
-	QuestBook.handle(st, "talk", ["brannoc"])
-	QuestBook.handle(st, "buy", QuestBook.item_tags(Item.make_equip("gutting_lancet", "plain", 1, 0)))
-	check(QuestBook.step_index(st, "tallow_then_soot") == 1, "buy: a lancet with no sockets is not his 2-socket one")
-	QuestBook.handle(st, "buy", QuestBook.item_tags(Item.make_equip("gutting_lancet", "plain", 1, 2)))
+	# his lancet given, forge
+	var lancets := func() -> int:
+		return st.backpack.items().filter(func(it: Item) -> bool: return it.id == "gutting_lancet" and it.sockets == 2).size()
+	var l0: int = lancets.call()
+	var lancet_gift := QuestBook.handle(st, "talk", ["brannoc"])
+	check(lancets.call() == l0 + 1 and lancet_gift.any(func(c: Dictionary) -> bool: return c.type == "give"), "Brannoc's talk gives the 2-socket Plain Gutting Lancet")
 	QuestBook.handle(st, "forge", ["banked_fire"])
 	var gold0 := st.gold
 	QuestBook.handle(st, "talk", ["brannoc"])
-	check(QuestBook.is_done(st, "tallow_then_soot") and st.gold == gold0 + 150, "buy, forge and show: done, the price back")
+	check(QuestBook.is_done(st, "tallow_then_soot") and st.gold == gold0, "forge and show: done (the lancet was the reward)")
 	# pickup (start), buy tinder, stoke thaw
 	check(not QuestBook.is_active(st, "what_the_ice_keeps"), "What the Ice Keeps waits for a block or Blackpine Wood")
 	QuestBook.handle(st, "pickup", ["frozen", "frozen"])

@@ -174,11 +174,21 @@ func _page(title: String, content: Control) -> PanelContainer:
 	return p
 
 ## The message strip above the hint bar (2.5 s; spec §3).
-func show_message(t: String) -> void:
+func show_message(t: String, time := MSG_TIME) -> void:
 	last_message = t
 	_msg.text = t
-	_msg_t = MSG_TIME
+	_msg_t = time
 	_msg.visible = true
+
+## M4f playtest (owner 2026-12-02): quest news while the menu is open (a stoke in the pot) shows here, one after another,
+## instead of on the HUD's line behind the menu.
+var _queued: Array[String] = []
+
+func queue_message(t: String) -> void:
+	if _msg_t <= 0.0 and _queued.is_empty():
+		show_message(t, 3.5)
+	else:
+		_queued.append(t)
 
 ## S10 (UI_OVERHAUL_SPEC §12): the accessibility options, first on the Options tab. Text size 100 / 125 / 150%, the
 ## rarity letters (D6: on) and the button glyphs (Xbox / PlayStation). They apply at once; session only until the game
@@ -335,6 +345,10 @@ func close() -> void:
 	close_chooser()
 	visible = false
 	get_tree().paused = false
+	for t in _queued:                 # quest news not yet shown goes to the HUD's line
+		if world and world.has_method("_say_quest"):
+			world.call("_say_quest", t)
+	_queued.clear()
 	if world:
 		world.player.input_locked = false
 		world.player.skills.block_held()
@@ -451,6 +465,8 @@ func _process(delta: float) -> void:
 	if _msg_t > 0.0:
 		_msg_t -= delta
 		_msg.visible = _msg_t > 0.0
+	elif not _queued.is_empty():
+		show_message(_queued.pop_front(), 3.5)
 	refresh_frame()
 
 func use_pad() -> bool:

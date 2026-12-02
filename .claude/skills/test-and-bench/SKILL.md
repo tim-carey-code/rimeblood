@@ -120,7 +120,7 @@ Each runs headless (`godot --headless --audio-driver Dummy --fixed-fps 60 --path
 - `tools/tests/test_quests.tscn` (M4f): the quest book, pure: Act 1's data (the bible's locked titles, every step's tracker
   line, every conversation and line, all lines DRAFT), each event kind, the rules (a later step completes the ones before
   it, a talk is never skipped and counts only when current, flags caught up, once per character), what quests give and
-  pay (a full backpack spills), the points and the XP carved from the events line, the lancet's refund, save v7's round trip
+  pay (a full backpack spills), the points and the XP carved from the events line, Brannoc giving the lancet, save v7's round trip
 - `tools/tests/test_saves_v7.tscn` (M4f): save version 7: the v6 fixtures (`save_v6_*.json`, one per Shipped flag case)
   infer Act 1's progress and pay only points; the old chest marks Brannoc's kit given; the world loads a migrated hero
   with his tracker and saves v7

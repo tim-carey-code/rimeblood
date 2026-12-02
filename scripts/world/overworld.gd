@@ -1564,6 +1564,10 @@ func _apply_quest_changes(changes: Array) -> void:
 					_say_quest(GameData.text("msg_quest_line") % [talk.speaker_name(sl) if talk else sl, GameData.text(sl)])
 			"step":
 				quest_log.append("step:%s:%d" % [qid, int(c.step)])
+				# The next step, as news (owner playtest 2026-12-02: no feedback after Stoke): only the step the quest is on
+				# now, so an event that completes several steps says one line.
+				if QuestBook.step_index(player.state, qid) == int(c.step):
+					_say_quest(GameData.text("msg_quest_step") % [title, GameData.text(QuestBook.step_text_id(player.state, qid))])
 			"give":
 				var names: Array[String] = []
 				for it: Item in c.items:
@@ -1596,7 +1600,10 @@ func _reward_text(r: Dictionary) -> String:
 	return QuestBook.reward_text(r)
 
 func _say_quest(t: String) -> void:
-	_quest_msgs.append(t)
+	if menu and menu.is_open():
+		menu.queue_message(t)        # on top of the menu (a stoke in the pot), not on the HUD's line behind it
+	else:
+		_quest_msgs.append(t)
 
 ## Quest messages one after another on the message line; and the quest places (Drift Road's wrecked sledges), checked a
 ## few times a second while a step waits on one.

@@ -337,6 +337,13 @@ static func _give_items(st: CharacterState, rows: Array) -> Array:
 	var given: Array[Item] = []
 	var spill: Array[Item] = []
 	for row: Array in rows:
+		if str(row[0]) == "equip":        # ["equip", base, rarity, level, sockets]: one piece of equipment
+			var eq := Item.make_equip(str(row[1]), str(row[2]), int(row[3]), int(row[4]) if row.size() > 4 else 0)
+			st.new_item(eq)
+			given.append(eq)
+			if not st.backpack.add(eq):
+				spill.append(eq)
+			continue
 		var n := int(row[2]) if row.size() > 2 else 1
 		var batch: Array[Item] = []
 		var probe := Item.make(str(row[0]), str(row[1]))

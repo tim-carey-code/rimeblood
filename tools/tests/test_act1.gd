@@ -74,6 +74,8 @@ func _quay_pot() -> void:
 		st.pot.add(take("cinder", "soot"))
 	view.stoke()
 	check(step("the_quay_pot") == 3 and st.recipes_known.has("kindle_up"), "Q1: 3 Soot stoked: Kindle Up (found by stoking)")
+	var news := GameData.text("msg_quest_step") % [GameData.text("quest_the_quay_pot"), GameData.text("quest_the_quay_pot_bright")]
+	check(w.menu.last_message == news or w.menu._queued.has(news), "Q1: the next step shows on the menu's own message line, over the pot (owner playtest)")
 	var peat: Item = st.pot.items()[0]
 	st.pot.remove(peat)
 	st.backpack.add(peat)
@@ -118,25 +120,26 @@ func _relief_sledge() -> void:
 	check(QuestBook.is_done(st, "the_relief_sledge") and st.stat_points == stat0 + 2, "Q2 done: 2 stat points")
 
 func _tallow_then_soot() -> void:
+	var gold_start := st.gold
 	await talk("brannoc")
-	check(step("tallow_then_soot") == 1, "Q4 Tallow, Then Soot: Brannoc sends him to the rack")
-	w.open_keeper("brannoc")
+	var lancet: Item = null
+	for it: Item in st.backpack.items():
+		if it.id == "gutting_lancet" and it.sockets == 2:
+			lancet = it
+	check(step("tallow_then_soot") == 1 and lancet != null and st.gold == gold_start,
+		"Q4 Tallow, Then Soot: Brannoc gives his 2-socket lancet (a new hero has no gold to buy it)")
+	w.menu.open_inventory("pot")
 	await frames(2)
 	var view := w.menu.inventory
-	st.gold = 1000
-	var lancet: Item = w.vendor.guaranteed
-	view.buy(lancet)
-	check(step("tallow_then_soot") == 2 and st.gold == 1000 - 150, "Q4: the 2-socket lancet bought (150 gold)")
 	view.held = take("cinder", "tallow")
 	view._insert(lancet)
 	view.held = take("cinder", "soot")
 	view._insert(lancet)
-	check(lancet.forging == "banked_fire" and step("tallow_then_soot") == 3, "Q4: Tallow then Soot: Banked Fire")
+	check(lancet.forging == "banked_fire" and step("tallow_then_soot") == 2, "Q4: Tallow then Soot: Banked Fire")
 	w.menu.close()
 	await frames(2)
-	var gold0 := st.gold
 	await talk("brannoc")
-	check(QuestBook.is_done(st, "tallow_then_soot") and st.gold == gold0 + 150, "Q4 done: the price back")
+	check(QuestBook.is_done(st, "tallow_then_soot"), "Q4 done with Brannoc")
 
 func _ice_keeps() -> void:
 	check(not QuestBook.is_active(st, "what_the_ice_keeps"), "Q3 What the Ice Keeps waits for a block (or Blackpine)")
@@ -148,6 +151,7 @@ func _ice_keeps() -> void:
 	w.open_keeper("brannoc")
 	await frames(2)
 	var view := w.menu.inventory
+	st.gold = 1000
 	var tinder: Item = w.vendor.stock.items().filter(func(it: Item) -> bool: return it.kind == "tinder")[0]
 	view.buy(tinder)
 	check(step("what_the_ice_keeps") == 2, "Q3: Tinder bought")

@@ -22,7 +22,6 @@
 
 	"quest_tallow_then_soot": "Tallow, Then Soot",
 	"quest_tallow_then_soot_talk": "Talk to Brannoc the smith",
-	"quest_tallow_then_soot_buy": "Buy Brannoc's 2-socket Gutting Lancet",
 	"quest_tallow_then_soot_forge": "Socket Tallow, then Soot, into the lancet",
 	"quest_tallow_then_soot_show": "Show Brannoc the lancet",
 
@@ -44,6 +43,7 @@
 
 	"msg_quest_new": "New quest: %s",
 	"msg_quest_done": "Quest done: %s",
+	"msg_quest_step": "%s: %s",
 	"msg_quest_reward": "%s. %s",
 	"msg_quest_line": "%s: \"%s\"",
 	"reward_stat_points": "%d stat points",
