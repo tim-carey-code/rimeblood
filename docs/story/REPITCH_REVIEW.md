@@ -1,5 +1,8 @@
 # The river re-pitch: what it keeps, what it changes
 
+> **Superseded, 2026-12-02.** Tim chose a different story (the spine on PR 19). Kept here for the record; the bible
+> offers one idea from it again (Tova's relief-sledge job, STORY_BIBLE.md §15 Q7).
+
 **DRAFT for the owner.** Narrative Lead, with the Game Director's consistency check, 2026-12-02. Tim felt the story was
 a mess and had another AI re-pitch it (pasted in the project thread, 2026-12-02). This file sets that pitch against
 `CANON_INVENTORY.md`, so Tim can choose what the bible is built on. **The re-pitch is input, not canon.** Tim decides.

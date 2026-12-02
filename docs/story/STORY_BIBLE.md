@@ -1,300 +1,376 @@
 # Rimeblood: story bible
 
-**DRAFT skeleton, round 1.** Narrative Lead, with the Game Director's consistency check, 2026-12-02. **Tim owns the story
-and writes the final lore words.** This file is the structure, the canon we already have, and the questions that fill
-it. Agents offer options and drafts; nothing below becomes canon until Tim says so.
+**DRAFT, rebuilt on the signed-off spine.** Narrative Lead, with the Game Director's consistency check, 2026-12-02.
+**Tim owns the story and writes the final lore words.** Every line of dialogue and lore is written from this file, and
+this file is written from the spine.
 
-**Why it comes first.** Tim, 2026-12-02: the story bible "needs to be fleshed out and planned deeply before any more
-quests and game content acts, etc are planned". The quest plan (PR 13) and the content roadmap (PR 15) wait on it.
+**Sources.** The spine, `STORY_SPINE.md` (signed off by Tim, 2026-12-02: "the spine is good to sign off and the story
+bible can be built on it"), and its working-out, `CLAUDE_PITCH_V2.md` (direction approved by Tim the same day). Both are
+on PR 19's branch until it merges. Earlier canon, and what it was, is in `CANON_INVENTORY.md`.
 
-**Labels**, as in `CANON_INVENTORY.md`: **CANON** (Tim said it), **SHIPPED** (on screen, agent-written), **PLAN**
-(approved as a working plan), **PROPOSAL** (an agent's idea, open), **OPEN** (a question; the round that asks it).
-Each section ends with the questions that fill it. The full source list is in `CANON_INVENTORY.md`.
+**Labels.**
+- **LOCKED**: in the spine, or a decision Tim made in words. Changes only by his word.
+- **DRAFT (v2)**: detail from `CLAUDE_PITCH_V2.md`. Its direction is approved, its details are not yet confirmed one by
+  one. Round 1 Q1 asks to take them as the working draft.
+- **PROPOSAL**: new here, from the Narrative Lead. Open until Tim confirms.
+- **OPEN**: a question. The round that asks it is named.
 
-**How we work.** In rounds. Each round asks Tim 5 to 8 questions, each with 2 or 3 options and a recommendation. Tim
-answers in a word ("1B, 2A, 3: my own idea..."), the Narrative Lead writes the answers in, drafts the sections they
-unlock, and asks the next round. Tim rewrites any draft line. Round 1 is §16.
+**How we work.** Short rounds, mostly confirms. Tim answers in a word ("1 yes, 2 A, 3 yes but ..."). Answers go in the
+log at the end and in `docs/planning/OWNER_BRIEF.md`; the sections they unlock get drafted; the next round follows.
+Round 1 is §15.
 
 ---
 
-## 1. Premise and themes
+## 1. Premise
 
-**CANON.** The sun has not risen over the Skarn in nine years. Mother Rime, a hearth-witch, froze her own heart to outlive
-her death, then froze the sun inside the Varrow glacier to keep its heat. Her Hollowed hunt the living for heat, and heat
-is blood. Every town keeps one fire, and every fire is a target. You fight to break the glacier and free the sun.
+**LOCKED.** *Every town in the Skarn keeps one fire that never goes out, and nobody asks where it came from: nine
+winters ago they cut it out of the sun.*
 
-**Themes (PROPOSAL, for Tim to keep, cut or replace):**
-- **Warmth is life, and it is always taken from someone.** Fire eats wood, the Hollowed eat heat, the Leechwright eats
-  blood. Nobody in the Skarn stays warm for free.
-- **Keeping against letting go.** Mother Rime would not let herself die, and would not let the sun set. Freezing is
-  keeping. The one-fire towns keep their dead from coming back by burning them.
-- **The hero is close to the evil.** The Leechwright lives on stolen warmth too (Inventory §5, tension 3).
+The sun is a living thing with a heart of burning coal. Nine winters ago, in the worst winter anyone remembered, a party
+of hearth-witches climbed the Varrow glacier, where the midsummer sun comes down to rest, to cut one small coal from its
+heart. The whole heart came away. The Skarn broke it up and shared it out, one piece for each town's great fire, and
+sold the largest pieces, the Sun-shards, abroad from Saltwick's quay. Heartless, the sun fell into the glacier, dying,
+and began to pull warmth out of everything near it. That is the cold and the night. The woman who led the climb packed
+it in ice to slow its drinking, and the Skarn has called her a thief ever since. In the wound, fed for nine years on
+everyone it drained, something new and hungry has grown, and it is waking.
 
-**OPEN:** the one-sentence premise in Tim's words (round 2, after round 1's answers).
+The hero is a surgeon. The patient is the sun. The missing organ burns in every hearth the hero has ever rested at.
 
-## 2. Tone and pillars
+## 2. Themes and tone
 
-**CANON / PLAN.** Hard, hungry and quiet. Red blood steams on white snow under a black sky. Blood and evil, a great
-evil to fight (OB). Not jokey (Narrative Lead checklist). Pillar 5, *Blood is heat*: every system speaks the world's
-language.
+**Themes (PROPOSAL, drawn from the spine):**
+- **Warmth is always taken from someone.** The towns live on a stolen heart; the sun lives on stolen people; the
+  Leechwright lives on stolen blood. The ending is the first time anyone gives warmth instead.
+- **Blame.** The Skarn blames the one person who did something right. At the end it blames the hero. Who takes the fall
+  is the story's spine from first scene to last.
+- **Banked, not smothered.** A hearth-witch's word: you bank a fire you mean to wake. Chapter I is the difference.
+- **A town that is lying.** Every Saltwick voice protects something. The player is a surgeon taking a history.
+
+**Tone (LOCKED from the brief):** hard, hungry and quiet. Blood and evil, a great evil to fight. Red blood steams on
+white snow under a black sky. Never jokey. The Dark Souls echo (a dying fire, safe fires) is accepted (Tim,
+2026-12-02); we never call a town fire a "bonfire".
 
 **Story pillars (PROPOSAL):**
-1. **Every fire is a choice.** What you burn, what you relight, what you leave cold.
-2. **Short words, heavy weight.** NPCs speak 1 to 4 lines (CANON, Q9). Places, items and bosses tell the rest.
-3. **One red light.** As AD's colour script: the red moves from the skyline to the heart. The story moves with it.
-4. **Evil that makes sense.** Mother Rime has a reason, even if it is a monstrous one (depends on round 1, Q2).
+1. **Every safe place is the crime.** The game's rest points are pieces of the sun.
+2. **Everything Rimeblood already has means something** (v2 §2): Cinders, Forgings, the Hearth-Pot, Frozen drops, the
+   Whiteout, the Bore, the Leechwright's three tabs. A new story idea must hang off one of them.
+3. **Short words, heavy weight.** People speak; nobody makes speeches except the coal-lords, who are selling something.
+4. **The red moves** (the art direction's colour script): a glow on the skyline, a spill on the fog, a heart in the ice.
+   The wound on the skyline widens chapter by chapter.
 
-**OPEN:** how the story is told (round 1, Q7).
+## 3. The rules of the world
 
-## 3. Cosmology: the rules of the world
+Each rule: what is so, and what it lets the game do.
 
-Each rule gets one line of truth (what is so) and one line of use (what it lets the game do). Rules are **OPEN** until
-round 1 answers; the CANON parts are below.
-
-| Element | What we have | Status | Asked in |
+| Element | What is so | Status | It explains |
 |---|---|---|---|
-| **Rime** | Mother Rime's cold; it freezes people hollow, freezes items ("lost before the long night"), and holds the sun | CANON (shape only) | Round 1, Q1 and Q3 |
-| **Fire** | Towns live by one great fire; relighting a stronghold's fire makes it a town; Cinders are coals that never go out | CANON / SHIPPED | Round 2 (why one fire) |
-| **Blood** | Heat is blood. The Leechwright draws warmth from the living and the dead | CANON | Round 1, Q1 |
-| **Death** | The dead can be raised (Thralls) or eaten (Skarrow). PROPOSAL (CR §3): "the dead that are not burned can be remade" | PROPOSAL | Round 1, Q3 |
-| **The Hollowed** | "People frozen hollow." Free the Frozen thaws villagers back to life (SHIPPED) | CANON + SHIPPED | Round 1, Q3 |
-| **The sun** | Frozen in the Varrow glacier; lights its canyons gold from below | CANON / PLAN | Round 1, Q1 and Q5 |
-| **The Whiteout** | A blizzard that settles on one zone at a time | SHIPPED (mechanic) | Round 2 |
-| **Resting and the road filling again** | Area reset | SHIPPED (mechanic) | Round 3 (may stay a game convention) |
-| **Magic in general** | Hearth-witches, blood magic, Cinders: who can do what, and what it costs | OPEN | Round 2 |
+| **The sun** | A living thing with a heart of burning coal. At midsummer it rests on Varrow's peak | LOCKED | The whole premise |
+| **Cinders** | Sparks the sun sheds at the peak: coals that never go out. The Skarn always gathered them | LOCKED (spine) | Runes; the ladder from Soot to **Dawn**, the purest spark |
+| **The town fires** | Each is a piece of the sun's heart-coal | LOCKED | One fire per town; why it never goes out; why towns are rest points |
+| **Sun-shards** | The largest pieces, sold abroad from Saltwick's quay | LOCKED | Chapter II's goal; the final Forging |
+| **The cold and the night** | The heartless sun pulling warmth out of everything near it | LOCKED | The black sky, the endless winter |
+| **The Leeched** | People the sun drained, relit with a spark and sent to fetch warmth and their dead. Its Thralls, as the hero's Thralls are the hero's | LOCKED | The enemy; the dead hauled north (the Sledge-Hound's sledge); why the Skarn fears the Leechwright |
+| **The Leeched speak** | Only their own last words, over and over | DRAFT (v2) | Barks: "Shut the door." "I'm not cold." "Is that you?" |
+| **The Red Sun** | A hungry mind grown in the wound, with veins under the whole Skarn, reaching for every hearth that holds a piece of its heart. No words of its own: it stitches sentences from the last words of the drained | LOCKED (shape); voice DRAFT (v2) | The great evil; every Leeched turning its head at once when it stirs |
+| **The Widow's ice** | A frozen thing gives the sun nothing to drink. Her Rime-Callers freeze the living, whole, to put them out of its reach | LOCKED | Rime-Callers; Free the Frozen (see §15 note); Frozen drops |
+| **Rimeblood** | The sun's blood, frozen: the red threads in the ice. It keeps whole whatever it closes over | DRAFT (v2); round 1 Q2 | The title; Frozen drops (+3 item level); the Hollow Pine's red core; the Rimebreaker's veins |
+| **The Leechwright's craft** | The Red Sun's own craft in small: drawing warmth, clotting, relighting the dead. Nine years old; the first Leechwrights were people the sun half drained who learned to pull back | LOCKED (the first part); DRAFT (the origin) | Why the mask is feared; why the last boss fights with the hero's own three tabs |
+| **The mask** | A breathing-coal in the beak, so the thing in the ice cannot taste warm breath; dark round lenses for looking into the red (sheet 13) | DRAFT (v2) | The locked mask design |
+| **Towns at peace** | At a true hearth the drained go still: it is the one place they remember | DRAFT (v2) | `Player.in_town`; no fighting in town |
+| **Resting refills the roads** | The fire calls them: blood creeps toward its heart | DRAFT (v2) | The area reset |
+| **The Whiteout** | Where her ice comes down on its reach; the map's storm clock is the Skarn reading a pulse | DRAFT (v2) | The roaming storm |
+| **The Bore** | A drill into the vein under Saltwick; in Chapter III the way in | DRAFT (v2) | The Bore's plot; Chapter III |
+| **Forgings** | The craft of setting coals in order: what made the Skarn greedy, and what mends the sun | LOCKED (the last act is a Forging) | Forgings; the finale in the Hearth-Pot |
 
 ## 4. History and timeline
 
-**CANON.** Mother Rime froze the sun nine winters ago. The villages on the skyline died (AD sheet 09).
+**LOCKED:** the worst winter; the climb; the whole heart came away; shared out and sold; the sun fell and began to
+drink; the Widow banked it; nine years; the Red Sun grows.
 
-**To build (round 2 onwards):**
-- **Deep past:** the Skarn before Mother Rime; who the hearth-witches were; the barrows' dead; Varrow before the sun.
-- **Mother Rime's life:** who she was, why she froze her heart, how long ago.
-- **The night falls (year 0):** what happened on the day; what the Skarn saw.
-- **Years 1 to 9:** which towns fell, when the one-fire rule began, when the Hollowed came, when the Sledge-Hound and
-  Skarrow took their places.
-- **The game's present:** why now; what the hero's arrival changes.
-
-Every Frozen item, set and unique (Varn's Letting Kit, Grandmother's Mitten, the Saltwick Watch) should hang off a date
-here.
-
-## 5. Factions and cultures
-
-**CANON / SHIPPED:** the one-fire towns (Saltwick Hold, Frostgate Mill once relit); longhouse culture, whalers, drovers,
-woodcutters, millers, ice-cutters (M4e, strings). Mother Rime and the Hollowed.
-
-**To build:** the people of the Skarn (customs of fire and the dead, how they name things, what they believe about the
-sun); Mother Rime's servants (are the Rime-Callers people? Is "Mother" a title her servants take: Mother Ninefrost,
-Mother Gravelid?); Leechwrights as a tradition (Varn); hearthkeepers as a tradition; anyone beyond the Skarn (round 1,
-Q5).
-
-## 6. Regions and their histories
-
-One entry per region, each with: what it was, what the night did to it, its town, its stronghold, its dead, its landmark,
-its boss's story, its lore finds.
-
-| Region | Act | Status |
+| When | What | Status |
 |---|---|---|
-| Saltwick Coast (Saltwick Hold, Drift Road, Blackpine Wood, Frostgate Mill, Thaw Barrows, the Gnawing Hall, Weeping Falls, the Ice Mine) | 1 | SHIPPED places, no history |
-| The Mirewold | 2 | PLAN (look only); CR §5 PROPOSAL for its places |
-| The Ashfell ("farms whose fires were stolen") | 3 | PLAN (look only); CR §5 PROPOSAL |
-| The Greyfast, the Cold Holds | 4, 5 | PROPOSAL (CR §5) |
-| Varrow Glacier and the heart-chamber | 6, pinnacle | CANON (sheets 08, 09); places PROPOSAL |
+| Always | The sun rests on Varrow at midsummer; the Skarn gathers its sparks | LOCKED |
+| Year 0, the worst winter | The climb. The Widow, her husband and the party; Old Hessa cut the steps and turned back before the top | LOCKED (climb); DRAFT (Hessa) |
+| Year 0, the night | The whole heart comes away. The sun drinks the party where they stand, her husband first. She freezes her own heart and lives | LOCKED |
+| Year 0, after | The heart-coal broken and shared: one piece per town fire. Sun-shards sold from Saltwick's quay. Brannoc forges the tongs and coal-box hoops; Edda's husband keeps the sales ledger | LOCKED (shared, sold); DRAFT (Brannoc, Edda) |
+| Year 0 to 1 | The sun falls into the glacier. The cold comes. The Widow packs it in ice. The Skarn names her a thief | LOCKED |
+| Years 1 to 9 | The first Leeched. The first Leechwrights (half-drained, pulling back; Tova treats them). Rime-Callers freezing villages. The villages on the skyline die (sheet 09). The Ashfell's hearths stripped and the coals sold | DRAFT (v2); dates OPEN, round 2 |
+| Year 9, the game | Something in the wound is waking. The Leeched are hauling the dead north faster | LOCKED (waking) |
+| After the ending | Every town fire goes out; a gold sky over Saltwick; the hero walks the night, cold | LOCKED |
 
-**OPEN:** Saltwick Coast's history first (round 2; it unlocks M4f's quest lines and the M4e lore props).
+Every Frozen item, set and unique should sit on this timeline: Frozen drops are things the ice closed over in these nine
+years. **OPEN, round 2:** dated years for the middle rows; when Saltwick last saw a summer.
+
+## 5. Peoples and factions
+
+**Three sides, not two (DRAFT, v2):** the Leeched take the living; the Rime-Callers freeze them; the towns shut their
+gates and keep their fire. From Act 2 the hero finds the first two fighting each other.
+
+| Faction | Wants | Fears | Status |
+|---|---|---|---|
+| **The towns of the Skarn** | To keep their fire and not ask | The truth; the Leechwright's mask | LOCKED (they know, each tells it differently) |
+| **The Red Sun and the Leeched** | Warmth. Every hearth that holds a piece of its heart | Ice; a true hearth stills them | LOCKED |
+| **The Widow and her Rime-Callers** | Everything on ice, for ever, so it has nothing to drink | That the hero reaches the ice | LOCKED |
+| **The hearth-witches** | Split: some kept the town fires, some followed the Widow to the ice | | DRAFT (v2); the Hearthkeeper's order |
+| **The coal-lords** | To keep their piece of the sun | Giving it back | LOCKED (the human evil); names DRAFT |
+| **Leechwrights** | Few, feared, nine years old as a craft | | LOCKED (feared); DRAFT (origin) |
+
+**Naming note (PROPOSAL):** the shipped uniques Mother Ninefrost and Mother Gravelid can become the Widow's order's
+titles: "Mother" is what hearth-witches are called. With Mother Rime gone, the word is free to mean that.
+
+## 6. Places
+
+### Chapter I: the Skarn (LOCKED: Act 1 as shipped, then the Mirewold, the Ashfell, Varrow)
+
+| Region | What it was | What the story adds (DRAFT, v2) |
+|---|---|---|
+| **Saltwick Coast** (Saltwick Hold, Drift Road, Blackpine Wood, Frostgate Mill, Thaw Barrows, the Gnawing Hall; Weeping Falls and the Ice Mine later) | A fishing and trading coast; **the port that sold the sun** | The Leeched haul the dead north; the Callers freeze the living; a red vein glows in the Hollow Pine. The tally boards, ledgers and the quay are the paper trail of the trade |
+| **The Mirewold** | Black bog, half-sunk longhouses, steam vents | Everything leans toward Varrow; veins surface in the steam vents; the Leeched and the Callers fight over whole villages |
+| **The Ashfell** | "Farms whose fires were stolen" (plan) | The hearths were stripped and the coals sold from Saltwick. **Here the hero learns what the town fire at home is** |
+| **Varrow Glacier** | Blue ice canyons | The clamp: a hill of ice and chain round a red heart, and one small figure with a staff (sheet 08). Lit red, not gold: gold is kept for the last frame |
+
+### Chapter II: the Coal Road (LOCKED: new lands across the frozen sea)
+
+DRAFT (v2): **the Lashed Fleet** (a hundred ships frozen and roped round a lightship that burns a shard: wreckers),
+**the Warm Dark** (a valley that buried its shard under the fields: heat without light, white crops, warmth as a wage),
+**Gledeholm** (a forge-city setting great coals in order to forge a sun of its own). The veins got there first: every
+land that bought a shard bought the curse, so the Leeched are there too, in local dress.
+
+### Chapter III: the Red Sun (LOCKED: down the Bore and north inside the sun's veins, under the Skarn)
+
+DRAFT (v2): **the Undervein** (capillaries under the coast and the wood; the Hollow Pine's roots; the barrows from
+below), **the Kept Holds** (whole villages closed in red ice as they stood on the night, still at supper), **the Heart**
+(sheet 08). New ground, no replay: the player walks under everything Chapter I crossed.
+
+Per region, round 2 onwards fills: its town and fire, its stronghold, its dead, its landmark, its lore finds.
 
 ## 7. Characters
 
-### 7.1 The hero
-**CANON:** the Leechwright, a masked outcast (sheet 13's beaked mechanical mask); draws warmth from the living and the
-dead; no facial animation. **OPEN:** who they are to Saltwick and why they go on (round 1, Q4); pronouns (round 1, Q4);
-the mask's story; why they carry the Hearth-Pot (round 1, Q4).
+Each entry: **wants / knows / hides / arc / voice.** Lines are drafts for Tim to rewrite.
 
-### 7.2 The other classes
-**CANON:** the Hearthkeeper (she carries her own light) and the Rimebreaker. **OPEN:** how much the story changes by
-class (round 1, Q4).
+### 7.1 The hero (the Leechwright)
+- **LOCKED:** a surgeon; masked (sheet 13), no face rig; speaks, short and dry, through the mask; survives the ending,
+  cold. Name, face and pronoun open (the spine uses "they").
+- **Wants:** at first, the job (Tova's request, Act 1). Then the diagnosis. Then the operation.
+- **Knows:** the craft, and that it frightens people. **Hides:** where the craft came from (round 1 Q3).
+- **Arc (LOCKED):** diagnose (Chapter I), fetch the organ (Chapter II), operate (Chapter III). At the end does the one
+  thing the craft has never done: gives instead of draws, all of it, and freezes their own heart at the last instant
+  so something walks out. Ends where the Widow began: cold, masked, and blamed.
 
-### 7.3 Mother Rime
-**CANON:** hearth-witch; froze her heart to outlive death; froze the sun to keep its heat; the pinnacle fight in her
-heart-chamber. **OPEN:** what she wants and how she sees herself (round 1, Q2); how she reaches the player (round 1, Q6);
-her arc across three chapters (round 2).
+### 7.2 The other classes (DRAFT, v2)
+- **The Hearthkeeper:** of the Widow's own order. Her sisters split; she kept fires. She carries a true coal and learns
+  what it is. *Same spine, her own reason to go.*
+- **The Rimebreaker:** frozen by the Callers, woke with Rimeblood in his veins: why every blow heats him like a forge,
+  and why the Red Sun can feel where he is.
 
-### 7.4 Her servants and the bosses
-Each boss gets: who it was, what she made of it, why it is where it is, what its death means. CANON: the Sledge-Hound
-(a frozen hound harnessed to a sledge of corpses) and Skarrow Hollowbelly (a starved giant who eats the dead). PROPOSAL:
-the Herald and the 17 later bosses in CR §5. **OPEN:** round 2 (QP questions 4, 5 and 7).
+### 7.3 The Widow of Varrow (LOCKED: villain first, ally at the end)
+- **Wants:** everything on ice, for ever, so the thing in the ice has nothing to drink.
+- **Knows:** the truth of the climb; that the town fires are the sun's heart; that it is waking.
+- **Hides:** nothing. Nobody asks her. She speaks seldom and plainly, like someone who has not had a conversation in
+  nine years (DRAFT).
+- **Right about the danger, wrong about the cure.** She will kill the hero to keep them from the ice.
+- **Arc:** Chapter I's last boss. She fights to keep the hero off the patient; halfway through, the ice cracks, the
+  Leeched pour in, and for one phase they fight back to back without a word (DRAFT). The fight ends with the clamp
+  failing, not with her death. In Chapter III she holds the sun still while the hero cuts. When it beats, her heart
+  thaws and she dies warm (LOCKED).
+- **Voice (draft):** *"I did not smother it. You bank a fire you mean to wake."*
 
-### 7.5 The people
-Brannoc the smith, Tova the healer, Old Hessa the ice-cutter, Edda the miller (SHIPPED names and jobs). Each gets one
-want, one fear, one secret and a voice note. **OPEN:** round 2 (QP question 3). Who travels on with the hero into later
-acts (CR §3 item 5).
+### 7.4 The Red Sun (LOCKED: the great evil)
+- **Wants:** its heart back, and warmth, and more. It has only ever known taking. It is learning to think.
+- **Voice (draft):** a hundred borrowed mouths at once. *"Shut. The door. Is that. You. I'm. Cold."*
+- **Arc:** hungry (Chapter I), awake (end of Chapter II), fought (Chapter III). The final fight is the Leechwright's
+  tree turned round: Vein drains the room, Clot raises red glaciers, Choir is a thousand throats (DRAFT). The top Vein
+  skill is already called Red Sun.
+- **Name:** "the Red Sun" is a working name (spine: still open).
 
-## 8. The spine: 3 chapters, 6 acts
+### 7.5 Saltwick (DRAFT, v2: each tells it differently)
+| Who (shipped) | Says | Is true | Wants (PROPOSAL) | Draft line |
+|---|---|---|---|---|
+| **Brannoc** the smith | The witch took it. Ask anyone | He made the tongs, the hoops on the sacks and the coal-boxes for the quay | To keep the fire lit and his hands clean | *"Nine winters I've kept that fire. You want to know where it came from, ask the witch."* |
+| **Old Hessa** the ice-cutter | Would rather talk about what is in the ice | She cut the steps up Varrow for the climbers, and came down before the top | To be forgiven without confessing | *"Ice keeps what you give it. Better than people do."* |
+| **Tova** the healer | Little about the night, much about the mask | She treated the first half-drained. She knows where the craft comes from | Her missing people home (she gives the relief-sledge job, Act 1) | (to write) |
+| **Edda** the miller | The Callers froze her sons. She wants her dead | Her husband's ledger has the coal sales in it | Her sons, then the truth | *"She leaves the fire and takes the sons. Why does she leave the fire?"* |
 
-**CANON:** three chapters, Dusk, the Long Night and Black Rime (D1). **PROPOSAL** (CR §3, §5): six acts (Saltwick
-Coast, the Mirewold, the Ashfell; the Greyfast, the Cold Holds; Varrow Glacier), with Chapter I ending when every fire
-goes out at once, Chapter II following the remade dead to the Skarn's edges, Chapter III going into the ice. The ending
-and why the endgame goes on: round 1, Q8.
+By Act 3 the player can go back and catch each of them in it.
 
-Per act, the bible will hold: the act's question, what the hero wants, what Mother Rime does, the turn at the end, the
-boss's meaning, the hook into the next act. Per chapter: the change in the world.
+### 7.6 Bosses and their stories (DRAFT, v2; names working)
+| Chapter, act | Boss | Who it is | Its death means |
+|---|---|---|---|
+| I, 1 | **The Sledge-Hound** (mini) | Hauls the dead north for the Leeched | The first sight of the trade in bodies |
+| I, 1 | **Skarrow Hollowbelly** | A starved giant who steals from the Red Sun's table, eating the dead it is owed | Not everything in the cold serves it |
+| I, 2 | Old Peatcrown (mini); **the Long Drover** | A barrow-lord the vein kept whole; the Hound's master, walking a roped village north | The cold has a direction |
+| I, 3 | The Ashwife (mini); **Harl Soot** | A Hearthkeeper whose coal was taken; Saltwick's coal-factor, who fights with Cinders | "We did." |
+| I, 4 | Brand the Unthawed (mini); **the Widow of Varrow** | Her doorkeeper; herself | The clamp fails |
+| II, 5–7 | **Wick**, **Tallow**, **Glede** (with the Under-Ice, the Gleaner, the Bellows-Wife) | The coal-lords, named up the Cinder ladder; each has done something terrible with a piece of a sun, and each makes a hard case for keeping it | One shard each, back to the Hearth-Pot |
+| III, 8 | The Sledge-Hound, Kept; **Skarrow, Filled** | Everything that dies in the Skarn is hauled north and kept | Old foes return because the story sends them |
+| III, 9 | The Long Drover, Kept; **the Climbers** | The Widow's own party, the first it drank, her husband at their head | Her grief, faced |
+| III, 10 | The Valve-Wardens; **the Red Sun** | | The operation |
+
+## 8. The spine: three chapters
+
+| Chapter | Where | The question | How it ends | Status |
+|---|---|---|---|---|
+| **I. The Clamp** | The Skarn | Who took the sun? | We did. The hero fights the Widow, then fights beside her as the ice fails. The wound on the skyline opens wider than ever, and every Leeched, everywhere, turns its head | LOCKED (ends); DRAFT (the head-turn) |
+| **II. The Coal Road** | Across the frozen sea | Who will give their fire back? | The Sun-shards are in the Hearth-Pot. The Red Sun is awake | LOCKED |
+| **III. The Red Sun** | Down the Bore, inside the veins | Can it still be mended? | The Widow holds it still, the hero cuts, the last act is a Forging, and the hero pays for it | LOCKED |
+
+**Acts:** v2 has ten (4 + 3 + 3) and folds to fewer by merging the acts it marks †. How many is open (round 1 Q5).
+
+**Act beats** (per act: the question, what the hero wants, what the enemy does, the turn, the boss's meaning, the hook
+onward). Act 1 is drafted here because it is shipped and M4f's quests wait on it; the rest come in round 2.
+
+**Act 1, Saltwick Coast (DRAFT, PROPOSAL where marked):**
+- *Question:* what is happening on the coast road?
+- *Hook:* Tova gives the hero the relief-sledge job: names of the people aboard; bring back whoever is alive (PROPOSAL,
+  folded in from the re-pitch, which Tim liked in part).
+- *Brannoc* hands over the Hearth-Pot and teaches it (LOCKED, quest decision Q3); its origin is round 1 Q6.
+- *Drift Road:* wrecked sledges; the dead are gone, dragged north.
+- *Blackpine Wood:* the Callers have frozen villagers whole (Free the Frozen); a red vein glows in the Hollow Pine.
+- *Frostgate Mill:* the Sledge-Hound hauling a sledge of corpses north. Kill it, relight the mill's fire (a piece of
+  the sun, though the hero does not know it yet). Edda, her frozen sons, her ledger.
+- *Thaw Barrows and the Gnawing Hall:* Skarrow feeding on the dead the Leeched were owed.
+- *Turn:* the drag marks all lead the same way: north, toward Varrow.
+- *Hook onward:* the Falls Road to the Mirewold.
 
 ## 9. Mysteries and reveals
 
-A list, each with: the question the player asks, the clues and where they stand, the act it pays off in. Candidates from
-what exists: what the Rimeblood is; what is in the barrows; who Varn was; what the Hollow Pine's red core is; why the
-mask; who the Herald is. **OPEN:** chosen after round 1.
+| The player asks | Clues (where) | Paid off |
+|---|---|---|
+| Where did the town fire come from? | The tally boards, the quay, Brannoc's tongs, Edda's ledger, the Ashfell's stripped hearths | Act 3 (we did) |
+| Who is the Widow? | Hessa's steps; the Callers; her few lines | Act 4 (her fight); Act 9 (the Climbers) |
+| Why does the Hollow Pine glow red? | Shipped landmark | Act 8 (its roots, from below) |
+| Why do the Leeched say those words? | Barks from Act 1 on | Act 4's head-turn; Act 10's borrowed voices |
+| Where does the Leechwright's craft come from? | Tova; the mask | Round 1 Q3 decides |
+| What is the Rimeblood? | Frozen drops' red threads; the wound | Round 1 Q2 decides |
 
-## 10. Endings and the endgame
+## 10. The ending and the endgame (LOCKED)
 
-**PLAN:** the Bore at Saltwick opens ice caves with Ice Cores; Sun-shards open Mother Rime's heart-chamber (level 72).
-**OPEN:** what freeing the sun does, and why the hunt goes on after (round 1, Q8; CR §3 item 8).
+A mended heart needs a first beat, and a beat takes warmth. The hero gives instead of draws, all of it, and at the last
+instant freezes their own heart so something walks out. Every town fire in the world goes out at once, its coal going
+home, and the sky over Saltwick turns gold for the first time in the game. The Widow's heart thaws and she dies warm.
+The hero climbs out of the Bore into a town of dead hearths, as cold as the Leeched, in a leech's mask, and Saltwick
+decides who to blame. **The hero survives, cold: the one person the dawn does not warm, still out there every night.
+That is why the endgame exists.**
 
-## 11. Items, places and lore finds
+**OPEN:** what the world looks like after the dawn, and how towns work with their fires gone (round 1 Q4). Where the
+pinnacle goes, now the heart-chamber ends the story (round 2, with the Systems & Balance Designer).
 
-Rules for item lore (a line per unique and set, Frozen items as things lost in the first winter), lore props (M4e D11),
-and where found text stands. Tim writes every line. **OPEN:** round 3, after the history.
+## 11. How the story is told (LOCKED: people speak)
 
-## 12. Glossary
+- A talk panel: the words on screen and a recorded voice reading them; no lip-sync. Lines written first, recorded once
+  they exist; who voices whom is open (Tim may record voices himself).
+- Town talk, Diablo II's way: a greeting, what they think is happening this act (changes per act), one thread of their
+  own (DRAFT).
+- The hero speaks, short and dry. The Widow speaks a handful of lines in the whole game. The coal-lords speak a great
+  deal. The Leeched speak only their last words.
+- A short card between acts: a still picture and a few lines (DRAFT).
+- Lore finds: tally boards, ledgers, posts (M4e). Tim writes the words.
+- Cost (v2): a talk panel with pages and per-act state, a bark line over an enemy's head, the act card. All text in
+  `strings/`.
 
-Seeded from `CANON_INVENTORY.md` §2. Every term gets: spelling, one-line meaning, status, first use.
+## 12. Voice and style guide (PROPOSAL, round 2 confirms)
 
-## 13. Naming rules
+- **Plain, short, northern.** Full sentences, old trade words (glede, smoor, tally, drover), no fantasy archaisms
+  ("thee", "'tis"), no modern slang.
+- **Saltwick talks round things.** Nobody says "we sold the sun" until Act 3. They say "the witch", "the trade", "the
+  quay".
+- **The Widow** speaks in hearth-craft: banking, drawing, laying a fire.
+- **The coal-lords** sound reasonable. Each case for keeping a shard should be hard to answer.
+- **The hero** says less than anyone. Dry, practical, a surgeon's questions.
+- **The Leeched:** ordinary last words, never threats.
+- **Lore finds:** a line, not a paragraph. A tally, a debt, a warning cut in wood.
 
-**CANON:** all names original, no names, text or lore from other games; IDs snake_case in `strings/`; the AGENTS.md
-names used as written (the Hollowed, the Hearthkeeper, the Hearth-Pot).
+## 13. Glossary and names
 
-**PROPOSAL, drawn from the shipped names:**
-- Plain English and old northern words, compounded: Saltwick, Blackpine, Frostgate, Hollowbelly, Glede, Smoor. No
-  apostrophes, no invented-alphabet names.
-- People: one short name (Brannoc, Tova, Edda, Hessa, Varn), with a trade or a byname (Old Hessa the ice-cutter).
-- Monsters: a byname from a body part or habit (Coldmouth, Saltbrow, Cairnjaw, Hollowbelly).
-- No word from the unchosen pitches (tithe, reeve, saint) (CR D17). The Hollow Reeve is shipped and would be renamed.
-- "Mother" kept for Mother Rime only, or made a rule (Inventory §5, tension 6; round 2).
-- Every new proper name gets a web check before it ships; results in §14.
+**Locked names (Tim, 2026-12-02):** **the Leeched** (was the Hollowed), **the Widow of Varrow** (was Mother Rime).
+Kept: the Skarn, Varrow, Saltwick and every Act 1 name, the Leechwright, the Hearthkeeper, the Rimebreaker, the
+Hearth-Pot, Cinders, Forgings.
 
-## 14. Name registry
+**Working (open):** the Red Sun; the coal-lords (Harl Soot, Wick, Tallow, Glede); the Chapter II and III regions; every
+new boss in §7.6; the chapter names (round 1 Q5).
 
-Every proper name: spelling, status (working or final), owner-approved or not, checked (date, result). Seeded from the
-inventory; first checks in `CANON_INVENTORY.md` §6.
+**Retired:** Mother Rime; the Hollowed (renaming the shipped text is its own change: `AGENTS.md`, the plan and about
+ten `strings/` entries); the Herald and PR 15's act and boss proposals (to be redone on this spine); the GPT re-pitch
+(Tim kept none of it as canon; the relief-sledge hook in §8 is offered again as a proposal).
 
-## 15. Voice and lore-writing style guide
+**Naming rules (PROPOSAL):**
+- Plain English and old northern words, compounded (Saltwick, Blackpine, Hollowbelly, Glede, Smoor). No apostrophes.
+- People: one short name and a trade or byname (Old Hessa the ice-cutter).
+- Coal-lords take Cinder names as titles, ranked like the ladder.
+- "Mother" is a hearth-witch's title (see §5).
+- No tithe, reeve or saint words from the unchosen pitch. **The Hollow Reeve** (shipped) wants a new name.
+- Every new name gets a web check before it ships, recorded in the registry. Known: "Varrow" is close to RuneScape's
+  "Varrock" (Varrow is locked).
 
-**PLAN / house style:** short sentences, plain words, full sentences (the repo's writing rules). Not jokey.
+**Name registry:** kept in `CANON_INVENTORY.md` §2 and §6 until it outgrows them.
 
-**To decide with Tim (round 2):** how NPCs talk (dialect or plain; how old Saltwick speech sounds, as in "Glede, an old
-Saltwick name"); how lore props read (a tally, a ledger line, a carved warning); how bosses are named on screen; whether
-the hero ever speaks (text only); two or three sample lines in each voice for Tim to rewrite.
+## 14. What this spine changes elsewhere (for the Game Director and Producer)
+
+Not story work, but the bible must not hide it:
+1. **Chapter names and bands.** D1 made the tiers (Dusk, the Long Night, Black Rime) chapters; the spine names the
+   chapters the Clamp, the Coal Road and the Red Sun. v2 suggests bands of 1–40, 40–62 and 62–70; the content roadmap
+   had 32, 52, 62. Round 1 Q5 (the names); the bands go to the Systems & Balance Designer.
+2. **Sun-shards** become Chapter II's story rewards, not 1-in-8 boss drops (GAME_PLAN §8).
+3. **The pinnacle** loses Mother Rime's heart-chamber (round 2).
+4. **The Bore** is Chapter III's way in as well as the endgame's caves.
+5. **Towns after the ending** (round 1 Q4).
+6. **The rename** of the Hollowed in shown text.
+7. **A talk panel, barks and act cards** are new UI (input-and-ui, Gameplay Engineer).
+8. **The content roadmap (PR 15) and the quest plan (PR 13)** need redoing against this spine once round 1 is in.
 
 ---
 
-## 16. Open questions
+## 15. Round 1 (2026-12-02): mostly confirms
 
-### Round 1: the foundations (2026-12-02)
+Seven questions. Answer "yes", a letter, or your own words. My pick is marked ★.
 
-Eight questions. Each sets several sections at once, so they come first. Answer with a letter, a mix ("1 A with B's
-ending") or your own idea. My recommendation is marked, with the reason. These are options, not lore: you write the
-words.
+**Q1. Take pitch v2's detail as the working draft?** Everything marked DRAFT (v2) above: the Saltwick secrets, the
+class ways in, the act and boss lists, the barks, the mask's breathing-coal, Rimeblood keeping things whole. It stays
+editable; you change a piece whenever you like. ★ **Yes.** The alternative is confirming each piece one by one, which is
+slower and blocks the quest work.
 
-**Q1. What is the Rimeblood?** (sets §1, §3, §8, §10; the title)
-- **A. The sun, bleeding.** The sun is alive, and frozen in the glacier it bleeds red into the ice. It is dying. The
-  wound on the skyline is where it bleeds through.
-- **B. Mother Rime's heart, wrapped round the sun.** The heart she froze to outlive death is the red heart in sheet 08.
-  She sealed it round the sun to feed on its heat, so the gold glow below the canyons is the sun and the red is her.
-  The veins in the ice are her blood spreading through the glacier.
-- **C. The world's wound.** Where she tore the sun out of the sky, the land itself bleeds; the red veins are the Skarn's
-  own blood, freezing.
-- *Recommended: B.* It ties every locked piece together: "froze her own heart", "her heart-chamber", the red heart in
-  sheet 08, the gold light from below, and a pinnacle that is literally her heart.
+**Q2. What does "Rimeblood" mean?**
+- ★ **A. The sun's blood, frozen.** The red threads in the ice, the veins under the Skarn, the red in Frozen drops and
+  in the Rimebreaker. Fits v2 and sheets 08 and 09.
+- B. The name the Skarn gives the wound on the skyline, and only that.
+- C. Your own meaning.
 
-**Q2. What does Mother Rime want?** (sets §1, §2 pillar 4, §7.3)
-- **A. Hunger, nothing more.** She died and would not stay dead; now she only takes heat to go on. A monster, no
-  reasons.
-- **B. To keep what would be lost.** She froze herself, the sun and the dead to stop something ending (a death she
-  could not bear, a sun she believed was failing, a world she thought would burn). She thinks she is the Skarn's
-  keeper and mother. The cruelty is real; so is the reason.
-- **C. To become the sun.** The nine-year night is her changing: when the sun's heat is all hers, she rises in its place.
-  Freeing the sun is a race against her becoming.
-- *Recommended: B,* with C's clock as an option. Diablo II's evils work because they want something. B fits "Mother",
-  "keep its heat" and freezing as keeping, and gives her lines a voice.
+**Q3. Where does the hero's craft come from?**
+- ★ **A. The hero was half drained once,** in the first years, and learned to pull back. Tova treated them. The craft is
+  in their own blood, which is why the ending (giving it all back) costs them what it does.
+- B. The hero learned it from another Leechwright (Varn, whose Letting Kit is already a planned set).
+- C. Leave it unsaid. The hero never explains.
 
-**Q3. Are the Hollowed dead?** (sets §3; covers PR 15's remade-dead rule, D16)
-- **A. Dead.** They are corpses moved by her cold. The villagers in Free the Frozen were caught alive mid-freeze and
-  are not Hollowed yet.
-- **B. Not dead, stopped.** The cold stops time. Every Hollowed is a person with the warmth taken out, still somewhere
-  inside. Some could come back, which makes every kill uneasy.
-- **C. By depth.** Fresh ice can be thawed (Free the Frozen). Once the cold reaches the heart, the person is gone and
-  only the Hollowed is left. The dead that are not burned can be remade by her, again and harder (PR 15's rule).
-- *Recommended: C.* It fits the shipped event, keeps combat guilt-free, gives towns a reason to burn their dead, and lets
-  bosses come back in Chapter II.
+**Q4. After the dawn: what does the endgame world look like?**
+- ★ **A. The sun is mended but weak.** Short grey days; the endgame plays at night and underground (the Bore). Towns light
+  ordinary fires that can die, and keep them guarded. Towns stay safe in play, and the story says why: the Leeched are
+  fewer and slower without the Red Sun.
+- B. Nothing changes on screen. The night goes on in play; the gold sky is the ending's frame only.
+- C. Daylight in the endgame. The biggest art cost: a second lighting set for every zone.
 
-**Q4. Who is the hero?** (sets §7.1, §7.2; PR 13 story questions 1 and 2)
-- **A. A Saltwick exile.** Blood craft is feared in the one-fire towns; the Leechwright was cast out and comes back
-  because the town needs what they are. The Hearth-Pot is the town's, given by Brannoc. Other classes: their own reason
-  to come, the same story.
-- **B. A stranger from beyond.** Someone who walked in from outside the night (depends on Q5), with the pot as their
-  own. The Skarn is new to them and to the player.
-- **C. Mother Rime's own.** Once her apprentice or her kin: the craft of drawing heat is hers, and so is the mask. They
-  broke away. Strong for the Leechwright, harder to fit the Hearthkeeper and the Rimebreaker (each would need their own
-  tie).
-- *Recommended: A,* with C kept as a possible secret for the Leechwright alone (a reveal, not the premise). It matches
-  the plan's "outcast", works for all three classes, and gives the first lines in Saltwick a charge.
-- *Also:* the art notes call the Leechwright "she". Is the hero she, he, or the player's choice?
+**Q5. Chapters: names and number of acts.**
+- ★ **Names:** the Clamp, the Coal Road, the Red Sun everywhere, replacing Dusk, the Long Night and Black Rime (which the
+  UI calls world tiers today).
+- ★ **Acts:** write the bible for v2's ten acts and mark its fold points, so the content scope can be cut later without
+  rewriting the story. (Scope itself is your content-roadmap call, D2.)
 
-**Q5. Is the night everywhere?** (sets §1 stakes, §5, §10)
-- **A. Only over the Skarn.** Beyond the mountains the sun still rises. The Skarn is cut off (the Whiteout closes the
-  passes). Nobody comes to help.
-- **B. Everywhere.** She took the sun from the whole world. The Skarn is just where it is held, and the last place
-  anyone still fights.
-- **C. Nobody knows.** No one who left came back. The story can answer it late.
-- *Recommended: B.* The highest stakes for the least content, and a "great evil" in Diablo II's sense. A suits a smaller,
-  local story.
+**Q6. Where does the Hearth-Pot come from?** (Brannoc hands it over: decided.)
+- ★ **A. It is a quay pot:** one of the iron coal-pots that carried pieces of the sun to the ships. Brannoc made it. The
+  pot that sold the sun is the pot that mends it.
+- B. It was the Widow's, left in Saltwick after the climb.
+- C. An ordinary smith's pot; it matters only for what is done in it.
 
-**Q6. How does Mother Rime reach the player before the last fight?** (sets §7.3, §8; PR 13 question 6; the Herald)
-- **A. A herald.** One servant speaks for her (PR 15's Herald), heard when the fires go out, fought at the end.
-- **B. Her own voice in the cold.** She speaks through the things she froze: a Hollowed that stops and says one line,
-  frost writing on a window, the Whiteout. No go-between.
-- **C. Silence.** She never speaks until her chamber. The world shows what she did; the bosses show what she made.
-- *Recommended: B,* rarely (once or twice an act). It makes her present across a long game without cutscenes, and costs
-  only text. The Herald can still exist as a boss without being her voice.
+**Q7. Two story edges to confirm.**
+- ★ **Free the Frozen stays, with a cost:** the Callers froze those villagers to keep them from the sun. Freeing them is
+  the right thing in Act 1, and in Act 4 the Widow says what it cost. *(Yes / no.)*
+- ★ **Tova gives the opening job:** the missing relief sledge, the names of those aboard, "bring back whoever is alive".
+  One idea from the GPT re-pitch, kept because it gives Act 1 a reason. *(Yes / no.)*
 
-**Q7. How is the story told?** (sets §2, §11, §15)
-- **A. Sparse.** NPC lines, lore finds, names. The player pieces it together.
-- **B. Clear acts.** Each act has a quest chain that says what is at stake, NPC lines that explain, and a still image
-  with a few lines of text at each act's end (no animated cutscenes, no voice).
-- **C. B plus a hero's journal.** The quest log keeps the hero's own short notes, in their voice.
-- *Recommended: B.* Diablo II told its story this way, and it carries a long game. A is cheaper but thin for "a story to
-  back up a huge game". The act-end still image reuses concept art.
-
-**Q8. What does freeing the sun do, and why does the hunt go on?** (sets §8, §10; PR 15's ending question)
-- **A. Dawn.** The sun rises; the Skarn starts to thaw. The endgame is what the thaw lets out: the deep ice and what
-  slept in it (the Bore's caves).
-- **B. A price.** Freeing the sun needs a keeper of its heat, and the hero (or someone the player cares about) pays.
-  The endgame is holding the line while it rises.
-- **C. Not yet.** The campaign ends with her broken but the sun still in the ice. The endgame is the long dig to it, and
-  her heart-chamber is the true ending (the pinnacle).
-- *Recommended: C.* It makes the pinnacle the story's real end, not an extra fight after the credits, and gives "endless
-  replay" a reason (the Bore digs towards the sun). A is the cleanest if you want a clear ending at the campaign's close.
-
-### Later rounds (what waits, and where PR 13's questions go)
-
-| PR 13 story question | Taken up in |
-|---|---|
-| 1. Who the hero is to Saltwick | Round 1, Q4 |
-| 2. The Hearth-Pot's origin; every class? | Round 1, Q4 (who gives it); round 2 (what it is) |
-| 3. Each NPC's one-line want | Round 2 (§7.5) |
-| 4. The Sledge-Hound before it froze; whose corpses | Round 2 (§7.4) |
-| 5. The Thaw Barrows; Skarrow and Mother Rime | Round 2 (§6, §7.4) |
-| 6. How much of Mother Rime Act 1 shows | Round 1, Q6 |
-| 7. Skarrow's fall and the Falls Road; the fire bowls | Round 2 (§8, Act 1) |
-| 8. The lore lines (M4e D11) | Round 3 (§11); Tim writes them |
-| 9. Quest titles | Round 3 (with the quest pass) |
-| 10. The Act 2 hook | Round 2 (§8) |
-| 11. The chapter turn | Round 2 (§8), after Q2, Q3 and Q8 |
-
-Also waiting: why one fire per town; the Whiteout's cause; the timeline; "Mother" as a title; the Hollow Reeve rename;
-the voice samples.
+### Next rounds
+- **Round 2:** Acts 2 to 4 beats; the timeline's dates; the pinnacle's home; the voice guide; the Hollow Reeve's new
+  name; the "Mother" title.
+- **Round 3:** Chapters II and III in beats; the coal-lords' cases; the lore finds (Tim writes them); quest titles.
+- **Then:** the quest plan (PR 13) and the content roadmap (PR 15) are redone against this bible.
 
 ### Answers log
-
 Each round's answers go here in Tim's words, with the date, and are copied to `docs/planning/OWNER_BRIEF.md`.

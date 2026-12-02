@@ -1,5 +1,11 @@
 # Rimeblood: canon inventory
 
+> **Update, 2026-12-02 (later):** Tim replaced the story. He kept the world, the systems, the art sheets and Act 1, and
+> signed off a new spine (`STORY_SPINE.md`, PR 19). **Retired:** Mother Rime (now **the Widow of Varrow**, a different
+> character), the stolen sun as told here, "the Hollowed" (now **the Leeched**), "nobody speaks" (people now speak, text
+> plus recorded voice), the Herald and PR 15's §3 story shape. Everything else below still stands as an inventory of
+> names, places and shipped text. `STORY_BIBLE.md` is now built on the spine.
+
 **DRAFT for the owner.** Narrative Lead, with the Game Director's consistency check, 2026-12-02. Step 1 of the story
 bible (`STORY_BIBLE.md`). This file lists every piece of story, lore and naming that exists today, where it lives, and how
 settled it is. It invents nothing.
