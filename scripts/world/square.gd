@@ -12,7 +12,6 @@ extends Strip
 var dressing: SquareDressing
 var _read_only := false               ## the owner's save is read, never written (unless -- keep_save)
 var gear_kit := false                 ## M3: a fresh hero with the M3 gear (the argument `gear`); never saved
-var kit := "gear"                     ## which GearKit: "gear" (M3) or "glows" (the tint and trim check, `glows`)
 
 func _init() -> void:
 	night_look = true
@@ -22,9 +21,8 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a == "keep_save":
 			keep = true
-		elif a == "gear" or a == "glows":
+		elif a == "gear":
 			gear_kit = true
-			kit = a
 	if not keep or gear_kit:
 		_read_only = true
 	if gear_kit:
@@ -40,7 +38,7 @@ func _before_look() -> void:
 
 func on_state_loaded() -> void:
 	if gear_kit:
-		GearKit.apply(player.state, kit)
+		GearKit.apply(player.state)
 	super.on_state_loaded()
 	lend_open_vein()
 

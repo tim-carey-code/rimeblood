@@ -140,13 +140,11 @@ func tint(equip_slot: String, it: Item) -> void:
 	for s: Array in surfaces(mat_name):
 		var mi := s[0] as MeshInstance3D
 		var m: Material = null
-		if it:
-			var own := mi.mesh.surface_get_material(int(s[1])) as StandardMaterial3D
-			var tier := int(it.base().get("tier", 0))
-			if own and own.albedo_texture:      # a textured body (the Meshy hero): tint over its texture
-				m = HeroTints.textured_material(own, equip_slot, tier, it.quality)
-			else:
-				m = HeroTints.material(equip_slot, tier, it.quality)
+		var own := mi.mesh.surface_get_material(int(s[1])) as StandardMaterial3D
+		# a textured body (the owner's Meshy hero) always wears its own look: armour quality shows on the item's name,
+		# label and frame, never painted on him (owner, 2026-12-02; armour bases may get their own Meshy pieces later)
+		if it and not (own and own.albedo_texture):
+			m = HeroTints.material(equip_slot, int(it.base().get("tier", 0)), it.quality)
 		mi.set_surface_override_material(int(s[1]), m)
 
 func _is_gear(n: Node) -> bool:

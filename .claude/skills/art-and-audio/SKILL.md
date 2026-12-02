@@ -34,8 +34,9 @@ The licensing rules (CC0, CREDITS rows, the AI log) are in `AGENTS.md`; this is 
   the tint slots (coat, gloves, boots, belt: by each face's main bone and height), the untinted `hood` and the mask
   (the face plate in the hood's opening and the beak, `hero.json` "mask_face"), split off as the `Mask` object, and lays two glowing coal slits on the beak (`mask_coal`). The game dresses those slots in
   `Player.hero_override()` (the paper doll too): a faint self-light that follows the texture (`hero_mask_glow`) and the
-  coal's slow breath (`systems/look/mask_coal.gdshader`, `hero_coal_glow`, `hero_coal_breath`). Tints lay over the
-  texture (`HeroTints.textured_material`); a worn helm is not drawn over the model's own hood
+  coal's slow breath (`systems/look/mask_coal.gdshader`, `hero_coal_glow`, `hero_coal_breath`). Armour never tints his
+  textured body (owner, 2026-12-02: quality shows on the item, not on him; per-base Meshy armour pieces are the idea
+  for later); a worn helm is not drawn over the model's own hood
   (`HeroGear.wears_helm_model`).
 - The hero is `assets/art/hero/leechwright.glb`, made by `tools/art/build_hero.py`. Never edit a .glb by hand: change
   the script or its JSON and re-run `tools/art/build.sh`, then `tools/art/test_pipeline.sh`.

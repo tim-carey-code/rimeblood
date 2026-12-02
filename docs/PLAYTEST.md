@@ -2,18 +2,12 @@
 
 Each milestone ends with something for the owner to run. Newest first.
 
-## The Meshy hero: your whole Leechwright, and his glows (about 10 minutes)
+## The Meshy hero: your whole Leechwright (about 5 minutes)
 
-`tools/play.sh glows`: the fire square with a fresh, never-saved hero, your Meshy model at 2.25 m. He wears a **Set**
-coat, mittens, boots and belt (the green glow trim); his backpack holds a **Unique** of each piece (the gold trim, test
-pieces named "Glow Test", since no armour Unique drops yet) and the coat as **Magic** (blue dye) and **Rare** (red dye).
-
-1. **By eye at the game camera**, then with **V** (the close view): the hood, the pale beak, the coal on the beak, the
-   run, the attacks, a death. Does he read at night?
-2. **The glows:** swap each piece in the inventory (right click) and watch it change on him: Set green, Unique gold,
-   Magic and Rare as dyes over his texture. Take a piece off to see his own colours.
-3. **Questions:** are the tints strong enough over his dark texture (`HeroTints.textured_material`)? Helmets are not
-   drawn on him (his hood is part of the model): keep it that way? `tools/play.sh gear` still gives the M3 kit.
+`tools/play.sh gear`: the fire square with a fresh, never-saved hero, your Meshy model at 2.25 m, and the M3 gear in his
+backpack. By eye at the game camera, then with **V** (the close view): the hood, the pale beak, the coal on the beak,
+the run, the attacks, a death. Does he read at night? Armour no longer changes how he looks (your call, 2026-12-02):
+an item's quality shows on its name, label and frame; helmets are not drawn over his hood.
 
 ## The close view: a Diablo IV style camera zoom (about 5 minutes)
 

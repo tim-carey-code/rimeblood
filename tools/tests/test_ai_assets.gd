@@ -2,7 +2,7 @@ extends "res://tools/tests/test_base_m4a.gd"
 ## M4a's AI-made files (the owner's Gemini images, assets/art/ai/, every one logged in assets/AI_ASSETS.md and
 ## assets/CREDITS.md): each loads at the size the game uses; the icon switch (Tuning.ai_icons, Options) works both ways
 ## and falls back to the pipeline's icon; the Meshy hero (2026-12-02) has no inner hood or mantle slot (the porcelain face texture, mask_face.png,
-## is retired with the porcelain mask); the beaked mask (the owner's Meshy model) wears its texture with the self-light following it, and its coal breathes; the tint slots work over the texture; the ward banner prop stands on the
+## is retired with the porcelain mask); the beaked mask (the owner's Meshy model) wears its texture with the self-light following it, and its coal breathes; armour leaves his texture as it is; the ward banner prop stands on the
 ## navmesh in Saltwick Hold without blocking it. M4e: each of the owner's Meshy props (assets/art/props/ai/, made by
 ## tools/art/build_ai_props.py) loads, stays inside its triangle budget, matches its manifest and has its AI_ASSETS row;
 ## M4e town dressing: every one of them is set down somewhere (the layouts' ai_props, the great hearth at the mill's fire,
@@ -141,7 +141,7 @@ func _hero(w: Overworld) -> void:
 			var m := mi.mesh.surface_get_material(k)
 			if m and m.resource_name == "coat" and mi.get_surface_override_material(k) != null:
 				coat_tinted = true
-	check(coat_tinted and mask.get_surface_override_material(0) != null, "a Rare coat still tints the coat slot, and the mask keeps its metal")
+	check(not coat_tinted and mask.get_surface_override_material(0) != null, "a Rare coat leaves the Meshy hero's coat as it is, and the mask keeps its metal")
 
 func _banner(w: Overworld) -> void:
 	var d: ZoneDressing = w.current.dressing

@@ -13,16 +13,7 @@ const PACK := [["quilted_coat", "magic"], ["quilted_coat", "rare"], ["hatchet", 
 
 const LEVEL := 5      ## every M3 item's level requirement met (the Rope Belt needs 3)
 
-## The glow check (tools/play.sh glows, 2026-12-02): the Meshy hero's tints over his texture in every look the armour
-## can take. He wears a Set coat, mittens, boots and belt (the green trim); the backpack holds a Unique of each (the gold
-## trim) and the coat as Magic (blue dye) and Rare (red dye). No Set or armour Unique exists in the loot yet, so these
-## are test pieces (their quality set by hand; the Uniques are named "Glow Test"); never saved.
-const GLOWS_WORN := {"main_hand": ["gutting_lancet", "plain"], "body": ["quilted_coat", "set"], "gloves": ["mittens", "set"],
-	"boots": ["fur_boots", "set"], "belt": ["rope_belt", "set"]}
-const GLOWS_PACK := [["quilted_coat", "unique"], ["quilted_coat", "magic"], ["quilted_coat", "rare"], ["mittens", "unique"],
-	["fur_boots", "unique"], ["rope_belt", "unique"]]
-
-static func apply(st: CharacterState, kit := "gear") -> void:
+static func apply(st: CharacterState) -> void:
 	if st.level < LEVEL:
 		st.level = LEVEL
 		st.xp = maxi(st.xp, Rules.xp_for_level(LEVEL))
@@ -31,19 +22,15 @@ static func apply(st: CharacterState, kit := "gear") -> void:
 	for slot: String in st.equipment.keys():
 		st.equipment.erase(slot)
 	st.backpack.clear()
-	var worn: Dictionary = GLOWS_WORN if kit == "glows" else WORN
-	var pack: Array = GLOWS_PACK if kit == "glows" else PACK
-	for slot: String in worn:
-		st.equipment[slot] = st.new_item(_make(worn[slot][0], worn[slot][1], rng))
-	for e: Array in pack:
+	for slot: String in WORN:
+		st.equipment[slot] = st.new_item(_make(WORN[slot][0], WORN[slot][1], rng))
+	for e: Array in PACK:
 		st.backpack.add(st.new_item(_make(e[0], e[1], rng)))
 	st.gear_changed()
 
 static func _make(base: String, q: String, rng: RandomNumberGenerator) -> Item:
 	if q == "plain":
 		return Item.make_equip(base, "plain", 3)
-	var it := Loot.make_item(base, "rare" if q in ["set", "unique"] else q, 3, rng)
+	var it := Loot.make_item(base, q, 3, rng)
 	it.quality = q
-	if q == "unique":
-		it.unique_id = "glow_test"
 	return it

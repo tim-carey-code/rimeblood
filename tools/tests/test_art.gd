@@ -3,8 +3,8 @@ extends "res://tools/tests/test_base_m2.gd"
 ## (assets/art/hero/leechwright.glb) has its hand and head sockets and every clip the game needs, each moving the
 ## skeleton, and Godot imports exactly what assets/art/manifest.json says (bones, material slots, clip lengths); the
 ## hero replaces the stand-in in the strip and the square; the 3 weapons and the helm go on the right bones and come
-## off cleanly when equipped and removed through the inventory (mouse); the armour tints change only their slots,
-## by tier and quality; the inventory shows the pipeline's icons; the Sledge-Hound's clips each move its skeleton;
+## off cleanly when equipped and removed through the inventory (mouse); armour never tints the Meshy hero (the tint table stays,
+## by tier and quality, for an untextured body); the inventory shows the pipeline's icons; the Sledge-Hound's clips each move its skeleton;
 ## the hound viewer selects every clip by its key and the code-driven chain lash runs. Run:
 ##   godot --headless --audio-driver Dummy --fixed-fps 60 --path . res://tools/tests/test_art.tscn
 
@@ -203,8 +203,8 @@ func _hero_in_game() -> void:
 		var ok := surf.size() > 0
 		for s: Array in surf:
 			var m := (s[0] as MeshInstance3D).get_surface_override_material(s[1]) as StandardMaterial3D
-			ok = ok and m != null and m.albedo_color.is_equal_approx(_tinted(s, slot, it.quality)) and m.albedo_texture != null
-		check(ok, "the worn plain %s tints the model's %s slot (%d surfaces)" % [it.id, HeroTints.material_slot(slot), surf.size()])
+			ok = ok and m == null
+		check(ok, "the worn plain %s leaves the Meshy hero's %s slot as it is (%d surfaces): armour never tints his texture" % [it.id, HeroTints.material_slot(slot), surf.size()])
 	var lancet: Node3D = gv.main_node
 	check(lancet != null and lancet.name == "Item_gutting_lancet" and lancet.get_parent() == gv.main_attachment
 		and gv.main_attachment.bone_name == "socket_hand_r" and gv.main_attachment.get_parent() == sk,
@@ -252,7 +252,7 @@ func _hero_in_game() -> void:
 	await _right_click(view, InventoryView.doll_rect("helm").get_center())
 	await frames(2)
 	check(not st.equipment.has("helm") and gv.head_node == null and mask.visible, "taken off: nothing changes on the model")
-	# the armour tints: plain, magic, rare
+	# armour quality never tints the Meshy hero (owner, 2026-12-02): magic and rare coats change nothing on him
 	var cols := []
 	for q: String in ["magic", "rare"]:
 		var coat := _pack_item(st, "quilted_coat", q)
@@ -264,11 +264,8 @@ func _hero_in_game() -> void:
 		for k: String in after:
 			if after[k] != before[k]:
 				changed.append(k)
-		var surf := gv.surfaces("coat")
-		var m := (surf[0][0] as MeshInstance3D).get_surface_override_material(surf[0][1]) as StandardMaterial3D
-		check(st.equipment.get("body", null) == coat and m.albedo_color.is_equal_approx(_tinted(surf[0], "body", q)) and m.albedo_texture != null,
-			"the %s Quilted Coat tints the coat over its texture (%s)" % [q.capitalize(), m.albedo_color.to_html(false)])
-		check(changed.size() > 0 and changed.all(func(k: String) -> bool: return k.ends_with("/coat")), "only the coat surfaces changed (%s)" % ", ".join(changed))
+		check(st.equipment.get("body", null) == coat and changed.is_empty(),
+			"the %s Quilted Coat is worn and nothing on the model changes (%s)" % [q.capitalize(), ", ".join(changed)])
 	for q: String in ["plain", "magic", "rare"]:
 		cols.append(HeroTints.colour("body", 0, q))
 	check(not cols[0].is_equal_approx(cols[1]) and not cols[1].is_equal_approx(cols[2]) and not cols[0].is_equal_approx(cols[2]),
@@ -278,7 +275,7 @@ func _hero_in_game() -> void:
 		"the tint table has a row per tier (Homespun, Raider, Rimeforged), each its own colour")
 	check(float(HeroTints.trim("unique")[1]) > 0.0 and float(HeroTints.trim("set")[1]) > 0.0 and float(HeroTints.trim("rare")[1]) == 0.0,
 		"sets and uniques carry a glow trim, other qualities none")
-	# gloves, boots and belt: the Rare ones tint only their own slot
+	# gloves, boots and belt: the Rare ones change nothing on him either
 	for e: Array in [["mittens", "gloves"], ["fur_boots", "boots"], ["rope_belt", "belt"]]:
 		var it := _pack_item(st, e[0], "rare")
 		var before := _snapshot(gv)
@@ -289,14 +286,14 @@ func _hero_in_game() -> void:
 		for k: String in after:
 			if after[k] != before[k]:
 				changed.append(k)
-		check(st.equipment.get(e[1], null) == it and changed.size() > 0 and changed.all(func(k: String) -> bool: return k.ends_with("/" + e[1])),
-			"the Rare %s tints only the %s slot (%s)" % [e[0], e[1], ", ".join(changed)])
+		check(st.equipment.get(e[1], null) == it and changed.is_empty(),
+			"the Rare %s is worn in the %s slot and the model is unchanged (%s)" % [e[0], e[1], ", ".join(changed)])
 	# take the body armour off: the coat is the model's own again
 	await _right_click(view, InventoryView.doll_rect("body").get_center())
 	await frames(2)
 	var coat_surf := gv.surfaces("coat")
 	check(not st.equipment.has("body") and coat_surf.all(func(s: Array) -> bool: return (s[0] as MeshInstance3D).get_surface_override_material(s[1]) == null),
-		"without body armour the coat is the model's own colour again")
+		"without body armour the coat is still the model's own")
 	# the icons
 	var icons_ok := true
 	for b: String in M3_ICONS:
@@ -319,27 +316,8 @@ func _hero_in_game() -> void:
 			if ((n as VisualInstance3D).layers & NightLook.HERO_LAYER) == 0:
 				print("  not on the hero layer: ", hero.get_path_to(n))
 	check(on_layer and gv.main_node != null, "every mesh of the hero and his gear is on the hero-only light layer (M2's hero lights)")
-	# the glow check's kit (tools/play.sh glows): Set armour worn, a Unique of each piece and a Magic and a Rare coat packed
-	GearKit.apply(st, "glows")
-	await frames(2)
-	var glowing := true
-	for slot: String in ["body", "gloves", "boots", "belt"]:
-		for s: Array in gv.surfaces(HeroTints.material_slot(slot)):
-			var m := (s[0] as MeshInstance3D).get_surface_override_material(s[1]) as StandardMaterial3D
-			glowing = glowing and m != null and m.albedo_texture != null and m.emission_enabled and m.emission.is_equal_approx(HeroTints.texture_glow("set")[0]) and m.emission_texture == m.albedo_texture and not m.rim_enabled
-	var packed := st.backpack.items().map(func(it: Item) -> String: return "%s:%s" % [it.id, it.quality])
-	var named := st.backpack.items().all(func(it: Item) -> bool: return it.quality != "unique" or it.display_name() == GameData.text("unique_glow_test"))
-	check(glowing and st.equipment.size() == 5 and packed.size() == 6 and packed.has("quilted_coat:unique") and packed.has("rope_belt:unique") and named,
-		"the glow kit: Set coat, mittens, boots and belt worn, each with the green light following the texture (not a flat glow); Uniques and a Magic and a Rare coat packed (%s)" % ", ".join(packed))
 	sq.queue_free()
 	await frames(2)
-
-## The colour a first-tier tint gives a surface: over its texture (the Meshy hero) or flat.
-func _tinted(s: Array, slot: String, q: String) -> Color:
-	var own := (s[0] as MeshInstance3D).mesh.surface_get_material(int(s[1])) as StandardMaterial3D
-	if own and own.albedo_texture:
-		return own.albedo_color * HeroTints.tint_factor(slot, 0, q)
-	return HeroTints.colour(slot, 0, q)
 
 func _pack_item(st: CharacterState, base: String, q: String) -> Item:
 	for it: Item in st.backpack.items():
