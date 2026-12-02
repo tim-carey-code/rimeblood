@@ -125,12 +125,17 @@ func waypoint_point() -> Vector3:
 	var m := place("Waypoint")
 	return m.global_position if m else Vector3.INF
 
-## The monster level of a pack at `progress` (0-1 along the road) in a world tier (§2: fixed area levels).
-func monster_level(progress: float, tier := 1) -> int:
-	var band: Array = (data.levels as Dictionary).get(str(tier), [1, 1])
+## The monster level of a pack at `progress` (0-1 along the road) (§2: fixed area levels; no world tiers).
+func monster_level(progress: float) -> int:
+	var band: Array = data.get("levels", [1, 1])
 	var lo := int(band[0])
 	var hi := int(band[1])
 	return clampi(lo + int(floor(progress * float(hi - lo + 1))), lo, hi)
+
+## The story chapter this zone belongs to (1-3; zones.json `chapter`, 1 when left out). It sets the Whiteout's cap and
+## the XP a death costs (GAME_PLAN §4.1, §8); it is never a difficulty setting.
+func chapter() -> int:
+	return clampi(int(data.get("chapter", 1)), 1, 3)
 
 ## Whether a point is on this zone's side of all its edges and on its walkable ground (with a margin).
 func contains(p: Vector3) -> bool:
