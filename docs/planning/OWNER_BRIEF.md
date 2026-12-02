@@ -80,3 +80,15 @@ Owner: "all good to the 9 questions, it's basically D2 but better which is what 
   not too little."
 - **Agents may change placeholder `Tuning` numbers on their own** (said in the PR); the plan's formulas, drop rates
   and boss numbers still need the owner: "it will keep small tweaks fast and anything that shapes the game stays with me."
+
+## Decisions on 2026-12-02 (the story)
+- **Keep the world, replace the story** (owner, on a decision card): the title, the systems, the art sheets and Act 1
+  stay; the old backstory (Mother Rime stole the sun) goes. The replacement is a draft, not canon:
+  `docs/story/CLAUDE_PITCH_V2.md`. Why: the first pitches echoed too many existing games (the owner: "the story is not
+  that original is it").
+- **People speak.** "A BIG GAP ... is the 'nobody speaks' crap, can we get rid of that? We need the NPCs to speak, how
+  else are we going to tell a story." The line "nobody in this game speaks" was an art note about face rigs, not an
+  owner decision; it is withdrawn. Text or voice is not decided. The Leechwright stays masked with no face rig.
+- **Working names, not locked** ("I suppose"): **the Leeched** for the Hollowed and **the Widow of Varrow** for Mother
+  Rime. The owner finds "the Hollowed" too generic and "Mother Rime" too close to D&D's *Rime of the Frostmaiden*.
+  `AGENTS.md`, the plan and `strings/` keep the old names until he locks new ones.
