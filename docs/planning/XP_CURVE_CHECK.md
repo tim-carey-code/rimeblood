@@ -20,8 +20,8 @@ like diablo 2. what i want to fix is the grind though" (the endgame to 99, §6).
 - **My pick, Option A:** keep levels 1–11 exactly as they are, then set each band's cost as *kills of your own level a
   level takes*. The story becomes about **18–27 hours** and no story level takes more than about 50 minutes. Saves are
   untouched.
-- **The endgame to 99 (owner):** a curve that takes about **96 hours at the owner's pace (145 h first-time)** from 62 to
-  99 (§6); what you do there is the endgame design's.
+- **The endgame to 99 (owner):** a curve with monsters stopping at level 90 that takes about **100–110 hours at the
+  owner's pace** of varied play from 62 to 99 (about 156 h of plain killing; §6); what you do there is the endgame design's.
 - **The 45 minutes was a guess**, so every hour here hangs on it. The game now keeps a real play clock and a run log
   (§9); one timed run fixes the calibration.
 
@@ -91,12 +91,12 @@ after it.** Rimeblood's 10 acts at about 2–3 h each land at 20–30 h, in the 
 
 | | **A: kills a level per band** (pick) | B: soften from 40 | C: no climb until 62 | D: keep the curve |
 |---|---|---|---|---|
-| The change | Levels 1–11 as today (60 L²). From 12, XP to next = K × (5 + 3 L), where K (own-level kills a level) is 210 + 4 (L − 12) in Chapter I, 360 + 10 (L − 40) in II, 480 + 12 (L − 52) in III, after the dawn 700 × 1.065^(L − 62) to 99 (§6) | The climb from 40 becomes ×(1 + 0.05 (L − 40)) | 60 L² to 61; the ×(1 + 0.2 (L − 62)) climb only after the dawn | No change; acts get bigger, or more XP per kill |
+| The change | Levels 1–11 as today (60 L²). From 12, XP to next = K × (5 + 3 L), where K (own-level kills a level) is 210 + 4 (L − 12) in Chapter I, 360 + 10 (L − 40) in II, 480 + 12 (L − 52) in III, after the dawn 700 × 1.08^(L − 62) to 99 (§6, X2) | The climb from 40 becomes ×(1 + 0.05 (L − 40)) | 60 L² to 61; the ×(1 + 0.2 (L − 62)) climb only after the dawn | No change; acts get bigger, or more XP per kill |
 | Story 1–62 (first-timer / owner) | **27 h / 18 h** | 70 h / 46 h | 52 h / 35 h | 123 h / 82 h |
 | Slowest story level (first-timer) | **51 min** (level 61) | 212 min | 103 min | 537 min |
 | Chapter I level times | 17 → 28 min | 17 → 65 min | 17 → 65 min | 17 → 65 min |
 | One clear covers, Acts 2–4 / 5–10 | 43–51% / 58–77% | 21–38% / 17–34% | 21–38% / 28–36% | 21–38% / 7–28% |
-| Endgame 62–70 (first-timer) | 10 h, levels 1 → 1.6 h | 34 h | 25 h | 91 h |
+| Endgame 62–70 (first-timer) | 11 h, levels 1 → 1.7 h | 34 h | 25 h | 91 h |
 | Saves | Untouched (no hero is past 11; level 12's total is the same) | Untouched | Untouched | — |
 
 **Why A.** It is the only option that fixes Chapter I as well as II and III, it reads as one rule a designer can
@@ -120,10 +120,23 @@ The owner wants a level cap of 99 like Diablo II, but not its grind. This doc ow
 death penalty; **what the player does after the dawn** (where XP and loot come from, catch-up, goals per level band)
 is the endgame design's, `docs/planning/ENDGAME_DESIGN.md` (its own PR), which quotes these numbers.
 
-- **The curve (Option A after the dawn):** K = 700 × 1.065^(L − 62) own-level kills a level, so each level takes about
+- **The curve first proposed (Option A after the dawn):** K = 700 × 1.065^(L − 62) own-level kills a level, so each level takes about
   6.5% longer than the last. 62 → 99 takes about **96 h at the owner's pace, 145 h first-time**. A level takes about
   1.7 h at 70, 3.2 h at 80, 5.9 h at 90 and 9.8 h at 98 (first-time pace; the owner's pace is two thirds of that).
   Alternatives: ×1.05 (69 h / 103 h; 98 takes 5.9 h) or ×1.08 (137 h / 206 h; 98 takes 16.2 h).
+- **The owner's later answer (2026-12-02, in the endgame design's thread, PR #25):** 65 h to 99 is too short ("a grind
+  but not the extreme that D2 is"), and monsters should stop at about level 90. With monsters capped at 90, a hero
+  above 90 kills level 90 monsters (less XP a kill), and from 96 the level-gap rule cuts it further (85%, 70%, 55% at
+  96, 97, 98). Plain killing at the owner's pace, from the model:
+
+  | Growth a level | 62 → 99, monsters to 99 | 62 → 99, monsters stop at 90 | Level 90 | Level 96 | Level 98 |
+  |---|---|---|---|---|---|
+  | ×1.065 | 96 h | 108 h | 3.9 h | 7.2 h | 12.9 h |
+  | **×1.08** | 137 h | **156 h** | 5.8 h | 11.6 h | 21.3 h |
+
+  The endgame design's Feats and Embers make varied play about a third shorter than plain killing, so **×1.08 with
+  monsters stopping at 90 gives about 100–110 h at the owner's pace for varied play**, his target; plain repetition
+  takes about 156 h (first-time pace: about 1.5× those). The model's `monster_cap` reproduces these.
 - **Death costs minutes, not hours:** today's loss is a share of the next level (8% from Chapter III), which late on
   is most of an hour of play. Proposed: the smaller of that share and about 5 minutes of play at your level.
 - **What 99 costs elsewhere (for E1, not now).** `Rules.LEVEL_CAP` goes from 70 to 99. Trash life T(L) = 24 ×
@@ -136,7 +149,7 @@ is the endgame design's, `docs/planning/ENDGAME_DESIGN.md` (its own PR), which q
 | # | Question | Recommendation |
 |---|---|---|
 | **X1** | Replace the curve from level 12 with Option A (kills a level per band)? | **Yes.** Story about 18–27 h, no story level over about 50 min |
-| **X2** | The endgame to 99: each level about 5%, 6.5% or 8% longer than the last (62 → 99 in about 69, 96 or 137 h at your pace)? | **6.5%.** Long enough that 99 means something, short enough that a dedicated player gets there |
+| **X2** | The endgame to 99: each level about 6.5% or 8% longer than the last, with monsters stopping at level 90 (62 → 99 in about 108 or 156 h of plain killing at your pace; about two thirds of that with the endgame design's varied play)? | **8% with monsters stopping at 90**: about 100–110 h at your pace for varied play, your target; 98 → 99 alone is about 21 h of plain killing |
 | **X3** | The story's target length: about 20–30 h, set by the acts' content, not by slower levels? | **Yes.** A longer story comes from bigger acts; the World & Level Designer sizes each act against §5's target |
 | **X4** | Cap the death XP loss at about 5 minutes of play at your level? | **Yes.** Late levels take hours; a death should cost minutes |
 

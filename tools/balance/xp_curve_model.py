@@ -8,7 +8,7 @@ curve and for each option. Run: python3 tools/balance/xp_curve_model.py
 
 FIRST_TIMER = 11.5   # own-level kill-equivalents per minute of play: the plan's 60-75 min run to about level 10.5
 OWNER_PACE = 17.3    # the same from the owner's 45 min run to level 10-11 (2026-12-01)
-ENDGAME_GROWTH = 1.065  # Option A after the dawn: each level takes this much longer than the last (cap 99)
+ENDGAME_GROWTH = 1.08   # Option A after the dawn: each level takes this much longer than the last (cap 99; X2)
 ACT_CLEAR = 1150     # one act cleared once: about 1,000 trash plus elites, in own-level kill-equivalents
 ACTS = [(1, 1, 12), (2, 12, 22), (3, 22, 32), (4, 32, 40), (5, 40, 44), (6, 44, 48), (7, 48, 52),
         (8, 52, 56), (9, 56, 59), (10, 59, 62), ("E", 62, 70), ("E+", 70, 99)]
@@ -81,14 +81,32 @@ def report(name, curve):
     print(f"story 1-62: first-timer {story[0]:.0f} h, owner pace {story[1]:.0f} h")
 
 
+def level_gap(hero, monster):
+    """Rules.monster_xp's level-gap factor: full XP up to 5 levels below, then -15% a level, at least 5%."""
+    below = hero - monster
+    return 1.0 if below <= 5 else max(0.05, 1.0 - 0.15 * (below - 5))
+
+
+def endgame_hours(growth, rate, monster_cap=None):
+    """Plain killing 62 -> 99 at `rate`; above `monster_cap` the hero kills monsters of that level (less XP, level gap)."""
+    hours, per = 0.0, {}
+    for lv in range(62, 99):
+        need = 700 * growth ** (lv - 62) * kill_xp(lv)
+        m = lv if monster_cap is None else min(lv, monster_cap)
+        h = need / (rate * kill_xp(m) * level_gap(lv, m)) / 60
+        hours += h
+        per[lv] = h
+    return hours, per
+
+
 def endgame_variants():
-    print("\nOption A after the dawn, 62 -> 99, by growth a level: hours first-timer / owner pace; a level at 70, 80, 90, 98")
+    print("\nOption A after the dawn, 62 -> 99, plain killing: hours first-timer / owner pace; a level at 70, 80, 90, 96, 98 (owner pace)")
     for g in (1.05, 1.065, 1.08):
-        k = [700 * g ** (lv - 62) for lv in range(62, 99)]
-        t1 = sum(x / FIRST_TIMER for x in k) / 60
-        t2 = sum(x / OWNER_PACE for x in k) / 60
-        at = ", ".join(f"{700 * g ** (lv - 62) / FIRST_TIMER / 60:.1f} h" for lv in (70, 80, 90, 98))
-        print(f"  x{g}: {t1:5.0f} h / {t2:4.0f} h; {at}")
+        for cap in (None, 90):
+            t1, _ = endgame_hours(g, FIRST_TIMER, cap)
+            t2, per = endgame_hours(g, OWNER_PACE, cap)
+            at = ", ".join(f"{per[lv]:.1f} h" for lv in (70, 80, 90, 96, 98))
+            print(f"  x{g}, monsters {'to 99' if cap is None else 'stop at %d' % cap}: {t1:5.0f} h / {t2:4.0f} h; {at}")
 
 
 if __name__ == "__main__":
