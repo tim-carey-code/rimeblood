@@ -2,7 +2,7 @@
 
 **PROPOSED, for the owner (2026-12-02).** Systems & Balance Designer. The roadmap's D2 bench check on the XP curve
 (`GAME_PLAN.md` §4.1 "Open"; `CONTENT_ROADMAP.md` §2). The owner's goal: **levelling must not feel like a slog.** Planning
-only: no code, formula or data changes come with this doc. The XP formula is the owner's call (X1 to X4, §7).
+only for the curve: no XP formula or data changes come with this doc (the play clock in §9 is the only code). The XP formula is the owner's call (X1 to X4, §7).
 
 **Updated the same night** after the owner's two notes: "i think this also needs a playtest and i need an actual timer on
 this time instead of just guessing 45 minutes" (the play clock and the timed playtest, §9) and "I do want up to level 99
@@ -20,8 +20,8 @@ like diablo 2. what i want to fix is the grind though" (the endgame to 99, §6).
 - **My pick, Option A:** keep levels 1–11 exactly as they are, then set each band's cost as *kills of your own level a
   level takes*. The story becomes about **18–27 hours** and no story level takes more than about 50 minutes. Saves are
   untouched.
-- **The endgame to 99 (owner):** about **96 hours at the owner's pace (145 h first-time)** from 62 to 99, with every level reachable
-  in every endgame place and nothing to gain from running one boss for ever (§6).
+- **The endgame to 99 (owner):** a curve that takes about **96 hours at the owner's pace (145 h first-time)** from 62 to
+  99 (§6); what you do there is the endgame design's.
 - **The 45 minutes was a guess**, so every hour here hangs on it. The game now keeps a real play clock and a run log
   (§9); one timed run fixes the calibration.
 
@@ -114,25 +114,22 @@ running away. Erring fast is safe; erring slow is the slog.
 an hour, and B leaves Chapter III at 3 hours a level. **D** would need acts 5–15 times bigger than the recipe, which no
 roadmap size supports.
 
-## 6. The endgame to 99, without the grind
+## 6. The endgame to 99: the curve
 
-The owner wants a level cap of 99 like Diablo II, but not its grind. In Diablo II the last levels cost so much, and
-only a few places pay enough, that players run the same boss or the same zones for hundreds of hours (approximate,
-from general knowledge). The grind comes from four things, and each has a fix:
+The owner wants a level cap of 99 like Diablo II, but not its grind. This doc owns only the curve for 62–99 and the
+death penalty; **what the player does after the dawn** (where XP and loot come from, catch-up, goals per level band)
+is the endgame design's, `docs/planning/ENDGAME_DESIGN.md` (its own PR), which quotes these numbers.
 
-| What makes it a grind | The fix (PROPOSED, for E1) |
-|---|---|
-| **The curve:** each late level costs far more than the one before, so 99 is out of reach for most players | **E-1.** Option A's endgame rule, K = 700 × 1.065^(L − 62): each level about 6.5% longer than the last. 62 → 99 in about **96 h at the owner's pace, 145 h first-time** (a level takes 1.7 h at 70, 3.2 h at 80, 5.9 h at 90, 9.8 h at 98). Alternatives: ×1.05 (69 h / 103 h) or ×1.08 (137 h / 206 h) |
-| **One best spot:** XP falls off when monsters are below you, and only a few places are high enough, so everyone farms the same one | **E-2. Every place pays.** After the dawn the Whiteout lifts any zone to your level + 2 (today capped at 72; raise to 101) and the Bore's deep caves run to 101 (today 69–80). Kill XP depends only on monster level, so the whole world is an XP spot |
-| **Repetition pays as well as variety** | **E-3. Fresh ground.** +50% XP in a zone or cave you have not run in your last 5 runs; running the same one again just loses the bonus (never below normal XP, so it never punishes). A boss's big XP counts under the same rule |
-| **Only trash pays, so sessions feel like nothing happened** | **E-4. Objectives pay.** Finishing an endgame objective (a Core depth, a storm survived to its end, a Whiteout elite, the pinnacle) pays a lump of about 10–20 minutes of kills at your level |
-| **Death takes hours:** a share of a level is hours of play late on | **E-5. Death costs minutes.** The XP loss becomes the smaller of today's share and about 5 minutes of play at your level |
-
-**What 99 costs elsewhere (for the E1 pass, not now).** `Rules.LEVEL_CAP` goes from 70 to 99. Trash life T(L) = 24 ×
-1.12^(L − 1) is about 60,000 at 70 and 1.6 million at 99, so life, damage and item levels need a Systems pass for
-levels past 70 before E1 is built. Skill points are fine: 98 from levels plus quest points, against 30 skills × 20 ranks.
-Levels 62–70 come out about the same on every growth rate (about 7–11 h), so the story and the start of the endgame
-do not wait on this choice.
+- **The curve (Option A after the dawn):** K = 700 × 1.065^(L − 62) own-level kills a level, so each level takes about
+  6.5% longer than the last. 62 → 99 takes about **96 h at the owner's pace, 145 h first-time**. A level takes about
+  1.7 h at 70, 3.2 h at 80, 5.9 h at 90 and 9.8 h at 98 (first-time pace; the owner's pace is two thirds of that).
+  Alternatives: ×1.05 (69 h / 103 h; 98 takes 5.9 h) or ×1.08 (137 h / 206 h; 98 takes 16.2 h).
+- **Death costs minutes, not hours:** today's loss is a share of the next level (8% from Chapter III), which late on
+  is most of an hour of play. Proposed: the smaller of that share and about 5 minutes of play at your level.
+- **What 99 costs elsewhere (for E1, not now).** `Rules.LEVEL_CAP` goes from 70 to 99. Trash life T(L) = 24 ×
+  1.12^(L − 1) is about 60,000 at 70 and 1.6 million at 99, so life, damage and item levels need a Systems pass past 70
+  before E1 is built. Skill points are fine: 98 from levels plus quest points, against 30 skills × 20 ranks. Levels
+  62–70 come out about the same on every growth rate (about 7–11 h), so nothing before E1 waits on this choice.
 
 ## 7. Decisions for the owner
 
@@ -141,7 +138,7 @@ do not wait on this choice.
 | **X1** | Replace the curve from level 12 with Option A (kills a level per band)? | **Yes.** Story about 18–27 h, no story level over about 50 min |
 | **X2** | The endgame to 99: each level about 5%, 6.5% or 8% longer than the last (62 → 99 in about 69, 96 or 137 h at your pace)? | **6.5%.** Long enough that 99 means something, short enough that a dedicated player gets there |
 | **X3** | The story's target length: about 20–30 h, set by the acts' content, not by slower levels? | **Yes.** A longer story comes from bigger acts; the World & Level Designer sizes each act against §5's target |
-| **X4** | E-2 to E-5 (every place pays, fresh ground, objectives pay, death costs minutes) as the brief for E1's endgame? | **Yes.** It gets rid of the grind without making 99 quick; the numbers are set at E1 on the bench |
+| **X4** | Cap the death XP loss at about 5 minutes of play at your level? | **Yes.** Late levels take hours; a death should cost minutes |
 
 ## 8. If X1 is yes (the work, one small PR)
 
