@@ -112,8 +112,8 @@ func _events() -> void:
 	check(QuestBook.is_done(st, "the_quay_pot") and st.recipes_known.has("kindle_up") and st.recipes_known.has("brighten")
 		and st.backpack.items().any(func(it: Item) -> bool: return it.kind == "cinder" and it.id == "tallow"),
 		"talk: done; Kindle Up and Brighten learned and a Tallow given")
-	check(QuestBook.active(st).has("the_relief_sledge") and QuestBook.active(st).has("tallow_then_soot") and QuestBook.tracked(st) == "the_relief_sledge",
-		"its end starts The Relief Sledge and Tallow, Then Soot; the tracker follows the lower")
+	check(QuestBook.active(st).has("the_relief_sledge") and not QuestBook.active(st).has("tallow_then_soot") and QuestBook.tracked(st) == "the_relief_sledge",
+		"its end starts The Relief Sledge (Tallow, Then Soot waits for it: owner 2026-12-02)")
 	# near, waypoint, portal
 	QuestBook.handle(st, "near", ["sledge"])
 	check(QuestBook.step_index(st, "the_relief_sledge") == 0, "a talk step is never skipped (the sledges before Tova's job count for nothing)")
@@ -127,7 +127,8 @@ func _events() -> void:
 	check(QuestBook.step_index(st, "the_relief_sledge") == 4, "waypoint and portal")
 	var stat0 := st.stat_points
 	QuestBook.handle(st, "talk", ["tova"])
-	check(QuestBook.is_done(st, "the_relief_sledge") and st.stat_points == stat0 + 2, "Tova: done, 2 stat points")
+	check(QuestBook.is_done(st, "the_relief_sledge") and st.stat_points == stat0 + 2 and QuestBook.is_active(st, "tallow_then_soot"),
+		"Tova: done, 2 stat points; Tallow, Then Soot starts")
 	# his lancet given, forge
 	var lancets := func() -> int:
 		return st.backpack.items().filter(func(it: Item) -> bool: return it.id == "gutting_lancet" and it.sockets == 2).size()

@@ -88,7 +88,7 @@ Titles are the bible's (locked, round 3 Q4). Lines are drafts.
 | 1 | The Quay Pot | Brannoc (gives 4 Soot, 3 Rough Amber), open the pot, stoke Kindle Up, stoke Brighten, show Brannoc | Kindle Up and Brighten, 1 Tallow |
 | 2 | The Relief Sledge | Tova's job, a wrecked sledge on Drift Road, the Drift Road waypoint, a town portal home, tell Tova | 2 stat points |
 | 3 | What the Ice Keeps | Starts on the first Frozen block or on reaching Blackpine Wood (Hessa's line); pick up a block, buy or find Tinder, thaw | Thaw, 2 Tinder |
-| 4 | Tallow, Then Soot | Brannoc (gives his 2-socket lancet), socket Tallow then Soot (Banked Fire), show him | The lancet (owner playtest: no buying, no refund) |
+| 4 | Tallow, Then Soot | After The Relief Sledge: Brannoc (gives his 2-socket lancet), socket Tallow then Soot (Banked Fire), show him | The lancet (owner playtest: no buying, no refund) |
 | 5 | The Sledge Going North | Starts at Frostgate Mill; the hound, the relight, Edda | The relight's Shipped skill point |
 | 6 | The Kept Dead | The Barrow Door, the third floor, the Kept Thane | 200 XP |
 | 7 | Skarrow's Table | The Gnawing Hall, Skarrow, tell Tova | 1 skill point |
@@ -139,8 +139,8 @@ and `test_saves_v7` check the rune instead of the old ◆. Shots: `tools/capture
   message line, one after another, instead of on the HUD's line behind it; every step reached now says the next step
   ("The Quay Pot: Stoke 3 Rough Amber..."). Tallow, Then Soot: a new hero has no gold, so Brannoc gives the 2-socket
   lancet in his talk (owner's choice) and the 150 gold refund is gone. A quest's `gives` can hold a piece of equipment
-  (`["equip", base, rarity, level, sockets]`). Open for Tim: Tallow needs level 4, so Banked Fire can't be worn
-  until then.
+  (`["equip", base, rarity, level, sockets]`). Tallow needs level 4, so Tim moved the quest to open after The
+  Relief Sledge (the hero is about level 3-4 back from Drift Road) and the lancet is wearable once it is forged.
 - **Brannoc opens Tallow, Then Soot with a talk** (the plan's steps start at "buy the lancet"): he gives the lancet and
   says in what order to socket. Recommendation: keep.
 - **The Kept Dead and Skarrow's Table have no opening talk.** Edda's last line in The Sledge Going North sends the hero to

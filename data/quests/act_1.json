@@ -38,7 +38,8 @@
 			"reward": {"recipes": ["thaw"], "items": [["tinder", "tinder", 2]]}
 		},
 		"tallow_then_soot": {
-			"kind": "main", "order": 4, "giver": "brannoc", "requires": ["the_quay_pot"],
+			"kind": "main", "order": 4, "giver": "brannoc", "requires": ["the_relief_sledge"],
+			"_requires": "Owner 2026-12-02: after The Relief Sledge, so the lancet comes about when Banked Fire (level 4, Tallow's) can be worn.",
 			"steps": [
 				{"id": "talk", "on": "talk", "target": "brannoc", "talk": "tallow_soot_give", "where": {"zone": "saltwick", "place": "brannoc"},
 				 "gives": [["equip", "gutting_lancet", "plain", 1, 2]]},

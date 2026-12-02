@@ -26,7 +26,7 @@ tools/play.sh road -- fresh
    (or a click) turns to Recipes and Lore. When a step is in another zone, the map's rune sits on the edge or stair that
    leads there ("the way on").
 4. **Play on** to Skarrow, following the tracker and the map's rune: Tova's relief sledge (the wrecked sledges on Drift Road, the Whale
-   Strand waystone, a town portal home), Brannoc's lancet (Tallow then Soot), the first Frozen block (Hessa's line), the
+   Strand waystone, a town portal home), then Brannoc's lancet (he gives it; Tallow then Soot), the first Frozen block (Hessa's line), the
    mill and Edda, the Barrows' third floor and the Kept Thane, the Gnawing Hall and back to Tova.
 
 Your main save (`tools/play.sh world`) moves to save version 7: its quests are worked out from what you have done (the

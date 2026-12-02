@@ -90,7 +90,7 @@ func run() -> void:
 	check(rune("brannoc") and QuestBook.step_index(st, "the_quay_pot") == 4, "back to Brannoc: the rune is over him again")
 	w.quest_event("talk", ["brannoc"])
 	await frames(2)
-	check(QuestBook.is_done(st, "the_quay_pot") and rune("tova") and rune("brannoc"), "Q1 done: the rune over Tova (The Relief Sledge) and Brannoc (Tallow, Then Soot)")
+	check(QuestBook.is_done(st, "the_quay_pot") and rune("tova") and not rune("brannoc"), "Q1 done: the rune over Tova (The Relief Sledge); Brannoc's next waits for it")
 	w.quest_event("talk", ["tova"])
 	await frames(2)
 	# --- The way out towards another zone ---
@@ -112,7 +112,7 @@ func run() -> void:
 		"J opens the Journal on its Quests page (it pauses)")
 	await frames(2)
 	var keys := j.entries().map(func(e: Dictionary) -> String: return str(e.key))
-	check(keys.has("the_relief_sledge") and keys.has("tallow_then_soot") and keys.has("fold:done") and not keys.has("the_quay_pot"),
+	check(keys.has("the_relief_sledge") and keys.has("fold:done") and not keys.has("the_quay_pot"),
 		"the running quests are listed; the done one is under the fold")
 	j.set_cursor("list", "the_relief_sledge")
 	await frames(2)
