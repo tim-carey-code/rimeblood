@@ -15,6 +15,9 @@ const POINTS := [
 	["drift_road", 0.15], ["drift_road", 0.4], ["drift_road", 0.65], ["drift_road", 0.9],
 	["edge", Vector3(-34, 0, -470)], ["edge", Vector3(-38, 0, -500)],
 	["blackpine", 0.15], ["blackpine", 0.35], ["blackpine", 0.5], ["blackpine", 0.7], ["blackpine", 0.9],
+	# M4e town dressing: Saltwick's fire, Drift Road's waypoint (the ward stone), the mill's yard and its door.
+	["saltwick", Vector3(2, 0, 3)], ["drift_road", Vector3(12, 0, -222)], ["frostgate_mill", Vector3(-95, 0, -1072)],
+	["frostgate_mill", Vector3(-80, 0, -1058)],
 ]
 
 var world: Overworld

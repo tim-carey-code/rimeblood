@@ -39,6 +39,7 @@ static func roll_source(tc_id: String, monster_level: int, variant: String, mf: 
 	var out := []
 	var ilvl := maxi(1, monster_level)
 	var source := "normal" if variant == "minion" else variant
+	source = str(tc.get("source", source))        # owner 2026-12-01: a cache's equipment rolls as a champion's
 	for i in int(tc.get("picks", 1)):
 		match roll_pick(tc, rng):
 			"gold": out.append({"kind": "gold", "amount": gold_amount(monster_level, variant, rng)})
@@ -52,7 +53,36 @@ static func roll_source(tc_id: String, monster_level: int, variant: String, mf: 
 				if c:
 					out.append({"kind": "item", "item": c})
 			"gem": out.append({"kind": "item", "item": roll_gem(ilvl, rng)})
+	if int(tc.get("magic_floor", 0)) > 0:
+		magic_floor(out, int(tc.magic_floor), ilvl, mf, source, rng)
 	return out
+
+const GOOD := ["magic", "rare", "set", "unique"]
+
+## Owner 2026-12-01 (a cellar chest): at least `n` Magic-or-better items (a Frozen block counts). A lesser equipment
+## pick is re-rolled at Magic or better on its own base; with none to re-roll, a Magic-or-better item is added.
+static func magic_floor(out: Array, n: int, ilvl: int, mf: float, source: String, rng: RandomNumberGenerator) -> void:
+	var good := 0
+	for dr: Dictionary in out:
+		var it: Item = dr.get("item", null)
+		if it and (it.kind == "frozen" or (it.kind == "equip" and GOOD.has(it.quality))):
+			good += 1
+	for dr: Dictionary in out:
+		if good >= n:
+			return
+		var it: Item = dr.get("item", null)
+		if it and it.kind == "equip" and not GOOD.has(it.quality):
+			dr["item"] = make_item(it.id, _at_least_magic(roll_quality(mf, source, rng)), ilvl, rng)
+			good += 1
+	while good < n:
+		var t := pick_type(ilvl, rng)
+		if t == "":
+			return
+		out.append({"kind": "item", "item": make_item(pick_base(t, ilvl, rng), _at_least_magic(roll_quality(mf, source, rng)), ilvl, rng)})
+		good += 1
+
+static func _at_least_magic(q: String) -> String:
+	return q if GOOD.has(q) else "magic"
 
 ## A treasure class row with its Cinder weight times `mult`; the added weight comes out of NoDrop so the other picks
 ## keep their odds (a row with too little NoDrop scales what it can and leaves the rest to the total).

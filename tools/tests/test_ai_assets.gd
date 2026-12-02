@@ -4,7 +4,10 @@ extends "res://tools/tests/test_base_m4a.gd"
 ## and falls back to the pipeline's icon; the mask carries its face texture with the eyes still unlit and the near-black
 ## inner hood still dark; the wool detail on the mantle leaves the tint slots working; the ward banner prop stands on the
 ## navmesh in Saltwick Hold without blocking it. M4e: each of the owner's Meshy props (assets/art/props/ai/, made by
-## tools/art/build_ai_props.py) loads, stays inside its triangle budget, matches its manifest and has its AI_ASSETS row.
+## tools/art/build_ai_props.py) loads, stays inside its triangle budget, matches its manifest and has its AI_ASSETS row;
+## M4e town dressing: every one of them is set down somewhere (the layouts' ai_props, the great hearth at the mill's fire,
+## the ward stone at each waypoint), each placed one has its collider in its zone scene, and Saltwick draws its props in
+## their textured look with the stash chest on the stash's spot, which the hero still reaches.
 ## Run:
 ##   godot --headless --audio-driver Dummy --fixed-fps 60 --path . res://tools/tests/test_ai_assets.tscn
 
@@ -20,6 +23,7 @@ func run() -> void:
 	var w := await make_world()
 	_hero(w)
 	await _banner(w)
+	await _placed(w)
 	Tuning.ai_icons = true
 	Tuning.hero_mask_ai = false
 	Tuning.hero_cloth_ai = true
@@ -178,3 +182,37 @@ func _banner(w: Overworld) -> void:
 	w.put_hero(b0.global_position + Vector3(-3, 0, 0))
 	var past := await walk_to(w, b0.global_position + Vector3(3, 0, 0.3), 1.0, 6.0)
 	check(past, "the hero walks past a banner without being stopped")
+
+const AI_PROPS := preload("res://scripts/world/ai_props.gd")
+
+func _placed(w: Overworld) -> void:
+	var man: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/art/props/ai/manifest.json"))
+	var used := {"great_hearth": true, "ward_stone": true}     # the mill's great fire and every waypoint (zone_dressing.gd)
+	var cols_ok := true
+	for zid: String in ["saltwick", "drift_road", "frostgate_mill"]:
+		var lay: ZoneLayout = load("res://scripts/world/zones/%s_layout.gd" % zid).new()
+		var scene := (load("res://scenes/zones/%s.tscn" % zid) as PackedScene).instantiate()
+		for i in lay.ai_props.size():
+			var ap: Dictionary = lay.ai_props[i]
+			used[ap.id] = true
+			var body := scene.get_node_or_null("NavRegion/AIProp%02d_%s" % [i, ap.id])
+			if man.get(ap.id) == null or AI_PROPS.collider(ap).is_empty() or body == null:
+				cols_ok = false
+				print("Meshy prop %s in %s: manifest %s, collider node %s" % [ap.id, zid, man.has(ap.id), body != null])
+		scene.free()
+	check(cols_ok, "every Meshy prop a layout sets down has its manifest row and its collider in the zone scene")
+	check(man.keys().all(func(id: String) -> bool: return used.has(id)), "all 8 Meshy props stand somewhere in the world (%s)" % ", ".join(used.keys()))
+	var d: ZoneDressing = w.current.dressing
+	var chest: Node3D = null
+	var textured := d.ai_nodes.size() == w.current.layout.ai_props.size()
+	for n in d.ai_nodes:
+		if str(n.name).begins_with("stash_chest"):
+			chest = n
+		for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+			var m := mi.mesh.surface_get_material(0) as BaseMaterial3D
+			textured = textured and m != null and m.albedo_texture != null and mi.get_surface_override_material(0) == null
+	check(textured, "Saltwick draws its %d Meshy props in their own textured look" % d.ai_nodes.size())
+	var stash := w.current.place("Stash").global_position
+	check(chest != null and Vector2(chest.global_position.x - stash.x, chest.global_position.z - stash.z).length() < 1.0
+			and d.get_node_or_null("Market/StashChest") == null, "the Meshy chest stands at the stash's spot (the grey box is gone)")
+	check(reachable(w, w.current.start_point(), stash), "the hero still reaches the stash")

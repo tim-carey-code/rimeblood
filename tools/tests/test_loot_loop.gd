@@ -175,6 +175,38 @@ func run() -> void:
 	check(st.filter == "default", "Z cycles round to Default")
 	strip.ground.clear()
 
+	# --- Owner playtest 2026-12-01: items on top of each other, chosen on the pad ---
+	var pile_at := strip.respawn_point() + Vector3(4, 0, -3)
+	var pile: Array[Dictionary] = []
+	for base: String in ["wool_hood", "fur_boots", "quilted_coat"]:
+		pile.append(strip.ground.drop(Item.make_equip(base, "plain", 3), 0, pile_at + Vector3(0.05 * pile.size(), 0, 0)))
+	put_hero(pile_at + Vector3(0, 0, 0.6))
+	await frames(3)
+	var first: Dictionary = strip.nearest_use(hero).get("entry", {})
+	check(strip.loot_in_reach(hero).size() == 3 and pile.has(first), "three drops in one spot: all three in reach, A would take one")
+	hero.device = Player.Device.PAD
+	strip.hud._msg_t = 0.0      # (the filter's message would hold the line for 2.5 s)
+	await frames(3)
+	check(strip.hud.message_label.text.contains(GameData.text("hint_loot_next") % ["D-right", pile.find(first) + 1, 3]),
+		"the hint says D-right picks the next (%s)" % strip.hud.message_label.text)
+	await pad("right")
+	var second_pick: Dictionary = strip.nearest_use(hero).get("entry", {})
+	check(pile.has(second_pick) and second_pick != first and strip.ground.highlighted() == second_pick, "D-right moves A's pick to another drop (its label grows)")
+	await pad("right")
+	var third_pick: Dictionary = strip.nearest_use(hero).get("entry", {})
+	check(pile.has(third_pick) and third_pick != first and third_pick != second_pick, "D-right again: the third")
+	var chosen: Item = third_pick.item
+	await pad("A")
+	check(st.backpack.has(chosen) and strip.ground.count() == 2, "A takes the chosen drop, not the nearest")
+	await pad("right")
+	await pad("right")
+	await pad("A")
+	await pad("A")
+	check(strip.ground.count() == 0, "D-right and A pick up the rest")
+	for it: Item in st.backpack.items():
+		if it.id in ["wool_hood", "fur_boots", "quilted_coat"]:
+			st.backpack.remove(it)
+
 	# --- Check 4: buy the lancet; Tallow then Soot makes Banked Fire; the wrong order does not ---
 	if st.gold < 300:
 		print("  topping gold up from %d to 300 (two lancets)" % st.gold)
@@ -295,11 +327,15 @@ func run() -> void:
 	await pad("B")
 
 	# --- The skill-slot screen ---
-	st.ranks["clot_shards"] = 1
+	check(st.slots == CharacterState.DEFAULT_SLOTS and st.slots == ["basic_attack", "leech_bolt", "", "", "", ""],
+		"a new hero's slots hold only what it starts with: basic and Leech Bolt, the rest empty (owner playtest 2026-12-01)")
+	st.skill_points += 1
+	check(st.place_skill("clot_shards") and st.slots[2] == "clot_shards", "a skill's first point puts it on the first empty slot")
 	st.ranks["red_mist"] = 1
+	st.ranks["raise_thrall"] = 1
+	st.slots = CharacterState.M1A_SLOTS.duplicate()     # the layout the rest of this check was written on
 	await key_action("skills_menu")
 	check(strip.menu.is_open() and strip.menu.tabs.current_tab == GameMenu.TAB_SKILLS and get_tree().paused, "K opens the skills tab (it pauses)")
-	check(st.slots == CharacterState.DEFAULT_SLOTS, "the slots start as M1a's layout (basic, Leech Bolt, Clot Shards, Raise Thrall, Red Mist, empty)")
 	strip.menu.skills.set_cursor("slots", 1)
 	await pad("A")
 	check(strip.menu._choosing == 1, "A on the core slot (X / right mouse) opens the skill list")

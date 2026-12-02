@@ -576,8 +576,8 @@ size = Vector3(1.4, 3.2, 1.4)
 size = Vector3(1.4, 3.2, 1.4)
 
 [sub_resource type="CylinderShape3D" id="CylinderShape3D_24qjy"]
-height = 1.2
-radius = 0.7
+height = 2.199
+radius = 0.653
 
 [sub_resource type="CylinderShape3D" id="CylinderShape3D_5cyki"]
 height = 1.2
@@ -1742,7 +1742,7 @@ shape = SubResource("BoxShape3D_cktbj")
 [node name="WardStone" type="StaticBody3D" parent="NavRegion" unique_id=1297029781]
 
 [node name="Shape" type="CollisionShape3D" parent="NavRegion/WardStone" unique_id=723571669]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2004.2, 0.6, 833.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2004.2, 1.0995, 833.5)
 shape = SubResource("CylinderShape3D_24qjy")
 
 [node name="WardRing0" type="StaticBody3D" parent="NavRegion" unique_id=1295447179]

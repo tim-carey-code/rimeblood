@@ -37,6 +37,7 @@ var stash_box: Node3D
 var brannoc: Node3D
 var shop_open := false
 var _pending := {}                    ## a clicked target to walk to: {"kind", "pos", "entry"}
+var _loot_choice := {}                ## the drop D-right chose among several in reach (A takes it), or {}
 var _clock := 0.0
 var _hollowed: EnemyDef = preload("res://data/enemies/hollowed.tres")
 var _hound: EnemyDef = preload("res://data/enemies/frostjaw_hound.tres")
@@ -228,12 +229,37 @@ func nearest_use(hero: Player) -> Dictionary:
 		if d <= float(pl.reach) and d < best_d:
 			best_d = d
 			best = pl
+	# A drop chosen with D-right wins while it is still there and in reach (owner playtest 2026-12-01).
+	if not _loot_choice.is_empty():
+		if loot_in_reach(hero).has(_loot_choice):
+			return {"kind": "item", "pos": _loot_choice.pos, "entry": _loot_choice}
+		_loot_choice = {}
 	var e := ground.nearest(hero.global_position, ITEM_REACH)
 	if not e.is_empty():
 		var d := _flat_dist(hero.global_position, e.pos)
 		if d < best_d:
 			best = {"kind": "item", "pos": e.pos, "entry": e}
 	return best
+
+## The shown drops A could pick up from where the hero stands, in the order they fell (a stable order to cycle in).
+func loot_in_reach(hero: Player) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for e in ground.entries():
+		if e.decision.show and _flat_dist(hero.global_position, e.pos) <= ITEM_REACH:
+			out.append(e)
+	return out
+
+## D-right: A's pick moves to the next drop in reach (owner playtest 2026-12-01: overlapping loot on the pad). False
+## when fewer than two are in reach.
+func cycle_loot(hero: Player) -> bool:
+	var list := loot_in_reach(hero)
+	if list.size() < 2:
+		return false
+	var now := nearest_use(hero)
+	var i := list.find(now.get("entry", {})) if now.get("kind", "") == "item" else -1
+	_loot_choice = list[(i + 1) % list.size()]
+	ui_sound("ui_select")
+	return true
 
 func can_interact(hero: Player) -> bool:
 	return not nearest_use(hero).is_empty()
@@ -275,6 +301,10 @@ func click_interact(screen_pos: Vector2, ground_point: Vector3) -> bool:
 		player.move_to(NavigationServer3D.map_get_closest_point(get_world_3d().navigation_map, what.pos))
 	return true
 
+## What a full backpack says when an item will not go in (the Overworld adds the town portal).
+func no_room_text() -> String:
+	return GameData.text("msg_no_room")
+
 ## Picks up a drop: gold to the purse, a potion to the belt (else the backpack), anything else to the backpack.
 func pick_up(e: Dictionary) -> bool:
 	if e.is_empty():
@@ -294,7 +324,7 @@ func pick_up(e: Dictionary) -> bool:
 	st.new_item(it)
 	if not st.backpack.add(it):
 		if hud:
-			hud.show_message(GameData.text("msg_no_room"))
+			hud.show_message(no_room_text())
 		ui_sound("ui_error")
 		return false
 	st.changed.emit()
@@ -392,10 +422,21 @@ func _process(delta: float) -> void:
 			if player.state.add_potion(p.kind):
 				(p.node as Node).queue_free()
 				_pickups.remove_at(i)
+	if player.alive and not player.input_locked and Input.is_action_just_pressed("loot_next"):
+		cycle_loot(player)
 	if hud and hud._msg_t <= 0.0:
 		var u := nearest_use(player)
 		if not u.is_empty():
-			hud.show_message(_hint_for(str(u.kind)), 0.6)
+			hud.show_message(_hint_for(str(u.kind)) + _loot_count_hint(u), 0.6)
+
+## "   ·   D-right: next item (2 of 3)" under the pick-up hint when several drops are in reach (the pad's way to choose).
+func _loot_count_hint(u: Dictionary) -> String:
+	if u.get("kind", "") != "item" or player.device != Player.Device.PAD:
+		return ""
+	var list := loot_in_reach(player)
+	if list.size() < 2:
+		return ""
+	return "   ·   " + GameData.text("hint_loot_next") % [Bindings.label("loot_next", true), list.find(u.entry) + 1, list.size()]
 
 ## The hint shown next to something A would use.
 func _hint_for(kind: String) -> String:

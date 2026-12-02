@@ -27,6 +27,9 @@ const WALK := [
 const BEACON := Vector2(1.5, -61.0)
 ## The Bore's plot (GAME_PLAN.md §8, for M5): fenced, snowed over, not walkable in M4e. x 30-44, z -34 to -14.
 const BORE_PLOT := Rect2(30.0, -34.0, 14.0, 20.0)
+## M4e: the upturned boat roofing a lean-to against the forge (ai_props), and the ground kept clear of pines round it.
+const BOAT_AT := Vector2(35.6, 2.6)
+const BOAT_SHED := Rect2(31.5, -0.5, 9.0, 7.5)
 ## The whale-rib gate over the lane, facing Drift Road: the ribs' feet stand just outside the lane's walls.
 const WHALE_GATE := Vector2(23.0, -28.0)
 const WHALE_GATE_FEET := [Vector2(18.2, -28.0), Vector2(27.8, -28.0)]
@@ -127,6 +130,23 @@ func _init() -> void:
 		{"kind": "tova", "at": Vector2(14.1, 7.6)},
 		{"kind": "hessa", "at": Vector2(24.1, 7.6)},
 	]
+	# M4e town dressing (plan §3.1 "Life"; the owner's Meshy props, assets/art/props/ai/): the stash's iron-bound chest on
+	# its spot, Brannoc's anvil before the forge, the Hearth-Pot beside the stash (the market, not M2's locked square),
+	# an upturned boat roofing a lean-to against the forge (the plan's boat shed), and whale bones by the whale-rib gate's
+	# feet. Each has its manifest collider (scripts/world/ai_props.gd).
+	ai_props = [
+		{"id": "stash_chest", "at": Vector2(14.0, -5.0), "rot": deg_to_rad(180.0)},     # just behind the stash spot
+		{"id": "smith_anvil", "at": Vector2(29.3, -5.6), "rot": deg_to_rad(-30.0)},
+		{"id": "hearth_pot", "at": Vector2(16.6, -5.0), "rot": deg_to_rad(20.0)},
+		{"id": "boat_upturned", "at": BOAT_AT, "rot": deg_to_rad(4.0)},
+		{"id": "whale_vertebra", "at": Vector2(17.2, -25.6), "rot": deg_to_rad(35.0)},
+		{"id": "whale_vertebra", "at": Vector2(28.9, -30.6), "rot": deg_to_rad(-55.0)},
+		{"id": "whale_vertebra", "at": Vector2(33.6, 5.2), "rot": deg_to_rad(80.0), "scale": 0.85},
+	]
+	# Small warm lanterns (plan §3.1): the market's corners, along the gate lane and up the overlook road, just off the
+	# walk's edge (each spot is a point on the walk; lantern_spots() steps it out). Dimmer than the great fire.
+	lanterns = [Vector2(8.0, -8.5), Vector2(8.0, 8.5), Vector2(19.0, 8.5), Vector2(30.5, -8.5), Vector2(19.5, -18.0),
+			Vector2(26.5, -38.0), Vector2(3.0, -28.0), Vector2(3.3, -48.0)]
 
 # --- What M2's dressing calls on its layout (the same as square_layout.gd's) --------------------------
 
@@ -186,4 +206,5 @@ static func pines() -> Array:
 				continue
 			out.append([p.x, p.y, rng.randi_range(0, 5), rng.randf_range(3.8, 6.0), rng.randf_range(0.0, TAU)])
 			placed += 1
-	return out
+	# M4e: no pine stands over the boat shed (taken out afterwards, so every other pine keeps its seeded place).
+	return out.filter(func(t: Array) -> bool: return not BOAT_SHED.has_point(Vector2(t[0], t[1])))

@@ -135,7 +135,7 @@ waypoint touched with the inventory intact.
 ## The owner's AI images (added during the run; a separate commit)
 
 The owner made the five images the M3 run asked for, in Google Gemini (Hydrogen max, as he reports), and allowed them
-in (plan question #28: textures, icons and one test prop). The originals were JPEGs named .png in `~/Downloads/rimeblood-ai/`,
+in (plan question #28: textures, icons and one test prop). The originals were JPEGs named .png in `~/.local/share/rimeblood-agents/ai-originals/`,
 copied out and never modified; they stay out of the repo. Every processed file is in `assets/art/ai/`, logged in
 [assets/AI_ASSETS.md](../assets/AI_ASSETS.md) (tool, prompt, date, every edit) and in [assets/CREDITS.md](../assets/CREDITS.md)
 as AI-generated.

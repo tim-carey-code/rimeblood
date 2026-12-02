@@ -12,6 +12,10 @@ extends RefCounted
 
 const COMMON_MAX_RANK := 12
 
+## The recipes in the game (Pierce and Recast come later). Owner 2026-12-01: the hero learns each one by stoking it,
+## or from a quest (CharacterState.learn_recipe, the hook a future main-quest step introducing the pot will call).
+const RECIPES: Array[String] = ["kindle_up", "brighten", "thaw"]
+
 static func db() -> Dictionary:
 	return GameData.items()
 
