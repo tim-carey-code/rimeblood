@@ -258,6 +258,22 @@ func _close_view(arena: Arena) -> void:
 	await get_tree().create_timer(Tuning.camera_zoom_time + 0.1).timeout
 	check(not rig.close and rig.zoom_settled() and is_equal_approx(Tuning.camera_distance, normal) and absf(cam.position.length() - normal) < 0.05,
 		"wheel out while close eases back to the normal view (%.1f m)" % cam.position.length())
+	# The wheel alone reaches the close view: notches in to the nearest wheel zoom, then one more.
+	var notches := 0
+	while Tuning.camera_distance > Tuning.camera_zoom_min + 0.01 and notches < 20:
+		await _act("zoom_in")
+		notches += 1
+	check(not rig.close, "wheeling in to the nearest wheel zoom (%.1f m) is still the normal view" % Tuning.camera_distance)
+	await _act("zoom_in")
+	await get_tree().create_timer(Tuning.camera_zoom_time + 0.1).timeout
+	var aim2 := rig.global_position + Vector3(0, Tuning.camera_close_aim_height, 0)
+	check(rig.close and absf(cam.global_position.distance_to(aim2) - Tuning.camera_close_distance) < 0.05,
+		"one more notch in eases into the close view, as close as V / L3 (%.1f m)" % cam.global_position.distance_to(aim2))
+	await _act("zoom_out")
+	await get_tree().create_timer(Tuning.camera_zoom_time + 0.1).timeout
+	check(not rig.close and absf(cam.position.length() - Tuning.camera_zoom_min) < 0.05, "a notch out returns to the nearest wheel zoom (%.1f m)" % cam.position.length())
+	Tuning.camera_distance = normal
+	rig.apply_tuning()
 	# The toggle again: in and back out, to the normal framing exactly.
 	await _act("zoom_toggle")
 	await get_tree().create_timer(Tuning.camera_zoom_time + 0.1).timeout
