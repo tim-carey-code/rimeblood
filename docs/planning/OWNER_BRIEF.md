@@ -75,6 +75,15 @@ Owner: "all good to the 9 questions, it's basically D2 but better which is what 
 - **The Meshy props are textured by default** (owner's art review, 2026-12-01): the cleaned base-colour texture, not the
   flat K1 palette.
 
+## Decisions on 2026-12-01 (quests)
+- **Quests were never in the plan**; the owner asked for them ("I do not think they were in the game plan at all? We
+  might want to start planning that"). Plan: `docs/planning/QUESTS_PLAN.md` (PR #13).
+- **Decisions Q1–Q9 of that plan approved as recommended** ("questions 1-9 I agree with the recommendations"; "im on
+  board with the document"): M4f, quests and the journal, is its own milestone; stoking a correct but unknown recipe
+  works and teaches it; Brannoc hands over the pot; the Forgings quest is main-line; quests happen once per character;
+  Act 1 gives 2 quest skill points and 4 stat points; X folds a recipe group; old saves keep Kindle Up, Brighten and
+  Thaw; NPCs speak 1–4 skippable lines. **Show only the recipes found** (owner's playtest item 4).
+
 ## Decisions on 2026-12-02 (the studio)
 - **Ten studio roles** (`docs/studio/STUDIO.md`): "10 roles is probably right ... perfect for a small team. Not too much
   not too little."
