@@ -1,4 +1,4 @@
-> Copied 2026-11-28 from the owner-approved art notes (then kept in OpenClaw's `arpg-next/art/`); the sheet 13 update merged 2026-12-01. The concept sheets it discusses (01-13) are **reference only and are not in this repo**: they are in `~/.local/share/rimeblood-agents/concepts/` (AI art is allowed in the game since 2026-11-30, owner; the concepts themselves stay out of the repo as reference).
+> Copied 2026-11-28 from the owner-approved art notes (then kept in OpenClaw's `arpg-next/art/`); the sheet 13 update merged 2026-12-01. The concept sheets it discusses (01-13, and sheet 08's 2026-12-02 redraw) are **reference only and are not in this repo**: they are in `~/.local/share/rimeblood-agents/concepts/` (AI art is allowed in the game since 2026-11-30, owner; the concepts themselves stay out of the repo as reference).
 
 # Rimeblood art direction — approved concept sheets
 
@@ -13,7 +13,9 @@ Owner-supplied Gemini concept art, 2026-11-28. These are the visual target.
 | `05-trash-enemies.jpg` | Rag-wrapped frost corpse-thing | **Locked** — this is the trash Leeched |
 | `06-item-icons.jpg` | Five equipment icons in frames | Superseded by 07 |
 | `07-item-icons-clean.jpg` | Five icons, isolated, no frames | **Locked** — the icon style |
-| `08-rimeblood-heart.jpg` | The frozen sun's heart in the glacier | **Locked** — the endgame chamber. **To be redone for the story** (see below) |
+| `08-rimeblood-heart.jpg` | The frozen sun's heart in the glacier | **Superseded** by `08-rimeblood-wound.png` (owner, 2026-12-02): the old premise; kept for comparison |
+| `08-rimeblood-wound.png` | The wound in the glacier, the Red Sun growing in it, held in the Widow's clamp | **Sheet 08 now** (owner's pick, 2026-12-02; ChatGPT) — Varrow Glacier's clamp and the last room |
+| `08-rimeblood-wound-alt-gemini.png` | The same brief from Gemini: a chained red mass in an ice pillar | **Alternate**, not the target (it reads as a heart again); kept for comparison |
 | `09-rimeblood-horizon.jpg` | The glacier and its red wound from outside | **Locked** — the backdrop and skyline |
 | `10-hearthkeeper.jpg` | The Hearthkeeper, front and back | **Locked** — the second class |
 | `11-leechwright-mask.jpg` | Leechwright mask, six variants (front + 3/4) | **Superseded** by 13 (owner, 2026-12-01): the cracked-porcelain variant A is no longer the target; kept for comparison |
@@ -23,9 +25,9 @@ Owner-supplied Gemini concept art, 2026-11-28. These are the visual target.
 ## What the new story changes (owner, 2026-12-02)
 
 The story is now `docs/story/STORY_SPINE.md` and `docs/story/STORY_BIBLE.md`. The owner: any concept art that no longer
-fits the story can be redone. Nothing is regenerated yet; this is the list.
+fits the story can be redone. Sheet 08 is redone; nothing else is regenerated yet. This is the list.
 
-- **08, redo.** The heart-coal was cut out nine years ago, so the red mass is not the sun's heart: it is **the wound,
+- **08, redone 2026-12-02** (`08-rimeblood-wound.png`; the prompt is in the project files, `prompts/concept-08-redraw.md`). The brief was: the heart-coal was cut out nine years ago, so the red mass is not the sun's heart: it is **the wound,
   with the Red Sun growing where the heart was**, held in the Widow of Varrow's clamp of ice and chain (the bible's Varrow Glacier row), lit
   red, not gold (gold is kept for the last frame). Keep the scale, the one small figure and the vein network; the veins
   are the Red Sun's, under the whole Skarn.
@@ -98,8 +100,25 @@ What to keep in every future icon run:
 - **Lancet and belt are the strongest at small size.** The staff keeps its skull cluster near the top and thins out below — at 64 px only the top survives, so crop staffs tight on the head, not the full length. Rule: the identifying detail must sit in the top third of any tall item.
 - The glove is stitched hide rather than plate, which suits a Leechwright. Keep leather ahead of metal for this class.
 
-### The Rimeblood itself (`08-rimeblood-heart.jpg`) — **LOCKED**
-This is the image the game is named for, and it is the best of the eight. A red heart suspended in blue ice, vein network branching through the glacier, one tiny figure with a staff at the bottom for scale. It is silent, enormous, and it is clearly the thing the whole world is waiting under.
+### The wound (`08-rimeblood-wound.png`) — sheet 08 since 2026-12-02
+The owner's pick of two redraws for the story. A long ragged gash in a hill of ice, a raw red mass swelling out of it,
+black iron chains wrapped round the hill and spiked into the cavern walls, thin red veins running out through the ice
+and down through the ledge, one small hooded figure with a staff at the bottom. Checked against the brief:
+
+- **It reads as a wound with something growing in it**, not a heart or an orb. That is the whole point of the redo.
+- **The clamp is there and looks handmade**: heaped ice, chains with icicles, spikes in the walls. The 3D room needs the
+  chains as real geometry (a few long catenaries, instanced links); the ice hill is one mesh.
+- **Red only, no gold.** The red is a small part of a cold blue frame, so the palette rule holds.
+- **Scale, the figure and the veins are kept.** The veins run under the ledge the figure stands on, which is the
+  "under the whole Skarn" read.
+- Differences from the old sheet to keep in mind: the mass is **inside the ice hill, lit from within**, no longer hung
+  in clear ice, so the "emissive mass behind translucent ice" trick below still works; the gash is **wide, not tall**,
+  which suits the fixed high camera better than the old upright heart.
+
+The notes below were written for the old sheet (`08-rimeblood-heart.jpg`, superseded) and still hold where they talk
+about the room, the vein motif and the build.
+
+This is the image the game is named for, and it is the best of the eight. A red heart suspended in blue ice, vein network branching through the glacier, one tiny figure with a staff at the bottom for scale. It is silent, enormous, and it is clearly the thing the whole world is waiting under. (That described the old sheet: the red mass is now the wound, above.)
 
 Where it sits in the game:
 - **The final chamber**, not a skybox. Boss arena for the end of Tier I or the end of the campaign — a room built around one enormous object you walk toward.
