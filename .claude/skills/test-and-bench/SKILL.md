@@ -63,9 +63,13 @@ Each runs headless (`godot --headless --audio-driver Dummy --fixed-fps 60 --path
   stairs down to the Gnawing Hall and back, the floor waypoints and a reload there, the `barrows` and `skarrow_fight` starts
 - `tools/tests/test_barrow_kin.tscn` (M4c): the two families' data against §7, the shield's block by the shot's direction
   (front only; ground skills never), the Rimelice swarm check, both fight in the Crowd's loop
-- `tools/tests/test_skarrow_fight.tscn` (M4c, about 10 s): the level 10 Drain reference bot beats Skarrow; every move and
-  clip, bands, tells, caps, phases, the call, the belly, slows, the grab, feasts, the win (the bot's fight time varies
-  run to run, about 165-265 s, because the navigation server's avoidance is threaded)
+- `tools/tests/test_skarrow_fight.tscn` (M4c, about 30 s): the level 10 Drain reference bot beats Skarrow; every move and
+  clip, bands, tells, caps, phases, the call, the belly, slows, the grab, feasts, the win. The fight's dice (the hero's
+  damage rolls, loot, block) use a fixed seed, printed as `SEED`: `-- seed=N` replays one, `-- seed=random` rolls one.
+  A run still varies a little (the bot's fight time about 190-265 s) because the navigation server's avoidance is
+  threaded (`navigation/avoidance/thread_model`) and its map iterates asynchronously; with both off a seed replays
+  frame for frame. To check the bot after a change to Skarrow, the Leeched or the hero, sweep it: about 100 runs with
+  `-- seed=random`, none may fail (2026-12-02: 0 in 112; before the bot's fixes, 6 in 40 failed).
 - `tools/tests/test_skarrow_faint.tscn` (M4c): the hero dies in each of his ten moves and while held; he resets clean,
   the hero wakes at floor 3's waypoint, the save is valid
 - `tools/tests/test_skarrow_feast.tscn` (M4c): the feast heals 4%; denied by Raise Thrall and Red Thaw (used up), by a
