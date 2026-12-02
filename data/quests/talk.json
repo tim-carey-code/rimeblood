@@ -5,7 +5,7 @@
 		"quay_pot_give": ["brannoc_qp_1", "hero_qp_1", "brannoc_qp_2", "brannoc_qp_3"],
 		"quay_pot_done": ["brannoc_qp_4", "hero_qp_2", "brannoc_qp_5"],
 		"relief_sledge_give": ["tova_rs_1", "tova_rs_2", "hero_rs_1", "tova_rs_3", "tova_rs_4"],
-		"relief_sledge_done": ["hero_rs_2", "tova_rs_5", "hero_rs_3", "tova_rs_6"],
+		"relief_sledge_done": ["hero_rs_2", "tova_rs_5", "hero_rs_3", "tova_rs_6", "tova_rs_7"],
 		"tallow_soot_give": ["brannoc_ts_1", "brannoc_ts_2", "hero_ts_1", "brannoc_ts_3"],
 		"tallow_soot_done": ["brannoc_ts_4", "brannoc_ts_5"],
 		"sledge_north_done": ["edda_sn_1", "hero_sn_1", "edda_sn_2", "edda_sn_3", "edda_sn_4"],

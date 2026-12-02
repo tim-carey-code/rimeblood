@@ -37,9 +37,9 @@ func _migrations() -> void:
 	var st: CharacterState = r[0]
 	var raw: Dictionary = r[1]
 	check(r[2] == "" and int(raw.save_version) == 6, "the v6 fixtures are real v6 saves (%s)" % r[2])
-	check(st.quest_steps.keys() == ["the_quay_pot"] and QuestBook.step_index(st, "the_quay_pot") == 0 and st.chapter == 1 and st.act == 1
+	check(st.quest_steps.keys() == ["the_relief_sledge"] and QuestBook.step_index(st, "the_relief_sledge") == 0 and st.chapter == 1 and st.act == 1
 		and st.stat_points == int(raw.stat_points) and st.skill_points == int(raw.skill_points),
-		"a v6 hero with no flags: The Quay Pot from its start; Chapter I, Act 1; no points added")
+		"a v6 hero with no flags: The Relief Sledge from its start; Chapter I, Act 1; no points added")
 	r = _load("hound")
 	st = r[0]
 	raw = r[1]
@@ -49,7 +49,7 @@ func _migrations() -> void:
 	check(st.stat_points == int(raw.stat_points) + 2 and st.skill_points == int(raw.skill_points) and st.gold == int(raw.gold) and st.xp == int(raw.xp)
 		and st.backpack.count() == 0 and st.recipes_known == ["kindle_up", "thaw"],
 		"the inferred quests pay their points (2 stat), not items, gold, XP or recipes (recipes stay as v6: %s)" % ", ".join(st.recipes_known))
-	check(st.quests.has("the_quay_pot_talk_given"), "he opened the start chest: Brannoc's kit is marked given")
+	check(st.quests.has("the_quay_pot_talk_given") and st.quests.has("the_relief_sledge_wreck_given"), "he opened the start chest: the wreck's coals and Brannoc's amber are marked given")
 	r = _load("relit")
 	st = r[0]
 	raw = r[1]

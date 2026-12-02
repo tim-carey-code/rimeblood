@@ -55,7 +55,8 @@
 	"recipe_name_kindle_up": "Kindle Up",
 	"recipe_name_brighten": "Brighten",
 	"recipe_name_thaw": "Thaw",
-	"msg_quest_gives": "Brannoc gives you %s",
+	"msg_quest_gives": "%s gives you %s",
+	"msg_quest_finds": "In the wreck: %s",
 	"msg_quest_gives_ground": "Your pack is full: it is at your feet",
 
 	"tracker_title": "%s",

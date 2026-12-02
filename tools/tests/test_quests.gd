@@ -26,7 +26,7 @@ func fresh() -> CharacterState:
 
 func _data() -> void:
 	var ids := QuestBook.ids()
-	check(ids == ["the_quay_pot", "the_relief_sledge", "what_the_ice_keeps", "tallow_then_soot", "the_sledge_going_north", "the_kept_dead", "skarrows_table"],
+	check(ids == ["the_relief_sledge", "the_quay_pot", "tallow_then_soot", "what_the_ice_keeps", "the_sledge_going_north", "the_kept_dead", "skarrows_table"],
 		"Act 1's seven quests, in order (The Drag Marks waits for C1): %s" % ", ".join(ids))
 	var titles_ok := true
 	for qid: String in LOCKED:
@@ -89,15 +89,37 @@ func _data() -> void:
 
 func _events() -> void:
 	var st := fresh()
-	check(QuestBook.active(st) == ["the_quay_pot"] and QuestBook.tracked(st) == "the_quay_pot" and QuestBook.talk_for(st, "brannoc").talk == "quay_pot_give",
-		"a new hero: only The Quay Pot is running, and Brannoc has its first conversation")
-	check(QuestBook.npcs_waiting(st) == ["brannoc"], "Brannoc carries the mark")
-	# talk (gives the kit)
+	check(QuestBook.active(st) == ["the_relief_sledge"] and QuestBook.tracked(st) == "the_relief_sledge" and QuestBook.talk_for(st, "tova").talk == "relief_sledge_give",
+		"a new hero: only The Relief Sledge is running, and Tova has its first conversation (owner 2026-12-02: the road first)")
+	check(QuestBook.npcs_waiting(st) == ["tova"], "Tova carries the mark")
+	var count := func(kind: String, id: String) -> int:
+		var n := 0
+		for it: Item in st.backpack.items():
+			if it.kind == kind and it.id == id:
+				n += it.count if it.stack_max() > 1 else 1
+		return n
+	# near, waypoint, portal
+	QuestBook.handle(st, "near", ["sledge"])
+	check(QuestBook.step_index(st, "the_relief_sledge") == 0, "a talk step is never skipped (the sledges before Tova's job count for nothing)")
+	QuestBook.handle(st, "talk", ["tova"])
+	var found := QuestBook.handle(st, "near", ["sledge"])
+	check(QuestBook.step_index(st, "the_relief_sledge") == 2 and count.call("cinder", "soot") == 4 and count.call("cinder", "tallow") == 1
+		and found.any(func(c: Dictionary) -> bool: return c.type == "give" and c.from == ""), "near: the wrecked sledge, and its coals (4 Soot, 1 Tallow) found")
+	QuestBook.handle(st, "near", ["sledge"])
+	check(count.call("cinder", "soot") == 4, "the wreck's coals are found once")
+	QuestBook.handle(st, "waypoint", ["blackpine"])
+	check(QuestBook.step_index(st, "the_relief_sledge") == 2, "waypoint: another zone's does not count")
+	QuestBook.handle(st, "waypoint", ["drift_road"])
+	QuestBook.handle(st, "portal", ["town"])
+	check(QuestBook.step_index(st, "the_relief_sledge") == 4, "waypoint and portal")
+	var stat0 := st.stat_points
+	QuestBook.handle(st, "talk", ["tova"])
+	check(QuestBook.is_done(st, "the_relief_sledge") and st.stat_points == stat0 + 2 and QuestBook.active(st) == ["the_quay_pot"]
+		and QuestBook.npcs_waiting(st) == ["brannoc"], "Tova: done, 2 stat points; The Quay Pot starts, Brannoc carries the mark")
+	# talk (gives the amber)
 	var ch := QuestBook.handle(st, "talk", ["brannoc"])
-	var soot := st.backpack.items().filter(func(it: Item) -> bool: return it.kind == "cinder" and it.id == "soot").size()
-	var amber := st.backpack.items().filter(func(it: Item) -> bool: return it.kind == "gem" and it.id == "amber_rough").size()
-	check(QuestBook.step_index(st, "the_quay_pot") == 1 and soot == 4 and amber == 3 and ch.any(func(c: Dictionary) -> bool: return c.type == "give"),
-		"talk: Brannoc gives 4 Soot and 3 Rough Amber (the start chest's kit), and the step moves on")
+	check(QuestBook.step_index(st, "the_quay_pot") == 1 and count.call("gem", "amber_rough") == 3
+		and ch.any(func(c: Dictionary) -> bool: return c.type == "give" and c.from == "brannoc"), "talk: Brannoc gives 3 Rough Amber, and the step moves on")
 	QuestBook.handle(st, "talk", ["brannoc"])
 	check(QuestBook.step_index(st, "the_quay_pot") == 1, "talking again does not skip the pot")
 	# open_panel
@@ -109,26 +131,8 @@ func _events() -> void:
 	QuestBook.handle(st, "stoke", ["brighten"])
 	check(QuestBook.step_index(st, "the_quay_pot") == 4, "stoke: Brighten first counts for Kindle Up too (a later step completes the ones before it)")
 	QuestBook.handle(st, "talk", ["brannoc"])
-	check(QuestBook.is_done(st, "the_quay_pot") and st.recipes_known.has("kindle_up") and st.recipes_known.has("brighten")
-		and st.backpack.items().any(func(it: Item) -> bool: return it.kind == "cinder" and it.id == "tallow"),
-		"talk: done; Kindle Up and Brighten learned and a Tallow given")
-	check(QuestBook.active(st).has("the_relief_sledge") and not QuestBook.active(st).has("tallow_then_soot") and QuestBook.tracked(st) == "the_relief_sledge",
-		"its end starts The Relief Sledge (Tallow, Then Soot waits for it: owner 2026-12-02)")
-	# near, waypoint, portal
-	QuestBook.handle(st, "near", ["sledge"])
-	check(QuestBook.step_index(st, "the_relief_sledge") == 0, "a talk step is never skipped (the sledges before Tova's job count for nothing)")
-	QuestBook.handle(st, "talk", ["tova"])
-	QuestBook.handle(st, "near", ["sledge"])
-	check(QuestBook.step_index(st, "the_relief_sledge") == 2, "near: the wrecked sledges")
-	QuestBook.handle(st, "waypoint", ["blackpine"])
-	check(QuestBook.step_index(st, "the_relief_sledge") == 2, "waypoint: another zone's does not count")
-	QuestBook.handle(st, "waypoint", ["drift_road"])
-	QuestBook.handle(st, "portal", ["town"])
-	check(QuestBook.step_index(st, "the_relief_sledge") == 4, "waypoint and portal")
-	var stat0 := st.stat_points
-	QuestBook.handle(st, "talk", ["tova"])
-	check(QuestBook.is_done(st, "the_relief_sledge") and st.stat_points == stat0 + 2 and QuestBook.is_active(st, "tallow_then_soot"),
-		"Tova: done, 2 stat points; Tallow, Then Soot starts")
+	check(QuestBook.is_done(st, "the_quay_pot") and st.recipes_known.has("kindle_up") and st.recipes_known.has("brighten") and QuestBook.is_active(st, "tallow_then_soot"),
+		"talk: done; Kindle Up and Brighten learned; Tallow, Then Soot starts at once")
 	# his lancet given, forge
 	var lancets := func() -> int:
 		return st.backpack.items().filter(func(it: Item) -> bool: return it.id == "gutting_lancet" and it.sockets == 2).size()
@@ -183,26 +187,34 @@ func _rules() -> void:
 	st.quest_steps.erase("the_quay_pot")
 	QuestBook.refresh(st)
 	check(not QuestBook.is_active(st, "the_quay_pot"), "a done quest never starts again")
-	# Brannoc's kit is given once, even if the step were replayed.
+	# The kit (the wreck's coals, Brannoc's amber) is given once: an old hero who opened the start chest has it already.
 	var st2 := fresh()
-	st2.quests["the_quay_pot_talk_given"] = true
-	QuestBook.handle(st2, "talk", ["brannoc"])
-	check(st2.backpack.count() == 0 and QuestBook.step_index(st2, "the_quay_pot") == 1, "an old hero who opened the start chest is not given the kit again")
+	st2.quests["the_relief_sledge_wreck_given"] = true
+	QuestBook.handle(st2, "talk", ["tova"])
+	QuestBook.handle(st2, "near", ["sledge"])
+	check(st2.backpack.count() == 0 and QuestBook.step_index(st2, "the_relief_sledge") == 2, "an old hero who opened the start chest is not given the kit again")
+	# A recipe found by stoking before The Quay Pot reached it counts (the pot is open from the start).
+	var st_k := fresh()
+	st_k.recipes_known.append("kindle_up")
+	for ev: Array in [["talk", ["tova"]], ["near", ["sledge"]], ["waypoint", ["drift_road"]], ["portal", ["town"]], ["talk", ["tova"]], ["talk", ["brannoc"]], ["open_panel", ["pot"]]]:
+		QuestBook.handle(st_k, ev[0], ev[1])
+	check(QuestBook.step_index(st_k, "the_quay_pot") == 3, "Kindle Up already found by stoking: that step is caught up")
 	# A full backpack: what does not fit is returned for the ground.
 	var st3 := fresh()
 	while st3.backpack.add(Item.make_equip("ring", "plain", 1, 0)):
 		pass
-	var ch := QuestBook.handle(st3, "talk", ["brannoc"])
+	QuestBook.handle(st3, "talk", ["tova"])
+	var ch := QuestBook.handle(st3, "near", ["sledge"])
 	var give: Dictionary = ch.filter(func(c: Dictionary) -> bool: return c.type == "give")[0]
-	check((give.spill as Array).size() == 7 and (give.items as Array).size() == 7, "a full backpack: all 7 come back as spill (for the ground at his feet)")
+	check((give.spill as Array).size() == 5 and (give.items as Array).size() == 5, "a full backpack: the wreck's 5 coals come back as spill (for the ground at his feet)")
 	# The save keeps the steps.
 	var st4 := fresh()
-	QuestBook.handle(st4, "talk", ["brannoc"])
+	QuestBook.handle(st4, "talk", ["tova"])
 	st4.ui_folds = ["forgings"] as Array[String]
 	st4.events_done = ["free_the_frozen"] as Array[String]
 	var back := CharacterState.new()
 	var err := back.from_dict(JSON.parse_string(JSON.stringify(st4.to_dict())))
-	check(err == "" and QuestBook.step_index(back, "the_quay_pot") == 1 and back.quests.has("the_quay_pot_talk_given") and back.chapter == 1 and back.act == 1
+	check(err == "" and QuestBook.step_index(back, "the_relief_sledge") == 1 and back.chapter == 1 and back.act == 1
 		and back.ui_folds == ["forgings"] and back.events_done == ["free_the_frozen"] and back.to_dict().save_version == 7,
 		"save v7 round-trips quest steps, flags, chapter and act, folds and events done (%s)" % err)
 

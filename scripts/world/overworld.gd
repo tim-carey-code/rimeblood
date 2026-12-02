@@ -1572,7 +1572,11 @@ func _apply_quest_changes(changes: Array) -> void:
 				var names: Array[String] = []
 				for it: Item in c.items:
 					names.append(it.display_name())
-				_say_quest(GameData.text("msg_quest_gives") % ", ".join(names))
+				var from := str(c.get("from", ""))
+				if from != "":
+					_say_quest(GameData.text("msg_quest_gives") % [GameData.text("npc_" + from), ", ".join(names)])
+				else:
+					_say_quest(GameData.text("msg_quest_finds") % ", ".join(names))
 				_spill(c.spill)
 			"done":
 				quest_log.append("done:" + qid)

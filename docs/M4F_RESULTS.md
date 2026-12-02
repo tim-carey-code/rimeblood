@@ -32,9 +32,9 @@ in this PR; see [Not done](#not-done).
   infers Act 1 from the flags (QUESTS_PLAN §8.3): the hound slain means Q1-Q4 are done and Q5 waits at the relight; the
   relight means Q5 is done; Skarrow slain means Q6 and Q7 are done. Inferred quests pay their points (2 stat for The
   Relief Sledge, 1 skill for Skarrow's Table), never items, gold, XP or recipes. A hero who opened the start chest is not
-  given Brannoc's kit again.
-- **A new hero has no start chest** in the world: The Quay Pot's first talk gives the same kit (4 Soot, 3 Rough Amber;
-  the Tallow comes as its reward). The M1 strip keeps its chest.
+  given its kit again (the wreck's coals, Brannoc's amber).
+- **A new hero has no start chest** in the world: the same kit comes from the relief sledge's wreck (4 Soot, 1 Tallow)
+  and Brannoc's first talk (3 Rough Amber). The M1 strip keeps its chest.
 
 ### 2. The recipe book's groups (Q-2)
 - `data/items/recipes.json` holds each Hearth-Pot recipe's name key, group and order; the matcher stays code.
@@ -85,10 +85,10 @@ Titles are the bible's (locked, round 3 Q4). Lines are drafts.
 
 | # | Quest | Steps as built | Reward |
 |---|---|---|---|
-| 1 | The Quay Pot | Brannoc (gives 4 Soot, 3 Rough Amber), open the pot, stoke Kindle Up, stoke Brighten, show Brannoc | Kindle Up and Brighten, 1 Tallow |
-| 2 | The Relief Sledge | Tova's job, a wrecked sledge on Drift Road, the Drift Road waypoint, a town portal home, tell Tova | 2 stat points |
-| 3 | What the Ice Keeps | Starts on the first Frozen block or on reaching Blackpine Wood (Hessa's line); pick up a block, buy or find Tinder, thaw | Thaw, 2 Tinder |
-| 4 | Tallow, Then Soot | After The Relief Sledge: Brannoc (gives his 2-socket lancet), socket Tallow then Soot (Banked Fire), show him | The lancet (owner playtest: no buying, no refund) |
+| 1 | The Relief Sledge | Tova's job, a wrecked sledge on Drift Road (its coals: 4 Soot, 1 Tallow), the Drift Road waypoint, a town portal home, tell Tova | 2 stat points |
+| 2 | The Quay Pot | Brannoc (gives 3 Rough Amber), open the pot, stoke Kindle Up, stoke Brighten, show Brannoc | Kindle Up and Brighten |
+| 3 | Tallow, Then Soot | Straight after: Brannoc (gives his 2-socket lancet), socket Tallow then Soot (Banked Fire), show him | The lancet |
+| 4 | What the Ice Keeps | Starts on the first Frozen block or on reaching Blackpine Wood (Hessa's line); pick up a block, buy or find Tinder, thaw | Thaw, 2 Tinder |
 | 5 | The Sledge Going North | Starts at Frostgate Mill; the hound, the relight, Edda | The relight's Shipped skill point |
 | 6 | The Kept Dead | The Barrow Door, the third floor, the Kept Thane | 200 XP |
 | 7 | Skarrow's Table | The Gnawing Hall, Skarrow, tell Tova | 1 skill point |
@@ -139,8 +139,12 @@ and `test_saves_v7` check the rune instead of the old ◆. Shots: `tools/capture
   message line, one after another, instead of on the HUD's line behind it; every step reached now says the next step
   ("The Quay Pot: Stoke 3 Rough Amber..."). Tallow, Then Soot: a new hero has no gold, so Brannoc gives the 2-socket
   lancet in his talk (owner's choice) and the 150 gold refund is gone. A quest's `gives` can hold a piece of equipment
-  (`["equip", base, rarity, level, sockets]`). Tallow needs level 4, so Tim moved the quest to open after The
-  Relief Sledge (the hero is about level 3-4 back from Drift Road) and the lancet is wearable once it is forged.
+  (`["equip", base, rarity, level, sockets]`). Then Tim reordered the opening (owner, 2026-12-02): **the road first**.
+  Tova's The Relief Sledge is quest 1; the relief sledge's wreck holds its coals (4 Soot, 1 Tallow); back in town
+  Brannoc teaches the pot with them (The Quay Pot, adding 3 Rough Amber for Brighten) and gives the lancet straight
+  after (Tallow, Then Soot), so the hero comes back about level 3-4 and Banked Fire (level 4, Tallow's) is wearable then
+  or soon after. A stoke step whose recipe the hero already found (the pot is open from the start) is caught up. Gives
+  say who gave them ("Brannoc the smith gives you...") or "In the wreck: ...".
 - **Brannoc opens Tallow, Then Soot with a talk** (the plan's steps start at "buy the lancet"): he gives the lancet and
   says in what order to socket. Recommendation: keep.
 - **The Kept Dead and Skarrow's Table have no opening talk.** Edda's last line in The Sledge Going North sends the hero to

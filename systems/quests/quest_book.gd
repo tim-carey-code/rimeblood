@@ -277,7 +277,8 @@ static func _advance(st: CharacterState, qid: String, kind: String, tags: Array,
 		if str(step.get("on", "")) == "talk":
 			return
 
-## Flag steps whose flag is already set (and every non-talk step before them) are done.
+## Flag steps whose flag is already set, and stoke steps whose recipe is already known (and every non-talk step before
+## them), are done.
 static func _catch_up(st: CharacterState, qid: String, changes: Array) -> void:
 	var s := steps(qid)
 	var cur := step_index(st, qid)
@@ -289,6 +290,9 @@ static func _catch_up(st: CharacterState, qid: String, changes: Array) -> void:
 		if str(step.get("on", "")) == "talk":
 			break
 		if _kinds(step).has("flag") and bool(st.quests.get(str(step.get("target", "")), false)):
+			upto = j
+		# A recipe already found by stoking before the quest reached it (the pot is open from the start) counts.
+		if _kinds(step).has("stoke") and st.recipes_known.has(str(step.get("target", ""))):
 			upto = j
 	if upto >= 0:
 		_complete_through(st, qid, upto, changes)
@@ -303,7 +307,8 @@ static func _complete_through(st: CharacterState, qid: String, j: int, changes: 
 			if not bool(st.quests.get(flag, false)):
 				st.quests[flag] = true
 				var given := _give_items(st, step.gives)
-				changes.append({"type": "give", "quest": qid, "items": given[0], "spill": given[1]})
+				var from := str(step.target) if str(step.get("on", "")) == "talk" else ""   # "" = found (the relief sledge's coals)
+				changes.append({"type": "give", "quest": qid, "items": given[0], "spill": given[1], "from": from})
 	if j + 1 >= s.size():
 		_finish(st, qid, changes)
 	else:
@@ -392,9 +397,11 @@ static func infer_v6(d: Dictionary) -> Dictionary:
 		var r: Dictionary = quest(qid).get("reward", {})
 		skill += int(r.get("skill_points", 0))
 		stat += int(r.get("stat_points", 0))
-	# An old hero who opened the start chest already has The Quay Pot's kit: Brannoc does not give it twice.
+	# An old hero who opened the start chest already has its kit (the Soot, Rough Amber and Tallow that the relief
+	# sledge's wreck and Brannoc give now): neither gives it twice.
 	if bool(d.get("chest_opened", false)):
 		flags["the_quay_pot_talk_given"] = true
+		flags["the_relief_sledge_wreck_given"] = true
 	var steps_out := {}
 	for qid: String in at:
 		steps_out[qid] = {"step": int(at[qid])}

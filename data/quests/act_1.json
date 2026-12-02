@@ -4,22 +4,24 @@
 	"chapter": 1,
 	"quests": {
 		"the_quay_pot": {
-			"kind": "main", "order": 1, "giver": "brannoc", "requires": [],
+			"kind": "main", "order": 2, "giver": "brannoc", "requires": ["the_relief_sledge"],
+			"_order": "Owner 2026-12-02 (playtest): the road first. The hero brings the relief sledge's coals back and Brannoc teaches the pot with them; Tallow, Then Soot follows at once.",
 			"steps": [
 				{"id": "talk", "on": "talk", "target": "brannoc", "talk": "quay_pot_give", "where": {"zone": "saltwick", "place": "brannoc"},
-				 "gives": [["cinder", "soot", 4], ["gem", "amber_rough", 3]]},
+				 "gives": [["gem", "amber_rough", 3]]},
 				{"id": "open", "on": "open_panel", "target": "pot"},
 				{"id": "kindle", "on": "stoke", "target": "kindle_up"},
 				{"id": "bright", "on": "stoke", "target": "brighten"},
 				{"id": "back", "on": "talk", "target": "brannoc", "talk": "quay_pot_done", "where": {"zone": "saltwick", "place": "brannoc"}}
 			],
-			"reward": {"recipes": ["kindle_up", "brighten"], "items": [["cinder", "tallow", 1]]}
+			"reward": {"recipes": ["kindle_up", "brighten"]}
 		},
 		"the_relief_sledge": {
-			"kind": "main", "order": 2, "giver": "tova", "requires": ["the_quay_pot"],
+			"kind": "main", "order": 1, "giver": "tova", "requires": [],
 			"steps": [
 				{"id": "talk", "on": "talk", "target": "tova", "talk": "relief_sledge_give", "where": {"zone": "saltwick", "place": "tova"}},
-				{"id": "wreck", "on": "near", "target": "sledge", "where": {"zone": "drift_road", "obstacle": "sledge"}},
+				{"id": "wreck", "on": "near", "target": "sledge", "where": {"zone": "drift_road", "obstacle": "sledge"},
+				 "gives": [["cinder", "soot", 4], ["cinder", "tallow", 1]], "_gives": "The relief sledge's coals: Brannoc's pot lesson (Kindle Up takes 3 Soot) and the lancet (Tallow, then the last Soot)."},
 				{"id": "waypoint", "on": "waypoint", "target": "drift_road", "where": {"zone": "drift_road", "place": "Waypoint"}},
 				{"id": "portal", "on": "portal", "target": "town"},
 				{"id": "back", "on": "talk", "target": "tova", "talk": "relief_sledge_done", "where": {"zone": "saltwick", "place": "tova"}}
@@ -27,7 +29,7 @@
 			"reward": {"stat_points": 2}
 		},
 		"what_the_ice_keeps": {
-			"kind": "main", "order": 3, "giver": "hessa", "requires": [],
+			"kind": "main", "order": 4, "giver": "hessa", "requires": [],
 			"start": [{"on": "pickup", "target": "frozen"}, {"on": "reach", "target": "blackpine"}],
 			"start_line": "hessa_ik_1",
 			"steps": [
@@ -38,8 +40,8 @@
 			"reward": {"recipes": ["thaw"], "items": [["tinder", "tinder", 2]]}
 		},
 		"tallow_then_soot": {
-			"kind": "main", "order": 4, "giver": "brannoc", "requires": ["the_relief_sledge"],
-			"_requires": "Owner 2026-12-02: after The Relief Sledge, so the lancet comes about when Banked Fire (level 4, Tallow's) can be worn.",
+			"kind": "main", "order": 3, "giver": "brannoc", "requires": ["the_quay_pot"],
+			"_requires": "Owner 2026-12-02: after the road (The Relief Sledge, then The Quay Pot), so the lancet comes about when Banked Fire (level 4, Tallow's) can be worn.",
 			"steps": [
 				{"id": "talk", "on": "talk", "target": "brannoc", "talk": "tallow_soot_give", "where": {"zone": "saltwick", "place": "brannoc"},
 				 "gives": [["equip", "gutting_lancet", "plain", 1, 2]]},

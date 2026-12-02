@@ -1,7 +1,7 @@
 extends Node
-## M4f's leftovers for the owner's review: the ember rune over Brannoc (a new hero), the corner and full maps with the
-## quest marker (Brannoc's place, then Saltwick's gate as the way to Drift Road's sledges), and the Journal's pages (Quests
-## with a quest open, the done fold, Recipes, Lore, and Quests at 150% text). Software rendering (lavapipe), silent, a
+## M4f's leftovers for the owner's review: the ember rune over Tova (a new hero), the corner and full maps with the
+## quest marker (Tova's place, then Saltwick's gate as the way to Drift Road's sledges), and the Journal's pages (Quests
+## with a quest open, a pinned quest, Recipes, Lore, and Quests at 150% text). Software rendering (lavapipe), silent, a
 ## new hero, never saved. Run:
 ##   env -u WAYLAND_DISPLAY VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json \
 ##     xvfb-run -a -s "-screen 0 1920x1080x24" godot --display-driver x11 --audio-driver Dummy --resolution 1920x1080 \
@@ -32,25 +32,25 @@ func _ready() -> void:
 		await get_tree().process_frame
 	w.player.god = true
 	var st := w.player.state
-	# The rune over Brannoc, the hero a few metres off; the corner map shows the marker on him.
-	var bp := w.current.place("Brannoc").global_position
+	# The rune over Tova (a new hero's first quest), the hero a few metres off; the corner map shows the marker on her.
+	var bp := w.current.place("Tova").global_position
 	var up := w.rig.ground_forward()
 	w.put_hero(w.crowd.ground(NavigationServer3D.map_get_closest_point(w.get_world_3d().navigation_map, bp - up * 5.0)))
 	w.player.face_toward(up)
 	await _settle(90)
-	await _shot("rune_brannoc")
+	await _shot("rune_tova")
 	Tuning.camera_distance = Tuning.camera_zoom_min
 	w.rig.apply_tuning()
 	await _settle(30)
-	await _shot("rune_brannoc_close")
+	await _shot("rune_tova_close")
 	Tuning.camera_distance = 16.0
 	w.rig.apply_tuning()
 	w.world_map.set_full(true)
 	await _settle(10)
-	await _shot("map_full_brannoc")
+	await _shot("map_full_tova")
 	w.world_map.set_full(false)
-	# The Quay Pot done, Tova's job taken: the marker is Saltwick's gate (the way to the sledges).
-	for ev: Array in [["talk", ["brannoc"]], ["open_panel", ["pot"]], ["stoke", ["kindle_up"]], ["stoke", ["brighten"]], ["talk", ["brannoc"]], ["talk", ["tova"]]]:
+	# Tova's job taken: the marker is Saltwick's gate (the way to the sledges).
+	for ev: Array in [["talk", ["tova"]]]:
 		w.quest_event(ev[0], ev[1])
 	var block := Loot.make_frozen("lancet", 5, 0.0, "normal")
 	st.backpack.add(block)
@@ -70,11 +70,9 @@ func _ready() -> void:
 	await _shot("journal_quests")
 	j.set_cursor("list", "what_the_ice_keeps")
 	j.select()
-	j.set_cursor("list", "fold:done")
-	j.select()
-	j.set_cursor("list", "the_quay_pot")
 	await _settle(4)
-	await _shot("journal_done_open")
+	await _shot("journal_pinned")
+	st.recipes_known.append_array(["kindle_up", "brighten"])
 	j.set_page("recipes")
 	st.forgings_known.append("banked_fire")
 	j.build_nodes()

@@ -51,7 +51,8 @@ the navmesh) are one line each in `AGENTS.md`; this is the detail and the code m
   word. Every line is a DRAFT placeholder until Tim writes it: never present one as final.
 - Save v7 (`CharacterState`): `quest_steps`, `chapter`, `act`, `story_items`, `lore_found`, `cards_seen`,
   `events_done`, `ui_folds`; v6 saves infer Act 1 from the flags (`QuestBook.infer_v6`).
-- A new hero in the Overworld gets Brannoc's kit from The Quay Pot instead of the start chest (`hero_is_new` sets
+- Act 1 opens with The Relief Sledge (owner 2026-12-02: the road first); a new hero gets the start chest's kit from the
+  relief sledge's wreck and Brannoc's Quay Pot talk instead of the chest (`hero_is_new` sets
   `chest_opened`); the M1 strip keeps its chest.
 - Quest marks and map markers: a person with a quest conversation waiting has the ember rune over their head
   (`Overworld._update_npc_marks`, a `QuestRune` Sprite3D). A step's `where` in the act file is its map marker

@@ -4,7 +4,7 @@ extends "res://tools/tests/test_base_m4a.gd"
 ## road's wrecked sledges, a waypoint touched, a town portal home, the mill (reach, the hound, the relight, Edda), the
 ## Barrow Door and the floors, the Kept Thane, the Gnawing Hall and Skarrow. Fights are not fought here (the fight tests do
 ## that): each foe falls at once, and the hero moves by travel and stairs. Every main step completes, in order, each
-## quest pays once, and a new hero gets Brannoc's kit instead of the start chest. Never saved. Run:
+## quest pays once, and a new hero finds the start chest's kit on the road (the relief sledge's coals) and from Brannoc. Never saved. Run:
 ##   godot --headless --audio-driver Dummy --fixed-fps 60 --path . res://tools/tests/test_act1.tscn
 ## timeout: 300
 
@@ -21,9 +21,9 @@ func run() -> void:
 	tp = w.talk
 	w.player.god = true
 	check(st.chest_opened and not w._places().any(func(p: Dictionary) -> bool: return p.kind == "chest"),
-		"a new hero is not offered the start chest: Brannoc gives its kit")
-	await _quay_pot()
+		"a new hero is not offered the start chest: the road and Brannoc give its kit")
 	await _relief_sledge()
+	await _quay_pot()
 	await _tallow_then_soot()
 	await _ice_keeps()
 	await _sledge_north()
@@ -65,36 +65,36 @@ func take(kind: String, id: String) -> Item:
 
 func _quay_pot() -> void:
 	await talk("brannoc")
-	check(step("the_quay_pot") == 1 and st.backpack.count() == 7, "Q1 The Quay Pot: Brannoc gives the pot's use, 4 Soot and 3 Rough Amber")
+	check(step("the_quay_pot") == 1 and st.backpack.items().filter(func(it: Item) -> bool: return it.id == "amber_rough").size() == 3,
+		"Q2 The Quay Pot: back from the road, Brannoc gives the pot's use and 3 Rough Amber")
 	w.menu.open_inventory("pot")
 	await frames(2)
 	var view := w.menu.inventory
-	check(step("the_quay_pot") == 2, "Q1: opening the pot")
+	check(step("the_quay_pot") == 2, "Q2: opening the pot")
 	for i in 3:
 		st.pot.add(take("cinder", "soot"))
 	view.stoke()
-	check(step("the_quay_pot") == 3 and st.recipes_known.has("kindle_up"), "Q1: 3 Soot stoked: Kindle Up (found by stoking)")
+	check(step("the_quay_pot") == 3 and st.recipes_known.has("kindle_up"), "Q2: 3 Soot stoked: Kindle Up (found by stoking)")
 	var news := GameData.text("msg_quest_step") % [GameData.text("quest_the_quay_pot"), GameData.text("quest_the_quay_pot_bright")]
-	check(w.menu.last_message == news or w.menu._queued.has(news), "Q1: the next step shows on the menu's own message line, over the pot (owner playtest)")
+	check(w.menu.last_message == news or w.menu._queued.has(news), "Q2: the next step shows on the menu's own message line, over the pot (owner playtest)")
 	var peat: Item = st.pot.items()[0]
 	st.pot.remove(peat)
 	st.backpack.add(peat)
 	for i in 3:
 		st.pot.add(take("gem", "amber_rough"))
 	view.stoke()
-	check(step("the_quay_pot") == 4, "Q1: 3 Rough Amber stoked: Brighten")
+	check(step("the_quay_pot") == 4, "Q2: 3 Rough Amber stoked: Brighten")
 	var cut: Item = st.pot.items()[0]
 	st.pot.remove(cut)
 	st.backpack.add(cut)
 	w.menu.close()
 	await frames(2)
 	await talk("brannoc")
-	check(QuestBook.is_done(st, "the_quay_pot") and st.backpack.items().any(func(it: Item) -> bool: return it.kind == "cinder" and it.id == "tallow"),
-		"Q1 done: Kindle Up and Brighten known, a Tallow given")
+	check(QuestBook.is_done(st, "the_quay_pot") and st.recipes_known.has("brighten"), "Q2 done: Kindle Up and Brighten known")
 
 func _relief_sledge() -> void:
 	await talk("tova")
-	check(step("the_relief_sledge") == 1, "Q2 The Relief Sledge: Tova's job")
+	check(step("the_relief_sledge") == 1, "Q1 The Relief Sledge: Tova's job")
 	st.find_waypoint("drift_road")
 	await w.travel_to("drift_road")
 	await frames(10)
@@ -107,17 +107,18 @@ func _relief_sledge() -> void:
 	var at := z.to_global(Vector3((sledge.at as Vector2).x, 0, (sledge.at as Vector2).y))
 	w.put_hero(w.crowd.ground(NavigationServer3D.map_get_closest_point(w.get_world_3d().navigation_map, at + Vector3(2.5, 0, 0))))
 	await frames(30)
-	check(step("the_relief_sledge") == 2, "Q2: a wrecked sledge on Drift Road")
+	check(step("the_relief_sledge") == 2 and st.backpack.items().filter(func(it: Item) -> bool: return it.id == "soot").size() == 4
+		and st.backpack.items().any(func(it: Item) -> bool: return it.id == "tallow"), "Q1: a wrecked sledge on Drift Road, and its coals (4 Soot, a Tallow)")
 	w.touch_waypoint("drift_road")
 	await frames(2)
-	check(step("the_relief_sledge") == 3, "Q2: the Drift Road waypoint touched")
+	check(step("the_relief_sledge") == 3, "Q1: the Drift Road waypoint touched")
 	w.put_hero(w.crowd.ground(NavigationServer3D.map_get_closest_point(w.get_world_3d().navigation_map, at + Vector3(4, 0, 4))))
 	await w.portal.open_here()
 	await frames(4)
-	check(w.current.zone_id == "saltwick" and step("the_relief_sledge") == 4, "Q2: a town portal home")
+	check(w.current.zone_id == "saltwick" and step("the_relief_sledge") == 4, "Q1: a town portal home")
 	var stat0 := st.stat_points
 	await talk("tova")
-	check(QuestBook.is_done(st, "the_relief_sledge") and st.stat_points == stat0 + 2, "Q2 done: 2 stat points")
+	check(QuestBook.is_done(st, "the_relief_sledge") and st.stat_points == stat0 + 2, "Q1 done: 2 stat points")
 
 func _tallow_then_soot() -> void:
 	var gold_start := st.gold
@@ -127,7 +128,7 @@ func _tallow_then_soot() -> void:
 		if it.id == "gutting_lancet" and it.sockets == 2:
 			lancet = it
 	check(step("tallow_then_soot") == 1 and lancet != null and st.gold == gold_start,
-		"Q4 Tallow, Then Soot: Brannoc gives his 2-socket lancet (a new hero has no gold to buy it)")
+		"Q3 Tallow, Then Soot: Brannoc gives his 2-socket lancet at once")
 	w.menu.open_inventory("pot")
 	await frames(2)
 	var view := w.menu.inventory
@@ -135,26 +136,26 @@ func _tallow_then_soot() -> void:
 	view._insert(lancet)
 	view.held = take("cinder", "soot")
 	view._insert(lancet)
-	check(lancet.forging == "banked_fire" and step("tallow_then_soot") == 2, "Q4: Tallow then Soot: Banked Fire")
+	check(lancet.forging == "banked_fire" and step("tallow_then_soot") == 2, "Q3: Tallow then Soot: Banked Fire")
 	w.menu.close()
 	await frames(2)
 	await talk("brannoc")
-	check(QuestBook.is_done(st, "tallow_then_soot"), "Q4 done with Brannoc")
+	check(QuestBook.is_done(st, "tallow_then_soot"), "Q3 done with Brannoc")
 
 func _ice_keeps() -> void:
-	check(not QuestBook.is_active(st, "what_the_ice_keeps"), "Q3 What the Ice Keeps waits for a block (or Blackpine)")
+	check(not QuestBook.is_active(st, "what_the_ice_keeps"), "Q4 What the Ice Keeps waits for a block (or Blackpine)")
 	var block := Loot.make_frozen("lancet", 5, 0.0, "normal")
 	var e := w.ground.drop(block, 0, w.player.global_position + Vector3(0.5, 0, 0), false, true)
 	w.pick_up(e)
 	await frames(2)
-	check(step("what_the_ice_keeps") == 1, "Q3: picking up a Frozen block starts it")
+	check(step("what_the_ice_keeps") == 1, "Q4: picking up a Frozen block starts it")
 	w.open_keeper("brannoc")
 	await frames(2)
 	var view := w.menu.inventory
 	st.gold = 1000
 	var tinder: Item = w.vendor.stock.items().filter(func(it: Item) -> bool: return it.kind == "tinder")[0]
 	view.buy(tinder)
-	check(step("what_the_ice_keeps") == 2, "Q3: Tinder bought")
+	check(step("what_the_ice_keeps") == 2, "Q4: Tinder bought")
 	view.cycle_side(view.sides.find("pot") - view.sides.find(view.side))
 	st.pot.clear()
 	st.pot.add(take("frozen", block.id))
@@ -162,7 +163,7 @@ func _ice_keeps() -> void:
 	view.stoke()
 	w.menu.close()
 	await frames(2)
-	check(QuestBook.is_done(st, "what_the_ice_keeps") and st.recipes_known.has("thaw"), "Q3 done: thawed in the pot")
+	check(QuestBook.is_done(st, "what_the_ice_keeps") and st.recipes_known.has("thaw"), "Q4 done: thawed in the pot")
 
 func _sledge_north() -> void:
 	st.find_waypoint("frostgate_mill")

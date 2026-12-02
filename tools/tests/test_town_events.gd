@@ -51,7 +51,8 @@ func _people(w: Overworld) -> void:
 	for kind: String in ["brannoc", "tova", "hessa", "stash", "fire"]:
 		var m := w.current.place(kind.capitalize())
 		check(m != null and reachable(w, w.current.start_point(), m.global_position + (Vector3(0, 0, 2.2) if kind == "fire" else Vector3.ZERO)), "%s stands in Saltwick Hold, reachable" % kind)
-	# Tova.
+	# Tova. A new hero's first talk with her is The Relief Sledge's; step past it to reach her menu.
+	w.quest_event("talk", ["tova"])
 	w.player.life = 10.0
 	w.put_hero(w.current.place("Tova").global_position + Vector3(0, 0, -1.5))
 	await frames(2)

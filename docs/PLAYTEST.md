@@ -13,20 +13,22 @@ rewrite (`strings/talk_en.json`). No voices are recorded yet, so the panel is si
 tools/play.sh road -- fresh
 ```
 
-1. **A new hero.** There is no start chest now: Brannoc has an ember rune over his head (a placeholder until the Art
-   Director's), and the corner map marks him with it. Talk to him (A, F or a
-   click). His conversation plays first, page by page (A or a click turns the page, B closes); then his greeting over
-   Talk, Trade and Leave. The tracker under the corner map says what to do next, and fades after 10 seconds (the map
-   button brings it back).
-2. **The Quay Pot.** Open the pot, stoke 3 Soot, then 3 Rough Amber, and show Brannoc. Before you stoke Kindle Up the
-   "Stoke gives" line says "Stoke to find out" instead of naming the result. Open the recipe book (View / Back or R): two
-   groups, Hearth-Pot and Forgings; X on a group's header (or a click) folds it.
+1. **A new hero, the road first.** There is no start chest now: Tova has an ember rune over her head (a placeholder
+   until the Art Director's), and the corner map marks her with it. Talk to her (A, F or a click). Her conversation
+   plays first, page by page (A or a click turns the page, B closes); then her greeting over Talk, her service and
+   Leave. The tracker under the corner map says what to do next, and fades after 10 seconds (the map button brings it
+   back). The Relief Sledge: the wrecked sledges on Drift Road (their coals: 4 Soot and a Tallow), the Whale Strand
+   waystone, a town portal home, and Tova.
+2. **The Quay Pot, then the lancet.** Brannoc has the rune now: he adds 3 Rough Amber and teaches the pot. Open it,
+   stoke 3 Soot, then 3 Rough Amber, and show him; the step news shows on the menu's line, over the pot. Before you
+   stoke Kindle Up the "Stoke gives" line says "Stoke to find out". Open the recipe book (View / Back or R): two groups,
+   Hearth-Pot and Forgings; X on a group's header (or a click) folds it. Straight after, Brannoc gives his 2-socket
+   lancet: socket Tallow, then the last Soot (Banked Fire needs level 4).
 3. **The Journal** (J, or Start then RB to its tab). Quests: the running ones, each with the steps you have reached;
    A on one tracks it (the tracker and the map marker follow; A again stops). "Done" unfolds the finished ones. LT / RT
    (or a click) turns to Recipes and Lore. When a step is in another zone, the map's rune sits on the edge or stair that
    leads there ("the way on").
-4. **Play on** to Skarrow, following the tracker and the map's rune: Tova's relief sledge (the wrecked sledges on Drift Road, the Whale
-   Strand waystone, a town portal home), then Brannoc's lancet (he gives it; Tallow then Soot), the first Frozen block (Hessa's line), the
+4. **Play on** to Skarrow, following the tracker and the map's rune: the first Frozen block (Hessa's line), the
    mill and Edda, the Barrows' third floor and the Kept Thane, the Gnawing Hall and back to Tova.
 
 Your main save (`tools/play.sh world`) moves to save version 7: its quests are worked out from what you have done (the

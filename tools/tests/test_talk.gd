@@ -46,12 +46,17 @@ func run() -> void:
 	w = await make_world()
 	var st := w.player.state
 	var tp := w.talk
+	# The Relief Sledge done (owner 2026-12-02: the road first), so Brannoc's Quay Pot conversation waits.
+	for ev: Array in [["talk", ["tova"]], ["near", ["sledge"]], ["waypoint", ["drift_road"]], ["portal", ["town"]], ["talk", ["tova"]]]:
+		w.quest_event(ev[0], ev[1])
+	await frames(2)
+	var pack0 := st.backpack.count()
 	var sign := (w.npcs.brannoc as Node3D).get_node("Sign") as Label3D
 	var rune := func(kind: String) -> bool:
 		var r := (w.npcs[kind] as Node3D).get_node_or_null("QuestRune") as Sprite3D
 		return r != null and r.visible
 	check(rune.call("brannoc") and not rune.call("tova"),
-		"a new hero: the ember mark over Brannoc (The Quay Pot), none over Tova")
+		"back from the road: the ember mark over Brannoc (The Quay Pot), none over Tova")
 	check(w.tracker.title == "The Quay Pot" and w.tracker.line == GameData.text("quest_the_quay_pot_talk") and w.tracker.visible_now(),
 		"the tracker shows The Quay Pot's first step: '%s'" % w.tracker.line)
 	# --- Brannoc's quest conversation, on the pad ---
@@ -67,13 +72,12 @@ func run() -> void:
 	check(tp.voice_log.back() == "brannoc_qp_1" and not tp.voice.playing, "no recorded voice yet: the page is silent")
 	await pad("A")
 	check(tp.page == 1 and tp.current_line() == "hero_qp_1" and tp.speaker_name("hero_qp_1") == "The Leechwright", "A: the next page; the hero speaks his own line")
-	var soot0 := st.backpack.items().size()
 	await pad("A")
 	await pad("A")
-	check(tp.page == 3 and soot0 == 0, "(the kit comes when the conversation ends)")
+	check(tp.page == 3 and st.backpack.count() == pack0, "(the amber comes when the conversation ends)")
 	await pad("A")
-	check(tp.mode == "menu" and tp.is_open and QuestBook.step_index(st, "the_quay_pot") == 1 and st.backpack.count() == 7,
-		"past the last page: the step moves on, his kit is in the pack, and his menu shows")
+	check(tp.mode == "menu" and tp.is_open and QuestBook.step_index(st, "the_quay_pot") == 1 and st.backpack.count() == pack0 + 3,
+		"past the last page: the step moves on, his Rough Amber is in the pack, and his menu shows")
 	check(not rune.call("brannoc") and sign.text == GameData.text("npc_brannoc"), "and his mark goes (nothing waits now)")
 	check(tp.options == ["talk", "service", "leave"] and tp.pages_shown.back() == "brannoc_greet", "the menu: his greeting over Talk, Trade, Leave")
 	# --- Talk: Act 1's view, with the mouse ---
@@ -86,7 +90,7 @@ func run() -> void:
 	# --- Trade with A held: the shop opens, the A buys nothing ---
 	var gold0 := st.gold
 	st.gold = 100000
-	var pack0 := st.backpack.count()
+	pack0 = st.backpack.count()
 	await pad("down")
 	check(tp.cursor == 1, "d-pad down: Trade")
 	await button("A", true)

@@ -122,7 +122,7 @@ Each runs headless (`godot --headless --audio-driver Dummy --fixed-fps 60 --path
   it, a talk is never skipped and counts only when current, flags caught up, once per character), what quests give and
   pay (a full backpack spills), the points and the XP carved from the events line, Brannoc giving the lancet, save v7's round trip
 - `tools/tests/test_saves_v7.tscn` (M4f): save version 7: the v6 fixtures (`save_v6_*.json`, one per Shipped flag case)
-  infer Act 1's progress and pay only points; the old chest marks Brannoc's kit given; the world loads a migrated hero
+  infer Act 1's progress and pay only points; the old chest marks its kit (the wreck's coals, Brannoc's amber) given; the world loads a migrated hero
   with his tracker and saves v7
 - `tools/tests/test_talk.tscn` (M4f): the talk panel on the pad and the mouse: the quest conversation first (name, words,
   pages, DRAFT tag, the hero's lines), the menu (greeting, Talk with Act 1's view, the service, Leave), the voice slot

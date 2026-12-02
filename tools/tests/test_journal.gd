@@ -1,8 +1,8 @@
 extends "res://tools/tests/test_base_m4a.gd"
 ## M4f leftovers (QUESTS_PLAN §7, slice Q-5): the Journal tab, the map marker and the ember rune over people's heads.
-## - The rune: UiSkin's ember_rune slot (a placeholder drawn in code), over Brannoc for a new hero and over nobody else;
-##   it goes when his talk is done and comes back over Tova when hers waits.
-## - The map marker: the tracked step's place in this zone (Brannoc), nothing for a step done in a screen (the pot), the
+## - The rune: UiSkin's ember_rune slot (a placeholder drawn in code), over Tova for a new hero (the road first) and over nobody
+##   else; it goes when her talk is done and moves to Brannoc when The Quay Pot waits.
+## - The map marker: the tracked step's place in this zone (Tova, Brannoc), nothing for a step done in a screen (the pot), the
 ##   way out towards another zone (Saltwick's gate for Drift Road's sledges), drawn on the corner map (on its rim when
 ##   far) and on the full map; the walk between zones through edges and stairs (next_zone).
 ## - The Journal: J opens it (and closes it), the running quests with the step reached (never the steps ahead), A pins a
@@ -65,41 +65,31 @@ func run() -> void:
 	var img := UiSkin.placeholder("ember_rune")
 	check(img.get_size() == Vector2i(64, 96) and img.get_pixel(32, 48).a > 0.9 and img.get_pixel(1, 1).a < 0.05,
 		"the ember rune: a 64 x 96 slot, solid on its stave, clear at its corners (a PNG in assets/ui/ replaces it)")
-	check(rune("brannoc") and not rune("tova") and not rune("hessa"), "a new hero: the ember rune over Brannoc only")
-	var sign := (w.npcs.brannoc as Node3D).get_node("Sign") as Label3D
-	check(sign.text == GameData.text("npc_brannoc"), "his name stays plain under the rune (no glyph in the text)")
-	# --- The map marker: his place, here ---
+	check(rune("tova") and not rune("brannoc") and not rune("hessa"), "a new hero: the ember rune over Tova only (the road first)")
+	var sign := (w.npcs.tova as Node3D).get_node("Sign") as Label3D
+	check(sign.text == GameData.text("npc_tova"), "her name stays plain under the rune (no glyph in the text)")
+	# --- The map marker: her place, here ---
 	await frames(2)
 	var m := w.quest_marker()
+	var tp := w.current.place("Tova").global_position
 	var bp := w.current.place("Brannoc").global_position
-	check(not m.is_empty() and m.here and m.quest == "the_quay_pot" and (m.pos as Vector3).distance_to(bp) < 0.1, "the map marker: Brannoc, in Saltwick")
-	check(not w.world_map.last_mark.is_empty() and w.world_map.last_mark.quest == "the_quay_pot", "the corner map draws it")
+	check(not m.is_empty() and m.here and m.quest == "the_relief_sledge" and (m.pos as Vector3).distance_to(tp) < 0.1, "the map marker: Tova, in Saltwick")
+	check(not w.world_map.last_mark.is_empty() and w.world_map.last_mark.quest == "the_relief_sledge", "the corner map draws it")
 	w.world_map.set_full(true)
 	await frames(2)
 	check(w.world_map.last_mark.get("here", false) and not w.world_map.last_mark.on_rim, "the full map draws it, on the map")
 	w.world_map.set_full(false)
 	await frames(2)
-	# --- His talk done: a step in a screen has no marker, and the rune goes ---
-	w.quest_event("talk", ["brannoc"])
-	await frames(2)
-	check(QuestBook.step_index(st, "the_quay_pot") == 1 and w.quest_marker().is_empty(), "opening the pot: no map marker (a step done in a screen)")
-	check(not rune("brannoc"), "the rune over Brannoc goes once nothing waits")
-	for ev: Array in [["open_panel", ["pot"]], ["stoke", ["kindle_up"]], ["stoke", ["brighten"]]]:
-		w.quest_event(ev[0], ev[1])
-	await frames(2)
-	check(rune("brannoc") and QuestBook.step_index(st, "the_quay_pot") == 4, "back to Brannoc: the rune is over him again")
-	w.quest_event("talk", ["brannoc"])
-	await frames(2)
-	check(QuestBook.is_done(st, "the_quay_pot") and rune("tova") and not rune("brannoc"), "Q1 done: the rune over Tova (The Relief Sledge); Brannoc's next waits for it")
+	# --- Her job taken: the way out towards another zone, and her rune goes ---
 	w.quest_event("talk", ["tova"])
 	await frames(2)
-	# --- The way out towards another zone ---
 	m = w.quest_marker()
 	var gate: Vector3 = Vector3.INF
 	for e in w.current.edge_markers():
 		if str(e.get_meta("to")) == "drift_road":
 			gate = e.global_position
 	check(not m.is_empty() and not m.here and (m.pos as Vector3).distance_to(gate) < 0.1, "Drift Road's sledges, from Saltwick: the marker on the gate (the way on)")
+	check(not rune("tova"), "the rune over Tova goes once nothing waits")
 	await frames(2)
 	check(w.world_map.last_mark.get("on_rim", false) or Rect2(Vector2.ZERO, WorldMap.MINI).has_point(w.world_map.last_mark.get("screen", Vector2(-1, -1))),
 		"the corner map draws it (on its rim when it is far)")
@@ -112,8 +102,7 @@ func run() -> void:
 		"J opens the Journal on its Quests page (it pauses)")
 	await frames(2)
 	var keys := j.entries().map(func(e: Dictionary) -> String: return str(e.key))
-	check(keys.has("the_relief_sledge") and keys.has("fold:done") and not keys.has("the_quay_pot"),
-		"the running quests are listed; the done one is under the fold")
+	check(keys.has("the_relief_sledge") and not keys.has("fold:done") and not keys.has("the_quay_pot"), "the running quest is listed (nothing done yet, no fold)")
 	j.set_cursor("list", "the_relief_sledge")
 	await frames(2)
 	var shown := " | ".join(j.detail_lines)
@@ -140,6 +129,30 @@ func run() -> void:
 	j.select()
 	await frames(2)
 	check(st.tracked == "" and QuestBook.tracked(st) == "the_relief_sledge", "A again unpins it")
+	w.menu.close()
+	await frames(2)
+	# --- Back from the road: Tova, then Brannoc's pot ---
+	for ev: Array in [["near", ["sledge"]], ["waypoint", ["drift_road"]], ["portal", ["town"]]]:
+		w.quest_event(ev[0], ev[1])
+	await frames(2)
+	check(rune("tova") and QuestBook.step_index(st, "the_relief_sledge") == 4, "back in town: the rune is over Tova again")
+	w.quest_event("talk", ["tova"])
+	await frames(2)
+	m = w.quest_marker()
+	check(QuestBook.is_done(st, "the_relief_sledge") and rune("brannoc") and not rune("tova") and m.get("quest", "") == "the_quay_pot" and (m.pos as Vector3).distance_to(bp) < 0.1,
+		"The Relief Sledge done: the rune and the marker on Brannoc (The Quay Pot)")
+	w.quest_event("talk", ["brannoc"])
+	await frames(2)
+	check(QuestBook.step_index(st, "the_quay_pot") == 1 and w.quest_marker().is_empty() and not rune("brannoc"), "opening the pot: no map marker (a step done in a screen), no rune")
+	for ev: Array in [["open_panel", ["pot"]], ["stoke", ["kindle_up"]], ["stoke", ["brighten"]]]:
+		w.quest_event(ev[0], ev[1])
+	await frames(2)
+	check(rune("brannoc") and QuestBook.step_index(st, "the_quay_pot") == 4, "back to Brannoc: the rune is over him again")
+	w.quest_event("talk", ["brannoc"])
+	await frames(2)
+	check(QuestBook.is_done(st, "the_quay_pot") and QuestBook.is_active(st, "tallow_then_soot") and rune("brannoc"), "The Quay Pot done: Tallow, Then Soot waits with him at once")
+	await key_action("journal")
+	await frames(2)
 	# --- The done fold ---
 	j.set_cursor("list", "fold:done")
 	j.select()
@@ -178,7 +191,7 @@ func run() -> void:
 	w.menu.open(GameMenu.TAB_SKILLS)
 	await frames(2)
 	await pad("RB")
-	check(w.menu.tabs.current_tab == GameMenu.TAB_JOURNAL and j.active and j.cursor.get("key") == "the_relief_sledge",
+	check(w.menu.tabs.current_tab == GameMenu.TAB_JOURNAL and j.active and j.cursor.get("key") == "tallow_then_soot",
 		"pad: RB from Skills is the Journal, the cursor on the first running quest")
 	await pad("down")
 	check(j.cursor.get("key") == "what_the_ice_keeps", "pad: the d-pad moves down the list (%s)" % j.cursor.get("key"))
