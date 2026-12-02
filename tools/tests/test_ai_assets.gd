@@ -1,8 +1,8 @@
 extends "res://tools/tests/test_base_m4a.gd"
 ## M4a's AI-made files (the owner's Gemini images, assets/art/ai/, every one logged in assets/AI_ASSETS.md and
 ## assets/CREDITS.md): each loads at the size the game uses; the icon switch (Tuning.ai_icons, Options) works both ways
-## and falls back to the pipeline's icon; the near-black inner hood stays dark (the porcelain face texture, mask_face.png,
-## is retired with the porcelain mask); the beaked mask (the owner's Meshy model) wears its texture with the self-light following it, and its coal breathes; the wool detail on the mantle leaves the tint slots working; the ward banner prop stands on the
+## and falls back to the pipeline's icon; the Meshy hero (2026-12-02) has no inner hood or mantle slot (the porcelain face texture, mask_face.png,
+## is retired with the porcelain mask); the beaked mask (the owner's Meshy model) wears its texture with the self-light following it, and its coal breathes; the tint slots work over the texture; the ward banner prop stands on the
 ## navmesh in Saltwick Hold without blocking it. M4e: each of the owner's Meshy props (assets/art/props/ai/, made by
 ## tools/art/build_ai_props.py) loads, stays inside its triangle budget, matches its manifest and has its AI_ASSETS row;
 ## M4e town dressing: every one of them is set down somewhere (the layouts' ai_props, the great hearth at the mill's fire,
@@ -122,22 +122,14 @@ func _hero(w: Overworld) -> void:
 			var o := mask.get_surface_override_material(k) as ShaderMaterial
 			coal_ok = o != null and o.shader.resource_path.ends_with("mask_coal.gdshader") and float(o.get_shader_parameter("energy")) == Tuning.hero_coal_glow
 	check(coal_ok, "the breathing-coal in the beak glows with its slow breath (mask_coal.gdshader)")
-	var inner_dark := false
+	var slots := []
 	for mi: MeshInstance3D in hero.find_children("*", "MeshInstance3D", true, false):
 		for k in mi.mesh.get_surface_count():
 			var m := mi.mesh.surface_get_material(k)
-			if m and m.resource_name == "hood_inner":
-				var o := mi.get_surface_override_material(k) as StandardMaterial3D
-				inner_dark = o != null and o.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED and o.albedo_color.get_luminance() < 0.05
-	check(inner_dark, "the inner hood stays near-black and unlit")
-	var mantle_ok := false
-	for mi: MeshInstance3D in hero.find_children("*", "MeshInstance3D", true, false):
-		for k in mi.mesh.get_surface_count():
-			var m := mi.mesh.surface_get_material(k)
-			if m and m.resource_name == "mantle":
-				var o := mi.get_surface_override_material(k) as StandardMaterial3D
-				mantle_ok = o != null and o.albedo_texture != null and o.albedo_texture.resource_path.ends_with("cloth_wool.png")
-	check(mantle_ok, "the mantle carries the wool detail")
+			if m:
+				slots.append(m.resource_name)
+	check(not slots.has("hood_inner") and not slots.has("mantle"),
+		"the owner's Meshy hero carries his hood and fur mantle in his own texture (no inner hood or wool-detail mantle slot)")
 	# Tints still change only their own slot with the textures on.
 	var st := hero.state
 	var coat := st.new_item(Item.make_equip("quilted_coat", "rare", 5))

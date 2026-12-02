@@ -12,6 +12,7 @@ tools/art/test_pipeline.sh         # the pipeline script test: rebuild into scra
 | Step | Script | Data | Output |
 |---|---|---|---|
 | Import, dress, tint slots, sockets, retarget | `build_hero.py` | `hero.json`, `bonemaps/ual_to_ubc.json` | `assets/art/hero/leechwright.glb`, `landmarks.json` |
+| The owner's Meshy hero (while `hero.json` "body" is "meshy", 2026-12-02): rename to UBC bones, re-rest A-pose to T-pose, decimate, tint slots, sockets, retarget | `build_hero_meshy.py` (called by `build_hero.py`) | `hero.json` "meshy", `RIMEBLOOD_DOWNLOADS/meshy/hero_rigged.glb`, the UBC body (its rest pose only) | `assets/art/hero/leechwright.glb`, `gait.json`, `landmarks.json` |
 | Gear models (in socket space) | `build_gear.py` | `gear.json` | `assets/art/gear/<base id>.glb` |
 | The Sledge-Hound | `build_hound.py` | `hound.json`, `bonemaps/wolf_to_hound.json` | `assets/art/hound/sledge_hound.glb` |
 | Item icons | `render_icons.py` | `gear.json` (`icons`) | `assets/art/icons/<base id>.png` |

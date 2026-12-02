@@ -134,9 +134,11 @@ func _ready() -> void:
 	dodge_charges = Tuning.dodge_charges
 	refill()
 
-## The M3 Leechwright (tools/art/build_hero.py) brings its own hood, mask (variant A, one rigid mesh on the head
-## bone), mantle and coat; the inner hood is made near-black and unlit here, so the mask reads under any light
-## (ART_DIRECTION, "Leechwright, masked"). A model without a mask (a stand-in) gets the M1 grey-box dressing.
+## The pipeline's Leechwright (tools/art/build_hero.py; since 2026-12-02 the owner's whole Meshy model, its head the
+## "Mask" mesh) brings its own hood, mask and coat; its slots get the game's materials here (hero_override: the mask's
+## faint self-light, the coal, and on the old dressed body the near-black inner hood and the wool mantle), so the mask
+## reads under any light (ART_DIRECTION, "Leechwright, masked"). A model without a mask (a stand-in) gets the M1
+## grey-box dressing.
 func _dress_model() -> void:
 	var meshes := _model.find_children("*", "MeshInstance3D")
 	var has_mask := false

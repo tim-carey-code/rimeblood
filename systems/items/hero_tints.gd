@@ -60,3 +60,33 @@ static func material(equip_slot: String, tier: int, quality: String) -> Standard
 		m.rim_tint = 0.8
 	_cache[key] = m
 	return m
+
+## The tint over a textured body (the owner's Meshy hero, 2026-12-02): the model's own material with its texture kept,
+## multiplied by the tint relative to the plain first-tier colour (so plain Homespun leaves the texture as it is and a
+## Rare dye or a later tier shifts it), with the tier's metal and the set or unique trim. Cached per source material.
+static func textured_material(src: StandardMaterial3D, equip_slot: String, tier: int, quality: String) -> StandardMaterial3D:
+	var key := "tex/%d/%s/%d/%s" % [src.get_instance_id(), equip_slot, tier, quality]
+	if _cache.has(key):
+		return _cache[key]
+	var flat := material(equip_slot, tier, quality)
+	var m := src.duplicate() as StandardMaterial3D
+	m.resource_name = "tint_" + key.replace("/", "_")
+	m.albedo_color = src.albedo_color * tint_factor(equip_slot, tier, quality)
+	m.metallic = flat.metallic
+	m.roughness = flat.roughness
+	m.emission_enabled = flat.emission_enabled
+	m.emission = flat.emission
+	m.emission_energy_multiplier = flat.emission_energy_multiplier
+	m.rim_enabled = flat.rim_enabled
+	m.rim = flat.rim
+	m.rim_tint = flat.rim_tint
+	_cache[key] = m
+	return m
+
+## The multiplier a tint lays over a texture: the slot's colour over its plain first-tier colour, per channel
+## (clamped to 0.25 .. 1.75 so a texture never goes black or blows out).
+static func tint_factor(equip_slot: String, tier: int, quality: String) -> Color:
+	var c := colour(equip_slot, tier, quality)
+	var base := colour(equip_slot, 0, "plain")
+	var f := func(a: float, b: float) -> float: return clampf(a / maxf(b, 0.02), 0.25, 1.75)
+	return Color(f.call(c.r, base.r), f.call(c.g, base.g), f.call(c.b, base.b))

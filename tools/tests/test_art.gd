@@ -113,7 +113,7 @@ func _hero_model() -> void:
 	var sr := sk.get_bone_global_rest(sk.find_bone("socket_hand_r")).origin
 	check(hr.distance_to(sr) > 0.04 and hr.distance_to(sr) < 0.16, "the right-hand socket sits in the palm (%.3f m from the wrist)" % hr.distance_to(sr))
 	var sh := sk.get_bone_global_rest(sk.find_bone("socket_head")).origin
-	check(sh.y > 1.75 and sh.y < 1.95, "the head socket is at the crown (%.2f m)" % sh.y)
+	check(sh.y > 2.15 and sh.y < 2.4, "the head socket is at the crown of the 2.25 m hero (%.2f m)" % sh.y)
 	var fwd := sk.get_bone_global_rest(sk.find_bone("socket_hand_r")).basis.y.normalized()
 	check(fwd.z > 0.8, "a blade on the right-hand socket points forward from the fist in the rest pose (y axis %s)" % str(fwd))
 	var motion := _clip_motion(ap, sk)
@@ -127,8 +127,8 @@ func _hero_model() -> void:
 	var mask := root.find_children("Mask", "MeshInstance3D", true, false)
 	check(mask.size() == 1, "the mask is one mesh")
 	var mats := _surface_materials(root)
-	check(mats.get("Mask", []) == ["mask", "mask_coal"] and mats.get("Hood", []) == ["hood_outer", "hood_inner"],
-		"the mask has its textured metal and its coal; the hood its outer and inner")
+	check(mats.get("Mask", []) == ["mask", "mask_coal"] and mats.get("Body", []) == ["coat", "gloves", "boots", "belt", "hood"],
+		"the mask (the owner's Meshy model) has its textured metal and its coal; the body the four tint slots and the hood")
 	var mm := (mask[0] as MeshInstance3D).mesh
 	var metal: StandardMaterial3D = mm.surface_get_material(0)
 	check(metal and metal.albedo_texture != null and not metal.emission_enabled,
@@ -136,10 +136,16 @@ func _hero_model() -> void:
 	var tris := 0
 	for k in mm.get_surface_count():
 		tris += (mm.surface_get_array_index_len(k) if mm.surface_get_array_index_len(k) > 0 else mm.surface_get_array_len(k)) / 3
-	check(tris > 3000 and tris < 8000, "the mask is cut to its budget (%d triangles)" % tris)
+	check(tris > 800 and tris < 4100, "the mask keeps its detail within its budget (%d triangles)" % tris)
+	var body_mesh := (root.find_children("Body", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh
+	var body_tris := 0
+	for k in body_mesh.get_surface_count():
+		body_tris += body_mesh.surface_get_array_index_len(k) / 3
+	check(body_tris + tris < 15100, "the whole hero is within its 15,000-triangle budget (%d)" % (body_tris + tris))
+	check(body_mesh.get_aabb().end.y > 2.15 and body_mesh.get_aabb().end.y < 2.35, "the hero stands 2.25 m to the hood's peak (%.2f m)" % body_mesh.get_aabb().end.y)
 	# sheet 13's beak: the mask reaches well forward of the face (the silhouette that reads from above)
 	var box := mm.get_aabb()
-	check(box.size.z > 0.22, "the beak stands out from the face (the mask is %.2f m deep)" % box.size.z)
+	check(box.size.z > 0.3, "the beak stands out from the face (the mask is %.2f m deep)" % box.size.z)
 	var coal := mm.surface_get_material(1) as StandardMaterial3D
 	check(coal and coal.emission_enabled, "the breathing-coal in the beak carries its glow")
 	root.queue_free()
@@ -180,16 +186,15 @@ func _hero_in_game() -> void:
 	var st := hero.state
 	var gv := hero.gear_view
 	var sk := gv.skeleton()
-	check(sk != null and sk.find_bone("socket_hand_r") >= 0 and hero.model_scale == 1.0, "the square's hero is the M3 Leechwright (the pipeline's rig, scale 1)")
+	check(sk != null and sk.find_bone("socket_hand_r") >= 0 and hero.model_scale == 1.0, "the square's hero is the pipeline's Leechwright (the owner's Meshy hero, scale 1)")
 	var strip: Strip = load("res://scenes/main/strip.tscn").instantiate()
 	var arena: Node = load("res://scenes/main/arena.tscn").instantiate()
 	check((strip.get_node("Player") as Player).model_scene.resource_path == HERO and (arena.get_node("Player") as Player).model_scene.resource_path == HERO,
 		"the M1 strip and the M0 arena use it too (the Kenney stand-in is gone from every scene)")
 	strip.free()
 	arena.free()
-	var inner := gv.surfaces("hood_inner")
-	check(inner.size() == 1 and (inner[0][0] as MeshInstance3D).get_surface_override_material(inner[0][1]) == Player.hood_inner_material()
-		and Player.hood_inner_material().shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED, "the inner hood is near-black and unlit by material")
+	check(gv.surfaces("hood_inner").is_empty() and hero.find_children("Hood*", "MeshInstance3D", true, false).is_empty(),
+		"the Meshy hero wears his hood in his own mesh (no separate hood or inner hood)")
 	check(st.equipment.size() == 2 and st.backpack.count() == 8 and not sq.save_enabled,
 		"the gear kit: a plain coat worn with the lancet, 8 M3 items in the backpack, nothing saved")
 	for slot: String in ["body"]:
@@ -198,7 +203,7 @@ func _hero_in_game() -> void:
 		var ok := surf.size() > 0
 		for s: Array in surf:
 			var m := (s[0] as MeshInstance3D).get_surface_override_material(s[1]) as StandardMaterial3D
-			ok = ok and m != null and m.albedo_color.is_equal_approx(HeroTints.colour(slot, 0, it.quality))
+			ok = ok and m != null and m.albedo_color.is_equal_approx(_tinted(s, slot, it.quality)) and m.albedo_texture != null
 		check(ok, "the worn plain %s tints the model's %s slot (%d surfaces)" % [it.id, HeroTints.material_slot(slot), surf.size()])
 	var lancet: Node3D = gv.main_node
 	check(lancet != null and lancet.name == "Item_gutting_lancet" and lancet.get_parent() == gv.main_attachment
@@ -237,18 +242,16 @@ func _hero_in_game() -> void:
 	await frames(2)
 	check(not st.equipment.has("main_hand") and gv.main_node == null and gv.main_attachment.get_children().filter(func(c: Node) -> bool: return not c.is_queued_for_deletion()).is_empty(),
 		"right click on the doll takes the weapon off; the socket is empty")
-	# the helm
-	var hood_mesh: MeshInstance3D = hero.find_children("Hood", "MeshInstance3D", true, false)[0]
+	# the helm: worn and counted, but not drawn over the Meshy hero's own hood
 	var helm := _pack_item(st, "wool_hood", "plain")
 	await _right_click(view, InventoryView.PACK_ORIGIN + (Vector2(st.backpack.pos_of(helm)) + Vector2(0.5, 0.5)) * InventoryView.C)
 	await frames(2)
-	check(st.equipment.get("helm", null) == helm and gv.head_node != null and gv.head_node.name == "Item_wool_hood"
-		and gv.head_attachment.bone_name == "socket_head", "the Wool Hood goes on the head socket")
 	var mask: MeshInstance3D = hero.find_children("Mask", "MeshInstance3D", true, false)[0]
-	check(not hood_mesh.visible and mask.visible, "the helm replaces the hero's own hood; the mask stays visible")
+	check(st.equipment.get("helm", null) == helm and not gv.wears_helm_model() and gv.head_node == null and mask.visible,
+		"the Wool Hood is worn, but no helm model sits over the hero's own hood; his hood and mask stay")
 	await _right_click(view, InventoryView.doll_rect("helm").get_center())
 	await frames(2)
-	check(not st.equipment.has("helm") and gv.head_node == null and hood_mesh.visible, "taken off: the helm is gone and his own hood is back")
+	check(not st.equipment.has("helm") and gv.head_node == null and mask.visible, "taken off: nothing changes on the model")
 	# the armour tints: plain, magic, rare
 	var cols := []
 	for q: String in ["magic", "rare"]:
@@ -263,8 +266,8 @@ func _hero_in_game() -> void:
 				changed.append(k)
 		var surf := gv.surfaces("coat")
 		var m := (surf[0][0] as MeshInstance3D).get_surface_override_material(surf[0][1]) as StandardMaterial3D
-		check(st.equipment.get("body", null) == coat and m.albedo_color.is_equal_approx(HeroTints.colour("body", 0, q)),
-			"the %s Quilted Coat tints the coat (%s)" % [q.capitalize(), m.albedo_color.to_html(false)])
+		check(st.equipment.get("body", null) == coat and m.albedo_color.is_equal_approx(_tinted(surf[0], "body", q)) and m.albedo_texture != null,
+			"the %s Quilted Coat tints the coat over its texture (%s)" % [q.capitalize(), m.albedo_color.to_html(false)])
 		check(changed.size() > 0 and changed.all(func(k: String) -> bool: return k.ends_with("/coat")), "only the coat surfaces changed (%s)" % ", ".join(changed))
 	for q: String in ["plain", "magic", "rare"]:
 		cols.append(HeroTints.colour("body", 0, q))
@@ -318,6 +321,13 @@ func _hero_in_game() -> void:
 	check(on_layer and gv.main_node != null, "every mesh of the hero and his gear is on the hero-only light layer (M2's hero lights)")
 	sq.queue_free()
 	await frames(2)
+
+## The colour a first-tier tint gives a surface: over its texture (the Meshy hero) or flat.
+func _tinted(s: Array, slot: String, q: String) -> Color:
+	var own := (s[0] as MeshInstance3D).mesh.surface_get_material(int(s[1])) as StandardMaterial3D
+	if own and own.albedo_texture:
+		return own.albedo_color * HeroTints.tint_factor(slot, 0, q)
+	return HeroTints.colour(slot, 0, q)
 
 func _pack_item(st: CharacterState, base: String, q: String) -> Item:
 	for it: Item in st.backpack.items():
@@ -464,7 +474,8 @@ func _footsteps() -> void:
 			var foot_at: Vector3 = plants[k][2]
 			var print_at: Vector3 = prints[k][2] if k < prints.size() else Vector3.INF
 			under = under and Vector2(print_at.x - foot_at.x, print_at.z - foot_at.z).length() < 0.06
-			under = under and foot_at.y - hero.global_position.y < 0.25
+			# the first plant can fall inside the 0.15 s blend from the last clip (the foot still coming down)
+			under = under and (k == 0 or foot_at.y - hero.global_position.y < 0.25)
 			if k > 0:
 				alternate = alternate and plants[k][1] != plants[k - 1][1]
 		check(under and alternate, "%s: each print lands under the foot that planted (that foot low, at the ground), left and right in turn" % clip)
