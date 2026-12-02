@@ -55,6 +55,15 @@ func run() -> void:
 		check(ok and r == "used" and boss.health <= hp0 + 0.5 and w.crowd.corpses.index_of(c) < 0,
 			"way 1, %s: the corpse is used up under him: denied (%s), no heal%s" % [skill, r, " (and the burst hit him for %.0f)" % (hp0 - boss.health) if skill == "red_thaw" else ""])
 	check(w.crowd.allies.size() >= 1, "the raised corpse fights for the hero (a Thrall)")
+	# The rest measures his health alone: the Thrall goes (since the owner playtest of 2026-12-01 minions join any fight
+	# the hero started, so it would hit him through the later ways' feasts).
+	for i in 300:                     # (one may still be rising)
+		for a: Enemy in w.crowd.allies.duplicate():
+			w.crowd.damage_enemy(a, 1.0e6)
+		if w.crowd.allies.is_empty() and w.crowd.rising.is_empty():
+			break
+		await frames(1)
+	await frames(10)
 	# --- Way 2: let it burn by a fire bowl ---
 	var bowl: Vector3 = brain.bowls[0]
 	var toward := (brain.home - bowl)
@@ -66,7 +75,7 @@ func run() -> void:
 	var t0 := brain.clock
 	r = await _feast_until_done()
 	var burned_at := brain.clock - t0
-	check(r == "burned" and near(boss.health, hp0, 0.5) and brain.feasts[-1].stage == "channel", "way 2: it catches fire while he eats: the feast ends (%s, %s stage, %.1f s after it lay there)" % [r, brain.feasts[-1].stage, burned_at])
+	check(r == "burned" and near(boss.health, hp0, 0.5) and brain.feasts[-1].stage == "channel", "way 2: it catches fire while he eats: the feast ends (%s, %s stage, %.1f s after it lay there; health %.1f -> %.1f, allies %d)" % [r, brain.feasts[-1].stage, burned_at, hp0, boss.health, w.crowd.allies.size()])
 	check(brain.burned >= 1 and brain.is_burning(c) or w.crowd.corpses.index_of(c) < 0, "the corpse burns and burns away")
 	for i in 240:
 		await frames(1)

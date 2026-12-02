@@ -37,7 +37,7 @@ M4 is split into four stages; the stage plan is `/home/tim/.local/share/openclaw
 ## Assets
 - CC0 only (Kenney, KayKit, Quaternius), from the author's official page over plain HTTP, with no sign-ups or purchases. Each file gets a checksummed row in `assets/CREDITS.md` and its licence file beside it. Archives go in `/home/tim/.local/share/openclaw/rimeblood/downloads/` and are never committed.
 - **Blocked downloads** (Google Drive quota, 403s): don't hunt for mirrors. Report the exact page so the owner can download it, and continue with what's on disk.
-- AI-made art is allowed only for textures, icons and one prop (owner, plan #28), each logged in `assets/AI_ASSETS.md`. No AI 3D tools. The owner is making five images in Gemini; if `~/Downloads/rimeblood-ai/` exists when you finish, report it, but don't wire the images in.
+- AI-made art is allowed only for textures, icons and one prop (owner, plan #28), each logged in `assets/AI_ASSETS.md`. No AI 3D tools. The owner is making five images in Gemini; if `~/.local/share/rimeblood-agents/ai-originals/` exists when you finish, report it, but don't wire the images in.
 - No Mixamo work in M4a.
 - Never modify `~/Downloads/`; copy from it.
 

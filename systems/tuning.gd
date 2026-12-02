@@ -201,6 +201,8 @@ var thrall_follow := 6.0
 var thrall_leash := 20.0
 var thrall_teleport := 30.0
 var thrall_engage := 15.0
+var thrall_catchup := 1.15         ## following the hero (no foe), a minion walks at least this times the hero's speed (owner
+                                   ## playtest 2026-12-01: Thralls at 6.0 m/s and Wailers at 5.0 fell behind a 6.5 m/s hero)
 var corpse_cap := 40               ## plan §7: oldest fades first
 
 # --- Crowd LOD (trick b). Every N frames, by distance band and visibility. ---

@@ -79,15 +79,32 @@ func run() -> void:
 	check(not w.portal.channelling() and w.portal.last_refusal == "msg_portal_in_town" and not w.portal.is_open(), "in Saltwick the portal is refused (already in town)")
 	# Out on the Drift Road: hold 2 s, the portal opens and takes you to town.
 	st.find_waypoint("drift_road")
+	check(w.portal_tips == 0 and not st.tips_seen.has("town_portal"), "in town the portal tip has not shown")
 	await w.travel_to("drift_road")
 	await settle()
 	var spot := await quiet_spot(12.0)
+	w.hud._msg_t = 0.0                # (the zone's name and the waypoint's hint hold the line first)
+	await frames(3)
+	check(w.portal_tips == 1 and w.hud.message_label.text == GameData.text("tip_town_portal") % "D-up",
+		"out of town, a new hero is told how to open a portal (owner playtest 2026-12-01): %s" % w.hud.message_label.text)
+	var full := Item.make_equip("wool_hood", "plain", 1)
+	while st.backpack.add(Item.make_equip("wool_hood", "plain", 1)):
+		pass
+	var heap := w.ground.drop(full, 0, w.player.global_position)
+	w.hud._msg_t = 0.0
+	check(not w.pick_up(heap) and w.hud.message_label.text == GameData.text("msg_no_room_portal") % "D-up",
+		"a full backpack out of town names the portal: %s" % w.hud.message_label.text)
+	w.ground.clear()
+	for it: Item in st.backpack.items():
+		if it.id == "wool_hood":
+			st.backpack.remove(it)
 	await hold_portal(30, false)
 	check(w.portal.channelling() and w.portal.channel_t > 0.3, "holding d-pad up channels (%.2f s)" % w.portal.channel_t)
 	await frames(110)
 	button(JOY_BUTTON_DPAD_UP, false)
 	await settle()
 	check(w.portal.is_open() and str(st.portal.zone) == "drift_road" and str(st.portal.town) == "saltwick", "after 2 s a portal opens on the Drift Road to Saltwick (%s)" % str(st.portal))
+	check(st.tips_seen.has("town_portal"), "opening one marks the tip learned")
 	var gate: Vector2 = w.current.layout.edges[0].at
 	check(Overworld._xz(w.player.global_position).distance_to(gate) > 15.0, "he arrives well inside the town, not at its gate (%.1f m from it)" % Overworld._xz(w.player.global_position).distance_to(gate))
 	check(w.current.zone_id == "saltwick" and w.current.place("Portal") != null and str(w.current.place("Portal").get_meta("kind")) == "portal_town",

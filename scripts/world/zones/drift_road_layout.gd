@@ -99,6 +99,18 @@ func _init() -> void:
 			var p: Vector2 = (at[0] as Vector2) + side * sgn * (float(at[2]) - 1.2)
 			drifts.append([p.x, p.y, atan2(side.y, side.x), 0.9])
 	add_road_pines(44, 41, _keep_clear(), true)
+	# M4e coast props (§2's coast of whale ribs and salt-crusted boats; the owner's Meshy props): two boats hauled up on the
+	# Shore path's sea side by the drowned longhouses and one by the Salting Shed (just off the walk's edge), and whale bones
+	# strewn on the Whale Strand round the waypoint (the whalers' strand; low, walked round). All with colliders.
+	ai_props = [
+		edge_prop("boat_upturned", Vector2(-22.0, -180.0), 1.6),
+		edge_prop("boat_upturned", Vector2(-27.0, -207.0), 1.7, deg_to_rad(176.0)),
+		edge_prop("boat_upturned", Vector2(57.0, -108.0), 1.8, deg_to_rad(10.0)),
+		{"id": "whale_vertebra", "at": Vector2(3.0, -233.0), "rot": 0.5},
+		{"id": "whale_vertebra", "at": Vector2(1.0, -228.5), "rot": -0.9, "scale": 0.9},
+		{"id": "whale_vertebra", "at": Vector2(6.5, -237.0), "rot": 1.4, "scale": 1.1},
+		edge_prop("whale_vertebra", Vector2(-20.0, -190.0), 0.8, 2.2),
+	]
 
 func _keep_clear() -> Array:
 	var out := []

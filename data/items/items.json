@@ -1,8 +1,8 @@
 {
 	"_comment": "Items for M1b (GAME_PLAN.md §6). Every number is a test value; every shown name lives in strings/items_en.json (id = the key below). tags: what the affix Slots column and the Cinder/gem columns match. pool: S spell bases, A attack bases; armour and jewellery take both.",
 	"bases": {
-		"gutting_lancet":  {"type": "lancet", "slot": "main_hand", "size": [1, 2], "level": 1, "tier": 0, "damage": [2, 5], "implicit": {"blood_damage": 5}, "max_sockets": 2, "pool": "S", "tags": ["weapon", "lancet"], "mesh_id": "lancet", "visual_slot": "main_hand"},
-		"skinning_knife":  {"type": "dagger", "slot": "main_hand", "size": [1, 2], "level": 1, "tier": 0, "damage": [2, 6], "implicit": {}, "max_sockets": 2, "pool": "A", "tags": ["weapon", "dagger"], "mesh_id": "dagger", "visual_slot": "main_hand"},
+		"gutting_lancet":  {"type": "lancet", "slot": "main_hand", "size": [1, 2], "level": 1, "tier": 0, "damage": [2, 5], "implicit": {"blood_damage": 5}, "max_sockets": 2, "pool": "S", "tags": ["weapon", "lancet"], "mesh_id": "lancet", "visual_slot": "main_hand", "weight": 0.5},
+		"skinning_knife":  {"type": "dagger", "slot": "main_hand", "size": [1, 2], "level": 1, "tier": 0, "damage": [2, 6], "implicit": {}, "max_sockets": 2, "pool": "A", "tags": ["weapon", "dagger"], "mesh_id": "dagger", "visual_slot": "main_hand", "weight": 0.5},
 		"hatchet":         {"type": "axe", "slot": "main_hand", "size": [1, 3], "level": 2, "tier": 0, "damage": [3, 7], "implicit": {}, "max_sockets": 3, "pool": "A", "tags": ["weapon", "axe"], "mesh_id": "axe", "visual_slot": "main_hand"},
 		"driftwood_staff": {"type": "staff", "slot": "main_hand", "two_handed": true, "size": [1, 4], "level": 3, "tier": 0, "damage": [3, 8], "implicit": {"damage_pct": 10}, "max_sockets": 5, "pool": "S", "tags": ["weapon", "staff"], "mesh_id": "staff", "visual_slot": "main_hand"},
 		"clay_vessel":     {"type": "vessel", "slot": "off_hand", "size": [2, 2], "level": 1, "tier": 0, "implicit": {"warmth": 10}, "max_sockets": 2, "pool": "S", "tags": ["vessel", "offhand"], "mesh_id": "vessel", "visual_slot": "off_hand", "no_fine": true},
@@ -85,15 +85,15 @@
 		"socket_ilvl_caps": [[6, 2], [12, 3], [29, 4]]
 	},
 	"treasure": {
-		"_comment": "§6: picks, then weights for nodrop, gold, potion, equipment, cinder, gem (rows sum to 100).",
+		"_comment": "§6: picks, then weights for nodrop, gold, potion, equipment, cinder, gem (rows sum to 100). Owner 2026-12-01: magic_floor = at least this many Magic-or-better items (a lesser equipment pick is re-rolled Magic on its base, else one is added); source = the quality bonus its equipment rolls with (§6 source_bonus; gold is unchanged).",
 		"trash":    {"picks": 1, "nodrop": 66, "gold": 15, "potion": 6,  "equipment": 12, "cinder": 0.6, "gem": 0.4},
 		"champion": {"picks": 2, "nodrop": 35, "gold": 20, "potion": 10, "equipment": 32, "cinder": 1.8, "gem": 1.2},
 		"unique":   {"picks": 3, "nodrop": 15, "gold": 20, "potion": 10, "equipment": 50, "cinder": 3, "gem": 2},
 		"mini_boss": {"picks": 5, "nodrop": 0, "gold": 15, "potion": 5, "equipment": 70, "cinder": 6, "gem": 4},
 		"act_boss": {"picks": 7, "nodrop": 0, "gold": 10, "potion": 5,  "equipment": 72, "cinder": 8, "gem": 5},
 		"chest":    {"picks": 1, "nodrop": 40, "gold": 30, "potion": 10, "equipment": 18, "cinder": 1, "gem": 1},
-		"cellar":   {"picks": 2, "nodrop": 0,  "gold": 30, "potion": 10, "equipment": 55, "cinder": 3, "gem": 2},
-		"cache":   {"picks": 1, "nodrop": 0,  "gold": 30, "potion": 10, "equipment": 55, "cinder": 3, "gem": 2}
+		"cellar":   {"picks": 2, "magic_floor": 1, "nodrop": 0,  "gold": 30, "potion": 10, "equipment": 55, "cinder": 3, "gem": 2},
+		"cache":   {"picks": 1, "source": "champion", "nodrop": 0,  "gold": 30, "potion": 10, "equipment": 55, "cinder": 3, "gem": 2}
 	},
 	"gold": {"per_level": 4, "spread": 0.5, "mult": {"normal": 1, "minion": 1, "champion": 2, "unique": 3, "boss": 5}},
 	"potions": {"fireside_plain": 0.03, "fireside_full": 0.005, "blood_share": 0.5},

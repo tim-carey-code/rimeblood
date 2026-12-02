@@ -18,7 +18,12 @@ const FIRESIDE: Array[String] = ["fireside_plain", "fireside_full"]
 const EQUIP_SLOTS: Array[String] = ["helm", "amulet", "body", "main_hand", "off_hand", "gloves", "belt", "boots", "ring_l", "ring_r"]
 ## The six skill slots (plan §3, owner 2026-11-28): basic, core, 1-4, and the actions that use them.
 const SLOT_ACTIONS: Array[String] = ["basic_attack", "skill_1", "skill_2", "skill_3", "skill_4", "skill_5"]
-const DEFAULT_SLOTS: Array[String] = ["basic_attack", "leech_bolt", "clot_shards", "raise_thrall", "red_mist", ""]
+## A new hero has only what it starts with on a slot: the basic attack and Leech Bolt (its first rank is free); the
+## rest stay empty until a skill is learned (owner playtest 2026-12-01). A skill's first point puts it on the first
+## empty slot (place_skill); the skill screen moves it.
+const DEFAULT_SLOTS: Array[String] = ["basic_attack", "leech_bolt", "", "", "", ""]
+## M1a-M4e's starting layout (kept for old tests and the version 1 migration's record; never given to a new hero).
+const M1A_SLOTS: Array[String] = ["basic_attack", "leech_bolt", "clot_shards", "raise_thrall", "red_mist", ""]
 const BACKPACK := Vector2i(10, 4)
 const STASH := Vector2i(10, 10)
 const POT := Vector2i(3, 4)
@@ -44,6 +49,10 @@ var chest_opened := false
 var filter := "default"
 var labels := true
 var forgings_known: Array[String] = []
+## Owner 2026-12-01: the Hearth-Pot recipes this hero has found (HearthPot.RECIPES); the pot lists only these and the
+## Forgings found. Learned by stoking one, or by learn_recipe (a quest's hook). A save from before has every recipe:
+## it showed them all.
+var recipes_known: Array[String] = []
 var next_uid := 1
 var portal := {}                             ## the open town portal: {"zone", "pos": [x, y, z], "town"} or {} (TownPortal)
 var last_town := TOWN                        ## the last town (or relit stronghold) visited: where a town portal goes
@@ -52,6 +61,9 @@ var waypoints: Array[String] = [TOWN]         ## M4a: waypoints found (by zone i
 var explored := {}                            ## M4a: zone id -> PackedByteArray, one bit per map cell (WorldMap.CELL m)
 var explored_grid := {}                       ## M4e (v6): zone id -> the grid those bits lie on [origin x, origin z, cells x, cells z]
 var quests := {}                              ## M4b: quest id -> true when done (sledge_hound_slain, frostgate_relit)
+## Teaching tips already learned (owner playtest 2026-12-01): "town_portal" once a portal has been opened. Saved
+## (optional: an older save has none).
+var tips_seen: Array[String] = []
 var whiteout := WhiteoutClock.fresh()         ## M4d: Blackpine Wood's storm, its phase and seconds left in play time
 ## Ranks a scene lends the hero without saving them (M2's look test makes Open Vein usable at any level).
 ## They count as a rank, like item "+skills", never as placed points, so they add no synergy.
@@ -78,6 +90,7 @@ func reset_new(start_gold: int) -> void:
 	filter = "default"
 	labels = true
 	forgings_known = []
+	recipes_known = []
 	next_uid = 1
 	location = TOWN
 	portal = {}
@@ -86,6 +99,7 @@ func reset_new(start_gold: int) -> void:
 	explored = {}
 	explored_grid = {}
 	quests = {}
+	tips_seen = []
 	whiteout = WhiteoutClock.fresh()
 	# The starting kit (M1a's stub weapon, now an item): a Plain Gutting Lancet, no sockets.
 	equipment["main_hand"] = new_item(Item.make_equip("gutting_lancet", "plain", 1, 0))
@@ -284,8 +298,11 @@ func can_place_skill(skill_id: String) -> bool:
 func place_skill(skill_id: String) -> bool:
 	if not can_place_skill(skill_id):
 		return false
+	var first := placed_rank(skill_id) == 0
 	ranks[skill_id] = int(ranks.get(skill_id, 0)) + 1
 	skill_points -= 1
+	if first:
+		_auto_slot(skill_id)
 	changed.emit()
 	return true
 
@@ -297,7 +314,32 @@ func place_stat(stat_id: String) -> bool:
 	changed.emit()
 	return true
 
+# --- The Hearth-Pot's recipe book --------------------------------------------------------------
+
+## Learns a Hearth-Pot recipe (stoking it, or a quest step). True if it is new.
+func learn_recipe(recipe_id: String) -> bool:
+	if not HearthPot.RECIPES.has(recipe_id) or recipes_known.has(recipe_id):
+		return false
+	recipes_known.append(recipe_id)
+	changed.emit()
+	return true
+
 # --- Skill slots --------------------------------------------------------------------------------
+
+## A newly learned active skill goes on the first empty slot (none empty: it waits for the skill screen).
+func _auto_slot(skill_id: String) -> void:
+	if slots.has(skill_id) or not learned_actives().has(skill_id):
+		return
+	var i := slots.find("")
+	if i >= 0:
+		slots[i] = skill_id
+
+## Empties every slot holding a skill the hero can no longer use (an old save's layout, or after a respec).
+func prune_slots() -> void:
+	var learned := learned_actives()
+	for i in slots.size():
+		if slots[i] != "" and not learned.has(slots[i]):
+			slots[i] = ""
 
 ## Active skills the hero can put on a slot: the basic attack, and every skill with a rank.
 func learned_actives() -> Array[String]:
@@ -422,10 +464,10 @@ func to_dict() -> Dictionary:
 		"ranks": ranks.duplicate(), "belt": belt.duplicate(), "gold": gold, "kills": kills,
 		"equipment": eq, "backpack": backpack.to_list(), "stash": stash.to_list(), "pot": pot.to_list(),
 		"slots": slots.duplicate(), "chest_opened": chest_opened, "filter": filter, "labels": labels,
-		"forgings_known": forgings_known.duplicate(), "next_uid": next_uid,
+		"forgings_known": forgings_known.duplicate(), "recipes_known": recipes_known.duplicate(), "next_uid": next_uid,
 		"location": location, "waypoints": waypoints.duplicate(), "explored": _explored_out(), "explored_grid": explored_grid.duplicate(true),
 		"quests": quests.duplicate(), "whiteout": whiteout.to_dict(),
-		"portal": portal.duplicate(true), "last_town": last_town,
+		"portal": portal.duplicate(true), "last_town": last_town, "tips_seen": tips_seen.duplicate(),
 	}
 
 func _explored_out() -> Dictionary:
@@ -483,11 +525,19 @@ func from_dict(d: Dictionary) -> String:
 	slots = DEFAULT_SLOTS.duplicate()
 	for i in mini(sl.size(), slots.size()):
 		slots[i] = str(sl[i])
+	prune_slots()          # owner playtest 2026-12-01: a skill not learned yet never sits on a slot
 	chest_opened = bool(data.get("chest_opened", false))
 	filter = str(data.get("filter", "default"))
 	if not FILTERS.has(filter):
 		filter = "default"
 	labels = bool(data.get("labels", true))
+	recipes_known = []
+	for r: Variant in data.get("recipes_known", HearthPot.RECIPES):
+		if HearthPot.RECIPES.has(str(r)) and not recipes_known.has(str(r)):
+			recipes_known.append(str(r))
+	tips_seen = []
+	for t: Variant in data.get("tips_seen", []):
+		tips_seen.append(str(t))
 	location = str(data.get("location", TOWN))
 	waypoints = []
 	for w: Variant in data.get("waypoints", [TOWN]):
@@ -631,7 +681,7 @@ static func _migrate_from_1(d: Dictionary) -> Dictionary:
 	d["backpack"] = []
 	d["stash"] = []
 	d["pot"] = []
-	d["slots"] = DEFAULT_SLOTS.duplicate()
+	d["slots"] = M1A_SLOTS.duplicate()
 	d["chest_opened"] = false
 	d["filter"] = "default"
 	d["labels"] = true

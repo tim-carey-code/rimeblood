@@ -73,6 +73,7 @@ var _frustum: Array[Plane] = []
 var _spawn_index := 0
 var _flashing: Array[Enemy] = []
 var _attackers := {}                  ## Enemy -> time it last hit the hero or a Thrall
+var _hero_targets := {}               ## Enemy -> time the hero last hit it (minions join the hero's fight)
 var _time := 0.0
 var _shadow_offset := Vector3.ZERO
 
@@ -298,6 +299,7 @@ func clear() -> void:
 	rising.clear()
 	_flashing.clear()
 	_attackers.clear()
+	_hero_targets.clear()
 
 func clear_hostiles() -> void:
 	clear_casters()
@@ -308,6 +310,7 @@ func clear_hostiles() -> void:
 	dying.clear()
 	_flashing = _flashing.filter(func(x: Enemy) -> bool: return x.team == Enemy.Team.ALLY and is_instance_valid(x))
 	_attackers.clear()
+	_hero_targets.clear()
 
 func _spawn_point() -> Vector3:
 	return pick_spawn_point()
@@ -369,7 +372,8 @@ func pick_foe_for_hostile(e: Enemy) -> Node3D:
 	return best
 
 ## Thralls (plan §5): the hero's locked target within 15 m, else the nearest enemy that hit the hero or a
-## Thrall, else none (they follow the hero).
+## Thrall, or that the hero hit (owner playtest 2026-12-01: minions stood by while the hero shot a pack from range),
+## within 8 s, else none (they follow the hero).
 func pick_foe_for_ally(a: Enemy) -> Node3D:
 	if player == null or bool(player.get("in_town")):
 		return null                      # in town minions follow, never fight (owner 2026-11-30)
@@ -383,16 +387,17 @@ func pick_foe_for_ally(a: Enemy) -> Node3D:
 		return a.foe
 	var best: Enemy = null
 	var best_d := INF
-	for k: Enemy in _attackers.keys():
-		if not is_instance_valid(k) or not k.alive or _time - float(_attackers[k]) > 8.0:
-			_attackers.erase(k)
-			continue
-		if k.global_position.distance_squared_to(hero) > engage2:
-			continue
-		var d := k.global_position.distance_squared_to(a.global_position)
-		if d < best_d:
-			best_d = d
-			best = k
+	for list: Dictionary in [_attackers, _hero_targets]:
+		for k: Enemy in list.keys():
+			if not is_instance_valid(k) or not k.alive or _time - float(list[k]) > 8.0:
+				list.erase(k)
+				continue
+			if k.global_position.distance_squared_to(hero) > engage2:
+				continue
+			var d := k.global_position.distance_squared_to(a.global_position)
+			if d < best_d:
+				best_d = d
+				best = k
 	return best
 
 func teleport_near_hero(a: Enemy) -> void:
@@ -435,6 +440,8 @@ func damage_enemy(e: Enemy, amount: float, source: Node = null, kind := "") -> b
 	enemy_damaged.emit(e, amount, source)
 	if source is Enemy and e.team == Enemy.Team.ALLY:
 		_attackers[source] = _time
+	elif source != null and source == player and e.team == Enemy.Team.HOSTILE:
+		_hero_targets[e] = _time
 	if not killed:
 		e.flash_t = 0.09
 		if e.state != Enemy.State.WINDUP:
@@ -476,6 +483,7 @@ func _on_killed(e: Enemy, killer: Node) -> void:
 	else:
 		allies.erase(e)
 	_attackers.erase(e)
+	_hero_targets.erase(e)
 	_flashing.erase(e)
 	e.start_dying()
 	dying.append(e)
@@ -615,6 +623,7 @@ func calm_all() -> void:
 			e.set_glow(0)
 			e.state = Enemy.State.CHASE
 	_attackers.clear()
+	_hero_targets.clear()
 
 # --- Far tier (trick c) ---------------------------------------------------------------------------
 

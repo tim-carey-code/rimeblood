@@ -63,7 +63,7 @@
 		},
 		"gnawing_hall": {
 			"kind": "arena", "name": "zone_gnawing_hall", "scene": "res://scenes/zones/gnawing_hall.tscn", "layout": "res://scripts/world/zones/gnawing_hall_layout.gd",
-			"levels": {"1": [11, 11], "2": [48, 48], "3": [67, 67]}, "edges": [],
+			"levels": {"1": [11, 11], "2": [48, 48], "3": [67, 67]}, "waypoint": "gnawing_hall", "edges": [],
 			"families": ["hollowed"], "density": {"trash": 0, "champion_packs": 0, "uniques": 0},
 			"cellars": [], "event": "", "night_look": true, "boss": "skarrow"
 		},

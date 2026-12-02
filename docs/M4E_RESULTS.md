@@ -131,6 +131,32 @@ Found on the way (S2 and S4):
   the climb's packs. Cellars are never towns. The Overworld now notes the town state every edge tick, so walking between
   the yard and the climb switches combat off and on without a zone crossing. `TownPortal.refusal()` uses the same rule.
 
+### 9. Town dressing: the owner's Meshy props placed (draft PR, branch `claude/project-thread-mo6nbn`)
+- **Where they stand** (the owner's eight Meshy props, PR #10, textured):
+  - Saltwick Hold: the stash chest on the stash's spot (the grey box goes), Brannoc's anvil before the forge, the
+    Hearth-Pot beside the stash (the market, so M2's locked square is untouched), an upturned boat roofing a lean-to
+    against the forge (§3.1's boat shed), whale bones by the whale-rib gate's feet and the boat.
+  - Drift Road: two boats on the Shore path's sea side by the drowned longhouses, one by the Salting Shed, whale bones
+    on the Whale Strand round the waypoint.
+  - Frostgate Mill: the great fire is the great hearth; the stash chest stands between two frozen braziers, which take
+    flame with the great fire. The mill house's door faces away from the camera, so nothing stands there.
+  - Every waypoint: the ward stone is its carved stone, the ward flame in its cup.
+- **Saltwick's life (§3.1):** eight small warm lanterns (the market's corners, the gate lane, the overlook road), dimmer
+  than the great fire, and a thin plume of smoke from every chimney. No townsfolk.
+- **How:** `scripts/world/ai_props.gd`, one table per layout (`ai_props`). Each solid prop gets its manifest collider and
+  a navmesh cut; `audit_solids` finds 0 offenders in every zone; `test_ai_assets` checks every prop stands somewhere
+  with its collider.
+- **Bug found on the way (on `main` too):** Drift Road's pines and rocks stood inside Saltwick's market (the road's
+  shoulder reaches past the town gate), and a tall one hid the stash. Trees and rocks now keep to their side of a town
+  gate; the bridge and the pass keep both zones' trees (`test_layout_paths`).
+- **Budget** (`tools/bench/zone_draws.tscn`, lavapipe at 1080p, the same points on `main` and on the branch): draw
+  calls -7% to +6% at every point (Saltwick -3% to -7%, because the market lost Drift Road's trees; Drift Road's
+  Salting Shed +6%; the mill +0% to +4%). Primitives rise up to about 25% in Saltwick and the mill (the props are
+  2,500-10,000 triangles each, and they cast shadows). Every prop is inside its budget (landmarks 15k: the great hearth
+  10k, the boat 6k).
+- **Shots** for the art review: `tools/capture/capture_town.tscn`; the set is in
+  `~/.local/share/rimeblood-agents/evidence/town-dressing/`.
+
 ## Tests
 New: `test_layout_paths` (the engine on `tools/tests/fixtures/paths_layout.gd`, plus Saltwick's chamfers, ledge, plot
 and arch, and the four cellar rooms), `test_corners` (the corner walk-out sweep: 46 corners on Drift Road, 18 on the
@@ -185,7 +211,7 @@ flagged them UNREPRESENTATIVE), Drift Road's at 15; 235 kills, 45.5 a minute whi
 
 ## Not done
 - **The dressing slices**: S3 (Drift Road), S5 (Blackpine: the Hollow Pine landmark and its red core, textures) and the
-  town's lanterns, chimney smoke, coast props and townsfolk. The bench gate on them is now passed; they still need the
+  town's townsfolk (the lanterns, chimney smoke and the Meshy coast props are in, section 9). The bench gate on them is now passed; they still need the
   Rimeblood kit.
 - **K1, the Rimeblood art kit**: a first, not review-ready pass is on branch `m4e/k1-kit` (`597955a`). It needs the
   owner's art inputs.

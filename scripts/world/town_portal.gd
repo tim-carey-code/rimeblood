@@ -144,6 +144,8 @@ func open_here() -> void:
 	var st := state()
 	var p := world.player.global_position
 	st.portal = {"zone": world.current.zone_id, "pos": [p.x, p.y, p.z], "town": st.last_town}
+	if not st.tips_seen.has("town_portal"):
+		st.tips_seen.append("town_portal")    # learned: the tip on leaving town stops
 	if world.in_cellar():
 		var door: Vector3 = world._cellar_return.get("pos", p)
 		st.portal["parent"] = str(world._cellar_return.get("zone", ""))

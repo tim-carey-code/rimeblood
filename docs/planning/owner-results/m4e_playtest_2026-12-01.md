@@ -4,6 +4,11 @@
 
 Build: `/home/tim/.local/share/openclaw/rimeblood/wt-m4e`, branch `m4e/s9-whole-run`, observed HEAD `2127e28`. This is owner feedback, not a fix or verified reproduction. The owner completed Saltwick → Skarrow, visited all four cellars and caches, and observed no frame drops. No timed GPU benchmark was reported.
 
+## Run details (owner, added 2026-12-01)
+- The full run (Saltwick to Skarrow) took about 45 minutes.
+- The hero was level 10 to 11 at Skarrow.
+- The owner did not farm the Whiteout.
+
 ## Bugs / usability
 - Overlapping ground loot needs a controller-friendly way to cycle/select items.
 - At Frostgate, after leaving the relit town, enemies respawned but neither attacked/acknowledged the hero nor could the hero attack them. High-priority combat-state/travel regression; reproduce and isolate before changing code.

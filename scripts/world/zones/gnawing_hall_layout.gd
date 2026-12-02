@@ -31,6 +31,10 @@ func _init() -> void:
 	centre = [[o.x, o.y + RADIUS + 10.0, 2.6], [o.x, o.y, RADIUS], [o.x, o.y - RADIUS + 2.0, RADIUS * 0.5]]
 	exit_at = o + Vector2(0, RADIUS + 10.0)
 	hero_start = o + Vector2(0, RADIUS + 5.0)
+	# Owner 2026-12-01: a waypoint just inside the door (to one side of the way in, clear of the bowls), touched on the way
+	# in, so a death to Skarrow wakes the hero at the hall's door, not back on floor 3. He still resets in full.
+	waypoint = o + Vector2(-4.5, RADIUS - 5.5)
+	waypoint_on_entry = true
 	for k in 4:
 		var a := TAU * (k + 0.5) / 4.0
 		var b := o + Vector2(cos(a), sin(a)) * BOWL_RING

@@ -1,6 +1,7 @@
 extends "res://tools/tests/test_base_m2.gd"
 ## M4b: minion AI per GAME_PLAN.md §5 ("Minion rules"), for Thralls (melee) and Wailers (ranged): they attack the
-## hero's R3 target within 15 m, else the nearest enemy that hit the hero or them, else follow within 6 m; leash 20 m;
+## hero's R3 target within 15 m, else the nearest enemy that hit the hero or them (or, owner playtest 2026-12-01, that
+## the hero hit), else follow within 6 m (keeping up with a walking hero: Tuning.thrall_catchup); leash 20 m;
 ## past 30 m they teleport to the hero; hard cap 16. Checked on the M1 strip with still dummies. Run:
 ##   godot --headless --audio-driver Dummy --fixed-fps 60 --path . res://tools/tests/test_minions.tscn
 
@@ -81,6 +82,28 @@ func _rules(strip: Strip, d: EnemyDef, skill: String, who: String) -> void:
 	crowd.enemy_strike(biter, m)
 	await frames(60 * 4)
 	check(m.foe == biter and biter.health < biter.max_health, "%s: an enemy that hit a minion becomes its foe" % who)
+	# Owner playtest 2026-12-01: an enemy the hero hit (from range, before it hits back) becomes its foe too.
+	await _reset(strip)
+	m = minion(strip, d, hero.global_position + Vector3(1.5, 0, 0), skill)
+	var shot := dummy(strip, hero.global_position + Vector3(4, 0, -7))
+	await frames(10)
+	crowd.damage_enemy(shot, 1.0, hero)
+	await frames(60 * 4)
+	check(m.foe == shot and shot.health < shot.max_health - 1.0, "%s: an enemy the hero hit becomes its foe" % who)
+	# Owner playtest 2026-12-01: it keeps up with the hero on a long walk (it used to fall behind and teleport).
+	await _reset(strip)
+	m = minion(strip, d, hero.global_position + Vector3(1.5, 0, 0), skill)
+	await frames(10)
+	var tp0 := m.global_position
+	var h0 := hero.global_position
+	var worst := 0.0
+	hero.move_to(hero.global_position + Vector3(0, 0, -40))
+	for i in 60 * 5:
+		await frames(1)
+		worst = maxf(worst, flat(m.global_position, hero.global_position))
+	check(worst < 12.0 and flat(m.global_position, hero.global_position) <= 6.5 and flat(tp0, m.global_position) > 20.0,
+		"%s: keeps up on a 40 m walk (at most %.1f m behind, %.1f m at the end, hero walked %.1f m, it %.1f m)" % [who, worst,
+		flat(m.global_position, hero.global_position), flat(h0, hero.global_position), flat(tp0, m.global_position)])
 	# 3. Follow within 6 m.
 	await _reset(strip)
 	m = minion(strip, d, hero.global_position + Vector3(1.5, 0, 0), skill)
@@ -95,7 +118,7 @@ func _rules(strip: Strip, d: EnemyDef, skill: String, who: String) -> void:
 	await frames(10)
 	hero.lock_target = lure
 	await frames(60 * 2)
-	m.global_position = hero.global_position + Vector3(0, 0, -22)
+	m.global_position = hero.global_position + Vector3(0, 0, -24)   # (22 until the 2026-12-01 catch-up: it walked back inside 20 m in the 20 frames)
 	m.reset_physics_interpolation()
 	await frames(20)
 	check(m.foe == null, "%s: past the 20 m leash it drops its foe" % who)
