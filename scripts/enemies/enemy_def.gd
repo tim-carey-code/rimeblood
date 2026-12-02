@@ -24,7 +24,7 @@ extends Resource
 @export var tell := 0.5                   ## s of wind-up before a hit lands (readable tell)
 @export var attack_range := 0.0
 @export var speed := 0.0
-@export var lunge_speed := 0.0            ## > 0: lunges at targets standing still (the Hollowed)
+@export var lunge_speed := 0.0            ## > 0: lunges at targets standing still (the Leeched)
 @export var radius := 0.0
 @export var xp_mult := 1.0
 ## M4a casters (the Rime-Callers): a shard thrown from range after the tell, and ice shields for allies.

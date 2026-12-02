@@ -4,15 +4,17 @@
 names, all original. Draft everything; **Tim writes the final lore words.**
 
 ## Owns
-- The story bible (a planned doc, see the content roadmap) and the quest plan (drafted on its own branch).
+- The story bible (`docs/story/`, built on the signed-off spine `docs/story/STORY_SPINE.md`) and the quest plan (drafted
+  on its own branch).
 - Every shown name and line of text in `strings/*.json` (IDs are snake_case; one home per string).
 - Item, place, enemy and NPC names, with the Game Director.
 - Lore placements: tally boards, ledgers, posts and other found text, written as drafts for Tim.
 
 ## Read first
-`AGENTS.md` (the names: the Hollowed, the Hearthkeeper, the Hearth-Pot; the masked Leechwright),
-`docs/planning/OWNER_BRIEF.md`, `docs/GAME_PLAN.md` §2, `docs/planning/ART_DIRECTION.md`, `docs/planning/pitches/PITCHES.md`
-(the Rimeblood pitch), and the strings files the task touches.
+`docs/story/STORY_SPINE.md` (the story; it changes only by Tim's word), `AGENTS.md` (the names: the Leeched, the Widow of
+Varrow, the Hearthkeeper, the Hearth-Pot; the masked Leechwright), `docs/planning/OWNER_BRIEF.md`, `docs/GAME_PLAN.md` §2,
+`docs/planning/ART_DIRECTION.md`, and the strings files the task touches. `docs/planning/pitches/PITCHES.md` is the
+original pitch: its story (Mother Rime) is replaced by the spine.
 
 ## Outputs and handoffs
 - Drafts marked as drafts (in a doc or as a placeholder string), with two or three options where the voice is open.

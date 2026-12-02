@@ -39,7 +39,7 @@ Each runs headless (`godot --headless --audio-driver Dummy --fixed-fps 60 --path
 - `tools/tests/test_loot_loop.tscn`: the M1b owner checks 1-7 on the strip with drops, the skill-slot screen, and a reload
 - `tools/tests/test_feel.tscn`: the Leech Bolt feel pass (wisp per hit, pools under a long split hold, the F9 switch, each action's sound slot, a file overriding a slot, balance unmoved)
 - `tools/tests/test_smoke.tscn`: the main scene as the game starts it, 900 frames through the real input actions
-- `tools/tests/test_square.tscn` (M2): the look-test square as `tools/play.sh square` starts it: 20 Hollowed, every one and the road's end reachable, no walking off the cliff, the dressing, 900 frames of play (walk, Leech Bolt, Open Vein, attack, dodge, F9, F10)
+- `tools/tests/test_square.tscn` (M2): the look-test square as `tools/play.sh square` starts it: 20 Leeched, every one and the road's end reachable, no walking off the cliff, the dressing, 900 frames of play (walk, Leech Bolt, Open Vein, attack, dodge, F9, F10)
 - `tools/tests/test_look.tscn` (M2): the night look and the §9 readability rules (eyes, rims, hero lights, the 6 m clearing, Whiteout outlines within 12 m, labels and beams above fog, blood fresh, steaming, gone at 30 s, the grade, the Whiteout and F9 switches)
 - `tools/tests/test_open_vein.tscn` (M2): Open Vein's numbers, range, heal, cost, synergies and channel on the M1 strip
 - `tools/tests/test_m2_bench.tscn` (M2): the M2 bench's logic headless (both legs walked and fought, the pass rule, its output file never the owner's)
@@ -93,7 +93,7 @@ Each runs headless (`godot --headless --audio-driver Dummy --fixed-fps 60 --path
 - `tools/tests/test_solids.tscn` (owner bug 2026-11-30, "walks through buildings"): in every zone and M2's square no
   solid dressing stands on the navmesh and every layout prop's drawn footprint is off it (`tools/audit/audit_solids.tscn`
   lists offenders; it found 62 before the fix), every start, place, spawn, landing and the town portal's spot is still on
-  it, click-to-move goes round a longhouse and a road pine, and a chasing Hollowed goes round the pine
+  it, click-to-move goes round a longhouse and a road pine, and a chasing Leeched goes round the pine
 - `tools/tests/test_boss_leash.tscn` (owner 2026-11-30): bosses (`BossLeash`, shared by the hound and Skarrow) do not
   reset when kited past their yard, leash only beyond 60 m with no hit for 8 s, walk home keeping their health, keep it
   across a zone change, and reset in full when the hero dies

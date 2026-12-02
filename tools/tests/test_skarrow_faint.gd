@@ -3,7 +3,7 @@ extends "res://tools/tests/test_base_m4a.gd"
 ## feast or summon, the respawn works, the save is valid"): the hero dies during each of Skarrow's ten moves (the blow kills
 ## him where it lands; during the Hollow Call and the Feast, which deal no blow, he dies while it runs; the Grab kills him
 ## in the fist), and once more while held. Each time: Skarrow resets at once (full life, phase 1, home, no decal, no
-## cracked ice, the Hollowed gone, the hero out of his hand, the belly down, his old meals back), the hero wakes at the
+## cracked ice, the Leeched gone, the hero out of his hand, the belly down, his old meals back), the hero wakes at the
 ## Gnawing Hall's waypoint by its door (owner 2026-12-01; the third floor's before), alive and full, and the save loads
 ## with Skarrow not slain. Run:
 ##   godot --headless --audio-driver Dummy --fixed-fps 60 --path . res://tools/tests/test_skarrow_faint.tscn
@@ -84,7 +84,7 @@ func _faint(w: Overworld, id: String) -> void:
 	var by_blow: bool = not last.is_empty() and last.move == mv and (last.hits as Array).any(func(h: Dictionary) -> bool: return bool(h.landed))
 	check(not hero.alive and (no_blow or by_blow), "%s: the hero dies during it (%s)" % [id, "its blow landed" if not no_blow else "while it ran"])
 	if id == "hollow_call":
-		check(summons == 6, "hollow_call: its 6 Hollowed came before he fell (%d)" % summons)
+		check(summons == 6, "hollow_call: its 6 Leeched came before he fell (%d)" % summons)
 	if id == "feast":
 		check(feasting, "feast: he was channelling over a corpse when the hero fell")
 	if id == "grab" or id == "held":
@@ -92,7 +92,7 @@ func _faint(w: Overworld, id: String) -> void:
 	await frames(10)
 	var adds := brain.summoned.filter(func(e) -> bool: return is_instance_valid(e) and (e as Enemy).alive and not (e as Enemy).is_queued_for_deletion())
 	check(brain.is_clean() and adds.is_empty() and brain.decal_count() == 0 and brain.ice.is_empty() and not hero.held,
-		"%s: he resets at once (full life, phase 1, home, no decal or ice, no Hollowed, the hero out of his hand: %d left)" % [id, adds.size()])
+		"%s: he resets at once (full life, phase 1, home, no decal or ice, no Leeched, the hero out of his hand: %d left)" % [id, adds.size()])
 	check(brain.resets >= 1 and not boss.drive and boss.state == Enemy.State.IDLE and brain._stage == "" and w.crowd.corpses.count() == 4,
 		"%s: nothing is stuck (no feast, no grab, idle; his 4 meals back)" % id)
 	t = 0.0

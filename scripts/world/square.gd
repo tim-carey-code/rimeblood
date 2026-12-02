@@ -3,7 +3,7 @@ extends Strip
 ## M2, the look test (GAME_PLAN.md "M2: look test, one beautiful room"): Saltwick's fire square at night and 50 m of
 ## road along a cliff, built by tools/build_square.gd from scripts/world/square_layout.gd and dressed at run time
 ## (scripts/world/square_dressing.gd). The night look (systems/look/night_look.gd) is on here and nowhere else.
-## It plays like the strip: 20 Hollowed in four packs on the road, drops, rest at the fire to fill the road again.
+## It plays like the strip: 20 Leeched in four packs on the road, drops, rest at the fire to fill the road again.
 ## Open Vein is lent to the hero for this scene at any level (on skill slot 4: RT / 4) and never saved.
 ## The owner's hero is loaded read-only: nothing here writes the save (start with -- keep_save to let it).
 ##   tools/play.sh square

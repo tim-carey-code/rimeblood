@@ -72,7 +72,7 @@
 	"mod_run_speed": "+%d%% run speed",
 	"mod_burn": "Hits burn for %d%% of the hit over 3 s",
 	"mod_hit_slow": "Hits slow %d%% for 2 s",
-	"mod_hollowed_damage": "+%d%% damage to the Hollowed",
+	"mod_hollowed_damage": "+%d%% damage to the Leeched",
 	"mod_skills_leechwright": "+%d to Leechwright skills",
 	"mod_leech_bolt_split": "Leech Bolt splits into 3 bolts at 60% each",
 	"tip_damage": "Damage %d-%d",

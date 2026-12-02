@@ -193,7 +193,7 @@ func _check_tree_spawns(w: Overworld) -> void:
 	await frames(2)
 
 ## Part 2: a body drawn with one override material (the night look) is one surface, so each pass draws it once; the
-## switch off gives M4c's one surface per source material (2 for the Hollowed). Same pixels: perf_look enemies=1.
+## switch off gives M4c's one surface per source material (2 for the Leeched). Same pixels: perf_look enemies=1.
 func _check_one_surface(w: Overworld) -> void:
 	var def := GameData.enemy_def("hollowed")
 	var at := w.player.global_position + Vector3(0, 0, -3)
@@ -205,7 +205,7 @@ func _check_one_surface(w: Overworld) -> void:
 	var one: MeshInstance3D = e.mesh
 	var per: MeshInstance3D = old.mesh
 	check(one.material_override != null and one.mesh.get_surface_count() == 1 and per.mesh.get_surface_count() == 2,
-			"a Hollowed under its night material is 1 surface (switch off: %d, one per source material)" % per.mesh.get_surface_count())
+			"a Leeched under its night material is 1 surface (switch off: %d, one per source material)" % per.mesh.get_surface_count())
 	var tri := func(m: Mesh) -> int:
 		var n := 0
 		for i in m.get_surface_count():

@@ -193,7 +193,7 @@ Behind the mill's fire there is now a **Barrow Door**. It stays sealed until the
 into the **Thaw Barrows**: three generated floors of burial rooms at levels 8, 9 and 10, each with about 80 **Barrow-Kin**
 (shield-bearing dead) and **Rimelice** (fast swarms), plus one named unique. Floors 1 and 3 have waypoints. The third
 floor's deepest room opens on **the Gnawing Hall** (level 11), where **Skarrow Hollowbelly** waits: a starved giant at
-2.5x size, animated by your Mixamo clips. He slams, hurls ice, roars from his swelling belly, calls the Hollowed,
+2.5x size, animated by your Mixamo clips. He slams, hurls ice, roars from his swelling belly, calls the Leeched,
 grabs you, and **eats corpses to heal unless you stop him**. What was built and checked:
 [M4C_RESULTS.md](M4C_RESULTS.md).
 
@@ -220,18 +220,18 @@ a socketed lancet, eight potions, and Drain and corpse-denial skills already on 
 5. **See every move.** His name and bar show at the top in red-orange. The ten moves:
    - from the start: the swipe, the two-fist slam (from range he leaps; it leaves slowing cracked ice), the ice hurl,
      and the belly roar (the belly swells first; the cone freezes and slows);
-   - from 65% life: the Hollow Call (6 Hollowed every 25 s), the feast, and the split hurl (3 shards; only one can
+   - from 65% life: the Hollow Call (6 Leeched every 25 s), the feast, and the split hurl (3 shards; only one can
      hit you);
    - below 30%, in a frenzy: the triple slam stepping towards you, the ceiling fall, and the grab (you are held in his
      fist, then thrown down; the hardest blow).
 6. **Deny his feast three ways.** When he crouches over a corpse to eat (2.5 s, heals 4%):
    - **use the corpse up:** Raise Thrall or Red Thaw on it;
    - **let it burn:** a corpse within 2 m of one of the four fire bowls catches fire after 3 s, and that ends the feast.
-     Kill the Hollowed near a bowl;
+     Kill the Leeched near a bowl;
    - **hit him hard:** about 101 damage during the channel stops it and staggers him. Open Vein held on him does it.
    A "Feast denied" message shows each time.
 7. **Die to him once.** You should wake at floor 3's waypoint. He should be back at full life, with his old bones by
-   the walls, and nothing left over: no Hollowed, no ice, and you out of his hand.
+   the walls, and nothing left over: no Leeched, no ice, and you out of his hand.
 
 Our bot (level 10, the Drain path, a 2-row belt) beats him in about 3 to 4.5 minutes with 4 to 8 potions. The plan
 says about 3.2 minutes.
@@ -243,7 +243,7 @@ says about 3.2 minutes.
    doing?
 3. **Can you read the tells?** Is there enough warning before the slam's leap, the ceiling fall and the grab? Is any
    blow unfair?
-4. **Does the fight last about right?** Is it too long or too spiky with the Hollowed coming every 25 s?
+4. **Does the fight last about right?** Is it too long or too spiky with the Leeched coming every 25 s?
 5. **Do the Barrows feel like burial mounds,** or just grey rooms? (They are grey-box: stone, pillars and torches.)
 6. Any stutter on the stairs or with a swarm on screen? (Your RTX 2070 numbers are the only real ones.)
 
@@ -429,7 +429,7 @@ touched). He wears a plain Quilted Coat and holds the Gutting Lancet; the rest i
 
 Then close the menu and walk round the square and up the road. **Listen to the footsteps** (fixed after your first
 playtest): one per foot as it lands, with a boot print going down under that foot at the same moment; none while he
-stands, casts or rolls. Walk in a straight line and in curves. (the Hollowed are there as in M2). **Does he read as the
+stands, casts or rolls. Walk in a straight line and in curves. (the Leeched are there as in M2). **Does he read as the
 masked Leechwright at game distance, at night**, walking down the screen towards you (the mask shows) and away (the hood
 and mantle carry it)? `tools/play.sh square` shows your own hero with the new model, read-only as before.
 
@@ -469,7 +469,7 @@ block between the "copy" lines back. The pass rule: 95% of frames under 16.6 ms 
 
 Saltwick's fire square at night and 52 m of road along a cliff, with the full look: volumetric fog, falling snow,
 snow on the ground with blue shadows, the fire as the only warm light, blood on the snow, a colour grade, bloom, a
-vignette, footprints, the glacier's red wound in the valley mist. 20 Hollowed on the road. **Open Vein** is new (and
+vignette, footprints, the glacier's red wound in the valley mist. 20 Leeched on the road. **Open Vein** is new (and
 lent to you here at any level). The houses, pines and props are Kenney placeholder kits (CC0); M3 is the art
 route. What was built and checked: [M2_RESULTS.md](M2_RESULTS.md).
 
@@ -492,7 +492,7 @@ fire to bring them back. `tools/play.sh` with no word still starts the M1 road.
 | The Leech Bolt feel pass on / off (as before) | Start, Options | F9 |
 
 **What to read, at night and then in the Whiteout:**
-1. Every Hollowed: its **cyan eyes**, and its body flashing cyan when it winds up a blow (the tell). In the
+1. Every Leeched: its **cyan eyes**, and its body flashing cyan when it winds up a blow (the tell). In the
    Whiteout, the ones within 12 m of you get a dark outline (cyan during the tell); farther ones fade into the storm.
 2. You: a small warm light in front and a cold rim behind; the fog and snow thin out round you.
 3. Blood: bright and steaming when fresh, dark red after a few seconds, gone after 30 s.
@@ -683,7 +683,7 @@ gold "Points to place" line shows at the top left.
 
 1. **Fight at level 1.** Walk up the road (screen up-right; on the mouse, hold the left button ahead of you).
    Lock the first pack with R3 or middle mouse. Leech Bolt should
-   kill a Hollowed in 3-4 hits; the basic attack is weaker but gives back Warmth. Watch for the **cold cyan
+   kill a Leeched in 3-4 hits; the basic attack is weaker but gives back Warmth. Watch for the **cold cyan
    glow**: that is an enemy winding up a blow. Step away or roll and it misses.
 2. **Level 2 comes after about 7 kills.** Put the point where you like (Start, Skills tab): Clot Shards
    (a 3-shard fan that pierces), Raise Thrall (needs a corpse within 10 m; 2 Thralls at rank 1) or Red Mist
@@ -706,7 +706,7 @@ gold "Points to place" line shows at the top left.
 
 ### The three questions we most need answered
 
-1. **Does the hit feel good?** Leech Bolt and Clot Shards on the Hollowed: is there enough weight (the short
+1. **Does the hit feel good?** Leech Bolt and Clot Shards on the Leeched: is there enough weight (the short
    hit-stop, the flash, the numbers, the blood)? Too much hit-stop? (It can be turned off under Options; tell
    us which you prefer.)
 2. **Is the crowd readable?** Can you see which enemy is about to hit you (the cyan wind-up glow) in a pack of
