@@ -24,7 +24,7 @@ Names: the people the sun has drained are **the Leeched** (never "the Hollowed" 
 `hollowed`, as in `enemy_hollowed` and `data/enemies/hollowed.tres`, stays so saves and tests keep working), the
 hearth-witch who banked the sun is **the Widow of Varrow** (never "Mother Rime"), the fire class is the
 **Hearthkeeper**, the combiner is the **Hearth-Pot**. People speak: a talk panel and a recorded voice, no lip-sync (owner,
-2026-12-02). The Leechwright is **masked**, no facial animation (owner, 2026-11-28). The mask is sheet 13's long beaked, round-eyed mechanical mask, **not** cracked porcelain (owner, 2026-12-01); the in-game hero still wears the old porcelain mask until it is rebuilt.
+2026-12-02). The Leechwright is **masked**, no facial animation (owner, 2026-11-28). The mask is sheet 13's long beaked, round-eyed mechanical mask, **not** cracked porcelain (owner, 2026-12-01); the in-game hero wears it (the owner's Meshy model through `tools/art/build_hero.py`, 2026-12-02), with the breathing-coal glowing on the beak.
 
 ## Rules
 - Everything original: no names, text, item lists, lore or assets from other games. All names are working names.

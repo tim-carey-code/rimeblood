@@ -112,7 +112,8 @@ the zips stay in `~/.local/share/rimeblood-agents/downloads/`. Which slot uses w
 
 | File | Made with | By | Date | Licence | Used for |
 |---|---|---|---|---|---|
-| `assets/art/ai/mask_face.png` | AI-generated: Google Gemini (Hydrogen max, as reported by the owner) | the owner (prompt from the M3 run), processed by an agent | 2026-11-29 | the owner's own | The mask's face texture (switch, off by default) |
+| `assets/art/hero/leechwright.glb` (the `Mask` mesh), `assets/art/hero/leechwright_mask_albedo.png` | AI-generated: Meshy image-to-3D (the owner's paid plan) from a ChatGPT image | the owner, cleaned by `tools/art/build_hero.py` | 2026-12-02 | the owner's own (Meshy paid plan: commercial use) | The hero's beaked mask (sheet 13) |
+| `assets/art/ai/mask_face.png` | AI-generated: Google Gemini (Hydrogen max, as reported by the owner) | the owner (prompt from the M3 run), processed by an agent | 2026-11-29 | the owner's own | The porcelain mask's face texture (unused since the beaked mask, 2026-12-02) |
 | `assets/art/ai/cloth_wool.png` | AI-generated: Google Gemini (Hydrogen max, as reported by the owner) | the owner, processed by an agent | 2026-11-29 | the owner's own | A detail texture on the hero's mantle |
 | `assets/art/ai/icons/*.png` (8) | AI-generated: Google Gemini (Hydrogen max, as reported by the owner) | the owner, processed by an agent | 2026-11-29 | the owner's own | Inventory icons for the 8 M3 bases (switch, on by default; the pipeline's icons remain) |
 | `assets/art/ai/ward_banner.png` | AI-generated: Google Gemini (Hydrogen max, as reported by the owner) | the owner, processed by an agent | 2026-11-29 | the owner's own | The cloth of the ward banner prop (`assets/art/props/ward_banner.glb`, modelled by script) in Saltwick Hold |

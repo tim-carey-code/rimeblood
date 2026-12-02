@@ -47,7 +47,7 @@ never from the repo. Rows with checksums are in [assets/CREDITS.md](../../assets
   +Z, back of the hand -Y, edge +X.
 - **Material slots are names.** The hero's `coat`, `gloves`, `boots` and `belt` are tinted by the game
   (`data/items/tints.json`, `systems/items/hero_tints.gd`); `hood_inner` is made near-black and unlit by the game;
-  `mask` gets a faint self-light (`Tuning.hero_mask_glow`). Rename one and the game stops finding it (the tests catch it).
+  `mask` gets a faint self-light that follows its texture (`Tuning.hero_mask_glow`), `mask_coal` the breathing glow. Rename one and the game stops finding it (the tests catch it).
 - **Clips are named for the game** (`idle`, `run`, `walk`, `cast`, `channel`, `attack`, `hit`, `death`, `interact`;
   the hound's `idle`, `run`, `walk`, `bite`, `hit`, `death`, `pounce`). Which library clip feeds which name is data
   (`hero.json`, `hound.json`); which source bone drives which target bone is data (`bonemaps/*.json`).
