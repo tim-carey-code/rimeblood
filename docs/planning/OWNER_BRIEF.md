@@ -92,3 +92,14 @@ Tim: "all yes" to round 1 (`docs/story/STORY_BIBLE.md` §15), on the signed-off 
    bible is written for ten acts with fold points.
 6. The Hearth-Pot is one of the quay coal-pots Brannoc made: the pot that sold the sun mends it.
 7. Free the Frozen stays, with a cost the Widow names in Act 4; Tova gives the opening relief-sledge job.
+
+## Decisions on 2026-12-02 (story bible, round 2)
+Tim: "all yes" to round 2 (`docs/story/STORY_BIBLE.md` §15):
+1. The dated timeline of the nine years and the beats for Acts 2 to 4 are the working draft.
+2. The Widow stays at Varrow through Chapter II, holding the waking sun alone.
+3. At the start Saltwick fears the mask and needs the craft; Tova vouches for the hero.
+4. The Hollow Reeve (shipped unique) is renamed **the Kept Thane**.
+5. **The pinnacle is the missing fourth Sun-shard**: it never came back, which is why the mended sun is weak; the
+   endgame hunts it and its holder is the pinnacle fight.
+6. "Mother" is a hearth-witch's title (Mother Ninefrost, Mother Gravelid followed the Widow).
+7. The voice guide (bible §12) stands.
