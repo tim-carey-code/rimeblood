@@ -40,7 +40,7 @@ Each runs headless (`godot --headless --audio-driver Dummy --fixed-fps 60 --path
 - `tools/tests/test_feel.tscn`: the Leech Bolt feel pass (wisp per hit, pools under a long split hold, the F9 switch, each action's sound slot, a file overriding a slot, balance unmoved)
 - `tools/tests/test_smoke.tscn`: the main scene as the game starts it, 900 frames through the real input actions
 - `tools/tests/test_square.tscn` (M2): the look-test square as `tools/play.sh square` starts it: 20 Leeched, every one and the road's end reachable, no walking off the cliff, the dressing, 900 frames of play (walk, Leech Bolt, Open Vein, attack, dodge, F9, F10)
-- `tools/tests/test_look.tscn` (M2): the night look and the §9 readability rules (eyes, rims, hero lights, the 6 m clearing, Whiteout outlines within 12 m, labels and beams above fog, blood fresh, steaming, gone at 30 s, the grade, the Whiteout and F9 switches)
+- `tools/tests/test_look.tscn` (M2): the night look and the §9 readability rules (eyes: the Leeched's baked mask lights both eyes and nothing else, the KayKit cell; rims, hero lights, the 6 m clearing, Whiteout outlines within 12 m, labels and beams above fog, blood fresh, steaming, gone at 30 s, the grade, the Whiteout and F9 switches)
 - `tools/tests/test_open_vein.tscn` (M2): Open Vein's numbers, range, heal, cost, synergies and channel on the M1 strip
 - `tools/tests/test_m2_bench.tscn` (M2): the M2 bench's logic headless (both legs walked and fought, the pass rule, its output file never the owner's)
 - `tools/tests/test_world.tscn` (M4a): the zone data, every zone and cellar loaded, every place, edge and pack spawn reachable on the navmesh, §7 density, monster levels from the data and item level = monster level, the Rime-Caller's shard and shield, Iceskin and Heatless, the 4 cellars in and out, 900+ frames of play per zone
@@ -129,6 +129,9 @@ Each runs headless (`godot --headless --audio-driver Dummy --fixed-fps 60 --path
   attack, the in-place shamble), its EnemyDef on the Hollowed's numbers, every far-tier descriptor current and imported
   with each family's walk and attack clips (nothing baked committed), the `swap=` flag, and four of them fighting on the
   strip in the Crowd's loop (strikes, deaths, corpses, the far tier)
+- `tools/tests/test_leeched.tscn`: the Leeched shamble like zombies (owner 2026-12-02): slow next to the hero, a lurch
+  not a sprint, short sight (`EnemyDef.sight`), late to react once woken (`wake_delay`, each body its own draw), the
+  walk clip timed so the feet match the ground speed, the owner's Meshy body as the default (its shamble, its night eyes)
 - `tools/tests/test_art.tscn` (M3): the pipeline's hero and hound as Godot imports them against `assets/art/manifest.json`, sockets, every clip moving the skeleton, the 3 weapons and the helm on and off through the inventory, tints on their slots only, the icons, the hound viewer's keys and the chain lash
 
 

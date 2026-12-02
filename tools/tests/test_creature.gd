@@ -62,8 +62,8 @@ func run() -> void:
 		if not near(float(MESHY.get(k)), float(HOLLOWED.get(k))):
 			same = false
 	check(same and MESHY.name_id == HOLLOWED.name_id and MESHY.tint == HOLLOWED.tint, "hollowed_meshy plays the Hollowed's numbers, name and tint")
-	check(MESHY.walk_anim == &"run" and MESHY.attack_anim == &"attack" and MESHY.idle_anim == &"idle" and MESHY.death_anim == &"death",
-		"it walks on Meshy's run, strikes with the trimmed claw, idles and dies on its own clips")
+	check(MESHY.walk_anim == &"shamble" and MESHY.attack_anim == &"attack" and MESHY.idle_anim == &"idle" and MESHY.death_anim == &"death",
+		"it shambles on Meshy's zombie walk (owner 2026-12-02), strikes with the trimmed claw, idles and dies on its own clips")
 	# --- The far tier, baked at import ---
 	var want: Dictionary = load("res://tools/vat_descriptors.gd").wanted("res://data/enemies/", Tuning.vat_fps)
 	var stale: Array = []

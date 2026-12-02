@@ -193,7 +193,7 @@ func _check_tree_spawns(w: Overworld) -> void:
 	await frames(2)
 
 ## Part 2: a body drawn with one override material (the night look) is one surface, so each pass draws it once; the
-## switch off gives M4c's one surface per source material (2 for the Leeched). Same pixels: perf_look enemies=1.
+## switch off gives M4c's one surface per source material (the KayKit minion had 2; the Meshy Leeched has 1). Same pixels: perf_look enemies=1.
 func _check_one_surface(w: Overworld) -> void:
 	var def := GameData.enemy_def("hollowed")
 	var at := w.player.global_position + Vector3(0, 0, -3)
@@ -204,7 +204,13 @@ func _check_one_surface(w: Overworld) -> void:
 	await frames(2)
 	var one: MeshInstance3D = e.mesh
 	var per: MeshInstance3D = old.mesh
-	check(one.material_override != null and one.mesh.get_surface_count() == 1 and per.mesh.get_surface_count() == 2,
+	# The KayKit minion had 2 source materials (body and eyes); the Meshy Leeched has one (its eyes are a mask): either way 1.
+	var sources := 0
+	var src_m: Node = def.model_scene.instantiate()
+	for mi: MeshInstance3D in src_m.find_children("*", "MeshInstance3D"):
+		sources += mi.mesh.get_surface_count()
+	src_m.free()
+	check(one.material_override != null and one.mesh.get_surface_count() == 1 and per.mesh.get_surface_count() == sources,
 			"a Leeched under its night material is 1 surface (switch off: %d, one per source material)" % per.mesh.get_surface_count())
 	var tri := func(m: Mesh) -> int:
 		var n := 0

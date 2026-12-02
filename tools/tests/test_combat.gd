@@ -165,7 +165,10 @@ func run() -> void:
 	check(not hero.skills.cast("raise_thrall") and hero.skills.last_fail == "corpse", "Raise Thrall needs a corpse")
 	for v in victims:
 		crowd.damage_enemy(v, 1000.0, hero)
-	await frames(90)
+	for i in 240:                     # the death clip, then the corpse (the Meshy Leeched fall for 2 s)
+		await frames(1)
+		if crowd.dying.is_empty() and i >= 10:
+			break
 	check(crowd.corpses.count() == 3, "the dead leave static corpses (%d)" % crowd.corpses.count())
 	hero.warmth = 40.0
 	await cast("raise_thrall", 1)
@@ -330,7 +333,7 @@ func run() -> void:
 	for k in 14:
 		pack.append(spawn(Vector3(randf_range(-1.5, 1.5), 0, -9 + randf_range(-1.5, 1.5)), 1, "normal", true))
 	hero.god = true
-	await frames(240)
+	await frames(480)                 # the Leeched shamble at 1.6 m/s: about 8 s to close 9 m and pack round him
 	var min_d := INF
 	for a in pack:
 		for b in pack:

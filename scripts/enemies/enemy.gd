@@ -39,6 +39,7 @@ var state := State.CHASE
 var aggro := true                     ## false: waits at home until the hero comes close
 var home := Vector3.ZERO
 var returning := false                ## walking home after the hero died
+var react_t := 0.0                    ## s left before a woken body starts moving (EnemyDef.wake_delay)
 var foe: Node3D                       ## what it attacks (hero, Thrall or, for Thralls, a hostile)
 var agent := RID()                    ## NavigationServer3D avoidance agent
 var path := PackedVector3Array()
@@ -320,7 +321,8 @@ func _hostile_tick(dt: float, map: RID) -> int:
 	if not aggro:
 		if returning:
 			return _walk_to(home, 0.8, dt, map, true)
-		if hero and crowd.hero_alive() and not crowd.hero_in_town() and global_position.distance_squared_to(hero.global_position) < Tuning.aggro_radius * Tuning.aggro_radius:
+		var sight := def.get_sight()
+		if hero and crowd.hero_alive() and not crowd.hero_in_town() and global_position.distance_squared_to(hero.global_position) < sight * sight:
 			crowd.wake(self)
 		else:
 			_stand()
@@ -333,6 +335,17 @@ func _hostile_tick(dt: float, map: RID) -> int:
 	if Tuning.hostile_leash_m > 0.0 and pack >= 0 and global_position.distance_squared_to(home) > Tuning.hostile_leash_m * Tuning.hostile_leash_m:
 		give_up()
 		return _walk_to(home, 0.8, dt, map, true)
+	if react_t > 0.0:
+		# Slow on the uptake: it has noticed, and stands a moment (turning towards the hero) before it shambles off.
+		react_t -= dt
+		_stand()
+		if hero:
+			var to := hero.global_position - global_position
+			to.y = 0.0
+			if to.length() > 0.1:
+				facing = facing.lerp(to.normalized(), clampf(def.turn_rate * 0.5 * dt, 0.0, 1.0)).normalized()
+				model.rotation.y = atan2(facing.x, facing.z)
+		return 0
 	retarget_t -= dt
 	if retarget_t <= 0.0 or not _foe_ok(foe):
 		retarget_t = 0.5
@@ -347,6 +360,7 @@ func give_up() -> void:
 	aggro = false
 	returning = true
 	foe = null
+	react_t = 0.0
 	if state == State.WINDUP or state == State.RECOVER:
 		set_glow(0)
 		state = State.CHASE
@@ -600,7 +614,7 @@ func move_tick(dt: float, physics: bool) -> void:
 		NavigationServer3D.agent_set_position(agent, global_position)
 	var flat := v
 	if flat.length() > 0.2:
-		facing = facing.lerp(flat.normalized(), clampf(10.0 * dt, 0.0, 1.0)).normalized()
+		facing = facing.lerp(flat.normalized(), clampf(def.turn_rate * dt, 0.0, 1.0)).normalized()
 	model.rotation.y = atan2(facing.x, facing.z)
 
 func _hero_close() -> bool:
@@ -700,6 +714,7 @@ func respawn_at(pos: Vector3) -> void:
 	if anim_tree:
 		anim_tree.active = true
 	_set_state(State.CHASE if aggro else State.IDLE)
+	react_t = 0.0
 	path = PackedVector3Array()
 	repath_timer = 0.0
 	attack_cd = 0.0
