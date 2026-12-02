@@ -2,6 +2,22 @@
 
 Each milestone ends with something for the owner to run. Newest first.
 
+## Timed run for the XP curve (about 60-75 minutes)
+
+Measures the real time the XP curve check ([planning/XP_CURVE_CHECK.md](planning/XP_CURVE_CHECK.md)) is built on. The
+game now keeps a play clock: it shows as "Play 0:12:34" at the end of the HUD's top line and on the character sheet, and
+it stops only in the pause menu (Start / Esc) and while the game is shut.
+
+1. `tools/play.sh road -- fresh` (this starts the road slot, `user://saves/m4a/`, over with a new hero; your other heroes
+   are not touched). Play Saltwick to Skarrow the way you would normally play: side paths, cellars and caches as you
+   like. Don't farm the Whiteout, so the run matches the plan's.
+2. If you step away, open the pause menu first, so the clock stops.
+3. Kill Skarrow (or stop wherever you get to), then quit from the pause menu.
+4. Send back `~/.local/share/godot/app_userdata/Rimeblood/saves/m4a/character_play_log.txt` (paste it, or just say it's
+   done: the file is on your PC). It has the total time, each level's time and minutes, every zone's first visit, the
+   hound and Skarrow, your deaths, kills and the time per zone.
+5. In a line or two: did any level feel slow, and where?
+
 ## M4e S9: the whole run, and the bench (about 90 minutes plus 15)
 
 The road with every M4e layout (S2, S4, S6, S7, S8), still in grey placeholder dressing.

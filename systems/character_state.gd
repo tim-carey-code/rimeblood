@@ -65,6 +65,8 @@ var quests := {}                              ## M4b: quest id -> true when done
 ## (optional: an older save has none).
 var tips_seen: Array[String] = []
 var whiteout := WhiteoutClock.fresh()         ## M4d: Blackpine Wood's storm, its phase and seconds left in play time
+## The play clock and run log (owner 2026-12-02, PlayLog): saved (optional: an older save starts its clock at 0).
+var play := PlayLog.fresh()
 ## Ranks a scene lends the hero without saving them (M2's look test makes Open Vein usable at any level).
 ## They count as a rank, like item "+skills", never as placed points, so they add no synergy.
 var granted := {}
@@ -101,6 +103,7 @@ func reset_new(start_gold: int) -> void:
 	quests = {}
 	tips_seen = []
 	whiteout = WhiteoutClock.fresh()
+	play = PlayLog.fresh()
 	# The starting kit (M1a's stub weapon, now an item): a Plain Gutting Lancet, no sockets.
 	equipment["main_hand"] = new_item(Item.make_equip("gutting_lancet", "plain", 1, 0))
 	gear_changed()
@@ -381,6 +384,7 @@ func add_xp(amount: float) -> int:
 	var gained := 0
 	while level < Rules.LEVEL_CAP and xp >= Rules.xp_for_level(level + 1):
 		level += 1
+		play.note("level", "", level)
 		stat_points += Rules.STAT_POINTS_PER_LEVEL
 		skill_points += Rules.SKILL_POINTS_PER_LEVEL
 		gained += 1
@@ -466,7 +470,7 @@ func to_dict() -> Dictionary:
 		"slots": slots.duplicate(), "chest_opened": chest_opened, "filter": filter, "labels": labels,
 		"forgings_known": forgings_known.duplicate(), "recipes_known": recipes_known.duplicate(), "next_uid": next_uid,
 		"location": location, "waypoints": waypoints.duplicate(), "explored": _explored_out(), "explored_grid": explored_grid.duplicate(true),
-		"quests": quests.duplicate(), "whiteout": whiteout.to_dict(),
+		"quests": quests.duplicate(), "whiteout": whiteout.to_dict(), "play": play.to_dict(),
 		"portal": portal.duplicate(true), "last_town": last_town, "tips_seen": tips_seen.duplicate(),
 	}
 
@@ -571,6 +575,7 @@ func from_dict(d: Dictionary) -> String:
 			if bool(qd[q]):
 				quests[q] = true
 	whiteout = WhiteoutClock.from_dict(data.get("whiteout", {}))
+	play = PlayLog.from_dict(data.get("play", null), level)
 	explored = {}
 	var ex: Variant = data.get("explored", {})
 	if ex is Dictionary:

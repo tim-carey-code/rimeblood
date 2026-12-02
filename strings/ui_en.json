@@ -101,6 +101,8 @@
 	"char_level": "level %d",
 	"char_xp": "XP %d / %d to the next level",
 	"char_tier": "World tier %d",
+	"char_play_time": "Play time %s",
+	"hud_play_time": "Play %s",
 	"char_unspent": "Unspent points: %d",
 	"char_survival": "Survival",
 	"char_warmth_regen": "Regains 2% a second",

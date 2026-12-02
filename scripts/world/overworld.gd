@@ -173,6 +173,7 @@ func _ready() -> void:
 	_light_waypoints()
 	_sync_whiteout_look()
 	_note_town(current)
+	player.state.play.note_zone(current.zone_id, player.state.level)   # where the hero wakes (the hero is new or loaded by now)
 	portal.sync_all()
 	ready_done = true
 
@@ -277,6 +278,8 @@ func _set_current(z: Zone) -> void:
 		return
 	current = z
 	zone_log.append(z.zone_id)
+	if player and player.state:
+		player.state.play.note_zone(z.zone_id, player.state.level)
 	_note_town(z)
 	zone_entered.emit(z.zone_id)
 	if hud and is_inside_tree() and player:
@@ -353,6 +356,8 @@ func _process(delta: float) -> void:
 		return
 	_tick_loads()
 	_tick_whiteout(delta)
+	if not get_tree().paused:
+		player.state.play.tick(delta, play_zone())   # the play clock: play time only, never the Whiteout's QA speed
 	portal.tick(delta)
 	if not _busy:
 		_tick_edges()
@@ -630,6 +635,8 @@ func _on_enemy_died(e: Enemy, killer: Node) -> void:
 			if not mem.dead.has(key):
 				mem.dead[key] = []
 			(mem.dead[key] as Array).append(int(e.get_meta("idx")))
+	if e.team == Enemy.Team.HOSTILE:
+		player.state.play.kills += 1
 	super._on_enemy_died(e, killer)
 	if events:
 		events.on_enemy_died(e)
@@ -1122,9 +1129,29 @@ func respawn_hero() -> void:
 func save_game() -> void:
 	if save_enabled:
 		super.save_game()
+		write_play_log()
 		var err := shared.save_to(shared_path)
 		if err != OK:
 			push_warning("Overworld: shared stash save failed (%s)" % error_string(err))
+
+func ticks_play_clock() -> bool:
+	return true
+
+func play_zone() -> String:
+	return current.zone_id if current else ""
+
+## The play log as text next to the save (`<save>_play_log.txt`, e.g. user://saves/m4a/character_play_log.txt), written
+## with every save, for the owner to paste back after a timed playtest. Never written when saving is off.
+func play_log_path() -> String:
+	return save_path.get_basename() + "_play_log.txt"
+
+func write_play_log() -> void:
+	var f := FileAccess.open(play_log_path(), FileAccess.WRITE)
+	if f == null:
+		push_warning("Overworld: play log not written (%s)" % error_string(FileAccess.get_open_error()))
+		return
+	f.store_string(player.state.play.report(player.state.level, player.state.xp, save_path))
+	f.close()
 
 static func _xz(p: Vector3) -> Vector2:
 	return Vector2(p.x, p.z)
@@ -1217,6 +1244,7 @@ func _on_boss_died() -> void:
 	var id := String(boss.def.id)
 	boss_memory.erase(id)
 	player.state.quests[id + "_slain"] = true
+	player.state.play.note("boss", id, player.state.level)
 	if boss_brain:
 		boss_brain._clear_decals()
 	if skarrow_brain:

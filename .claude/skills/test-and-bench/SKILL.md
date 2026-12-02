@@ -97,6 +97,9 @@ Each runs headless (`godot --headless --audio-driver Dummy --fixed-fps 60 --path
 - `tools/tests/test_boss_leash.tscn` (owner 2026-11-30): bosses (`BossLeash`, shared by the hound and Skarrow) do not
   reset when kited past their yard, leash only beyond 60 m with no hit for 8 s, walk home keeping their health, keep it
   across a zone change, and reset in full when the hero dies
+- `tools/tests/test_play_log.tscn` (owner 2026-12-02): the play clock and run log (`PlayLog`): play time only (stops
+  while paused), per zone, levels, first zone visits, kills, deaths, saved (an older save starts at 0, marked), and the
+  report written next to the save
 - `tools/tests/test_town_peace.tscn` (owner 2026-11-30): no attacks or skills in a town by real pad events (a quiet,
   rate-limited refusal; dodge and potions work; Thralls do not fight; a monster that follows him in gives up), all back
   outside, a relit mill is a town

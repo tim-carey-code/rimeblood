@@ -2,7 +2,11 @@
 
 **PROPOSED, for the owner (2026-12-02).** Systems & Balance Designer. The roadmap's D2 bench check on the XP curve
 (`GAME_PLAN.md` §4.1 "Open"; `CONTENT_ROADMAP.md` §2). The owner's goal: **levelling must not feel like a slog.** Planning
-only: no code, formula or data changes come with this doc. The XP formula is the owner's call (X1 to X3, §6).
+only: no code, formula or data changes come with this doc. The XP formula is the owner's call (X1 to X4, §7).
+
+**Updated the same night** after the owner's two notes: "i think this also needs a playtest and i need an actual timer on
+this time instead of just guessing 45 minutes" (the play clock and the timed playtest, §9) and "I do want up to level 99
+like diablo 2. what i want to fix is the grind though" (the endgame to 99, §6).
 
 ## 1. The answer
 
@@ -14,19 +18,24 @@ only: no code, formula or data changes come with this doc. The XP formula is the
 - **The story to 62 is about 80–125 hours** (82 h at the owner's own pace, 123 h at the plan's first-time pace). Single
   levels reach about 2 h by the end of Act 5 and about 9 h in Act 10. That is far past the genre's story lengths (§4).
 - **My pick, Option A:** keep levels 1–11 exactly as they are, then set each band's cost as *kills of your own level a
-  level takes*. The story becomes about **18–27 hours**, no story level takes more than about 50 minutes, and 62–70
-  stays a real chase (about 9–14 h, levels up to 2.7 h). Saves are untouched.
+  level takes*. The story becomes about **18–27 hours** and no story level takes more than about 50 minutes. Saves are
+  untouched.
+- **The endgame to 99 (owner):** about **96 hours at the owner's pace (145 h first-time)** from 62 to 99, with every level reachable
+  in every endgame place and nothing to gain from running one boss for ever (§6).
+- **The 45 minutes was a guess**, so every hour here hangs on it. The game now keeps a real play clock and a run log
+  (§9); one timed run fixes the calibration.
 
 ## 2. How it was measured
 
-No new game runs (Godot is not in the cloud container, and the recorded runs below already measure what's needed).
+No new game runs for the model: the recorded runs below are its calibration. The owner's run time was a guess (his
+note), so the timed playtest in §9 replaces that row with a measured one.
 The model is `tools/balance/xp_curve_model.py`: play minutes for a level = XP to next ÷ (effective kills a minute ×
 XP of an own-level kill). The effective rate folds in walking, town, elites, events, cellars and bosses, and is
 calibrated on recorded Act 1 runs:
 
 | Run | Source | Result | Effective own-level kills a minute of play |
 |---|---|---|---|
-| The owner's full run, Saltwick to Skarrow | `owner-results/m4e_playtest_2026-12-01.md` | 45 min, level 10–11 | **17.3** ("owner pace") |
+| The owner's full run, Saltwick to Skarrow | `owner-results/m4e_playtest_2026-12-01.md` | about 45 min (a guess, not timed), level 10–11 | **17.3** ("owner pace") |
 | The plan's first-time run | `GAME_PLAN.md` §7, `PLAYTEST.md` | 60–75 min, about level 10.5 | 10.4–12.9; **11.5** used ("first-timer") |
 | Road bot, Drift Road full clear | `M4E_RESULTS.md` §7 | 5.6 min, level 1 → 5 | 22.2 (a bot that never stops) |
 | The owner's M4a bench, Drift Road | `owner-results/m4a_bench_pre_m4e_baseline_2026-11-30.txt` | 7.3 min, level 1 → 5; 34.7 kills a minute while fighting | 17.0 |
@@ -82,12 +91,12 @@ after it.** Rimeblood's 10 acts at about 2–3 h each land at 20–30 h, in the 
 
 | | **A: kills a level per band** (pick) | B: soften from 40 | C: no climb until 62 | D: keep the curve |
 |---|---|---|---|---|
-| The change | Levels 1–11 as today (60 L²). From 12, XP to next = K × (5 + 3 L), where K (own-level kills a level) is 210 + 4 (L − 12) in Chapter I, 360 + 10 (L − 40) in II, 480 + 12 (L − 52) in III, 700 × 1.15^(L − 62) after the dawn | The climb from 40 becomes ×(1 + 0.05 (L − 40)) | 60 L² to 61; the ×(1 + 0.2 (L − 62)) climb only after the dawn | No change; acts get bigger, or more XP per kill |
+| The change | Levels 1–11 as today (60 L²). From 12, XP to next = K × (5 + 3 L), where K (own-level kills a level) is 210 + 4 (L − 12) in Chapter I, 360 + 10 (L − 40) in II, 480 + 12 (L − 52) in III, after the dawn 700 × 1.065^(L − 62) to 99 (§6) | The climb from 40 becomes ×(1 + 0.05 (L − 40)) | 60 L² to 61; the ×(1 + 0.2 (L − 62)) climb only after the dawn | No change; acts get bigger, or more XP per kill |
 | Story 1–62 (first-timer / owner) | **27 h / 18 h** | 70 h / 46 h | 52 h / 35 h | 123 h / 82 h |
 | Slowest story level (first-timer) | **51 min** (level 61) | 212 min | 103 min | 537 min |
 | Chapter I level times | 17 → 28 min | 17 → 65 min | 17 → 65 min | 17 → 65 min |
 | One clear covers, Acts 2–4 / 5–10 | 43–51% / 58–77% | 21–38% / 17–34% | 21–38% / 28–36% | 21–38% / 7–28% |
-| Endgame 62–70 (first-timer) | 14 h, levels 1 → 2.7 h | 34 h | 25 h | 91 h |
+| Endgame 62–70 (first-timer) | 10 h, levels 1 → 1.6 h | 34 h | 25 h | 91 h |
 | Saves | Untouched (no hero is past 11; level 12's total is the same) | Untouched | Untouched | — |
 
 **Why A.** It is the only option that fixes Chapter I as well as II and III, it reads as one rule a designer can
@@ -105,15 +114,36 @@ running away. Erring fast is safe; erring slow is the slog.
 an hour, and B leaves Chapter III at 3 hours a level. **D** would need acts 5–15 times bigger than the recipe, which no
 roadmap size supports.
 
-## 6. Decisions for the owner
+## 6. The endgame to 99, without the grind
+
+The owner wants a level cap of 99 like Diablo II, but not its grind. In Diablo II the last levels cost so much, and
+only a few places pay enough, that players run the same boss or the same zones for hundreds of hours (approximate,
+from general knowledge). The grind comes from four things, and each has a fix:
+
+| What makes it a grind | The fix (PROPOSED, for E1) |
+|---|---|
+| **The curve:** each late level costs far more than the one before, so 99 is out of reach for most players | **E-1.** Option A's endgame rule, K = 700 × 1.065^(L − 62): each level about 6.5% longer than the last. 62 → 99 in about **96 h at the owner's pace, 145 h first-time** (a level takes 1.7 h at 70, 3.2 h at 80, 5.9 h at 90, 9.8 h at 98). Alternatives: ×1.05 (69 h / 103 h) or ×1.08 (137 h / 206 h) |
+| **One best spot:** XP falls off when monsters are below you, and only a few places are high enough, so everyone farms the same one | **E-2. Every place pays.** After the dawn the Whiteout lifts any zone to your level + 2 (today capped at 72; raise to 101) and the Bore's deep caves run to 101 (today 69–80). Kill XP depends only on monster level, so the whole world is an XP spot |
+| **Repetition pays as well as variety** | **E-3. Fresh ground.** +50% XP in a zone or cave you have not run in your last 5 runs; running the same one again just loses the bonus (never below normal XP, so it never punishes). A boss's big XP counts under the same rule |
+| **Only trash pays, so sessions feel like nothing happened** | **E-4. Objectives pay.** Finishing an endgame objective (a Core depth, a storm survived to its end, a Whiteout elite, the pinnacle) pays a lump of about 10–20 minutes of kills at your level |
+| **Death takes hours:** a share of a level is hours of play late on | **E-5. Death costs minutes.** The XP loss becomes the smaller of today's share and about 5 minutes of play at your level |
+
+**What 99 costs elsewhere (for the E1 pass, not now).** `Rules.LEVEL_CAP` goes from 70 to 99. Trash life T(L) = 24 ×
+1.12^(L − 1) is about 60,000 at 70 and 1.6 million at 99, so life, damage and item levels need a Systems pass for
+levels past 70 before E1 is built. Skill points are fine: 98 from levels plus quest points, against 30 skills × 20 ranks.
+Levels 62–70 come out about the same on every growth rate (about 7–11 h), so the story and the start of the endgame
+do not wait on this choice.
+
+## 7. Decisions for the owner
 
 | # | Question | Recommendation |
 |---|---|---|
 | **X1** | Replace the curve from level 12 with Option A (kills a level per band)? | **Yes.** Story about 18–27 h, no story level over about 50 min |
-| **X2** | The endgame chase 62–70: about 14 h (×1.15 a level) or about 20 h (×1.25 a level, last level about 5 h)? | **×1.15** for now; lengthen it at E1 once Ice Cores and the deep caves give the chase its own rewards |
+| **X2** | The endgame to 99: each level about 5%, 6.5% or 8% longer than the last (62 → 99 in about 69, 96 or 137 h at your pace)? | **6.5%.** Long enough that 99 means something, short enough that a dedicated player gets there |
 | **X3** | The story's target length: about 20–30 h, set by the acts' content, not by slower levels? | **Yes.** A longer story comes from bigger acts; the World & Level Designer sizes each act against §5's target |
+| **X4** | E-2 to E-5 (every place pays, fresh ground, objectives pay, death costs minutes) as the brief for E1's endgame? | **Yes.** It gets rid of the grind without making 99 quick; the numbers are set at E1 on the bench |
 
-## 7. If X1 is yes (the work, one small PR)
+## 8. If X1 is yes (the work, one small PR)
 
 - `Rules.xp_to_next` (systems/rules.gd) and its unit test: the new curve, levels 1–11 unchanged. Nothing else reads
   the curve directly; the HUD bar, the character sheet and the death penalty use `xp_to_next` and `xp_for_level`.
@@ -124,7 +154,17 @@ roadmap size supports.
   band, and the act's playtest asks the owner for time and level. If an act comes in more than one level under its band
   end after one clear plus its side content, raise that band's K, not the act's monster XP.
 
-## 8. What this does not know
+## 9. The play clock and the timed playtest
+
+The game now keeps a real play clock (`PlayLog`, `systems/play_log.gd`, saved with the hero). It counts play time only
+(it stops in the pause menu and while the game is shut), shows on the HUD's top line and the character sheet, and logs
+the time of every level, each zone's first visit, each boss kill and each death, the kills, and the time spent in each
+zone. Every save also writes it as text next to the save: for `tools/play.sh road`, that file is
+`~/.local/share/godot/app_userdata/Rimeblood/saves/m4a/character_play_log.txt`. The steps are in
+[PLAYTEST.md](../PLAYTEST.md) ("Timed run for the XP curve"). With that file, §2's owner row is measured instead of
+guessed, and every table here is re-run on it.
+
+## 10. What this does not know
 
 - Later families, skills and gear may change the kill rate. The model assumes Act 1's effective rate holds (§7 keeps
   time-to-kill bands the same, so it should); the per-act bot check above is what verifies it.

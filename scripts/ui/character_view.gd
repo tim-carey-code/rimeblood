@@ -166,6 +166,8 @@ func _draw_header(st: CharacterState) -> void:
 	draw_rect(Rect2(bar.position, Vector2(bar.size.x * clampf(float(have) / maxf(1.0, need), 0.0, 1.0), bar.size.y)), UiSkin.COLD.darkened(0.2))
 	draw_rect(bar, UiSkin.IRON, false, 1.0)
 	_t(Vector2(bx, 76), GameData.text("char_xp") % [have, need], UiSkin.DIM, 16)
+	if world.ticks_play_clock():
+		_t(Vector2(1240, 84), GameData.text("char_play_time") % PlayLog.clock_text(st.play.play_s), UiSkin.DIM, 16)
 	var tier := GameData.text("char_tier") % (Tuning.world_tier + 1)
 	var tw := UiSkin.text_width(tier, UiSkin.fs(18)) + 40
 	UiSkin.draw_chip(self, Rect2(1240, 22, tw, 44), tier, false, UiSkin.fs(18))
