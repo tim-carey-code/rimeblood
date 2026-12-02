@@ -117,6 +117,20 @@ Each runs headless (`godot --headless --audio-driver Dummy --fixed-fps 60 --path
 - `tools/tests/test_saves_v6.tscn` (M4e): save version 6: a v5 hero keeps his explored map (the frozen v5 grids moved to
   each zone's current grid), a saved town portal snapped onto the navmesh, a cellar portal back to the cellar's door where
   the road's layout has it now
+- `tools/tests/test_quests.tscn` (M4f): the quest book, pure: Act 1's data (the bible's locked titles, every step's tracker
+  line, every conversation and line, all lines DRAFT), each event kind, the rules (a later step completes the ones before
+  it, a talk is never skipped and counts only when current, flags caught up, once per character), what quests give and
+  pay (a full backpack spills), the points and the XP carved from the events line, the lancet's refund, save v7's round trip
+- `tools/tests/test_saves_v7.tscn` (M4f): save version 7: the v6 fixtures (`save_v6_*.json`, one per Shipped flag case)
+  infer Act 1's progress and pay only points; the old chest marks Brannoc's kit given; the world loads a migrated hero
+  with his tracker and saves v7
+- `tools/tests/test_talk.tscn` (M4f): the talk panel on the pad and the mouse: the quest conversation first (name, words,
+  pages, DRAFT tag, the hero's lines), the menu (greeting, Talk with Act 1's view, the service, Leave), the voice slot
+  (silence without a file, a file plays), B closes without a dodge, the A that chooses Trade buys nothing, the ember mark
+  and the tracker
+- `tools/tests/test_act1.tscn` (M4f, about 30 s): Act 1's seven quests from a new hero to Skarrow's Table through the
+  world's own hooks (the panel, the pot, the shop, sockets, a pick-up, the sledges, a waypoint, a portal, the mill, the
+  floors, the Kept Thane, Skarrow; foes fall at once), each paid once, no start chest
 - `tools/tests/test_art.tscn` (M3): the pipeline's hero and hound as Godot imports them against `assets/art/manifest.json`, sockets, every clip moving the skeleton, the 3 weapons and the helm on and off through the inventory, tints on their slots only, the icons, the hound viewer's keys and the chain lash
 
 

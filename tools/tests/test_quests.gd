@@ -1,0 +1,217 @@
+extends "res://tools/tests/test_base.gd"
+## M4f (docs/planning/QUESTS_PLAN.md §8, slice Q-1): the quest book, pure. Act 1's data (titles locked by the story bible,
+## every step's tracker line, every conversation and line present, the drafts tagged), each event kind moving a step on,
+## the rules (a later step completes the ones before it, a talk is never skipped, flags already set are caught up, once per
+## character), what quests give and pay (points, gold, XP, recipes, items, the backpack full), the recipe book's data.
+## Writes nothing. Run:
+##   godot --headless --audio-driver Dummy --fixed-fps 60 --path . res://tools/tests/test_quests.tscn
+
+const LOCKED := {"the_quay_pot": "The Quay Pot", "the_relief_sledge": "The Relief Sledge", "what_the_ice_keeps": "What the Ice Keeps",
+	"tallow_then_soot": "Tallow, Then Soot", "the_sledge_going_north": "The Sledge Going North", "the_kept_dead": "The Kept Dead",
+	"skarrows_table": "Skarrow's Table"}
+const KINDS := ["talk", "reach", "near", "waypoint", "portal", "kill", "pickup", "buy", "stoke", "forge", "open_panel", "event_done", "flag"]
+
+func run() -> void:
+	_data()
+	_events()
+	_rules()
+	_rewards()
+	_recipes()
+
+func fresh() -> CharacterState:
+	var st := CharacterState.new()
+	st.reset_new(0)
+	QuestBook.refresh(st)
+	return st
+
+func _data() -> void:
+	var ids := QuestBook.ids()
+	check(ids == ["the_quay_pot", "the_relief_sledge", "what_the_ice_keeps", "tallow_then_soot", "the_sledge_going_north", "the_kept_dead", "skarrows_table"],
+		"Act 1's seven quests, in order (The Drag Marks waits for C1): %s" % ", ".join(ids))
+	var titles_ok := true
+	for qid: String in LOCKED:
+		titles_ok = titles_ok and GameData.text("quest_" + qid) == LOCKED[qid]
+	check(titles_ok, "every title is the bible's locked title")
+	var lines_ok := true
+	var missing: Array[String] = []
+	for qid in ids:
+		for s: Dictionary in QuestBook.steps(qid):
+			var kinds: Array = s.on if s.on is Array else [s.on]
+			for k: String in kinds:
+				if not KINDS.has(k):
+					missing.append("%s: kind %s" % [qid, k])
+			if not GameData.has_text("quest_%s_%s" % [qid, s.id]):
+				missing.append("quest_%s_%s" % [qid, s.id])
+			if str(s.on) == "talk":
+				var conv := QuestBook.conversation(str(s.get("talk", "")))
+				if conv.is_empty():
+					missing.append("conversation " + str(s.get("talk", "")))
+				for l: String in conv:
+					if not GameData.has_text(l):
+						missing.append(l)
+		var sl := str(QuestBook.quest(qid).get("start_line", ""))
+		if sl != "" and not GameData.has_text(sl):
+			missing.append(sl)
+	for npc: String in ["brannoc", "tova", "hessa", "edda"]:
+		var t := QuestBook.town(npc)
+		for l: String in [str(t.get("greet", "")), str(t.get("service", ""))] + Array(t.get("act_1", [])):
+			if not GameData.has_text(l):
+				missing.append(l)
+	lines_ok = missing.is_empty()
+	check(lines_ok, "every step has a tracker line, every talk step a conversation, every line its words, every town person a greeting, a service and Act 1's view (%s)" % ", ".join(missing))
+	check(not QuestBook.is_final("brannoc_qp_1") and (QuestBook.talk_data().final as Array).is_empty(),
+		"every line is a DRAFT until Tim signs it off (talk.json 'final' is empty)")
+	check(TalkPanel.speaker_of("hero_qp_1") == "hero" and TalkPanel.speaker_of("brannoc_qp_1") == "brannoc", "a line's speaker is its id's first word")
+	# Act 1's points (Decided Q6, N2): the quests here give 1 skill (Skarrow's Table; the relight's is zones.json's) and 2
+	# stat (The Relief Sledge; The Miller's Ledger, a side quest, gives the other 2).
+	var skill := 0
+	var stat := 0
+	var xp := 0
+	for qid in ids:
+		var r: Dictionary = QuestBook.quest(qid).get("reward", {})
+		skill += int(r.get("skill_points", 0))
+		stat += int(r.get("stat_points", 0))
+		xp += int(r.get("xp", 0))
+	check(skill == 1 and stat == 2 and int(GameData.zone("frostgate_mill").relight.get("skill_points", 1)) == 1,
+		"Act 1's main quests give 1 skill and 2 stat points; the relight's point stays in zones.json (2 skill in all)")
+	var events: Dictionary = GameData.world().events
+	check(xp <= int(0.03 * Rules.xp_for_level(11)) and int(events.keep_the_cairn_lit.xp) + int(events.free_the_frozen.xp) + xp == 780,
+		"quest XP (%d) is at most 3%% of Act 1's (%d) and carved out of the events line (still 780 with it)" % [xp, Rules.xp_for_level(11)])
+	var refund := int(QuestBook.quest("tallow_then_soot").reward.gold)
+	var lancet := Item.make_equip("gutting_lancet", "plain", 1, 2)
+	check(refund == Vendor.new(1).buy_price(lancet, 1), "Tallow, Then Soot pays back the lancet's price (%d gold)" % refund)
+	for qid in ids:
+		var r: Dictionary = QuestBook.quest(qid).get("reward", {})
+		for row: Array in r.get("items", []):
+			if str(row[0]) == "frozen":
+				check(false, "%s gives a Frozen block (never: AGENTS.md)" % qid)
+
+func _events() -> void:
+	var st := fresh()
+	check(QuestBook.active(st) == ["the_quay_pot"] and QuestBook.tracked(st) == "the_quay_pot" and QuestBook.talk_for(st, "brannoc").talk == "quay_pot_give",
+		"a new hero: only The Quay Pot is running, and Brannoc has its first conversation")
+	check(QuestBook.npcs_waiting(st) == ["brannoc"], "Brannoc carries the mark")
+	# talk (gives the kit)
+	var ch := QuestBook.handle(st, "talk", ["brannoc"])
+	var soot := st.backpack.items().filter(func(it: Item) -> bool: return it.kind == "cinder" and it.id == "soot").size()
+	var amber := st.backpack.items().filter(func(it: Item) -> bool: return it.kind == "gem" and it.id == "amber_rough").size()
+	check(QuestBook.step_index(st, "the_quay_pot") == 1 and soot == 4 and amber == 3 and ch.any(func(c: Dictionary) -> bool: return c.type == "give"),
+		"talk: Brannoc gives 4 Soot and 3 Rough Amber (the start chest's kit), and the step moves on")
+	QuestBook.handle(st, "talk", ["brannoc"])
+	check(QuestBook.step_index(st, "the_quay_pot") == 1, "talking again does not skip the pot")
+	# open_panel
+	QuestBook.handle(st, "open_panel", ["stash"])
+	check(QuestBook.step_index(st, "the_quay_pot") == 1, "open_panel: another screen is not the pot")
+	QuestBook.handle(st, "open_panel", ["pot"])
+	check(QuestBook.step_index(st, "the_quay_pot") == 2, "open_panel: opening the pot")
+	# stoke
+	QuestBook.handle(st, "stoke", ["brighten"])
+	check(QuestBook.step_index(st, "the_quay_pot") == 4, "stoke: Brighten first counts for Kindle Up too (a later step completes the ones before it)")
+	QuestBook.handle(st, "talk", ["brannoc"])
+	check(QuestBook.is_done(st, "the_quay_pot") and st.recipes_known.has("kindle_up") and st.recipes_known.has("brighten")
+		and st.backpack.items().any(func(it: Item) -> bool: return it.kind == "cinder" and it.id == "tallow"),
+		"talk: done; Kindle Up and Brighten learned and a Tallow given")
+	check(QuestBook.active(st).has("the_relief_sledge") and QuestBook.active(st).has("tallow_then_soot") and QuestBook.tracked(st) == "the_relief_sledge",
+		"its end starts The Relief Sledge and Tallow, Then Soot; the tracker follows the lower")
+	# near, waypoint, portal
+	QuestBook.handle(st, "near", ["sledge"])
+	check(QuestBook.step_index(st, "the_relief_sledge") == 0, "a talk step is never skipped (the sledges before Tova's job count for nothing)")
+	QuestBook.handle(st, "talk", ["tova"])
+	QuestBook.handle(st, "near", ["sledge"])
+	check(QuestBook.step_index(st, "the_relief_sledge") == 2, "near: the wrecked sledges")
+	QuestBook.handle(st, "waypoint", ["blackpine"])
+	check(QuestBook.step_index(st, "the_relief_sledge") == 2, "waypoint: another zone's does not count")
+	QuestBook.handle(st, "waypoint", ["drift_road"])
+	QuestBook.handle(st, "portal", ["town"])
+	check(QuestBook.step_index(st, "the_relief_sledge") == 4, "waypoint and portal")
+	var stat0 := st.stat_points
+	QuestBook.handle(st, "talk", ["tova"])
+	check(QuestBook.is_done(st, "the_relief_sledge") and st.stat_points == stat0 + 2, "Tova: done, 2 stat points")
+	# buy, forge
+	QuestBook.handle(st, "talk", ["brannoc"])
+	QuestBook.handle(st, "buy", QuestBook.item_tags(Item.make_equip("gutting_lancet", "plain", 1, 0)))
+	check(QuestBook.step_index(st, "tallow_then_soot") == 1, "buy: a lancet with no sockets is not his 2-socket one")
+	QuestBook.handle(st, "buy", QuestBook.item_tags(Item.make_equip("gutting_lancet", "plain", 1, 2)))
+	QuestBook.handle(st, "forge", ["banked_fire"])
+	var gold0 := st.gold
+	QuestBook.handle(st, "talk", ["brannoc"])
+	check(QuestBook.is_done(st, "tallow_then_soot") and st.gold == gold0 + 150, "buy, forge and show: done, the price back")
+	# pickup (start), buy tinder, stoke thaw
+	check(not QuestBook.is_active(st, "what_the_ice_keeps"), "What the Ice Keeps waits for a block or Blackpine Wood")
+	QuestBook.handle(st, "pickup", ["frozen", "frozen"])
+	check(QuestBook.step_index(st, "what_the_ice_keeps") == 1, "pickup: the first Frozen block starts it and does its first step")
+	QuestBook.handle(st, "buy", ["tinder", "tinder"])
+	QuestBook.handle(st, "stoke", ["thaw"])
+	check(QuestBook.is_done(st, "what_the_ice_keeps") and st.recipes_known.has("thaw"), "buy (Tinder) and stoke (Thaw): done, Thaw known")
+	# reach, flag, kill
+	QuestBook.handle(st, "reach", ["frostgate_mill"])
+	check(QuestBook.step_index(st, "the_sledge_going_north") == 1, "reach: the mill starts The Sledge Going North and does its first step")
+	st.quests["sledge_hound_slain"] = true
+	QuestBook.handle(st, "flag", ["sledge_hound_slain"])
+	st.quests["frostgate_relit"] = true
+	QuestBook.handle(st, "flag", ["frostgate_relit"])
+	QuestBook.handle(st, "talk", ["edda"])
+	check(QuestBook.is_done(st, "the_sledge_going_north") and QuestBook.is_active(st, "the_kept_dead"), "flag: the hound and the relight; Edda; The Kept Dead starts")
+	QuestBook.handle(st, "reach", ["barrows_1"])
+	QuestBook.handle(st, "reach", ["barrows_3"])
+	QuestBook.handle(st, "kill", ["barrow_kin", "unique", "unique_barrows_1_0"])
+	check(QuestBook.step_index(st, "the_kept_dead") == 2, "kill: another unique is not the Kept Thane")
+	var xp0 := st.xp
+	QuestBook.handle(st, "kill", ["barrow_kin", "unique", "unique_barrows_3_0"])
+	check(QuestBook.is_done(st, "the_kept_dead") and st.xp == xp0 + 200 and QuestBook.is_active(st, "skarrows_table"), "kill: the Kept Thane; 200 XP; Skarrow's Table starts")
+	QuestBook.handle(st, "event_done", ["keep_the_cairn_lit"])
+	check(QuestBook.step_index(st, "skarrows_table") == 0, "event_done raises nothing Act 1 waits on")
+	st.quests["skarrow_slain"] = true
+	QuestBook.handle(st, "flag", ["skarrow_slain"])
+	check(QuestBook.step_index(st, "skarrows_table") == 2, "flag: Skarrow slain without stepping into the hall first still counts (the hall step is behind it)")
+	var sk0 := st.skill_points
+	QuestBook.handle(st, "talk", ["tova"])
+	check(QuestBook.is_done(st, "skarrows_table") and st.skill_points == sk0 + 1 and QuestBook.active(st).is_empty(), "Tova: Skarrow's Table done, 1 skill point; Act 1's quests all done")
+
+func _rules() -> void:
+	# Flags set before a quest begins are caught up when it does.
+	var st := fresh()
+	st.quests["sledge_hound_slain"] = true
+	st.quests["frostgate_relit"] = true
+	QuestBook.handle(st, "reach", ["frostgate_mill"])
+	check(QuestBook.step_index(st, "the_sledge_going_north") == 3, "a quest that starts after its flags are set catches up to its talk step")
+	# Once per character.
+	st.quests["the_quay_pot"] = true
+	st.quest_steps.erase("the_quay_pot")
+	QuestBook.refresh(st)
+	check(not QuestBook.is_active(st, "the_quay_pot"), "a done quest never starts again")
+	# Brannoc's kit is given once, even if the step were replayed.
+	var st2 := fresh()
+	st2.quests["the_quay_pot_talk_given"] = true
+	QuestBook.handle(st2, "talk", ["brannoc"])
+	check(st2.backpack.count() == 0 and QuestBook.step_index(st2, "the_quay_pot") == 1, "an old hero who opened the start chest is not given the kit again")
+	# A full backpack: what does not fit is returned for the ground.
+	var st3 := fresh()
+	while st3.backpack.add(Item.make_equip("ring", "plain", 1, 0)):
+		pass
+	var ch := QuestBook.handle(st3, "talk", ["brannoc"])
+	var give: Dictionary = ch.filter(func(c: Dictionary) -> bool: return c.type == "give")[0]
+	check((give.spill as Array).size() == 7 and (give.items as Array).size() == 7, "a full backpack: all 7 come back as spill (for the ground at his feet)")
+	# The save keeps the steps.
+	var st4 := fresh()
+	QuestBook.handle(st4, "talk", ["brannoc"])
+	st4.ui_folds = ["forgings"] as Array[String]
+	st4.events_done = ["free_the_frozen"] as Array[String]
+	var back := CharacterState.new()
+	var err := back.from_dict(JSON.parse_string(JSON.stringify(st4.to_dict())))
+	check(err == "" and QuestBook.step_index(back, "the_quay_pot") == 1 and back.quests.has("the_quay_pot_talk_given") and back.chapter == 1 and back.act == 1
+		and back.ui_folds == ["forgings"] and back.events_done == ["free_the_frozen"] and back.to_dict().save_version == 7,
+		"save v7 round-trips quest steps, flags, chapter and act, folds and events done (%s)" % err)
+
+func _rewards() -> void:
+	var st := fresh()
+	var lv := QuestBook.pay(st, {"xp": Rules.xp_for_level(3), "gold": 7, "skill_points": 1, "stat_points": 2, "recipes": ["thaw"], "flags": ["x_flag"]})
+	check(lv == 2 and st.gold == 7 and st.skill_points == 1 + Rules.SKILL_POINTS_PER_LEVEL * 2 and st.stat_points == 2 + Rules.STAT_POINTS_PER_LEVEL * 2 and st.recipes_known == ["thaw"] and st.quests.has("x_flag"),
+		"a reward pays XP (and levels), gold, points, recipes and flags")
+
+func _recipes() -> void:
+	var db := InventoryView.recipe_db()
+	var ok := true
+	for r: String in HearthPot.RECIPES:
+		ok = ok and (db.recipes as Dictionary).has(r) and GameData.has_text(str(db.recipes[r].name))
+	check(ok and InventoryView.recipe_groups() == ["hearth_pot", "forgings"], "recipes.json names every Hearth-Pot recipe; two groups, Hearth-Pot then Forgings")

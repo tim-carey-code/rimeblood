@@ -54,6 +54,11 @@ var waypoint_menu: WaypointMenu
 var healer := Healer.new()
 var gambler := Gambler.new()
 var npcs := {}                        ## kind -> Node3D (Brannoc, Tova, Hessa)
+var talk: TalkPanel                   ## M4f: people speak (the talk panel); its service opens their shop
+var tracker: QuestTracker             ## M4f: the tracked quest's step, under the corner map
+var quest_log: Array[String] = []     ## M4f: quest changes as they happened, "start:id", "step:id:n", "done:id" (tests, the bot)
+var _quest_place_t := 0.0
+const QUEST_NEAR_M := 6.0             ## a quest place (Drift Road's wrecked sledges) counts within this
 var new_hero := false                 ## `-- new`: a fresh hero, never saved
 var fresh := false                    ## `-- fresh` with the M4a slot: delete it first (a new hero, saved)
 var load_log: Array = []             ## [zone id, step, microseconds] for every step of a background load (tests, bench)
@@ -163,6 +168,7 @@ func _ready() -> void:
 		_setup_whiteout_practice()
 	if ui_check:
 		setup_ui_check()
+	_start_quests()
 	if _wo_arg_phase != "" or _wo_arg_left > 0.0:
 		var wc := player.state.whiteout
 		wc.set_phase(_wo_arg_phase if _wo_arg_phase != "" else wc.phase, _wo_arg_left)
@@ -194,7 +200,16 @@ func _make_ui() -> void:
 	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_fade_layer.add_child(_fade)
+	talk = TalkPanel.new()
+	talk.name = "TalkPanel"
+	talk.world = self
+	talk.conversation_finished.connect(_on_talk_finished)
+	add_child(talk)
 	if with_ui:
+		tracker = QuestTracker.new()
+		tracker.name = "QuestTracker"
+		tracker.world = self
+		add_child(tracker)
 		world_map = WorldMap.new()
 		world_map.name = "WorldMap"
 		world_map.world = self
@@ -281,6 +296,10 @@ func _set_current(z: Zone) -> void:
 	zone_entered.emit(z.zone_id)
 	if hud and is_inside_tree() and player:
 		hud.show_message(GameData.text(str(z.data.name)), 2.0)
+	if player and player.state and ready_done:
+		quest_event("reach", [z.zone_id])
+		if tracker:
+			tracker.refresh(true)
 
 ## A town (or the relit mill) entered becomes where a town portal goes.
 func _note_town(z: Zone) -> void:
@@ -348,6 +367,7 @@ func _request(id: String) -> void:
 		_load_now(id)
 
 func _process(delta: float) -> void:
+	_tick_quest_places(delta)
 	super._process(delta)
 	if current == null or not ready_done:
 		return
@@ -595,6 +615,7 @@ func pack_members(z: Zone, m: Marker3D) -> Array:
 			opts["affixes"] = affixes
 			if title != "":
 				opts["name"] = GameData.text(title)
+				opts["title_id"] = title
 		elif role == "minion":
 			opts["affixes"] = [minion_affix] if minion_affix != "" else []
 		out.append([z.zone_id, m.name, i, members[i][0], p, opts, Vector3(-cos(a), 0, -sin(a))])
@@ -606,6 +627,8 @@ func _spawn_member(spec: Array) -> Enemy:
 	e.set_meta("zone", spec[0])
 	e.set_meta("pack_name", spec[1])
 	e.set_meta("idx", spec[2])
+	if str((spec[5] as Dictionary).get("title_id", "")) != "":
+		e.set_meta("title", (spec[5] as Dictionary).title_id)
 	if (spec[5] as Dictionary).get("whiteout", false):
 		e.set_meta("whiteout", true)
 	return e
@@ -631,6 +654,8 @@ func _on_enemy_died(e: Enemy, killer: Node) -> void:
 				mem.dead[key] = []
 			(mem.dead[key] as Array).append(int(e.get_meta("idx")))
 	super._on_enemy_died(e, killer)
+	if e.team == Enemy.Team.HOSTILE:
+		quest_event("kill", [String(e.def.id), e.variant, str(e.get_meta("title", ""))])
 	if events:
 		events.on_enemy_died(e)
 	if e == boss:
@@ -672,6 +697,7 @@ func touch_waypoint(id: String) -> void:
 		current.dressing.set_waypoint_lit(true)
 	if found and hud:
 		hud.show_message(GameData.text("msg_waypoint_found") % GameData.text(str(GameData.zone(id).name)), 3.0)
+	quest_event("waypoint", [id])
 	save_game()
 
 func _light_waypoints() -> void:
@@ -917,6 +943,8 @@ func _make_npcs(z: Zone) -> void:
 		l.position = Vector3(0, 2.6, 0)
 		n.add_child(l)
 		npcs[kind] = n
+	if player and player.state:
+		_update_npc_marks()
 
 func open_keeper(kind: String) -> void:
 	match kind:
@@ -996,6 +1024,8 @@ func _places() -> Array:
 				continue
 		elif kind == "fire":
 			reach = FIRE_REACH
+		elif kind == "chest" and player.state.chest_opened:
+			continue                      # M4f: The Quay Pot gives a new hero the start chest's kit; an opened chest is gone
 		elif kind == "portal" or kind == "portal_town":
 			reach = 2.6
 		if kind == "" or kind == "start":
@@ -1013,7 +1043,7 @@ func use(what: Dictionary) -> bool:
 		"chest": open_chest()
 		"cellar_chest": open_cellar_chest()
 		"cache": open_cache(what.marker as Marker3D)
-		"brannoc", "tova", "hessa", "edda": open_keeper(str(what.kind))
+		"brannoc", "tova", "hessa", "edda": talk_to(str(what.kind))
 		"relight": relight_mill()
 		"barrow_door", "stair_up", "stair_down", "hall_door": use_stair(what.marker as Marker3D)
 		"waypoint":
@@ -1224,6 +1254,7 @@ func _on_boss_died() -> void:
 		skarrow_brain._release_hero()
 	if hud:
 		hud.show_message(GameData.text("msg_skarrow_slain" if id == "skarrow" else "msg_boss_slain"), 4.0)
+	quest_event("flag", [id + "_slain"])
 	save_game()
 
 ## Relighting the mill's fire (§2: a stronghold relit becomes a waypoint or a town): the waypoint wakes (found, and where
@@ -1249,6 +1280,7 @@ func relight_mill() -> bool:
 	if hud:
 		hud.show_message(GameData.text("msg_relit"), 7.0)     # longer: it names the mill's services (owner playtest 2026-12-01)
 	_note_town(current)                  # the relit mill is a town now: no attacks or skills here (owner 2026-11-30)
+	quest_event("flag", ["frostgate_relit"])
 	save_game()
 	return true
 
@@ -1489,3 +1521,142 @@ func _setup_whiteout_practice() -> void:
 	st.whiteout.set_phase("on")
 	st.gear_changed()
 	player.refill()
+
+# --- M4f: quests and talk -------------------------------------------------------------------------------
+
+var _quest_msgs: Array[String] = []   ## quest messages waiting for the message line (one at a time)
+
+## At start: a new hero gets Brannoc's kit through The Quay Pot instead of the start chest (QUESTS_PLAN §4.1), quests that
+## should be running start, flags already set are caught up, and the zone the hero wakes in counts as reached.
+func _start_quests() -> void:
+	var st := player.state
+	if hero_is_new:
+		st.chest_opened = true
+	_apply_quest_changes(QuestBook.refresh(st))
+	if current:
+		quest_event("reach", [current.zone_id])
+	_update_npc_marks()
+	if tracker:
+		tracker.refresh(true)
+
+## One quest event (QuestBook's kinds): the hero's quests move on, what they give is shown and paid, and the hero is saved
+## when anything changed.
+func quest_event(kind: String, tags: Array = []) -> void:
+	if player == null or player.state == null:
+		return
+	if kind == "event_done" and tags.size() > 0 and not player.state.events_done.has(str(tags[0])):
+		player.state.events_done.append(str(tags[0]))
+	var changes := QuestBook.handle(player.state, kind, tags)
+	if not changes.is_empty():
+		_apply_quest_changes(changes)
+		save_game()
+
+func _apply_quest_changes(changes: Array) -> void:
+	for c: Dictionary in changes:
+		var qid := str(c.quest)
+		var title := GameData.text("quest_" + qid)
+		match str(c.type):
+			"start":
+				quest_log.append("start:" + qid)
+				_say_quest(GameData.text("msg_quest_new") % title)
+				var sl := str(QuestBook.quest(qid).get("start_line", ""))
+				if sl != "":
+					_say_quest(GameData.text("msg_quest_line") % [talk.speaker_name(sl) if talk else sl, GameData.text(sl)])
+			"step":
+				quest_log.append("step:%s:%d" % [qid, int(c.step)])
+			"give":
+				var names: Array[String] = []
+				for it: Item in c.items:
+					names.append(it.display_name())
+				_say_quest(GameData.text("msg_quest_gives") % ", ".join(names))
+				_spill(c.spill)
+			"done":
+				quest_log.append("done:" + qid)
+				var r := _reward_text(c.reward)
+				_say_quest(GameData.text("msg_quest_done") % title + (". " + r if r != "" else ""))
+				_spill(c.spill)
+				if int(c.get("levels", 0)) > 0:
+					player.refill()
+					player.leveled.emit(player.state.level)
+				ui_sound("fire_relit")
+	if not changes.is_empty():
+		_update_npc_marks()
+		if tracker:
+			tracker.refresh()
+
+## Items a quest gave that did not fit the backpack: at the hero's feet (shown whatever the filter says).
+func _spill(items: Array) -> void:
+	if items.is_empty():
+		return
+	for it: Item in items:
+		drop_from_hand(it)
+	_say_quest(GameData.text("msg_quest_gives_ground"))
+
+func _reward_text(r: Dictionary) -> String:
+	var parts: Array[String] = []
+	if int(r.get("skill_points", 0)) > 0:
+		parts.append(GameData.text("reward_skill_points") % int(r.skill_points))
+	if int(r.get("stat_points", 0)) > 0:
+		parts.append(GameData.text("reward_stat_points") % int(r.stat_points))
+	if int(r.get("gold", 0)) > 0:
+		parts.append(GameData.text("reward_gold") % int(r.gold))
+	if int(r.get("xp", 0)) > 0:
+		parts.append(GameData.text("reward_xp") % int(r.xp))
+	var recs: Array[String] = []
+	for rec: String in r.get("recipes", []):
+		recs.append(GameData.text("recipe_name_" + rec))
+	if not recs.is_empty():
+		parts.append(GameData.text("reward_recipes") % ", ".join(recs))
+	for row: Array in r.get("items", []):
+		var it := Item.make(str(row[0]), str(row[1]), int(row[2]) if row.size() > 2 else 1)
+		parts.append(("%d x %s" % [int(row[2]), it.display_name()]) if row.size() > 2 and int(row[2]) > 1 and it.stack_max() == 1 else it.display_name())
+	return ", ".join(parts)
+
+func _say_quest(t: String) -> void:
+	_quest_msgs.append(t)
+
+## Quest messages one after another on the message line; and the quest places (Drift Road's wrecked sledges), checked a
+## few times a second while a step waits on one.
+func _tick_quest_places(delta: float) -> void:
+	if hud and not _quest_msgs.is_empty() and hud._msg_t <= 0.0:
+		hud.show_message(_quest_msgs.pop_front(), 3.5)
+	if current == null or player == null or not ready_done or not player.alive:
+		return
+	_quest_place_t -= delta
+	if _quest_place_t > 0.0:
+		return
+	_quest_place_t = 0.25
+	if not QuestBook.wants(player.state, "near"):
+		return
+	var at := Vector2(player.global_position.x, player.global_position.z)
+	for o: Dictionary in current.layout.obstacles:
+		if str(o.get("model", "")) == "sledge":
+			var p := current.to_global(Vector3((o.at as Vector2).x, 0.0, (o.at as Vector2).y))
+			if at.distance_to(Vector2(p.x, p.z)) <= QUEST_NEAR_M:
+				quest_event("near", ["sledge"])
+				return
+
+## A or a click on a town person: the talk panel (their quest conversation first, then talk, their service, leave).
+func talk_to(kind: String) -> void:
+	if talk == null:
+		open_keeper(kind)
+		return
+	talk.open(kind)
+
+func _on_talk_finished(npc: String, _quest: String) -> void:
+	quest_event("talk", [npc])
+
+## The ember mark over a town person with a quest conversation waiting (QUESTS_PLAN §7; a placeholder glyph until the Art
+## Director's rune).
+func _update_npc_marks() -> void:
+	var waiting := QuestBook.npcs_waiting(player.state)
+	for kind: String in npcs:
+		if not is_instance_valid(npcs[kind]):
+			continue
+		var n: Node3D = npcs[kind]
+		var l := n.get_node_or_null("Sign") as Label3D
+		if l == null:
+			continue
+		var mark := waiting.has(kind)
+		l.text = (GameData.text("talk_quest_mark") + " " if mark else "") + GameData.text("npc_" + kind)
+		l.modulate = Color(1.0, 0.62, 0.28) if mark else Color(0.85, 0.82, 0.75)

@@ -170,6 +170,7 @@ func go_to_town() -> bool:
 	world.put_hero(town_spot(z) + Vector3(0, 0, -1.6))
 	world._open_neighbours_now()
 	sync_all()
+	world.quest_event("portal", ["town"])
 	world.save_game()
 	await world._fade_to(0.0)
 	world._busy = false

@@ -30,8 +30,29 @@ the navmesh) are one line each in `AGENTS.md`; this is the detail and the code m
   chimney smoke. No zone's trees or rocks stand past the town gate (`ZoneLayout._own_side`): the town dresses its own
   ground.
   Shots: `tools/capture/capture_town.tscn`.
-- Towns and NPCs: `systems/items/shared_stash.gd`, `systems/items/healer.gd` (Tova), `systems/items/gambler.gd`
+- Towns and NPCs: A on a town person opens the talk panel (`scripts/ui/talk_panel.gd`), whose service option calls
+  `Overworld.open_keeper` (tests that want the shop at once call that); `systems/items/shared_stash.gd`, `systems/items/healer.gd` (Tova), `systems/items/gambler.gd`
   (Old Hessa); Brannoc is the smith (`systems/items/vendor.gd`).
+
+## Quests and talk (M4f)
+- The plan is `docs/planning/QUESTS_PLAN.md`; the story is `docs/story/STORY_BIBLE.md` (it wins). Act 1's quests are data,
+  `data/quests/act_1.json` (one file per act); `QuestBook` (`systems/quests/quest_book.gd`) is pure: `handle(state, kind,
+  tags)` moves the hero's quests on and pays rewards, `refresh(state)` starts and catches up. The event kinds and their
+  tags are listed at the top of that file; the Overworld raises them where it already handles the thing
+  (`Overworld.quest_event`): talk (the panel), reach (`_set_current`), near (Drift Road's wrecked sledges), waypoint,
+  portal, kill (a unique's title id), pickup and buy (`QuestBook.item_tags`), stoke, forge, open_panel (the inventory),
+  event_done, and one flag event per Shipped flag (`sledge_hound_slain`, `frostgate_relit`, `skarrow_slain`).
+- Rules: a later step's event completes the steps before it, a talk step is never skipped and counts only when it is the
+  current step, a flag step is done if its flag was set before the quest began, and a done quest never starts again
+  (once per character). Rewards never give a Frozen block or a drop roll. The relight's skill point stays in
+  `zones.json`.
+- Who says what: `data/quests/talk.json` (conversations, each town person's greeting, service and per-act view, and the
+  `final` list of lines Tim has signed off); the words are `strings/talk_en.json`, a line's speaker is its id's first
+  word. Every line is a DRAFT placeholder until Tim writes it: never present one as final.
+- Save v7 (`CharacterState`): `quest_steps`, `chapter`, `act`, `story_items`, `lore_found`, `cards_seen`,
+  `events_done`, `ui_folds`; v6 saves infer Act 1 from the flags (`QuestBook.infer_v6`).
+- A new hero in the Overworld gets Brannoc's kit from The Quay Pot instead of the start chest (`hero_is_new` sets
+  `chest_opened`); the M1 strip keeps its chest.
 
 ## The Thaw Barrows and Skarrow (M4c)
 - `scripts/world/zones/barrow_layout.gd` is the generator (`generate(seed)`); one floor per instance.

@@ -29,3 +29,9 @@ detail.
     patterns and letters, socket pips), `CompareTable` (the compare view's rows and totals).
   - `CharacterView` (S8) and `SkillsView` (S9; its layout `data/skills/leechwright_tree.json`).
   - `scripts/ui/world_map.gd` (corner and full map) and `scripts/ui/waypoint_menu.gd` (M4a).
+  - `scripts/ui/talk_panel.gd` (M4f): people speak. A turns the page or chooses, d-pad picks, B closes; mouse click /
+    hover. It locks the hero and gives the buttons back only once every button is let go (so its B never dodges); its
+    voice slot plays `assets/voice/<line id>.ogg` when the file exists. `scripts/ui/quest_tracker.gd`: the tracked step
+    under the corner map, fading after 10 s (the map button shows it again).
+  - The Hearth-Pot's recipe book (M4f): two groups from `data/items/recipes.json`, each header a cursor stop that X, A or
+    a click folds (saved in `CharacterState.ui_folds`); an unknown recipe's mix says "Stoke to find out".

@@ -207,8 +207,13 @@ func _s7_pot() -> void:
 		await walk_pack(st.backpack.pos_of(sm))
 		await pad("X")
 	var pv := view.pot_preview()
-	check(st.pot.count() == 3 and pv.recipe == "kindle_up" and pv.text == GameData.text("pot_gives") % Item.make("cinder", "bale").display_name() and pv.text.contains("Balefire"),
-		"S7.1 3 Smoor in the pot: Kindle Up lights and the line says '%s'" % pv.text)
+	check(st.pot.count() == 3 and pv.recipe == "" and pv.text == GameData.text("pot_gives_unknown"),
+		"M4f: 3 Smoor in the pot before Kindle Up is found: nothing lights and the line says '%s' (the result stays hidden)" % pv.text)
+	st.recipes_known = ["kindle_up"]
+	pv = view.pot_preview()
+	check(pv.recipe == "kindle_up" and pv.text == GameData.text("pot_gives") % Item.make("cinder", "bale").display_name() and pv.text.contains("Balefire"),
+		"S7.1 once Kindle Up is known: it lights and the line says '%s'" % pv.text)
+	st.recipes_known = []
 	# S7.2: Y stokes.
 	await pad("Y")
 	check(st.pot.count() == 1 and (st.pot.items()[0] as Item).id == "bale", "S7.2 Y stokes: a Balefire Cinder")

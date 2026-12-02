@@ -2,6 +2,38 @@
 
 Each milestone ends with something for the owner to run. Newest first.
 
+## M4f: Act 1's quests and the talk panel (about 60-90 minutes)
+
+People speak now, and Act 1 is told through seven quests: The Quay Pot, The Relief Sledge, What the Ice Keeps, Tallow,
+Then Soot, The Sledge Going North, The Kept Dead and Skarrow's Table (The Drag Marks comes with Weeping Falls, C1). **Every
+line is a placeholder** drafted from the story bible's voice guide and shows a red DRAFT tag: the words are yours to
+rewrite (`strings/talk_en.json`). No voices are recorded yet, so the panel is silent. Results: `docs/M4F_RESULTS.md`.
+
+```
+tools/play.sh road -- fresh
+```
+
+1. **A new hero.** There is no start chest now: Brannoc has an ember mark (◆) over his name. Talk to him (A, F or a
+   click). His conversation plays first, page by page (A or a click turns the page, B closes); then his greeting over
+   Talk, Trade and Leave. The tracker under the corner map says what to do next, and fades after 10 seconds (the map
+   button brings it back).
+2. **The Quay Pot.** Open the pot, stoke 3 Soot, then 3 Rough Amber, and show Brannoc. Before you stoke Kindle Up the
+   "Stoke gives" line says "Stoke to find out" instead of naming the result. Open the recipe book (View / Back or R): two
+   groups, Hearth-Pot and Forgings; X on a group's header (or a click) folds it.
+3. **Play on** to Skarrow, following the tracker: Tova's relief sledge (the wrecked sledges on Drift Road, the Whale
+   Strand waystone, a town portal home), Brannoc's lancet (Tallow then Soot), the first Frozen block (Hessa's line), the
+   mill and Edda, the Barrows' third floor and the Kept Thane, the Gnawing Hall and back to Tova.
+
+Your main save (`tools/play.sh world`) moves to save version 7: its quests are worked out from what you have done (the
+hound, the relight, Skarrow), and you get the quest points those quests give (2 stat points once the hound is dead, 1
+skill point once Skarrow is) but not their items, gold or XP.
+
+Questions:
+- Does each quest teach what it says, in the order you meet it? Does any step feel like busywork?
+- Is the talk panel easy to read and to get out of, on the pad and with the mouse? Do the D2-style choices (Talk, the
+  service, Leave) feel right, or should the service open straight after a quest conversation?
+- The lines: rewrite any you like (or tell me which to keep), and I will mark them final.
+
 ## M4e S9: the whole run, and the bench (about 90 minutes plus 15)
 
 The road with every M4e layout (S2, S4, S6, S7, S8), still in grey placeholder dressing.

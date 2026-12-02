@@ -59,6 +59,9 @@ func _people(w: Overworld) -> void:
 	check(u.get("kind", "") == "tova", "A next to Tova talks to her")
 	w.use(u)
 	await frames(2)
+	check(w.talk.is_open and w.talk.mode == "menu" and w.talk.options.has("service"), "M4f: talking opens her talk panel (her greeting and Talk, Rest and trade, Leave)")
+	w.talk.choose(w.talk.options.find("service"))
+	await frames(2)
 	check(is_equal_approx(w.player.life, w.player.max_life()) and w.menu.is_open() and w.menu.inventory.side == "shop" and w.shop_vendor() == w.healer,
 		"Tova heals you for free and opens her stock")
 	st.gold = 1000
@@ -83,6 +86,8 @@ func _people(w: Overworld) -> void:
 	await frames(2)
 	u = w.nearest_use(w.player)
 	w.use(u)
+	await frames(2)
+	w.talk.choose(w.talk.options.find("service"))
 	await frames(2)
 	check(u.get("kind", "") == "hessa" and w.shop_vendor() == w.gambler and w.gambler.stock.count() == Item.items_db().bases.size(),
 		"A next to Old Hessa opens her ice: one block for each base")

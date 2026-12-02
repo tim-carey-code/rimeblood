@@ -107,3 +107,11 @@ Two loops start when the square loads; the Whiteout (F10) raises the wind by 5 d
 |---|---|---|---|---|---|---|
 | `amb_fire` | Always in the square, from the fire (loops; louder near it) | `sfx_amb_fire.wav` | Code | 4.0 s loop | -2 dB | **Still needed**: a real crackling fire loop (CC0) |
 | `amb_wind` | Always in the square (loops; +5 dB in the Whiteout) | `sfx_amb_wind.wav` | Code | 6.0 s loop | -4 dB | **Still needed**: a cold wind loop with gusts; a Whiteout roar later |
+
+## Voices (M4f, the talk panel)
+
+People speak (story bible §11): every line of dialogue can have a recorded voice, played by the talk panel
+(`scripts/ui/talk_panel.gd`) when its page shows. Files go in `assets/voice/`, one per line, named by the line's id:
+`<line id>.ogg` (`brannoc_qp_1.ogg`; a class line `<id>@<class>.ogg`). A line with no file is silent, so lines ship before
+voices. The ids and words are `strings/talk_en.json`; the conversations `data/quests/talk.json`. Nothing is recorded yet;
+who voices whom is Tim's call (he may record some himself). Short Ogg Vorbis, mono, normalised like the slots above.
