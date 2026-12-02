@@ -2,11 +2,11 @@ extends "res://tools/tests/test_base_m4a.gd"
 ## M4c fight test (GAME_PLAN.md §10 "Fight tests", §7 "Skarrow Hollowbelly"): a bot with §7's level 10 reference build
 ## (the Drain path: Open Vein 5, Heartburst 3, Red Mist 1, Leech Bolt +1; §4.2's reference gear, +20% Blood: Open Vein
 ## 49.6 a second) fights the real Skarrow in the Gnawing Hall: it holds Open Vein on him (which also denies a feast by
-## damage: 124 in 2.5 s against the 101 that stops it), steps out of every tell, bursts the Hollow Call's Hollowed, drinks
+## damage: 124 in 2.5 s against the 101 that stops it), steps out of every tell, bursts the Hollow Call's Leeched, drinks
 ## when low, and moves between close and middle range so he uses every move. Checked: every move used and its clip
 ## played; each blow §7's share of R(11) (18 / 30 / 18 / 10 a tick / 18 / 25 / 20 / 45%) after a long enough tell; no two
 ## 25%+ blows within 1.0 s; no move over 50% of R(L) in all; no idle gap over 2.5 s; no move three times in a row; phase 2
-## at 65% (the call: 6 Hollowed that count for no potion refill, every 25 s) and phase 3 below 30% (+20% speed, tells
+## at 65% (the call: 6 Leeched that count for no potion refill, every 25 s) and phase 3 below 30% (+20% speed, tells
 ## unchanged); the belly swells for the roar; the roar and the cracked ice slow; the grab holds the hero (hidden, pinned to
 ## the hand) and lets him go; he feasts and a feast is denied; the light hit and the stagger; the win: 90 x T(11) = 6,709
 ## life, 38 x 65 = 2,470 XP, the act boss's treasure class, the kill remembered. Run:
@@ -109,7 +109,7 @@ func run() -> void:
 		if want_t > 9.0:
 			want_t = 0.0
 			want = 9.0 if want < 6.0 else 3.5           # close, then middle range: he uses every move
-		# Kill the Hollow Call's Hollowed first (the nearest within 9 m), but always turn on Skarrow when he feasts.
+		# Kill the Hollow Call's Leeched first (the nearest within 9 m), but always turn on Skarrow when he feasts.
 		var foe: Enemy = boss
 		if not (brain.move == "feast" and brain._stage == "channel"):
 			var best_d := 9.0
@@ -264,8 +264,8 @@ func run() -> void:
 	check(tells_same, "speed and phases never shorten a tell (§7 rule 4)")
 	var calls := brain.log.filter(func(e: Dictionary) -> bool: return e.move == "hollow_call" and not (e.hits as Array).is_empty()).size()
 	var adds := brain.summoned.filter(func(e) -> bool: return not is_instance_valid(e) or (e as Enemy).summoned)
-	check(brain.summoned.size() == 6 * calls and adds.size() == brain.summoned.size(), "each Hollow Call brings 6 Hollowed (%d calls, %d Hollowed)" % [calls, brain.summoned.size()])
-	check(hero.state.kills == call_kills0 + 1, "the Hollowed count for no potion refill: only Skarrow's kill counted")
+	check(brain.summoned.size() == 6 * calls and adds.size() == brain.summoned.size(), "each Hollow Call brings 6 Leeched (%d calls, %d Leeched)" % [calls, brain.summoned.size()])
+	check(hero.state.kills == call_kills0 + 1, "the Leeched count for no potion refill: only Skarrow's kill counted")
 	var call_gaps_ok := true
 	var last_call := -1.0
 	for e: Dictionary in brain.log:

@@ -1,5 +1,5 @@
 extends "res://tools/tests/test_base_m2.gd"
-## M2's look and the §9 readability rules in the square: the settings exist and hold. The Hollowed's eye glow
+## M2's look and the §9 readability rules in the square: the settings exist and hold. The Leeched's eye glow
 ## (#5fe1ff, the eyes and nothing else) and cold rim; a warm and a rim light on the hero (lighting only him); fog and
 ## snow thinning within 6 m of the hero; enemy outlines on within 12 m in the Whiteout and off outside it (and off
 ## without it); item labels drawn on the screen, above the fog, the grade and the bloom; beams without fog; the
@@ -51,7 +51,7 @@ func run() -> void:
 	var mats := sq.crowd.materials_for(HOL, "normal")
 	var base := mats[0] as ShaderMaterial
 	check(mats.size() == 4 and base != null and base.shader == preload("res://systems/look/enemy_night.gdshader"),
-		"the Hollowed's night materials: base, tell, hit flash, dying")
+		"the Leeched's night materials: base, tell, hit flash, dying")
 	check(Tuning.eye_color.to_html(false) == "5fe1ff" and near_color(base.get_shader_parameter("eye_color"), Tuning.eye_color),
 		"their eyes glow #5fe1ff (§9)")
 	check(float(base.get_shader_parameter("eye_glow")) > Tuning.look_glow_threshold * 3.0, "bright enough to bloom (%.1f against the threshold %.1f)" % [float(base.get_shader_parameter("eye_glow")), Tuning.look_glow_threshold])
@@ -95,7 +95,7 @@ func run() -> void:
 		return n
 	check(in_cell.call(e.mesh.mesh) == in_cell.call(src_mesh) and in_cell.call(src_mesh) > 0,
 		"the spawned body carries the same eye UVs (%d vertices in the cell)" % in_cell.call(src_mesh))
-	check(e.mesh.material_override == base, "a spawned Hollowed wears the night material")
+	check(e.mesh.material_override == base, "a spawned Leeched wears the night material")
 	# A tell at night.
 	e.aggro = true
 	e.global_position = hero.global_position + Vector3(0, 0, -1.6)

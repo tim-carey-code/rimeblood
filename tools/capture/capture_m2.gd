@@ -153,7 +153,7 @@ func _overlook() -> void:
 	await _wait(60)
 	await _shot("m2_x_overlook")
 
-## Extra: a close look at the Hollowed's night material (eyes, rim) and the hero's lights.
+## Extra: a close look at the Leeched's night material (eyes, rim) and the hero's lights.
 func _closeup() -> void:
 	Tuning.camera_distance = 7.0
 	square.rig.apply_tuning()

@@ -75,6 +75,15 @@ Owner: "all good to the 9 questions, it's basically D2 but better which is what 
 - **The Meshy props are textured by default** (owner's art review, 2026-12-01): the cleaned base-colour texture, not the
   flat K1 palette.
 
+## Decisions on 2026-12-01 (quests)
+- **Quests were never in the plan**; the owner asked for them ("I do not think they were in the game plan at all? We
+  might want to start planning that"). Plan: `docs/planning/QUESTS_PLAN.md` (PR #13).
+- **Decisions Q1–Q9 of that plan approved as recommended** ("questions 1-9 I agree with the recommendations"; "im on
+  board with the document"): M4f, quests and the journal, is its own milestone; stoking a correct but unknown recipe
+  works and teaches it; Brannoc hands over the pot; the Forgings quest is main-line; quests happen once per character;
+  Act 1 gives 2 quest skill points and 4 stat points; X folds a recipe group; old saves keep Kindle Up, Brighten and
+  Thaw; NPCs speak 1–4 skippable lines. **Show only the recipes found** (owner's playtest item 4).
+
 ## Decisions on 2026-12-02 (the studio)
 - **Ten studio roles** (`docs/studio/STUDIO.md`): "10 roles is probably right ... perfect for a small team. Not too much
   not too little."
@@ -160,3 +169,18 @@ Tim: "all yes" to round 3 (`docs/story/STORY_BIBLE.md` §15). The story bible is
   uniques per act; `PIPELINE.md` before C0; voices written and recorded per act (who voices whom stays the owner's
   call); release shape decided at alpha. `GAME_PLAN.md` is updated to match (§2 chapters and bands, §8, the order of
   work, the M5 section).
+
+## Decisions on 2026-12-02 (quests on the story bible)
+Tim: "All as recommended" to `docs/planning/QUESTS_PLAN.md` §10 (version 2, on story bible v1):
+1. Nobody from the relief sledge is alive in Act 1; Tova's job closes in Act 2, when one name from her list is among the
+   roped village the hero cuts free.
+2. Quest points keep §4.1's totals (6 skill, 10 stat) on the story's big turns: skill Act 1 two, Acts 3, 4, 7, 8 one
+   each; stat Act 1 four, Acts 3, 6, 7 two each; the fold-point acts (2, 5, 9) and Act 10 none.
+3. Edda's frozen sons wait for Act 4; in Act 1 she only asks.
+4. Town NPCs talk the Diablo II way (greeting, this act's view, their thread, then the service) in a paged talk panel
+   with voice (refines quest decision Q9).
+5. Pierce is taught in Act 2's stilt town and Recast in Act 3's town, each by a town quest.
+6. Quest XP is carved out of the plan's events line, at most 3% of an act's XP.
+7. The Act 1 side-quest titles are working titles, each web-checked before it ships.
+8. The Widow names Free the Frozen's cost either way; no story branches.
+9. The shipped world-tier replay is retired from the story path; the content roadmap (PR #15) owns the change.

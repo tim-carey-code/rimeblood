@@ -16,8 +16,15 @@ Milestones so far, each with a results doc (`docs/M*_RESULTS.md`): M0 the engine
 kit and the Mill, M4c the Barrows and Skarrow, M4d Frozen loot and the Whiteout. What to run as a player:
 `docs/PLAYTEST.md`.
 
-Names: the frozen people are **the Hollowed** (never "Hollowborn"), the fire class is the **Hearthkeeper**, the combiner
-is the **Hearth-Pot**. The Leechwright is **masked**, no facial animation (owner, 2026-11-28). The mask is sheet 13's long beaked, round-eyed mechanical mask, **not** cracked porcelain (owner, 2026-12-01); the in-game hero still wears the old porcelain mask until it is rebuilt.
+Story: the owner's signed-off spine, `docs/story/STORY_SPINE.md` (2026-12-02), and the story bible built on it in
+`docs/story/`. The old premise (Mother Rime froze or stole the sun) is gone. Shown story text comes from those files and
+the owner writes the final lore words: where a line needs detail they don't give, leave a placeholder and ask.
+
+Names: the people the sun has drained are **the Leeched** (never "the Hollowed" or "Hollowborn"; the internal ID
+`hollowed`, as in `enemy_hollowed` and `data/enemies/hollowed.tres`, stays so saves and tests keep working), the
+hearth-witch who banked the sun is **the Widow of Varrow** (never "Mother Rime"), the fire class is the
+**Hearthkeeper**, the combiner is the **Hearth-Pot**. People speak: a talk panel and a recorded voice, no lip-sync (owner,
+2026-12-02). The Leechwright is **masked**, no facial animation (owner, 2026-11-28). The mask is sheet 13's long beaked, round-eyed mechanical mask, **not** cracked porcelain (owner, 2026-12-01); the in-game hero still wears the old porcelain mask until it is rebuilt.
 
 ## Rules
 - Everything original: no names, text, item lists, lore or assets from other games. All names are working names.
