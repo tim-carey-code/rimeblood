@@ -327,11 +327,11 @@ the "Left ring | Right ring" tabs on RS, with Gleaner's Ring equipped against Sa
 
 **Resistances (M5, *Plan* §4.1 and §11 owner check "the resistance penalty shows on the sheet"):** each bar shows
 the shown value, a tick at the 75% cap (85% if "+maximum"), and a second line
-`gear 47% − Long Night 30% = 17%` with the penalty in the red accent and a ▼ glyph. Tier I shows no penalty line.
+`gear 47% − Coal Road 30% = 17%` with the penalty in the red accent and a ▼ glyph. Tier I shows no penalty line.
 Negative totals are allowed and shown (for example **−8%**, with the minus sign, not only a colour).
 
-**Respec block (M5):** "Free respecs: Tova (until level 15) · Long Night: 1 left · Rekindling Marks: 2". The Respec
-button opens a confirm dialog that names what will be used ("Use the free Long Night respec?" or "Burn 1 Rekindling
+**Respec block (M5):** "Free respecs: Tova (until level 15) · the Coal Road: 1 left · Rekindling Marks: 2". The Respec
+button opens a confirm dialog that names what will be used ("Use the free Coal Road respec?" or "Burn 1 Rekindling
 Mark?") and refunds stat and skill points; the free Leech Bolt rank stays (*Plan* §4.1). Confirm = **hold A 1 s**
 (a ring fills), so a stray press can't respec. The same block appears on the Skills screen's header as a chip that
 opens the same dialog.
@@ -376,7 +376,7 @@ opens the same dialog.
 | M5 item (*Plan* §11) | Where it lives in this layout | Mockup |
 |---|---|---|
 | **Ice Cores** | A 1 × 2 item (*Plan* §3 table). Tile: the core icon, **depth number** in the corner (D1–D12), one small square per modifier (0–4). Card: depth, the cave's monster level (*Plan* §8: 68 + depth; M5 temporary base 10), each modifier with its effect, "+6% quantity, +5% magic find each". Cold-blue frame accent | 01 backpack, 06 |
-| **Tier II difficulty** | Top-bar chip "Tier II · Long Night" on every tab; the resistance penalty lines on the sheet (§8) | 03 (and the top bar on all) |
+| **Tier II difficulty** | Top-bar chip "Tier II · the Coal Road" on every tab; the resistance penalty lines on the sheet (§8) | 03 (and the top bar on all) |
 | **The Bore and its depth** | Column A panel at the Saltwick rig (§10) | Sketched in spec; chip in 07 |
 | **Rekindling Mark respec** | Character Respec block (§8), Skills header chip; the Mark as a Hearth-Pot recipe row and as a stash material | 03, 04, 07 |
 | **Whiteout rotation** | Top-bar chip "Whiteout: Blackpine Wood · 12:40" (time left of the 20 minutes of play, *Plan* §8) and on the map | All top bars |
@@ -465,7 +465,7 @@ the shop's LT / RT memory, the rarity second cue, the hint bar from bindings.
 - The 1920 × 1080 reference frame, 64 / 56 px cells, column widths, text sizes and the 4/3 scale to 1440p.
 - The example item rolls (Steaming +7%, Banked Fire Forging +9%, the Ice Core's depth 3 with Biting Wind and Big
   Packs, gold, level, stash contents).
-- "Long Night" as Tier II's shown name (from §8's tier list Dusk, Long Night, Black Rime, in order).
+- "the Coal Road" as Tier II's shown name (§8's tier list: the Clamp, the Coal Road, the Red Sun, the chapter names, owner 2026-12-02).
 - The Whiteout chip's time format and the Bore panel's contents (from §8's rules; no UI is specified there).
 - The Rekindling Mark appearing as a Hearth-Pot recipe row and as a stash material (§4.1 says it's made in the
   Hearth-Pot from 3 Heart-Ash; where it is stored isn't specified).

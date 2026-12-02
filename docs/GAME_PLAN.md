@@ -51,8 +51,8 @@
 
 ## 2. World and story frame
 
-The story is the owner's signed-off spine, `docs/story/STORY_SPINE.md` (2026-12-02), and the story bible built on it in
-`docs/story/`. Those files win over this summary; nothing here adds lore beyond them.
+The story is the owner's signed-off spine, `docs/story/STORY_SPINE.md` (2026-12-02), and the story bible built on it,
+`docs/story/STORY_BIBLE.md`. Those files win over this summary; nothing here adds lore beyond them.
 
 - **The Skarn:** the country, the cold north where the game is set: pine, peat bog, grey sea and longhouses.
 - **The sun and its heart:** the sun is a living thing with a heart of burning coal. Nine winters ago, in the worst winter
@@ -80,15 +80,17 @@ The story is the owner's signed-off spine, `docs/story/STORY_SPINE.md` (2026-12-
 
 ### Regions and level bands (PROPOSED)
 
+**Pre-spine, waiting on the content roadmap:** the owner decided that tiers are chapters, and each chapter is new lands, never the same areas replayed harder; the chapters are now named the Clamp, the Coal Road and the Red Sun (`docs/story/STORY_SPINE.md`). The table below still shows the old replay-by-tier layout and is rewritten when the roadmap's chapter bands are decided.
+
 Fixed monster levels per world tier (Systems §6, structure A). *Reason: "item level = monster level" holds, and out-levelling an area feels real.*
 
-| Region | Tier I (Dusk) | Tier II (Long Night) | Tier III (Black Rime) | Its own look |
+| Region | Tier I (the Clamp) | Tier II (the Coal Road) | Tier III (the Red Sun) | Its own look |
 |---|---|---|---|---|
 | **Saltwick Coast** | 1–12 | 38–44 | 60–63 | Grey sea ice, black rock, whale ribs, salt-crusted boats, amber windows |
 | **The Mirewold** | 12–22 | 44–50 | 63–66 | Black peat bog, half-sunk longhouses, steam vents, yellow-green marsh-lights |
 | **The Ashfell** | 22–32 | 50–56 | 66–68 | Farms whose fires were stolen: ash in the snow, charred beams, embers that flare |
 | **Varrow Glacier** | 32–40 | 56–62 | 68–70 | Blue ice canyons lit gold from below by the trapped sun |
-| **The sun's heart-chamber** | — | — | 72 (pinnacle; **open**: the spine ends the story here, so where the pinnacle goes is undecided) | Red veins in blue ice around the sun |
+| **The sun's heart-chamber** | — | — | The story's end (Chapter III); the pinnacle is now under Saltwick (§8) | Red veins in blue ice around the sun |
 
 **Tier caps:** 40 / 62 / 70.
 
@@ -518,7 +520,7 @@ An iron pot of banked coals carried on your back. Put the ingredients in its gri
 | **Pierce** | An unsocketed Plain or Fine item + a **Char** + a **Cut gem** | 1 socket up to its cap, rolled evenly |
 | **Recast** | A Rare + 3 Cut gems | A new Rare on the same base and ilvl |
 
-**Tinder** is a stackable fuel: Brannoc sells it for 40 + 30 × your level (340 at level 10); chests drop 1–3. *Reason (PROPOSED): thawing becomes a gold sink, not a tax on the Cinders that Forgings need.* The recipe list shows these 5; each Forging appears once you've made it. Later: the Rekindling Mark (M5), Smithed recipes, Sun-shards.
+**Tinder** is a stackable fuel: Brannoc sells it for 40 + 30 × your level (340 at level 10); chests drop 1–3. *Reason (PROPOSED): thawing becomes a gold sink, not a tax on the Cinders that Forgings need.* The recipe list shows these 5; each Forging appears once you've made it. Later: the Rekindling Mark (M5), Smithed recipes, the Sun-shards (Chapter II's story rewards and the last Forging).
 
 ### Frozen drops: the exact rule (PROPOSED numbers)
 
@@ -766,7 +768,7 @@ Money cost: **$0 on the free route**.
 - **Area reset (PROPOSED):** monsters, chests and bosses (not first-kill rewards) reset on reload or when you **rest at a town fire**. *Reason: offline farming, like D2's new-game reset.*
 - **Cellars:** one room, 30–60 s, one pack and a chest. 2 per outdoor zone.
 - **Events:** **Keep the Cairn Lit** on Drift Road (hold a fire for 60 s against waves). **Free the Frozen** in Blackpine Wood (free 3 villagers before Rime-Callers refreeze them).
-- **World tiers:** Dusk, Long Night, Black Rime; each unlocks the next. M5 has only region 1, so it uses a temporary Tier II table (region 1 at 13–20).
+- **World tiers:** the Clamp, the Coal Road, the Red Sun (the chapter names, owner 2026-12-02, replacing Dusk, Long Night and Black Rime); each unlocks the next. M5 has only region 1, so it uses a temporary Tier II table (region 1 at 13–20).
 
 ### The Whiteout (PROPOSED rule; a departure)
 
@@ -795,7 +797,7 @@ Money cost: **$0 on the free route**.
 
 **Cave rewards:** the end chest gives a first Core at 80% (same depth 45%, one deeper 35%, one shallower 20%) and a second at 20%: **about 1.0 back per run**, so the Bore roughly breaks even, drifting +0.15 depth per Core. The Whiteout adds the surplus: about 1.5 Cores per 13-minute sweep (507 kills × 0.1% = 0.5, plus 6.5 elites × 15% = 1.0), about 7 an hour.
 
-**Pinnacle (after M5).** Each Tier III act boss has a 1-in-8 chance to drop its **Sun-shard**. Four, joined in the Hearth-Pot, open **the sun's heart-chamber** (level 72). **Open (story):** the spine puts the Sun-shards in the Hearth-Pot at the end of Chapter II and ends the story in the heart-chamber, and says where the pinnacle fight goes is still undecided; this paragraph is the pre-spine design until that is settled.
+**Pinnacle (after M5; story LOCKED in the story bible, 2026-12-02).** The Sun-shards are **Chapter II's story rewards**, not boss drops: four come back and go into the Hearth-Pot as the story's last Forging. **The pinnacle is the missing fourth shard:** Saltwick's council hid it in the ice under the town to sell when the sea opened, and the Bore was dug to fetch it. The endgame's deep Bore caves dig toward it, and what its heat has woken down there is the pinnacle fight. Its level, how it is opened and the boss itself are not designed yet (Game Director and Systems; the old plan was level 72 behind four 1-in-8 Tier III boss drops).
 
 ### A 30-minute farming session (Tier III, level 64)
 
