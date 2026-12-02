@@ -65,6 +65,8 @@ func _actions() -> Dictionary:
 		# Camera zoom (mouse wheel), within a small range.
 		"zoom_in": [_mouse(MOUSE_BUTTON_WHEEL_UP)],
 		"zoom_out": [_mouse(MOUSE_BUTTON_WHEEL_DOWN)],
+		# The close view toggle (Diablo IV style): L3 is free in play (menus use it for compare while open).
+		"zoom_toggle": [_pad_button(JOY_BUTTON_LEFT_STICK), _key(KEY_V)],
 		# Screens: Start (or Escape) opens the menu on the inventory (Diablo IV's way); I the inventory, C the
 		# character sheet, K the skill tree (and the six skill slots).
 		"pause": [_pad_button(JOY_BUTTON_START), _key(KEY_ESCAPE)],
