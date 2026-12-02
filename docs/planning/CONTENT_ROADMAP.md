@@ -1,5 +1,10 @@
 # Rimeblood: new tier, new content
 
+> **ON HOLD until the story bible is done (owner, 2026-12-02):** "I really think the story bible needs to be fleshed out
+> and planned deeply before any more quests and game content acts, etc are planned." A separate Narrative Lead thread is
+> building the bible; §3 here is only one input to it. The acts, bosses and order below wait for the bible and will be
+> revised against it before any further decisions.
+
 **DRAFT for the owner's review.** Writer, 2026-12-01; revised 2026-12-02 after the studio review gate (Game Director,
 Producer and Narrative Lead; §14). **D1 is owner-approved (2026-12-02): tiers become chapters.** Nothing else here is
 approved. Every count, size, name and date is **PROPOSED**, a **Guess** or an **Estimate**. Planning only: no code,
