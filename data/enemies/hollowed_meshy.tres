@@ -1,7 +1,8 @@
-[gd_resource type="Resource" script_class="EnemyDef" load_steps=3 format=3]
+[gd_resource type="Resource" script_class="EnemyDef" load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/enemies/enemy_def.gd" id="1_def"]
 [ext_resource type="PackedScene" path="res://assets/art/creatures/hollow_meshy.glb" id="2_model"]
+[ext_resource type="Texture2D" uid="uid://df08uht3o3lbq" path="res://assets/art/creatures/hollow_meshy_eyes.png" id="3_eyes"]
 
 [resource]
 script = ExtResource("1_def")
@@ -28,5 +29,6 @@ sight = 9.0
 wake_delay = Vector2(0.5, 1.5)
 turn_rate = 3.0
 radius = 0.45
+eye_mask = ExtResource("3_eyes")
 xp_mult = 1.0
 vat_path = "res://assets/vat/hollow_meshy.vat"

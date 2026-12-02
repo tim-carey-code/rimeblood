@@ -31,6 +31,9 @@ extends Resource
 @export var wake_delay := Vector2.ZERO    ## s: once woken (seen, called by its pack or hit) it stands this long (random in the range) before it moves
 @export var turn_rate := 10.0             ## how fast the body turns to where it walks (higher = snappier)
 @export var radius := 0.0
+## The night look's eyes for a body whose eyes are painted into its texture (tools/bake_eye_mask.gd writes it from
+## tools/art/creatures.json "eyes"); null = the KayKit minion's eye cell (enemy_night.gdshader).
+@export var eye_mask: Texture2D
 @export var xp_mult := 1.0
 ## M4a casters (the Rime-Callers): a shard thrown from range after the tell, and ice shields for allies.
 @export var ranged := false

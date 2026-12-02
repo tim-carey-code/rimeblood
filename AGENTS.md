@@ -103,6 +103,8 @@ godot --headless --audio-driver Dummy --path . -s res://tools/bake_vat.gd      #
   `test_saves_v6` (fixtures `save_v5_m4e*.json`).
 - `assets/art/` comes from `tools/art/build.sh` (see the `art-and-audio` skill); Meshy creatures from
   `tools/art/build_creature.py` (`creatures.json`; C0).
+- `assets/art/creatures/<id>_eyes.png` (the night look's eye mask for a creature with painted eyes) comes from
+  `tools/bake_eye_mask.gd` and `"eyes"` in `tools/art/creatures.json`; re-run it, then `--import`, when either changes.
 - The far tier's vertex animation is **not** committed (C0, `docs/C0_RESULTS.md`): `assets/vat/*.vat` are small JSON
   descriptors (model, clips, the model's sha256) written by `tools/bake_vat.gd`, and the `vat_import` editor plugin
   (`addons/vat_import/`, enabled in `project.godot`) bakes each one into `.godot/imported/` on `--import`; `load(vat_path)`

@@ -197,6 +197,9 @@ func _night_materials(d: EnemyDef, tint: Color) -> Array:
 	base.set_shader_parameter("tint", (src.albedo_color if src else Color.WHITE) * tint)
 	base.set_shader_parameter("eye_color", Tuning.eye_color)
 	base.set_shader_parameter("eye_glow", Tuning.eye_glow)
+	if d.eye_mask:
+		base.set_shader_parameter("eye_masked", true)
+		base.set_shader_parameter("eye_mask", d.eye_mask)
 	base.set_shader_parameter("rim_color", Tuning.enemy_rim_color)
 	base.set_shader_parameter("rim", Tuning.enemy_rim)
 	base.set_shader_parameter("body_glow", 0.0)

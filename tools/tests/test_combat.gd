@@ -165,7 +165,10 @@ func run() -> void:
 	check(not hero.skills.cast("raise_thrall") and hero.skills.last_fail == "corpse", "Raise Thrall needs a corpse")
 	for v in victims:
 		crowd.damage_enemy(v, 1000.0, hero)
-	await frames(90)
+	for i in 240:                     # the death clip, then the corpse (the Meshy Leeched fall for 2 s)
+		await frames(1)
+		if crowd.dying.is_empty() and i >= 10:
+			break
 	check(crowd.corpses.count() == 3, "the dead leave static corpses (%d)" % crowd.corpses.count())
 	hero.warmth = 40.0
 	await cast("raise_thrall", 1)

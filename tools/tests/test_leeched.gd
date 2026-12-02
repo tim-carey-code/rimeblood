@@ -2,13 +2,14 @@ extends "res://tools/tests/test_base.gd"
 ## The Leeched shamble like Diablo II's zombies (owner 2026-12-02: "slower, kind of dumb, like a zombie"): slow next to
 ## the hero, short-sighted, late to react once woken (each body on its own draw, so a pack lurches off raggedly), a
 ## short lurch instead of a sprint at a target standing still, and the walk clip played so the feet match the ground
-## speed on both bodies (the minion stand-in and the owner's Meshy body, `swap=hollowed:hollowed_meshy`). Run:
+## speed. The Leeched wear the owner's Meshy body (his call, 2026-12-02), walking on its zombie shamble; `hollowed_meshy`
+## (C0's `swap=` family) stays identical. Run:
 ##   godot --headless --audio-driver Dummy --fixed-fps 60 --path . res://tools/tests/test_leeched.tscn
 
 const HOL := preload("res://data/enemies/hollowed.tres")
 const MESHY := preload("res://data/enemies/hollowed_meshy.tres")
 ## Feet: the planted foot's sweep along the walk axis, twice per cycle (tools/art/build_creature.py's ground_speed).
-const FEET := {&"hollowed": ["foot.l", "foot.r"], &"hollowed_meshy": ["mixamorig_LeftFoot", "mixamorig_RightFoot"]}
+const FEET := ["mixamorig_LeftFoot", "mixamorig_RightFoot"]
 
 func run() -> void:
 	# --- The numbers ---
@@ -19,6 +20,8 @@ func run() -> void:
 	for k in ["speed", "lunge_speed", "sight", "turn_rate"]:
 		check(is_equal_approx(float(MESHY.get(k)), float(HOL.get(k))), "the Meshy body moves the same: %s" % k)
 	check(MESHY.wake_delay == HOL.wake_delay and MESHY.walk_anim == &"shamble", "the Meshy body reacts the same and walks on its zombie shamble")
+	check(HOL.model_scene == MESHY.model_scene and HOL.walk_anim == &"shamble" and HOL.vat_path == MESHY.vat_path and HOL.eye_mask == MESHY.eye_mask and HOL.eye_mask != null,
+		"the Leeched wear the owner's Meshy body by default, shambling, with its night eyes (owner 2026-12-02)")
 	# --- The feet match the ground ---
 	for d: EnemyDef in [HOL, MESHY]:
 		var natural := await _ground_speed(d)
@@ -78,7 +81,7 @@ func _ground_speed(d: EnemyDef) -> float:
 	var clip := ap.get_animation(d.walk_anim)
 	ap.play(d.walk_anim)
 	var sweep := 0.0
-	for f: String in FEET[d.id]:
+	for f: String in FEET:
 		var b := sk.find_bone(f)
 		var lo := 1e9
 		var hi := -1e9

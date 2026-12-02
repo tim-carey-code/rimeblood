@@ -187,7 +187,10 @@ func _sounds() -> void:
 	await frames(20)
 	check(feel.sfx_log.has("bolt_kill") and feel.sfx_log.has("enemy_death") and not feel.sfx_log.has("bolt_hit"), "a killing bolt plays bolt_kill (and the death plays enemy_death) %s" % str(feel.sfx_log))
 	check(feel.sfx_log.has("wisp"), "the wisp landing plays wisp")
-	await frames(80)
+	for i in 240:                     # the death clip, then the corpse (the Meshy Leeched fall for 2 s)
+		await frames(1)
+		if strip.crowd.dying.is_empty() and i >= 10:
+			break
 	feel.sfx_log.clear()
 	hero.skills.cast("raise_thrall")
 	check(feel.sfx_log.has("raise_thrall") and strip.crowd.allies.size() >= 1, "Raise Thrall plays raise_thrall")

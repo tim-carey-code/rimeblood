@@ -10,6 +10,16 @@ mouse wheel still sets the normal view's distance; wheeling out while close ease
 in Saltwick and Blackpine Wood. Is 6.5 m close enough, is the lower angle right, and is the speed right? The numbers are
 `camera_close_*` and `camera_zoom_time` in `systems/tuning.gd`.
 
+## The Leeched shamble (about 5 minutes; 2026-12-02)
+
+`tools/play.sh road`: the Leeched now wear your Meshy body by default and shamble like zombies. Leave Saltwick and walk
+at a pack. They notice you at about 9 m, stand half a second to a second and a half, then shamble after you (1.6 m/s, a
+short lurch if you stand still). At night their eyes glow cyan.
+
+1. **Pace**: is 1.6 m/s too slow, too fast or right? Are they still a threat in a pack?
+2. **Feet**: do the feet stay planted on the shamble (no skating), near and past 12 m (the far tier)?
+3. **Night**: do the eyes read at the game camera?
+
 ## C0: your Meshy Hollowed in the game (about 5 minutes)
 
 `tools/play.sh creature`: the M1 strip with every Hollowed in your rigged Meshy body (`hollow_rigged.glb`, cleaned to

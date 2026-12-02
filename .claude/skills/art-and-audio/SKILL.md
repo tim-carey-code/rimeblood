@@ -58,7 +58,11 @@ The licensing rules (CC0, CREDITS rows, the AI log) are in `AGENTS.md`; this is 
   `tools/art/build_creature.py` (data: `tools/art/creatures.json`) into `assets/art/creatures/` with Meshy's own rig
   and clips; review frames with `tools/art/render_creature.py`. Budget: a trash monster 6,000 triangles and a 1024 px
   base colour. The first one, `hollow_meshy`, is a test monster (`data/enemies/hollowed_meshy.tres`, only in the game
-  behind `swap=hollowed:hollowed_meshy`, `tools/play.sh creature`).
+  behind `swap=hollowed:hollowed_meshy`, `tools/play.sh creature`; since 2026-12-02 the Leeched's default body).
+  A creature whose eyes are painted into its texture gets the night look's glowing eyes from a baked mask:
+  `tools/bake_eye_mask.gd` (Godot, no Blender) reads `"eyes"` in `creatures.json` (two disc centres on the rest-pose
+  face, a radius) and writes `assets/art/creatures/<id>_eyes.png`; the family's `EnemyDef.eye_mask` hands it to
+  `enemy_night.gdshader`. Re-run it (then `--import`) when the model or its `"eyes"` change; `test_look` checks it.
 - Every AI-made file needs its `assets/AI_ASSETS.md` row and a CREDITS row marked "AI-generated" (see `AGENTS.md`).
 
 ## Sound
