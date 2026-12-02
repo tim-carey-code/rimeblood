@@ -173,8 +173,10 @@ this story needs it more than most, because **it is a story about a town that is
 - **The Leeched speak** only their own last words. It is cheap (a pool of barks per family) and it is the worst thing
   in the game: *"Shut the door."* *"I'm not cold."* *"Is that you?"*
 - **A short card between acts**, a still picture and a few lines, the way the old games did it.
-- **Text first.** Every line works as text on day one. Voices are a separate owner decision (a voice tool or actors
-  means spending or a new AI tool).
+- **Text and voice, the way Path of Exile and Diablo II do it.** The talk panel shows the words and a recording reads
+  them. No lip-sync: the speaker stands and idles. Tim can record the voices himself (2026-12-02), which costs nothing
+  and needs no new tool. Every line is written as text first and works without sound, so a voice can be added, redone
+  or left out line by line.
 - **What it costs to build:** a talk panel with pages and a per-act state, a bark line over an enemy's head, and the
   act card. All text lives in `strings/`.
 
@@ -254,4 +256,4 @@ Leechwright with no face rig (a mask can talk).
 2. The names: are the Leeched and the Widow of Varrow good enough to lock, or still placeholders?
 3. Is the Red Sun, with the coal-lords as the human evil in the middle, evil enough?
 4. The ending: every hearth goes dark so the sun can rise. Yes?
-5. Speech: text first, voices decided later. Yes?
+5. Speech: text with a recorded voice reading it, text written first. Who voices whom?

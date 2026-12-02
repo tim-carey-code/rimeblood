@@ -88,7 +88,9 @@ Owner: "all good to the 9 questions, it's basically D2 but better which is what 
   that original is it").
 - **People speak.** "A BIG GAP ... is the 'nobody speaks' crap, can we get rid of that? We need the NPCs to speak, how
   else are we going to tell a story." The line "nobody in this game speaks" was an art note about face rigs, not an
-  owner decision; it is withdrawn. Text or voice is not decided. The Leechwright stays masked with no face rig.
+  owner decision; it is withdrawn. The Leechwright stays masked with no face rig.
+- **Text plus recorded voice, like Path of Exile:** "I can record voices of characters" (owner). The panel shows the
+  text and a recording reads it; no lip-sync. Who voices which character is open.
 - **Working names, not locked** ("I suppose"): **the Leeched** for the Hollowed and **the Widow of Varrow** for Mother
   Rime. The owner finds "the Hollowed" too generic and "Mother Rime" too close to D&D's *Rime of the Frostmaiden*.
   `AGENTS.md`, the plan and `strings/` keep the old names until he locks new ones.
