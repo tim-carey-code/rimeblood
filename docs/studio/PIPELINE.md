@@ -1,8 +1,9 @@
 # The content pipeline
 
 How a piece of content goes from an idea to done: one checklist per kind. Owner: the Producer, with the Technical
-Artist (the art steps) and the World & Level Designer (the zone steps). Approved as decision D7 of the content roadmap
-(`docs/planning/CONTENT_ROADMAP.md` §9 and §10; owner, 2026-12-02).
+Artist (the art steps) and the World & Level Designer (the zone steps). Written under decision D7 of the content
+roadmap (`docs/planning/CONTENT_ROADMAP.md` §9 and §10: PIPELINE.md before C0). Its §2 sign-off list is put to Tim
+with this doc.
 
 It writes down what the repo already does (M3's art route, M4a-M4e's zones, the two bosses, the Meshy props) and adds
 only the owner's sign-offs. Where a step is still unknown, it says so and names who settles it (§7). C0, the creature
@@ -41,7 +42,7 @@ asked once, with a recommendation, and recorded in `docs/planning/OWNER_BRIEF.md
 | **A new zone or region's shape** | Before the layout is built | The drawn layout (`docs/m4e/*.svg` style) and the zone's one-paragraph brief |
 | **A boss's move list** | **Before any clip is made** (D6) | Its rule, 6+ moves with tells and damage against the §7 ladder, phases, the arena sketch |
 | **Concept and source images** | Before anything goes into Meshy | The ChatGPT source image(s) or concept sheet, from the Art Director |
-| **Meshy credits beyond the plan** | Before they are spent | The count and why (owner, 2026-12-02). Agents have no Meshy account: Tim runs Meshy |
+| **Meshy credits beyond the plan** | Before they are spent | The count and why (owner, 2026-12-02). Meshy runs on Tim's plan |
 | **Feel, at grey box** | End of the act's C milestone | A playtest (`docs/PLAYTEST.md` steps and a `tools/play.sh` start) |
 | **Every clip, by eye** | Before it ships | Review frames or a viewer scene, one per clip (GAME_PLAN §7) |
 | **Every model, icon set and prop batch** | Before it ships | Captures at the game camera, at night, beside the hero |
@@ -57,7 +58,7 @@ Adobe ID (read in place from `~/Downloads/mixamo/<name>`, never committed raw), 
 ## 3. A monster family
 
 Lead: Game Director (the brief), then Gameplay Engineer (grey box), then Technical Artist (art). Reviews: Systems, Art,
-Engine, QA. Kept variants and champion-style variants take only the starred steps.
+Performance, QA. Kept variants and champion-style variants take only the starred steps.
 
 **Idea and brief**
 - [ ] One paragraph: role in a pack, how it pressures the hero, how to beat it, its act and band (from the story bible
@@ -71,8 +72,7 @@ Engine, QA. Kept variants and champion-style variants take only the starred step
 - [ ]* Placed in zones through `data/world/zones.json` (families, density).
 - [ ]* A family test in the pattern of `test_barrow_kin`: data against §7, the behaviour, and it fights in the Crowd's
       loop. Existing tests still pass (`test_world`, the road bot).
-- [ ]* Engine check: `tools/bench/run_m4a_bench.sh --headless --quick` and `test_perf` (its crowd CPU budget is known
-      to fail in cloud containers: note it, don't chase it).
+- [ ]* Engine check: `tools/bench/run_m4a_bench.sh --headless --quick` and `test_perf`.
 
 **Source and model (C0 sets the real steps; this is the expected route)**
 - [ ] Art Director: the look brief and the ChatGPT prompt (`docs/planning/ART_DIRECTION.md`); Tim makes or approves the
@@ -101,7 +101,8 @@ Engine, QA. Kept variants and champion-style variants take only the starred step
 ## 4. A boss
 
 Lead: Game Director (the moves), then World & Level Designer (the arena) and Gameplay Engineer (the code); Technical
-Artist for the model and clips. Reviews: Systems, Art, QA. A boss is a monster family plus everything below.
+Artist for the model and clips. Reviews: the content milestone's set (Design, World, Numbers,
+Narrative, Art, Performance, QA). A boss is a monster family plus everything below.
 
 **Design**
 - [ ] Its own rule (Skarrow's corpses, the hound's harness: content roadmap §4), 6+ moves, phases, each move's tell and
@@ -135,7 +136,7 @@ Artist for the model and clips. Reviews: Systems, Art, QA. A boss is a monster f
 
 ## 5. A zone
 
-Lead: World & Level Designer. Reviews: Engine (bench), QA; Art Director for dressing. The checklist is for an outdoor
+Lead: World & Level Designer. Reviews: Performance (bench), QA; Art Director for dressing. The checklist is for an outdoor
 zone; the notes after it cover the other kinds.
 
 **Idea and shape**
@@ -153,7 +154,7 @@ zone; the notes after it cover the other kinds.
 - [ ] Dressing from the existing kit and props only (`zone_dressing.gd`, `ai_props`); every solid gets a collider and a
       navmesh cut.
 - [ ] Tests: `test_world` (every place, edge and spawn reachable, §7 density and levels), `test_solids`,
-      `test_corners`, `test_edge` for each new edge, `test_navmesh`; the road bot reaches it (extend its route).
+      `test_corners`, `test_edge` extended (or a new test) for each new edge, `test_navmesh`; the road bot reaches it (extend its route).
       An existing zone whose layout changes also runs `test_saves_v6` (explored map and portals land right).
 - [ ] Engine: `tools/bench/run_m4a_bench.sh --headless --quick`; the owner's bench only when the milestone asks.
 - [ ] Captures of each place and edge; a `tools/play.sh` start if it helps the playtest. Tim plays it. **Sign-off.**
