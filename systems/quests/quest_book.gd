@@ -17,6 +17,7 @@ extends RefCounted
 ##   near [thing]            the hero came within reach of a quest place (Drift Road's wrecked sledges: "sledge")
 ##   waypoint [zone id]      a waypoint touched
 ##   portal ["town"]         a town portal taken home
+##   home ["town"]           the hero came back to a town by any way (a portal, a waypoint, on foot)
 ##   kill [family, variant, title id]   an enemy died (a unique's title id: unique_barrows_3_0 is the Kept Thane)
 ##   pickup / buy [kind, id, base/sockets]   an item picked up or bought ("frozen", "tinder", "gutting_lancet/2")
 ##   stoke [recipe id]       the Hearth-Pot made a recipe
@@ -271,14 +272,16 @@ static func _advance(st: CharacterState, qid: String, kind: String, tags: Array,
 		var step: Dictionary = s[j]
 		if str(step.get("on", "")) == "talk" and j > cur:
 			return                                # a talk is never skipped, and counts only when it is the current step
+		if bool(step.get("current_only", false)) and j > cur:
+			continue                              # e.g. "go home": walking home early must not skip the steps before it
 		if _matches(step, kind, tags):
 			_complete_through(st, qid, j, changes)
 			return
 		if str(step.get("on", "")) == "talk":
 			return
 
-## Flag steps whose flag is already set, and stoke steps whose recipe is already known (and every non-talk step before
-## them), are done.
+## Flag steps whose flag is already set, stoke steps whose recipe is already known, forge steps whose Forging is already
+## known and kill steps whose named enemy is already slain (and every non-talk step before them), are done.
 static func _catch_up(st: CharacterState, qid: String, changes: Array) -> void:
 	var s := steps(qid)
 	var cur := step_index(st, qid)
@@ -293,6 +296,11 @@ static func _catch_up(st: CharacterState, qid: String, changes: Array) -> void:
 			upto = j
 		# A recipe already found by stoking before the quest reached it (the pot is open from the start) counts.
 		if _kinds(step).has("stoke") and st.recipes_known.has(str(step.get("target", ""))):
+			upto = j
+		# A Forging already made, and a named enemy already slain (the Kept Thane killed before Edda sent you), count.
+		if _kinds(step).has("forge") and st.forgings_known.has(str(step.get("target", ""))):
+			upto = j
+		if _kinds(step).has("kill") and bool(st.quests.get("slain_" + str(step.get("target", "")), false)):
 			upto = j
 	if upto >= 0:
 		_complete_through(st, qid, upto, changes)

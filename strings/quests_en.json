@@ -12,7 +12,7 @@
 	"quest_the_relief_sledge_talk": "Talk to Tova the healer",
 	"quest_the_relief_sledge_wreck": "Find the wrecked sledges on Drift Road",
 	"quest_the_relief_sledge_waypoint": "Touch the waystone at the Whale Strand",
-	"quest_the_relief_sledge_portal": "Open a town portal and go back to Saltwick",
+	"quest_the_relief_sledge_portal": "Go back to Saltwick (a town portal is quickest)",
 	"quest_the_relief_sledge_back": "Tell Tova what you found",
 
 	"quest_what_the_ice_keeps": "What the Ice Keeps",
@@ -26,7 +26,7 @@
 	"quest_tallow_then_soot_show": "Show Brannoc the lancet",
 
 	"quest_the_sledge_going_north": "The Sledge Going North",
-	"quest_the_sledge_going_north_reach": "Reach Frostgate Mill",
+	"quest_the_sledge_going_north_reach": "Follow the drag marks north to Frostgate Mill",
 	"quest_the_sledge_going_north_hound": "Slay the Sledge-Hound",
 	"quest_the_sledge_going_north_relight": "Relight the mill's fire",
 	"quest_the_sledge_going_north_edda": "Talk to Edda the miller",

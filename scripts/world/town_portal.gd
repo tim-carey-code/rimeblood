@@ -171,6 +171,7 @@ func go_to_town() -> bool:
 	world._open_neighbours_now()
 	sync_all()
 	world.quest_event("portal", ["town"])
+	world.quest_event("home", ["town"])
 	world.save_game()
 	await world._fade_to(0.0)
 	world._busy = false

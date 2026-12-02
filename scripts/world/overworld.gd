@@ -298,6 +298,8 @@ func _set_current(z: Zone) -> void:
 		hud.show_message(GameData.text(str(z.data.name)), 2.0)
 	if player and player.state and ready_done:
 		quest_event("reach", [z.zone_id])
+		if z.is_town():
+			quest_event("home", ["town"])   # walking home counts too
 		if tracker:
 			tracker.refresh(true)
 
@@ -655,7 +657,10 @@ func _on_enemy_died(e: Enemy, killer: Node) -> void:
 			(mem.dead[key] as Array).append(int(e.get_meta("idx")))
 	super._on_enemy_died(e, killer)
 	if e.team == Enemy.Team.HOSTILE:
-		quest_event("kill", [String(e.def.id), e.variant, str(e.get_meta("title", ""))])
+		var title := str(e.get_meta("title", ""))
+		if title != "":
+			player.state.quests["slain_" + title] = true   # a named kill is kept, so a quest that reaches it later catches up
+		quest_event("kill", [String(e.def.id), e.variant, title])
 	if events:
 		events.on_enemy_died(e)
 	if e == boss:
@@ -724,6 +729,8 @@ func travel_to(id: String) -> bool:
 	_wp_was_near = true
 	await navigation_ready()
 	_open_neighbours_now()
+	if z.is_town():
+		quest_event("home", ["town"])   # a waypoint home counts as a way back (The Relief Sledge), like a portal
 	save_game()
 	await _fade_to(0.0)
 	_busy = false

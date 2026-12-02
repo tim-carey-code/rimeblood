@@ -9,7 +9,7 @@ extends "res://tools/tests/test_base.gd"
 const LOCKED := {"the_quay_pot": "The Quay Pot", "the_relief_sledge": "The Relief Sledge", "what_the_ice_keeps": "What the Ice Keeps",
 	"tallow_then_soot": "Tallow, Then Soot", "the_sledge_going_north": "The Sledge Going North", "the_kept_dead": "The Kept Dead",
 	"skarrows_table": "Skarrow's Table"}
-const KINDS := ["talk", "reach", "near", "waypoint", "portal", "kill", "pickup", "buy", "stoke", "forge", "open_panel", "event_done", "flag"]
+const KINDS := ["talk", "reach", "near", "waypoint", "portal", "home", "kill", "pickup", "buy", "stoke", "forge", "open_panel", "event_done", "flag"]
 
 func run() -> void:
 	_data()
@@ -109,13 +109,16 @@ func _events() -> void:
 	check(count.call("cinder", "soot") == 4, "the wreck's coals are found once")
 	QuestBook.handle(st, "waypoint", ["blackpine"])
 	check(QuestBook.step_index(st, "the_relief_sledge") == 2, "waypoint: another zone's does not count")
+	QuestBook.handle(st, "home", ["town"])
+	check(QuestBook.step_index(st, "the_relief_sledge") == 2, "audit: going home before the waystone skips nothing (the home step counts only when current)")
 	QuestBook.handle(st, "waypoint", ["drift_road"])
-	QuestBook.handle(st, "portal", ["town"])
-	check(QuestBook.step_index(st, "the_relief_sledge") == 4, "waypoint and portal")
+	QuestBook.handle(st, "home", ["town"])
+	check(QuestBook.step_index(st, "the_relief_sledge") == 4, "waypoint, then home by any way (a portal, the waystone or the road)")
 	var stat0 := st.stat_points
 	QuestBook.handle(st, "talk", ["tova"])
-	check(QuestBook.is_done(st, "the_relief_sledge") and st.stat_points == stat0 + 2 and QuestBook.active(st) == ["the_quay_pot"]
-		and QuestBook.npcs_waiting(st) == ["brannoc"], "Tova: done, 2 stat points; The Quay Pot starts, Brannoc carries the mark")
+	check(QuestBook.is_done(st, "the_relief_sledge") and st.stat_points == stat0 + 2 and QuestBook.active(st) == ["the_quay_pot", "the_sledge_going_north"]
+		and QuestBook.tracked(st) == "the_quay_pot" and QuestBook.npcs_waiting(st) == ["brannoc"],
+		"Tova: done, 2 stat points; The Quay Pot starts (tracked), Brannoc carries the mark; the drag marks north start The Sledge Going North")
 	# talk (gives the amber)
 	var ch := QuestBook.handle(st, "talk", ["brannoc"])
 	check(QuestBook.step_index(st, "the_quay_pot") == 1 and count.call("gem", "amber_rough") == 3
@@ -199,6 +202,18 @@ func _rules() -> void:
 	for ev: Array in [["talk", ["tova"]], ["near", ["sledge"]], ["waypoint", ["drift_road"]], ["portal", ["town"]], ["talk", ["tova"]], ["talk", ["brannoc"]], ["open_panel", ["pot"]]]:
 		QuestBook.handle(st_k, ev[0], ev[1])
 	check(QuestBook.step_index(st_k, "the_quay_pot") == 3, "Kindle Up already found by stoking: that step is caught up")
+	# Audit 2026-12-02: a Forging already made, and a named enemy already slain, count when the quest reaches them.
+	var st_f := fresh()
+	st_f.forgings_known.append("banked_fire")
+	st_f.quests["the_quay_pot"] = true
+	QuestBook.handle(st_f, "talk", ["brannoc"])
+	check(QuestBook.step_index(st_f, "tallow_then_soot") == 2, "Banked Fire made before Brannoc asked: the socket step is caught up")
+	var st_t := fresh()
+	st_t.quests["slain_unique_barrows_3_0"] = true
+	st_t.quests["the_sledge_going_north"] = true
+	QuestBook.refresh(st_t)
+	check(QuestBook.is_done(st_t, "the_kept_dead") and QuestBook.is_active(st_t, "skarrows_table"),
+		"the Kept Thane slain before Edda sent you down: The Kept Dead is caught up and Skarrow's Table starts")
 	# A full backpack: what does not fit is returned for the ground.
 	var st3 := fresh()
 	while st3.backpack.add(Item.make_equip("ring", "plain", 1, 0)):

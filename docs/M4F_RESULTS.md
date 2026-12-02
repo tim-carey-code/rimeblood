@@ -145,6 +145,16 @@ and `test_saves_v7` check the rune instead of the old ◆. Shots: `tools/capture
   after (Tallow, Then Soot), so the hero comes back about level 3-4 and Banked Fire (level 4, Tallow's) is wearable then
   or soon after. A stoke step whose recipe the hero already found (the pot is open from the start) is caught up. Gives
   say who gave them ("Brannoc the smith gives you...") or "In the wreck: ...".
+- **Quest-line audit (2026-12-02, before the owner's full run).** Every step walked in order for reachability and for
+  text that matches what happens. Fixed: (1) **The Sledge Going North starts when Tova closes The Relief Sledge**
+  (her last words point up the road; giver Tova), not only on reaching the mill, so after the lancet the tracker and
+  the map's rune lead north instead of "Nothing on the road for now"; reaching the mill still starts it. (2) **Home by
+  any way**: The Relief Sledge's "go back" step takes a portal, the waystone or the road home (event `home`), and is
+  `current_only` (going home early skips nothing); before, a hero who took the waystone home had to walk out and open a
+  portal before Tova would talk. (3) **A Forging already made** counts for Tallow, Then Soot (a hero who bought
+  Brannoc's stock lancet and socketed early was stuck). (4) **A named kill is kept** (`slain_<title>` in the quest
+  flags), so the Kept Thane slain before Edda sent you down still counts (before, the hero had to reset the area and
+  kill him again). Plan change for the owner: QUESTS_PLAN §4.1 has Q5 start on reaching the mill.
 - **Brannoc opens Tallow, Then Soot with a talk** (the plan's steps start at "buy the lancet"): he gives the lancet and
   says in what order to socket. Recommendation: keep.
 - **The Kept Dead and Skarrow's Table have no opening talk.** Edda's last line in The Sledge Going North sends the hero to

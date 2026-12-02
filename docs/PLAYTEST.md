@@ -18,7 +18,8 @@ tools/play.sh road -- fresh
    plays first, page by page (A or a click turns the page, B closes); then her greeting over Talk, her service and
    Leave. The tracker under the corner map says what to do next, and fades after 10 seconds (the map button brings it
    back). The Relief Sledge: the wrecked sledges on Drift Road (their coals: 4 Soot and a Tallow), the Whale Strand
-   waystone, a town portal home, and Tova.
+   waystone, home (a town portal is quickest, but the waystone or the road count too), and Tova. Her last words start
+   The Sledge Going North: once the lancet is done, the tracker and the map's rune lead up the road to the mill.
 2. **The Quay Pot, then the lancet.** Brannoc has the rune now: he adds 3 Rough Amber and teaches the pot. Open it,
    stoke 3 Soot, then 3 Rough Amber, and show him; the step news shows on the menu's line, over the pot. Before you
    stoke Kindle Up the "Stoke gives" line says "Stoke to find out". Open the recipe book (View / Back or R): two groups,
