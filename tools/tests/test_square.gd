@@ -1,6 +1,6 @@
 extends "res://tools/tests/test_base_m2.gd"
 ## M2's look-test scene, Saltwick's fire square at night, as the owner starts it (tools/play.sh square), headless:
-## it loads, spawns its 20 Hollowed by itself, every one of them and the end of the road can be reached on the
+## it loads, spawns its 20 Leeched by itself, every one of them and the end of the road can be reached on the
 ## navmesh, nobody walks off the cliff, the dressing is all there, and 900 frames of play through the real input
 ## actions (walk the road, Leech Bolt, Open Vein held on its slot, the basic attack, a dodge, F9 and F10 twice each)
 ## run without a script error. The owner's save is never read or written here. Run:
@@ -25,7 +25,7 @@ func run() -> void:
 		if e.def.id == &"hollowed" and e.variant == "normal":
 			hollowed += 1
 		levels_ok = levels_ok and e.level >= 1 and e.level <= 2
-	check(sq.crowd.enemies.size() == 20 and hollowed == 20 and levels_ok, "the square spawns 20 Hollowed by itself, levels 1-2 as on the strip (%d)" % sq.crowd.enemies.size())
+	check(sq.crowd.enemies.size() == 20 and hollowed == 20 and levels_ok, "the square spawns 20 Leeched by itself, levels 1-2 as on the strip (%d)" % sq.crowd.enemies.size())
 	check(sq.night_look and sq.look != null and sq.crowd.night_look and sq.feel.night and sq.feedback.night and sq.ground.night,
 		"the night look is on in the square (and nowhere else: the strip's flag is off)")
 	var strip_scene: Strip = load("res://scenes/main/strip.tscn").instantiate()
@@ -33,7 +33,7 @@ func run() -> void:
 	strip_scene.free()
 	check(sq.crowd.preset == "b" and sq.loot_enabled, "the game's crowd preset (b) and drops are on, as on the strip")
 	var hero := sq.player
-	# --- The navmesh: every Hollowed and the end of the road from the fire ---
+	# --- The navmesh: every Leeched and the end of the road from the fire ---
 	var map := sq.get_world_3d().navigation_map
 	var from := NavigationServer3D.map_get_closest_point(map, hero.global_position)
 	var reach := 0
@@ -42,7 +42,7 @@ func run() -> void:
 		var path := NavigationServer3D.map_get_path(map, from, q, true)
 		if path.size() > 0 and path[path.size() - 1].distance_to(q) < 0.5 and Vector2(q.x - e.global_position.x, q.z - e.global_position.z).length() < 0.5:
 			reach += 1
-	check(reach == 20, "all 20 Hollowed stand on the navmesh and can be reached from the fire (%d of 20)" % reach)
+	check(reach == 20, "all 20 Leeched stand on the navmesh and can be reached from the fire (%d of 20)" % reach)
 	var end := NavigationServer3D.map_get_closest_point(map, L.ROAD_END)
 	var end_path := NavigationServer3D.map_get_path(map, from, end, true)
 	var road_len := absf(L.ROAD_END.z - (-9.0))

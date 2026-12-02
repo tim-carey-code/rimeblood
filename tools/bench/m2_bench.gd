@@ -2,8 +2,8 @@ extends Node
 ## M2's performance check (GAME_PLAN.md §10, "Performance"; M2 "Tests: the pass rule with full lighting"), for the
 ## owner's machine: run tools/bench/run_m2_bench.sh (one window, V-Sync off, audio muted). The look-test square with
 ## its full night look (volumetric fog, two snow layers, the shadowed fire light, bloom, the grade, SSAO, the
-## vignette) and its 20 Hollowed. A scripted hero walks from the fire to the end of the road fighting with Leech Bolt
-## and Open Vein, then turns the Whiteout on (the road refills: the 20 Hollowed again) and walks back. Every frame is timed (wall clock). Pass: the
+## vignette) and its 20 Leeched. A scripted hero walks from the fire to the end of the road fighting with Leech Bolt
+## and Open Vein, then turns the Whiteout on (the road refills: the 20 Leeched again) and walks back. Every frame is timed (wall clock). Pass: the
 ## 95th-percentile frame under 16.6 ms and no frame over 33 ms. Writes user://bench_m2.json and .txt and quits.
 ## The owner's save is never read or written (a fresh level-1 hero; Open Vein lent as in the square).
 ## User args after "--" (all optional): warmup=3 leg=45 out=bench_m2
@@ -163,7 +163,7 @@ func _set_phase(p: String) -> void:
 	_wp_t = 0.0
 	_act_t = 0.0
 
-## Walk the route; every few seconds stop and fight the nearest Hollowed within reach: Leech Bolt, then Open Vein.
+## Walk the route; every few seconds stop and fight the nearest Leeched within reach: Leech Bolt, then Open Vein.
 func _drive(delta: float) -> void:
 	var hero := square.player
 	if _wp >= _route.size():

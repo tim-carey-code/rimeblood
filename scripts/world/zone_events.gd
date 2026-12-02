@@ -2,7 +2,7 @@ class_name ZoneEvents
 extends Node
 ## The two M4a events (GAME_PLAN.md §8), numbers in data/world/zones.json "events":
 ## - **Keep the Cairn Lit** (Drift Road): light the cairn's fire (A at it), then keep it lit for 60 s against waves of
-##   the Hollowed that come for its heat; stray more than the radius from it for 6 s and it goes out (fail; try again).
+##   the Leeched that come for its heat; stray more than the radius from it for 6 s and it goes out (fail; try again).
 ## - **Free the Frozen** (Blackpine Wood): three villagers frozen in ice; stand by one for 2 s to thaw it. Starting
 ##   the event (A at the clearing's stone) wakes Rime-Callers that refreeze a freed villager every 9 s (a 1 s blue
 ##   tell on the ice first). All three free at once, or all free with no Rime-Caller left: done.

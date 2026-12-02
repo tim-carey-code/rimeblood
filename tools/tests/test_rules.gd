@@ -26,7 +26,7 @@ func run() -> void:
 	check(near(Rules.ref_life(10), 180.0), "R(10) = 180")
 	var hol: EnemyDef = load("res://data/enemies/hollowed.tres")
 	check(near(hol.life_at(3, "champion"), 3.0 * Rules.trash_life(3)) and near(hol.life_at(3, "unique"), 6.0 * Rules.trash_life(3)), "champion x3 and unique x6 life")
-	check(near(hol.hit_at(1, "normal"), 3.6) and near(hol.hit_at(3, "unique"), 0.05 * 96.0 * 2.0), "a Hollowed hits 5% of R(L); a unique x2")
+	check(near(hol.hit_at(1, "normal"), 3.6) and near(hol.hit_at(3, "unique"), 0.05 * 96.0 * 2.0), "a Leeched hits 5% of R(L); a unique x2")
 	# --- Damage (§4.2 and the §5 / §7 worked sums) ---
 	check(near(Rules.spell_hit(8.0, 0.18, 1), 8.0), "Leech Bolt rank 1 averages 8")
 	check(ceili(24.0 / 8.0) == 3 and ceili(24.0 / 10.0) == 3 and ceili(24.0 / 6.0) == 4, "level 1 trash dies to Leech Bolt in 3-4 hits by roll")
@@ -39,7 +39,7 @@ func run() -> void:
 	check(near(Rules.defence_reduction(950.0, 70), 0.5, 0.0001) and near(Rules.defence_reduction(2850.0, 70), 0.75, 0.0001) and Rules.defence_reduction(2800.0, 70) < 0.75,
 			"Defence of 250 + 10 x level halves a hit; the cap needs three times that (2,850 against level 70)")
 	# The §7 ladder with Defence applied: an un-geared hero (the plan's reference growth, 3 Vitality and
-	# 2 Spirit a level, Agility 15 = 30 Defence) at monster-level parity takes 15-29 Hollowed blows (5% of
+	# 2 Spirit a level, Agility 15 = 30 Defence) at monster-level parity takes 15-29 Leeched blows (5% of
 	# R(L)), near the middle; a plausibly geared one takes more (docs/M1A_RESULTS.md, the Defence table).
 	var hits_by_level := {}
 	var geared := {1: 53.0, 20: 92.5, 45: 205.5, 70: 538.2}
@@ -56,7 +56,7 @@ func run() -> void:
 	for lvl: int in hits_by_level:
 		if hits_by_level[lvl][0] < 15 or hits_by_level[lvl][0] > 29:
 			in_ladder = false
-	check(in_ladder and hits_by_level[1][0] == 24, "un-geared at parity, Hollowed blows to die stay in 15-29 (level: [un-geared, geared] %s)" % str(hits_by_level))
+	check(in_ladder and hits_by_level[1][0] == 24, "un-geared at parity, Leeched blows to die stay in 15-29 (level: [un-geared, geared] %s)" % str(hits_by_level))
 	check(gear_more and hits_by_level[70][1] >= 30, "armour makes a geared hero clearly tougher (level 70: %d blows vs %d)" % [hits_by_level[70][1], hits_by_level[70][0]])
 	var champ := ceili(Rules.max_life(1, 18) / Rules.damage_taken(0.05 * 1.7 * Rules.ref_life(1), true, 30.0, 1))
 	var uniq := ceili(Rules.max_life(1, 18) / Rules.damage_taken(0.05 * 2.0 * Rules.ref_life(1), true, 30.0, 1))

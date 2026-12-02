@@ -48,7 +48,7 @@ func _data() -> void:
 	check(GameData.zone("drift_road").cellars.size() == 2 and GameData.zone("blackpine").cellars.size() == 2 and GameData.zone("drift_road").event != "" and GameData.zone("blackpine").event != "",
 		"2 cellars and 1 event per outdoor zone (§2, §8)")
 	check(GameData.zone("blackpine").families.has("rime_caller") and GameData.zone("drift_road").families == ["hollowed", "frostjaw_hound"],
-		"the families §7 places outdoors: the Hollowed and Frostjaw Hounds on the road, Rime-Callers join them in the wood")
+		"the families §7 places outdoors: the Leeched and Frostjaw Hounds on the road, Rime-Callers join them in the wood")
 	var caller := GameData.enemy_def("rime_caller")
 	check(caller != null and is_equal_approx(caller.life_mult, 0.8) and is_equal_approx(caller.hit_share, 0.07) and is_equal_approx(caller.tell, 1.0) and is_equal_approx(caller.attack_interval, 2.5) and is_equal_approx(caller.speed, 3.0) and is_equal_approx(caller.xp_mult, 1.3) and caller.ranged,
 		"the Rime-Caller's §7 numbers: life 0.8 x T, a 7% shard with a 1.0 s tell every 2.5 s, 3.0 m/s, XP x1.3, ranged")

@@ -73,7 +73,7 @@
 		"cellar_blackpine_2": {"kind": "cellar", "name": "zone_cellar_blackpine_2", "scene": "res://scenes/zones/cellar_blackpine_2.tscn", "layout": "res://scripts/world/zones/cellar_layout.gd", "parent": "blackpine", "levels": {"1": [6, 6], "2": [43, 43], "3": [63, 63]}, "families": ["frostjaw_hound", "rime_caller"], "night_look": true}
 	},
 	"packs": {
-		"_comment": "Pack sizes per family (§7 'Five families': the Hollowed 6-10, Frostjaw Hounds 4-6, Rime-Callers 1-2 per pack, joining a Hollowed pack; M4c: Barrow-Kin 3-5, Rimelice 15-25). spacing: a pack every 15-20 m (§7 Density). champion: 3 champions. unique: one unique with 4-6 minions that share one of its affixes; it has 2 affixes in Tier I.",
+		"_comment": "Pack sizes per family (§7 'Five families': the Leeched 6-10, Frostjaw Hounds 4-6, Rime-Callers 1-2 per pack, joining a Leeched pack; M4c: Barrow-Kin 3-5, Rimelice 15-25). spacing: a pack every 15-20 m (§7 Density). champion: 3 champions. unique: one unique with 4-6 minions that share one of its affixes; it has 2 affixes in Tier I.",
 		"hollowed": [6, 10], "frostjaw_hound": [4, 6], "rime_caller": [1, 2], "barrow_kin": [3, 5], "rimelice": [15, 25], "spacing": [15, 20], "champion": 3, "unique_minions": [4, 6], "unique_affixes": 2,
 		"affixes_built": ["swift", "shattering", "iceskin", "heatless"]
 	},

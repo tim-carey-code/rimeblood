@@ -1,6 +1,6 @@
 # Rimeblood (working title)
 
-A 3D action RPG in Godot 4.7.2. The sun has not risen in nine years, and the thing that took it lives on the warmth of your blood.
+A 3D action RPG in Godot 4.7.2. Nine winters ago the towns of the Skarn cut their fires out of the sun's heart. Now the dying sun drinks the warmth of everyone near it, and the drained come back for yours. The story: [STORY_SPINE.md](docs/story/STORY_SPINE.md).
 
 **Status (2026-12-01):** milestones M0 to M4 are done and on `main`. M4, the first playable from Saltwick to Skarrow,
 was signed off by the owner after the 1080p RTX 2070 bench passed. Next on the roadmap: the M4e dressing slices and the
@@ -14,7 +14,7 @@ Each milestone has a results doc: what was built, the checks run, and what was l
 | M0, the engine spike | crowds, navmesh and the night look on the owner's RTX 2070 | [M0_RESULTS.md](docs/M0_RESULTS.md) |
 | M1a, combat feel | a grey-box road from level 1 to 4, the Leechwright's first skills, Thralls, potions, death and saves | [M1A_RESULTS.md](docs/M1A_RESULTS.md) |
 | M1b, the loot loop | drops, the inventory and paper doll, Brannoc, the stash, the Hearth-Pot, the first Forging, recorded sounds | [M1B_RESULTS.md](docs/M1B_RESULTS.md), [SOUNDS.md](docs/SOUNDS.md) |
-| M2, the look test | Saltwick's fire square at night: fog, snow, firelight, blood on snow, 20 Hollowed, the Whiteout look | [M2_RESULTS.md](docs/M2_RESULTS.md) |
+| M2, the look test | Saltwick's fire square at night: fog, snow, firelight, blood on snow, 20 Leeched, the Whiteout look | [M2_RESULTS.md](docs/M2_RESULTS.md) |
 | M3, the art route | the headless Blender pipeline, the masked Leechwright on a CC0 rig, the Sledge-Hound's first clips | [M3_RESULTS.md](docs/M3_RESULTS.md) |
 | M4a, the road out | Saltwick Hold, Drift Road and Blackpine Wood joined by edges, waypoints, the map, cellars, events | [M4A_RESULTS.md](docs/M4A_RESULTS.md) |
 | M4b, the kit and the Mill | the rest of the first playable's skills, the minion rules, Frostgate Mill (the second town) and the full Sledge-Hound fight | [M4B_RESULTS.md](docs/M4B_RESULTS.md) |

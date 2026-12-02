@@ -1,4 +1,4 @@
-// The Hollowed at night (M2, plan §9 readability): the family's texture and tint, glowing cyan eyes (#5fe1ff) and a
+// The Leeched at night (M2, plan §9 readability): the family's texture and tint, glowing cyan eyes (#5fe1ff) and a
 // cold rim on the silhouette. One material per state (base, tell, hit flash, dying), shared by the family and
 // variant, so the crowd stays one material swap per state change and no per-enemy node. The eyes are the model's
 // own eye mesh: on the KayKit minion only the eyes sample this texture cell (eye_cell, in UV), so they glow and

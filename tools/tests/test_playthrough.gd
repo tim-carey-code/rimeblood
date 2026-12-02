@@ -171,7 +171,7 @@ func run() -> void:
 		elif e.variant == "normal":
 			hollowed_speed = e.move_speed
 	check(hounds == 5, "a hound pack of 5 (%d)" % hounds)
-	check(hound_speed >= 2.0 * hollowed_speed, "hounds run twice as fast as the Hollowed (%.1f vs %.1f m/s)" % [hound_speed, hollowed_speed])
+	check(hound_speed >= 2.0 * hollowed_speed, "hounds run twice as fast as the Leeched (%.1f vs %.1f m/s)" % [hound_speed, hollowed_speed])
 	check(strip.pickups_left() == 4, "potions wait by the fire (%d)" % strip.pickups_left())
 	var idle := 0
 	for e in crowd.enemies:

@@ -1,8 +1,8 @@
 class_name Strip
 extends GameWorld
 ## M1a's grey-box combat strip (scenes/main/strip.tscn, built by tools/build_strip.gd): a 40 x 120 m road
-## with a fire at the start, Hollowed and hound packs (levels 1-2), a champion pack (level 3), one unique
-## Hollowed with its minions (level 3) and a far end. Resting at the fire refills life, Warmth and the
+## with a fire at the start, Leeched and hound packs (levels 1-2), a champion pack (level 3), one unique
+## Leeched with its minions (level 3) and a far end. Resting at the fire refills life, Warmth and the
 ## potions by the fire, saves, and fills the road again (respawns every pack), so levels 1-4 can be farmed
 ## in a few minutes. Dying costs 10% of your gold and brings you back to the fire; the unique resets.
 ## M1b, the loot loop: kills drop loot (§6); the start square has a chest that opens once per save (1 Tallow,
