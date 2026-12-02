@@ -9,13 +9,24 @@ Every town in the Skarn keeps one fire that never goes out, and nobody asks wher
 cut it out of the sun.
 
 ## What happened
-1. In the worst winter anyone remembered, the Skarn climbed Varrow, where the midsummer sun comes down to rest, to cut a
-   small coal from its heart. The heart-coal came away whole.
-2. They shared it out. Each town's one great fire is a piece of it. The largest pieces, the **Sun-shards**, were sold
-   abroad from Saltwick's quay.
-3. The sun fell into the glacier. To stay alive it began to **draw warmth in**. That is the cold and the night.
-4. The woman who led the climb banked it in ice to slow its drinking. The Skarn says she smothered the sun.
-5. In the wound, fed for nine years on everyone the cold took, something new has grown, and it is waking.
+**The Skarn** is the country: the cold north where the game is set. Its people live in towns round a fire.
+
+1. **How you reach the sun.** In this world the sun is a living thing with a heart of burning coal. In the far north, at
+   midsummer, it comes down low enough to rest on the peak of the Varrow glacier. The people of the Skarn have always
+   picked up the sparks it sheds there: Cinders, coals that never go out.
+2. **Why they cut it.** Nine winters ago came the worst winter anyone remembered. Ordinary fires were not enough and
+   people were dying. A party of hearth-witches from the towns climbed Varrow to cut one small coal from the sun's
+   heart, enough to keep their towns alive. The whole heart-coal came away.
+3. **Where it went.** They broke it up and shared it out. Each town's one great fire, the one that never goes out, is a
+   piece of it. The largest pieces, the **Sun-shards**, were sold abroad from Saltwick's quay.
+4. **What the sun did.** With its heart gone it could no longer make warmth, so it fell into the glacier, dying. To
+   stay alive it began to pull warmth out of everything near it, the way a freezing man pulls a blanket. That is the
+   cold and the night. People are warm, so it drains people. Those are **the Leeched**. It leaves each a spark and
+   sends them out to bring back more warmth, and their dead.
+5. **What she did.** The woman who led the climb packed the sun in ice to slow its drinking. The Skarn says she
+   smothered the sun.
+6. **What is coming.** In the wound, fed for nine years on everyone it drained, something new and hungry has grown, and
+   it is waking.
 
 ## Who is who
 - **The Red Sun:** the great evil. A hungry mind in the wounded sun, with veins under the whole Skarn, reaching for
