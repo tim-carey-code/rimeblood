@@ -103,3 +103,15 @@ Tim: "all yes" to round 2 (`docs/story/STORY_BIBLE.md` §15):
    endgame hunts it and its holder is the pinnacle fight.
 6. "Mother" is a hearth-witch's title (Mother Ninefrost, Mother Gravelid followed the Widow).
 7. The voice guide (bible §12) stands.
+
+## Decisions on 2026-12-02 (story bible, round 3: version 1)
+Tim: "all yes" to round 3 (`docs/story/STORY_BIBLE.md` §15). The story bible is **version 1**.
+1. Chapters II and III (Acts 5 to 10) as drafted are the working draft.
+2. The coal-lords' cases stand, and their names stay Cinder titles (Harl Soot, Wick, Tallow, Glede).
+3. **Saltwick kept the fourth Sun-shard**: hidden in the ice under the town, the Bore dug to fetch it; what its heat
+   woke is the pinnacle.
+4. Act 1 quest titles: The Quay Pot, The Relief Sledge, What the Ice Keeps, Tallow Then Soot, The Sledge Going North,
+   The Kept Dead, Skarrow's Table, The Drag Marks.
+5. An unnamed Saltwick voice speaks the act cards, shading the truth; the last card blames the hero.
+6. The great evil's name stays **the Red Sun**.
+7. One story for all three classes, with a few class lines per act.
