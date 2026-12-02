@@ -164,7 +164,8 @@ arguments; `tools/capture/capture_m2.tscn` takes the M2 owner's five screenshots
 `tools/capture/capture_ui.tscn` the UI overhaul's menu screens (run it at 1920x1080), `tools/capture/capture_m3.tscn` M3's
 (the hero at night bare and in gear, the inventory's icons, a frame per hound clip), `tools/capture/capture_town.tscn` M4e's
 town dressing (the Meshy props in Saltwick, on Drift Road and in the mill, cold and relit; `shots=` to pick, `probe` lists
-what stands between the camera and the hero). Software rendering is fine for
+what stands between the camera and the hero), `tools/capture/capture_scale.tscn` the scale pass (the hero beside the
+townsfolk and among the common monsters; ART_DIRECTION "Scale"). Software rendering is fine for
 looking, useless for GPU numbers. Pass `out=` under `~/.cache/rimeblood-agents/scratch/`; the UI pass's shots and slot
 templates (`capture_ui.gd`, `tools/export_ui_slots.gd`) go under `~/.local/share/rimeblood-agents/ui-overhaul/`.
 

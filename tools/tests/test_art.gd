@@ -171,7 +171,7 @@ func _hero_in_game() -> void:
 	var st := hero.state
 	var gv := hero.gear_view
 	var sk := gv.skeleton()
-	check(sk != null and sk.find_bone("socket_hand_r") >= 0 and hero.model_scale == 1.0, "the square's hero is the M3 Leechwright (the pipeline's rig, scale 1)")
+	check(sk != null and sk.find_bone("socket_hand_r") >= 0 and is_equal_approx(hero.model_scale, 1.15), "the square's hero is the M3 Leechwright (the pipeline's rig, at the play scale 1.15: ART_DIRECTION \"Scale\")")
 	var strip: Strip = load("res://scenes/main/strip.tscn").instantiate()
 	var arena: Node = load("res://scenes/main/arena.tscn").instantiate()
 	check((strip.get_node("Player") as Player).model_scene.resource_path == HERO and (arena.get_node("Player") as Player).model_scene.resource_path == HERO,

@@ -1160,7 +1160,7 @@ func _event_props() -> void:
 				v.position = Vector3(at.x + cos(a) * 6.0, 0, at.y + sin(a) * 6.0)
 				add_child(v)
 				var body: Node3D = (load("res://assets/characters/kenney_mini/character-female-a.glb") as PackedScene).instantiate()
-				body.scale = Vector3.ONE * 2.2
+				body.scale = Vector3.ONE * Tuning.npc_model_scale
 				v.add_child(body)
 				var ice := MeshInstance3D.new()
 				ice.name = "Ice"

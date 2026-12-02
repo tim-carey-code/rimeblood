@@ -894,7 +894,7 @@ func _make_npcs(z: Zone) -> void:
 		n.position = m.position
 		z.add_child(n)
 		var model: Node3D = (load("res://assets/characters/kenney_mini/character-female-a.glb") as PackedScene).instantiate()
-		model.scale = Vector3.ONE * 2.4
+		model.scale = Vector3.ONE * Tuning.npc_model_scale
 		model.rotation.y = PI * 0.75
 		n.add_child(model)
 		var mat := StandardMaterial3D.new()
