@@ -62,8 +62,10 @@ static func material(equip_slot: String, tier: int, quality: String) -> Standard
 	return m
 
 ## The tint over a textured body (the owner's Meshy hero, 2026-12-02): the model's own material with its texture kept,
-## multiplied by the tint relative to the plain first-tier colour (so plain Homespun leaves the texture as it is and a
-## Rare dye or a later tier shifts it), with the tier's metal and the set or unique trim. Cached per source material.
+## multiplied by the tint relative to the plain first-tier colour (so plain Homespun leaves the texture as it is), with
+## the tier's metal. Magic, Rare, Set and Unique add their colour as a faint light that follows the texture (tints.json
+## "tex", "tex_glow"): a dark texture shows the dye, and the brighter straps and buckles carry the set or unique trim,
+## not the whole surface (owner playtest, 2026-12-02: the flat trim looked radioactive, the dyes hardly showed).
 static func textured_material(src: StandardMaterial3D, equip_slot: String, tier: int, quality: String) -> StandardMaterial3D:
 	var key := "tex/%d/%s/%d/%s" % [src.get_instance_id(), equip_slot, tier, quality]
 	if _cache.has(key):
@@ -74,14 +76,23 @@ static func textured_material(src: StandardMaterial3D, equip_slot: String, tier:
 	m.albedo_color = src.albedo_color * tint_factor(equip_slot, tier, quality)
 	m.metallic = flat.metallic
 	m.roughness = flat.roughness
-	m.emission_enabled = flat.emission_enabled
-	m.emission = flat.emission
-	m.emission_energy_multiplier = flat.emission_energy_multiplier
-	m.rim_enabled = flat.rim_enabled
-	m.rim = flat.rim
-	m.rim_tint = flat.rim_tint
+	var g := texture_glow(quality)
+	m.emission_enabled = float(g[1]) > 0.0
+	if m.emission_enabled:
+		m.emission = g[0]
+		m.emission_energy_multiplier = float(g[1])
+		m.emission_texture = src.albedo_texture
+		m.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+	m.rim_enabled = false
 	_cache[key] = m
 	return m
+
+## A quality's light over a textured body: [colour, energy] (tints.json "tex", "tex_glow"; none: [black, 0]).
+static func texture_glow(quality: String) -> Array:
+	var q: Dictionary = db().quality.get(quality, {})
+	if q.has("tex"):
+		return [Color(str(q.tex)), float(q.get("tex_glow", 0.0))]
+	return [Color.BLACK, 0.0]
 
 ## The multiplier a tint lays over a texture: the slot's colour over its plain first-tier colour, per channel
 ## (clamped to 0.25 .. 1.75 so a texture never goes black or blows out).

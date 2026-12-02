@@ -6,7 +6,8 @@ extends Node
 ##     xvfb-run -a -s "-screen 0 1920x1080x24" godot --display-driver x11 --audio-driver Dummy --resolution 1920x1080 \
 ##     --fixed-fps 60 --path . res://tools/capture/capture_m3.tscn -- out=<absolute dir outside the repo> [shots=square,gear]
 ## Shots: square, gear, inventory, hound; face (the bare hero with the camera pulled in to 5 m, two frames a breath
-## apart: the mask up close and the coal in its beak; not in the default set).
+## apart: the mask up close and the coal in its beak; not in the default set); glows (the Meshy hero's armour in each
+## quality, tools/play.sh glows: none, magic, rare, set, unique, at the game camera and the close view; not in the default set).
 
 const L := preload("res://scripts/world/square_layout.gd")
 const ALL := ["square", "gear", "inventory", "hound"]
@@ -72,10 +73,30 @@ func _pose_hero() -> void:
 	square.rig.snap()
 	await _wait(40)
 
+func _glows() -> void:
+	await _make_square()
+	var st := square.player.state
+	await _pose_hero()
+	for close in [false, true]:
+		if close and square.rig.has_method("toggle_close"):
+			square.rig.toggle_close()
+			await _wait(60)
+		for q: String in ["none", "magic", "rare", "set", "unique"]:
+			for e: Array in [["body", "quilted_coat"], ["gloves", "mittens"], ["boots", "fur_boots"], ["belt", "rope_belt"]]:
+				if q == "none":
+					st.equipment.erase(e[0])
+				else:
+					var it := Item.make_equip(e[1], "rare" if q == "unique" else q, 3)
+					it.quality = q
+					st.equipment[e[0]] = st.new_item(it)
+			st.gear_changed()
+			await _wait(4)
+			await _shot("m3_glow_%s_%s" % ["close" if close else "game", q], _hero_crop())
+
 func _hero_crop() -> Rect2i:
 	var cam := get_viewport().get_camera_3d()
 	var p := cam.unproject_position(square.player.global_position + Vector3(0, 1.0, 0))
-	return Rect2i(int(p.x) - 160, int(p.y) - 160, 320, 320)
+	return Rect2i(int(p.x) - 200, int(p.y) - 200, 400, 400)
 
 func _square() -> void:
 	await _make_square()

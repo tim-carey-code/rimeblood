@@ -1,5 +1,5 @@
 {
- "_comment": "M3 (GAME_PLAN §9, 'B + C first'): body, gloves, boots and belt are tinted by the worn item's tier and quality. Colours are sRGB. tiers: one row per tier (0 Homespun, 1 Raider, 2 Rimeforged; the first playable drops only Homespun). quality: value and saturation multipliers, an optional dye (mixed in by 'mix'), and for sets and uniques a glow trim (emission colour and energy). The hero's own clothes (nothing worn) are the model's colours. Pure data, read by systems/items/hero_tints.gd.",
+ "_comment": "M3 (GAME_PLAN §9, 'B + C first'): body, gloves, boots and belt are tinted by the worn item's tier and quality. Colours are sRGB. tiers: one row per tier (0 Homespun, 1 Raider, 2 Rimeforged; the first playable drops only Homespun). quality: value and saturation multipliers, an optional dye (mixed in by 'mix'), and for sets and uniques a glow trim (emission colour and energy). tex and tex_glow: on a textured body (the Meshy hero) the quality's colour as a faint light that follows the texture (its colour and energy), in place of the flat trim, so the dye reads on a dark texture and the trim lights the straps and buckles, not the whole surface. The hero's own clothes (nothing worn) are the model's colours. Pure data, read by systems/items/hero_tints.gd.",
  "slots": {"body": "coat", "gloves": "gloves", "boots": "boots", "belt": "belt"},
  "tiers": [
   {"name": "homespun", "body": "#4a3f34", "gloves": "#4f3a29", "boots": "#46331f", "belt": "#6b5233", "metallic": 0.0, "roughness": 0.9},
@@ -10,9 +10,9 @@
   "worn": {"value": 0.72, "sat": 0.6},
   "plain": {"value": 1.0, "sat": 1.0},
   "fine": {"value": 1.12, "sat": 1.05},
-  "magic": {"value": 1.0, "sat": 1.0, "dye": "#272a52", "mix": 0.45},
-  "rare": {"value": 1.0, "sat": 1.0, "dye": "#5a1014", "mix": 0.55},
-  "set": {"value": 1.0, "sat": 1.0, "dye": "#1f3a24", "mix": 0.35, "trim": "#3fae5a", "trim_energy": 0.35},
-  "unique": {"value": 1.0, "sat": 1.0, "dye": "#4a3410", "mix": 0.4, "trim": "#d9a640", "trim_energy": 0.4}
+  "magic": {"value": 1.0, "sat": 1.0, "dye": "#272a52", "mix": 0.45, "tex": "#4f63ff", "tex_glow": 0.8},
+  "rare": {"value": 1.0, "sat": 1.0, "dye": "#5a1014", "mix": 0.55, "tex": "#ff2a20", "tex_glow": 0.6},
+  "set": {"value": 1.0, "sat": 1.0, "dye": "#1f3a24", "mix": 0.35, "trim": "#3fae5a", "trim_energy": 0.35, "tex": "#3fdc5a", "tex_glow": 0.8},
+  "unique": {"value": 1.0, "sat": 1.0, "dye": "#4a3410", "mix": 0.4, "trim": "#d9a640", "trim_energy": 0.4, "tex": "#ffb22e", "tex_glow": 0.8}
  }
 }

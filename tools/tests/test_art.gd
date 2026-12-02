@@ -326,11 +326,11 @@ func _hero_in_game() -> void:
 	for slot: String in ["body", "gloves", "boots", "belt"]:
 		for s: Array in gv.surfaces(HeroTints.material_slot(slot)):
 			var m := (s[0] as MeshInstance3D).get_surface_override_material(s[1]) as StandardMaterial3D
-			glowing = glowing and m != null and m.albedo_texture != null and m.emission_enabled and m.emission.is_equal_approx(HeroTints.trim("set")[0])
+			glowing = glowing and m != null and m.albedo_texture != null and m.emission_enabled and m.emission.is_equal_approx(HeroTints.texture_glow("set")[0]) and m.emission_texture == m.albedo_texture and not m.rim_enabled
 	var packed := st.backpack.items().map(func(it: Item) -> String: return "%s:%s" % [it.id, it.quality])
 	var named := st.backpack.items().all(func(it: Item) -> bool: return it.quality != "unique" or it.display_name() == GameData.text("unique_glow_test"))
 	check(glowing and st.equipment.size() == 5 and packed.size() == 6 and packed.has("quilted_coat:unique") and packed.has("rope_belt:unique") and named,
-		"the glow kit: Set coat, mittens, boots and belt worn, each with the green trim over the texture; Uniques and a Magic and a Rare coat packed (%s)" % ", ".join(packed))
+		"the glow kit: Set coat, mittens, boots and belt worn, each with the green light following the texture (not a flat glow); Uniques and a Magic and a Rare coat packed (%s)" % ", ".join(packed))
 	sq.queue_free()
 	await frames(2)
 
