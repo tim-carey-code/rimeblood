@@ -116,19 +116,9 @@
    0.045
   ],
   "mask": [
-   0.12,
-   0.1,
-   0.085
-  ],
-  "mask_eye": [
-   0.045,
-   0.005,
-   0.006
-  ],
-  "mask_trim": [
-   0.24,
-   0.16,
-   0.075
+   1.0,
+   1.0,
+   1.0
   ],
   "mask_coal": [
    0.1,
@@ -213,50 +203,34 @@
   }
  ],
  "mask": {
-  "_comment": "Sheet 13's beaked mechanical mask (owner, 2026-12-01). Lengths in metres unless they say w or h (the plate's half-width and half-height, from the head). The coal is the story bible's breathing-coal in the beak: emission here, the slow breath in the game (Player.mask_coal_material).",
-  "plate_depth": 0.06,
-  "plate_keel": 0.006,
-  "lens_x_w": 0.46,
-  "lens_z_h": 0.2,
-  "lens_radius": 0.029,
-  "lens_depth": 0.016,
-  "lens_recess": 0.006,
-  "lens_tilt_deg": 12,
-  "beak_z_h": -0.04,
-  "beak_length": 0.2,
-  "beak_drop": 0.1,
-  "beak_half_width": 0.036,
-  "beak_half_height": 0.038,
-  "beak_keel": 0.28,
-  "beak_bands": [
+  "_comment": "Sheet 13's beaked mechanical mask (owner, 2026-12-01) from the owner's Meshy model (image-to-3D from his ChatGPT source image, 2026-12-02; the original in ai-originals/3d/hero_mask.glb, copied unchanged to RIMEBLOOD_DOWNLOADS/meshy/). tris: the decimate target. pitch_deg: a tilt about the ear-to-ear axis after import (negative lifts the beak). width_m: the mask's full width (filters included) after scaling. top_z, back_y: where the mask's top and back land, in metres from the old plate's centre (Blender: +Y is the back of the head). The coal: rays from the front at (x, z) as fractions of the mask's box, each laying a slit (length, width in m) on the beak; its glow colour and strength here, the breath in the game (Player.mask_coal_material).",
+  "source": "meshy/hero_mask.glb",
+  "sha256": "37386f5d6274c0d772ecb5d52f8b3da0df75d3c1f3e823e2148101244d6c5f17",
+  "tris": 6000,
+  "texture_px": 512,
+  "width_m": 0.175,
+  "top_z": 0.1,
+  "back_y": 0.09,
+  "coal_rays": [
    [
-    0.09,
-    0.14
+    0.44,
+    0.55
    ],
    [
-    0.36,
-    0.4
-   ],
-   [
-    0.62,
-    0.65
+    0.56,
+    0.55
    ]
   ],
-  "beak_vents": [
-   0.16,
-   0.3
+  "coal_slit": [
+   0.018,
+   0.0035
   ],
-  "filter_x_w": 0.6,
-  "filter_z_h": -0.55,
-  "filter_radius": 0.018,
-  "filter_length": 0.016,
   "coal_emission": [
    1.0,
    0.36,
    0.08,
    2.5
   ],
-  "beak_taper": 1.15,
-  "beak_vent_angle_deg": 58
+  "pitch_deg": -15
  }
 }

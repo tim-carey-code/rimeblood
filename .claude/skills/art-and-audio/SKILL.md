@@ -25,11 +25,11 @@ The licensing rules (CC0, CREDITS rows, the AI log) are in `AGENTS.md`; this is 
 
 ## The hero and gear
 - The mask target is sheet 13's beaked, round-eyed mechanical mask, **not** cracked porcelain (owner, 2026-12-01; see
-  `docs/planning/ART_DIRECTION.md`). `build_hero.py` makes it (2026-12-02), its numbers in `hero.json` "mask": a plate,
-  round dark lenses in brass rims (`mask_eye`, never glowing), the beak with brass bands, filters, rivets (`mask_trim`),
-  and the breathing-coal in the beak's side vents (`mask_coal`). The game dresses those slots in `Player.hero_override()`
-  (the paper doll too): the metal's faint self-light (`hero_mask_glow`) and the coal's slow breath
-  (`systems/look/mask_coal.gdshader`, `hero_coal_glow`, `hero_coal_breath`).
+  `docs/planning/ART_DIRECTION.md`). It is the owner's Meshy model (`RIMEBLOOD_DOWNLOADS/meshy/hero_mask.glb`, sha256 in
+  `hero.json` "mask"), which `build_hero.py` decimates, tilts, scales and places on the head bone with its texture on the
+  `mask` slot, adding two glowing coal slits on the beak (`mask_coal`). The game dresses those slots in
+  `Player.hero_override()` (the paper doll too): a faint self-light that follows the texture (`hero_mask_glow`) and the
+  coal's slow breath (`systems/look/mask_coal.gdshader`, `hero_coal_glow`, `hero_coal_breath`).
 - The hero is `assets/art/hero/leechwright.glb`, made by `tools/art/build_hero.py`. Never edit a .glb by hand: change
   the script or its JSON and re-run `tools/art/build.sh`, then `tools/art/test_pipeline.sh`.
 - Gear hangs on socket bones (`socket_hand_r`, `socket_hand_l`, `socket_head`) through `HeroGear`

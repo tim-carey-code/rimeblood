@@ -160,28 +160,31 @@ const AI_WOOL := "res://assets/art/ai/cloth_wool.png"
 const COAL_SHADER := preload("res://systems/look/mask_coal.gdshader")
 
 ## The game's own material for one of the hero model's slots, or null to keep the model's: the near-black inner hood,
-## the mask's plate and brass (a faint self-light so the mask reads inside the hood at 40 px) and the breathing-coal.
-## The lenses keep the model's material: dark glass, never glowing. The paper doll uses the same.
+## the mask (a faint self-light that follows its texture, so it reads inside the hood at 40 px and its lenses stay
+## dark) and the breathing-coal. The paper doll uses the same.
 static func hero_override(m: Material) -> Material:
 	if m == null:
 		return null
 	match m.resource_name:
 		"hood_inner":
 			return hood_inner_material()
-		"mask", "mask_trim":
+		"mask":
 			return mask_material(m as StandardMaterial3D) if m is StandardMaterial3D else null
 		"mask_coal":
 			return mask_coal_material()
 	return null
 
-## The mask's metal (sheet 13's beaked mask; M3's rule kept): a faint cold self-light, tinted by the metal's own
-## colour, so the plate, the beak and the brass stay readable inside the dark hood under any light at the game camera.
+## The mask's metal (sheet 13's beaked mask, the owner's Meshy model; M3's rule kept): a faint cold self-light that
+## follows the mask's own texture (so the dark lenses stay dark), so it stays readable inside the hood at the game camera.
 static func mask_material(src: StandardMaterial3D) -> StandardMaterial3D:
 	var metal := src.duplicate() as StandardMaterial3D
 	metal.emission_enabled = true
 	var c := src.albedo_color
 	metal.emission = Color(c.r, c.g, c.b) * Tuning.hero_mask_glow_color
 	metal.emission_energy_multiplier = Tuning.hero_mask_glow
+	if src.albedo_texture:
+		metal.emission_texture = src.albedo_texture
+		metal.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY   # the default adds the texture to the colour
 	return metal
 
 ## The breathing-coal behind the beak's vents: a slow breath of warm glow (systems/look/mask_coal.gdshader).

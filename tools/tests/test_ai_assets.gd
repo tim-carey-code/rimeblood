@@ -2,7 +2,7 @@ extends "res://tools/tests/test_base_m4a.gd"
 ## M4a's AI-made files (the owner's Gemini images, assets/art/ai/, every one logged in assets/AI_ASSETS.md and
 ## assets/CREDITS.md): each loads at the size the game uses; the icon switch (Tuning.ai_icons, Options) works both ways
 ## and falls back to the pipeline's icon; the near-black inner hood stays dark (the porcelain face texture, mask_face.png,
-## is retired with the porcelain mask: sheet 13's beaked mask carries no texture, see test_art); the wool detail on the mantle leaves the tint slots working; the ward banner prop stands on the
+## is retired with the porcelain mask); the beaked mask (the owner's Meshy model) wears its texture with the self-light following it, and its coal breathes; the wool detail on the mantle leaves the tint slots working; the ward banner prop stands on the
 ## navmesh in Saltwick Hold without blocking it. M4e: each of the owner's Meshy props (assets/art/props/ai/, made by
 ## tools/art/build_ai_props.py) loads, stays inside its triangle budget, matches its manifest and has its AI_ASSETS row;
 ## M4e town dressing: every one of them is set down somewhere (the layouts' ai_props, the great hearth at the mill's fire,
@@ -112,7 +112,8 @@ func _hero(w: Overworld) -> void:
 	var hero := w.player
 	var mask: MeshInstance3D = hero.find_children("Mask", "MeshInstance3D", true, false)[0]
 	var face := mask.get_surface_override_material(0) as StandardMaterial3D
-	check(face and face.albedo_texture == null and face.emission_enabled, "the mask wears its own metal with the faint self-light, no face texture")
+	check(face and face.albedo_texture != null and face.emission_enabled and face.emission_texture == face.albedo_texture,
+		"the mask (the owner's Meshy model) wears its texture, its faint self-light following it so the lenses stay dark")
 	check(mask.mesh.surface_get_format(0) & Mesh.ARRAY_FORMAT_TEX_UV, "the pipeline gives the mask a UVMap")
 	var coal_ok := false
 	for k in mask.mesh.get_surface_count():
@@ -121,8 +122,6 @@ func _hero(w: Overworld) -> void:
 			var o := mask.get_surface_override_material(k) as ShaderMaterial
 			coal_ok = o != null and o.shader.resource_path.ends_with("mask_coal.gdshader") and float(o.get_shader_parameter("energy")) == Tuning.hero_coal_glow
 	check(coal_ok, "the breathing-coal in the beak glows with its slow breath (mask_coal.gdshader)")
-	var eye_src := mask.mesh.surface_get_material(1) as StandardMaterial3D
-	check(eye_src and not eye_src.emission_enabled, "the mask's own eye material still has no glow")
 	var inner_dark := false
 	for mi: MeshInstance3D in hero.find_children("*", "MeshInstance3D", true, false):
 		for k in mi.mesh.get_surface_count():

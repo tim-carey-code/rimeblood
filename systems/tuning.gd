@@ -118,7 +118,7 @@ var hero_rim_color := Color(0.62, 0.8, 1.0)
 ## M3: the mask gives off a faint cold light of its own so it stays readable inside the dark hood under any light, at the
 ## game camera's height. Sheet 13's beaked mask: the light is tinted by the metal's own colour (Player.mask_material).
 ## The lenses never glow.
-var hero_mask_glow := 1.5
+var hero_mask_glow := 2.5
 ## The breathing-coal in the beak (STORY_BIBLE "The mask"): its glow at the top of a breath, and seconds per breath.
 var hero_coal_glow := 2.5
 var hero_coal_breath := 3.6
