@@ -172,7 +172,7 @@ func _draw_header(st: CharacterState) -> void:
 	var pts := GameData.text("char_unspent") % st.stat_points
 	var px := HEADER.end.x - 40 - UiSkin.text_width(pts, UiSkin.fs(20)) - 34
 	if st.stat_points > 0:
-		draw_circle(Vector2(px, 44), 10.0, UiSkin.RED)
+		UiSkin.draw_notice_dot(self, Vector2(px, 44))
 	_t(Vector2(px + 20, 52), pts, UiSkin.HEAD if st.stat_points > 0 else UiSkin.DIM, 20)
 
 func _draw_survival(st: CharacterState, p: Player) -> void:

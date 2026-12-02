@@ -91,7 +91,9 @@ same and only sharper. (PROPOSED: today's `GameMenu` panel is a fixed 1680 × 90
 - **Cold blue-teal** for panels and borders: background `#0b1116`, panel `#111a20`, inset `#0d151a`, iron border
   `#33434d`, dim text `#8796a0`, cold accent `#7fb4d0` (Frozen, Ice Cores, the Whiteout).
 - **Hearth orange** only for focus and the primary action: cursor `#e8913f`, Stoke button and confirm `#c8662a`.
-- **One red** (`#b3262e`) for the unspent badge and penalties (the Tier II resistance penalty).
+- **One red** (`#b3262e`) for penalties (the Tier II resistance penalty). Unspent points show as the **notice dot**, a
+  small ember that pulses softly (owner, 2026-12-02: the red number badge read like a social-media notification); its
+  look is `UiSkin.notice`.
 - **Text:** bone `#e8e0cf` (body), `#f3ead8` (headings).
 - **Rarity colours are the only other saturated hues** (AD): Worn `#5d5d5d`, Plain and Fine `#e8e8e8`, Socketed
   `#9a9a9a`, Magic `#7088ff`, Rare `#f0d34a`, Set `#4fc35a`, Unique `#c9a24b`, Forging `#e8a39a`. Each also has a
@@ -217,7 +219,7 @@ outline so the eye can find it.
 | **Slot bar** | 32, 100, 1856, 96 | The six slots with their pad glyph and key (*Shipped* `_slot_label`): Basic (A / LMB), Core (X / RMB), Slot 1–4 (Y, RB, LT, RT / 1–4) |
 | **Trees** | 32, 212, 1300, 760 | Three columns, Vein · Clot · Thrall Choir, 420 wide. **Six tier rows at gates 1, 6, 12, 18, 24, 30** (*Plan* §5), up to two nodes per row, prerequisite arrows between rows |
 | **Detail** | 1356, 212, 532, 760 | Name, rank "3 / 20", what it does, current and next rank values, cost, synergies with their current bonus, prerequisites and gate |
-| **Header chips** | top bar | Unspent skill points (red badge), Respec chip (M5) |
+| **Header chips** | top bar | Unspent skill points (notice dot), Respec chip (M5) |
 
 ### 5.5 Shop — `05_shop.svg`
 Column A shows the stock (10 × 8, *Shipped* `STOCK_SIZE`) at 56 px = 560 × 448. Above it: "RT Brannoc the smith";
@@ -352,7 +354,7 @@ opens the same dialog.
   focused node brighten.
 - **Detail column:** current rank and next rank values side by side, the cost, synergies as "+6% per point in Open
   Vein (you have 5: +30%)" (*Plan* §5 Syn column), the free rank note on Leech Bolt.
-- **Badge:** unspent points as a red badge on the Skills tab and above the trees, **nothing else** (*Plan* §3).
+- **Badge:** unspent points as the notice dot on the Skills tab and above the trees, **nothing else** (*Plan* §3).
 - **Other classes:** the same 3 × 6 × 2 grid; tree names come from data (`tab_*` strings, *Shipped*).
 
 ---
