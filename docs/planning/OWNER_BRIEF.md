@@ -101,7 +101,8 @@ Owner: "all good to the 9 questions, it's basically D2 but better which is what 
   one-page spine for his sign-off is `docs/story/STORY_SPINE.md`.
 - **The ending: "the hero is the one who takes the fall."** Read as both meanings until he says otherwise: the hero
   pays the price (gives their own warmth for the sun's first beat) and takes the blame (walks out cold into a town of
-  dead hearths). Every hearth still goes dark. Whether the hero lives on cold or dies is his to confirm.
+  dead hearths). Every hearth still goes dark. **The hero survives, cold** (owner: "surviving the cold is right ... so the endgame
+  not only will exist but makes sense story wise").
 - **The Widow of Varrow must read clearly.** The owner could not tell if she was a villain or a victim. The spine now
   says: Chapter I's villain, right about the danger and wrong about the cure, an ally by the end. He has been offered
   a firmer choice either way.

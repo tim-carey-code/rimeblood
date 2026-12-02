@@ -53,6 +53,9 @@ The hero climbs out of the Bore into a town of dead hearths, as cold as the Leec
 does what it did nine years ago: it decides who to blame. The hero ends where the Widow began. The dawn is warm for
 everyone except the one who paid for it.
 
+**Decided (Tim, 2026-12-02): the hero survives, cold.** That is the endgame: the one person the dawn does not warm,
+still out there every night. So the endgame exists for a story reason, not only a design one.
+
 ## How it is told
 People speak. A talk panel shows the words and a recorded voice reads them, with no lip-sync. The hero speaks through
 the mask. The Leeched repeat their own last words. Lines are written first and recorded once they exist.
