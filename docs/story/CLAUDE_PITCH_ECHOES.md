@@ -80,6 +80,9 @@ These came from Rimeblood's own parts, and I found nothing like them:
 
 ## 3. A reworked spine
 
+*Tim chose "keep the world, replace the story" (2026-12-02). This section is worked out in full, and changed in
+places, in `CLAUDE_PITCH_V2.md`.*
+
 The fix is not new names. It is to throw out the borrowed skeleton (the child, the hidden puppet-master, the handover,
 the land of noon, the self-sacrifice) and let the game's own mechanics supply the twists.
 
