@@ -14,6 +14,8 @@ no code, data or save changes come with this doc.
   of this plan (the review of 2026-12-02 and the old story questions) is in this PR's history.
 - **Scope (how many acts get built, and when) is the content roadmap's** (PR #15, being redone on the bible). This plan
   is written for the bible's ten acts with its fold points, so a smaller scope cuts quest files, not the system.
+- **Reviewed 2026-12-02** (`review-gate`; an independent Narrative Lead and Systems & Balance Designer at `af493b2`):
+  pass after fixes, folded in.
 
 **Labels.** **Shipped**: in the code on `main`. **Bible**: the story bible says so (LOCKED or working draft there).
 **Decided**: an owner decision (Q1–Q9). **PROPOSED**: my call, with a reason. **Owner writes**: every line, lore find
@@ -37,17 +39,18 @@ Thane** (was the Hollow Reeve). The shown-text rename is PR #20, not this plan.
   town talk the Diablo II way (a greeting, what they think is happening this act, one thread of their own); short
   **barks** over the Leeched (their last words); an **act card** between acts in a Saltwick voice. This replaces
   version 1's "1 to 4 lines, then the service".
-- **Recipes are found, not listed** (unchanged): the pot shows only known recipes in collapsible groups, later a
-  Journal tab. The story now gives the pot a reason (the pot that sold the sun mends it) and the game's last act is a
-  Forging of three Sun-shards in it (bible §8, Act 10).
+- **Recipes are found, not listed: Shipped** (the owner's playtest item 4, on `main`). M4f adds the two groups and the
+  quest that teaches the pot. The story gives the pot a reason (the pot that sold the sun mends it), and the game's last
+  act is a Forging of three Sun-shards in it (bible §8, Act 10).
 - **Sun-shards are quest rewards** (bible §14.2): one per Chapter II act, kept in the Hearth-Pot, never in the backpack.
   The endgame's pinnacle hunts the missing fourth (bible §10).
 - **Data-driven, one pure `QuestBook`, save v7** (unchanged in shape; now with chapter and act progress and class
   line variants). **M4f builds the system, the talk panel and Act 1's Q1–Q7**; C1 (Act 1 complete) adds Q8, barks and
   the act card; each later act milestone (C2–C10) adds its `act_N.json`. This matches the content roadmap's redo
   (PR #15, 2026-12-02).
-- **What's still open** is short (§10): the act-by-act lines (Owner writes), whether anyone from the relief sledge is
-  alive, the point budget over ten acts, and five smaller calls.
+- **What's still open** is short (§10, N1–N9): whether anyone from the relief sledge is alive, the point budget over ten
+  acts, the shipped world tiers, the side-quest titles and a few smaller calls. The lines themselves are Tim's, act by
+  act.
 
 ---
 
@@ -60,12 +63,12 @@ Thane** (was the Hollow Reeve). The shown-text rename is PR #20, not this plan.
 | **Zone events** | `scripts/world/zone_events.gd`; `zones.json` `events` | **Keep the Cairn Lit** (Drift Road), **Free the Frozen** (Blackpine Wood). Once per area reset; not saved |
 | **Barrow Door** | Frostgate Mill's yard | Opens once the hound is slain (not the relight) |
 | **Town NPCs** | `systems/items/vendor.gd`, `healer.gd`, `gambler.gd`; `strings/world_en.json` | Brannoc, Tova, Old Hessa, Edda (Frostgate). Talking opens their service; **no lines yet** |
-| **Hearth-Pot list** | `scripts/ui/inventory_view.gd` `recipe_rows()` | Shows all five recipes (Pierce, Recast greyed), then each Forging in `forgings_known` |
+| **Hearth-Pot list** | `scripts/ui/inventory_view.gd` `recipe_rows()` | **Recipe discovery is Shipped** (owner's playtest item 4, merged to `main`): `CharacterState.recipes_known` (save v6), `learn_recipe()`, a recipe stoked is a recipe found, only found recipes listed, the list folds (View / Back, R or a click). A v6 save without the field defaults to the three base recipes. Forgings follow from `forgings_known` |
 | **Messages** | `hud.show_message()` | One line at the top for a few seconds |
 | **Caches** | `overworld.gd` (M4e D6) | Once per area reset. Lore lines are not in yet (M4e D11) |
 | **Uniques with story** | `strings/world_en.json` | Mother Ninefrost, Mother Gravelid (hearth-witches who followed the Widow, bible §5) |
 
-Not there: quest steps, a tracker, a journal, a talk panel, barks, act cards, voice playback, recipe discovery.
+Not there: quest steps, a tracker, a journal, a talk panel, barks, act cards, voice playback, recipe groups (Hearth-Pot and Forgings) and a quest that teaches the pot.
 
 ---
 
@@ -111,8 +114,8 @@ writes**; the beat column is the bible's.
 
 | # | Title | Teaches | Giver | Steps | Reward (PROPOSED) | Beat (bible §8) |
 |---|---|---|---|---|---|---|
-| **1** | **The Quay Pot** | The Hearth-Pot, recipe discovery (Kindle Up, Brighten) | Brannoc (Decided Q3; bible: he made it) | 1) Talk to Brannoc: he gives the pot's use and 4 Soot and 3 Rough Amber (backpack; at his feet if full). 2) Open the pot. 3) Put 3 Soot in, Stoke: **Kindle Up**. 4) 3 Rough Amber: **Brighten**. 5) Talk to Brannoc | The two recipes; 1 Tallow | One of his quay pots. He talks round where its coal went ("ask the witch") |
-| **2** | **The Relief Sledge** | Waypoints, the map, the town portal | Tova | 1) Talk to Tova: the names aboard, "bring back whoever is alive". 2) Reach the wrecked sledges on Drift Road. 3) Touch the Whale Strand waypoint. 4) Open a town portal and go back. 5) Tell Tova | 2 stat points (Decided Q6) | The act's hook: the sledge is wrecked and the dead are gone, dragged north. The job stays open (see Q8) |
+| **1** | **The Quay Pot** | The Hearth-Pot, recipe discovery (Kindle Up, Brighten) | Brannoc (Decided Q3; bible: he made it) | 1) Talk to Brannoc: he gives the pot's use and 4 Soot and 3 Rough Amber (backpack; at his feet if full). 2) Open the pot. 3) Put 3 Soot in, Stoke: **Kindle Up** (out comes Peat). 4) Take the Peat out, put in 3 Rough Amber, Stoke: **Brighten**. 5) Talk to Brannoc | The two recipes; 1 Tallow. **Replaces the shipped `start_chest`** (the same items) for new heroes; old saves keep what they have | One of his quay pots. He talks round where its coal went ("ask the witch") |
+| **2** | **The Relief Sledge** | Waypoints, the map, the town portal | Tova | 1) Talk to Tova: the names aboard, "bring back whoever is alive". 2) Reach the wrecked sledges on Drift Road. 3) Touch the Drift Road waypoint. 4) Open a town portal and go back. 5) Tell Tova | 2 stat points (Decided Q6) | The act's hook: the sledge is wrecked and the dead are gone, dragged north. The job stays open (see N1) |
 | **3** | **What the Ice Keeps** | Frozen drops and Thaw | First Frozen block picked up, or Hessa's word on reaching Blackpine Wood | 1) Pick up any Frozen block. 2) Buy or find Tinder. 3) Thaw it: **Thaw** learned | Thaw; 2 Tinder | The Rimeblood keeps whole what it closes over (bible §3); Hessa: "Ice keeps what you give it" |
 | **4** | **Tallow, Then Soot** | Sockets and Forgings | Brannoc | 1) Buy the 2-socket lancet. 2) Socket Tallow then Soot: **Banked Fire**. 3) Show him | The lancet's price back | A smith's trick. The craft of setting coals in order, which the whole story ends on |
 | **5** | **The Sledge Going North** | Strongholds, bosses, relighting | On reaching Frostgate Mill | 1) Reach the mill. 2) Slay the Sledge-Hound (`sledge_hound_slain`). 3) Relight the fire (`frostgate_relit`; Shipped **1 skill point**). 4) Talk to Edda | As Shipped | The first sight of the trade in bodies. The fire is a piece of the sun, though the hero doesn't know it yet. Edda, her frozen sons, the ledger |
@@ -124,8 +127,7 @@ writes**; the beat column is the bible's.
 keeps Weeping Falls and the Ice Mine as "later" in Act 1's region, §6). Until then Act 1 ends at Q7 with Tova's word.
 
 **Free the Frozen** (the Blackpine event) stays as the bible has it: freeing the villagers is right, and in Act 4 the
-Widow names what it cost. PROPOSED: the event's **first** completion sets a flag (`frozen_freed`) that the Act 4 quest
-reads, so the Widow's line can change if the player never freed them.
+Widow names what it cost. Whether her line changes for a player who never freed them (read from `events_done`) is N8.
 
 ### 4.2 Acts 2 to 10: the shape each act's file follows (bible §8; working drafts there)
 
@@ -161,10 +163,13 @@ with Kindle Up ends with it.
 
 ### 5.1 Act 1
 
+The side-quest titles below are **working titles**: each gets a web check before it ships (bible §13), and Tim approves
+them (N7).
+
 | Working title | Giver / start | Done when | Reward | From the bible |
 |---|---|---|---|---|
 | **The Drovers' Tally** | Reading the tally board (lore find) | Slay the unique at Drovers' Camp | Gold, a Magic belt | The tally boards are the trade's paper trail (§6) |
-| **The Miller's Ledger** | Edda, after the relight | Bring the ledger back from the sluice cache | 2 stat points (Decided Q6) | Her husband's sales ledger. Nobody reads it aloud until Act 3: Edda keeps it, and the player sees only that it is a list of coal and ships |
+| **The Miller's Ledger** | Edda, after the relight (PROPOSED: she sends the hero for it; the shipped sluice cache is where "the miller's ledger waits") | Bring the ledger back to her | 2 stat points (Decided Q6) | Her husband's sales ledger. Nobody reads it aloud until Act 3: Edda keeps it, and the player sees only that it is a list of coal and ships |
 | **Hessa's Ice** | Hessa, after Q3 | Gamble once | Gold and 2 Tinder | She would rather talk about what is in the ice (§7.5) |
 | **When the White Comes** | First time the Whiteout reaches your zone | Kill a Whiteout elite | 3 Tinder and gold (never a Frozen block: AGENTS.md's rates stand) | The Whiteout is the Widow's ice coming down (§3) |
 | **Edda's Sons** (needs Tim, N3) | Edda, after the ledger | Find her sons in the ice | Owner writes | "The Callers froze her sons. She wants her dead" (§7.5) |
@@ -172,8 +177,7 @@ with Kindle Up ends with it.
 ### 5.2 Return scenes (after Act 3; bible §8 Act 3)
 
 One short side quest per Saltwick NPC, "caught in it": **Brannoc's tongs, Hessa's steps, Edda's ledger, Tova's first
-patients.** Each is a talk step and one find; optional but rewarded (PROPOSED: a stat point across the four, or an item
-each; part of N2).
+patients.** Each is a talk step and one find; optional but rewarded (2 stat points across the four, §8.4 and N2).
 
 ### 5.3 Per act
 
@@ -190,8 +194,9 @@ Unchanged rules (Decided Q2, Q7, Q8):
 3. The **Stoke gives** preview names results for known recipes only; an unknown valid mix says "Stoke to find out".
 4. Forgings join the same book as a group.
 
-**Where it is shown.** Now: the pot panel's list in collapsible groups (*Hearth-Pot*, *Forgings*), unknown recipes not
-shown at all, **X on a group header** folds it. Later: the Journal's Recipes page.
+**Where it is shown.** Shipped: the pot panel's found-recipe list, folded until opened (View / Back, R or a click).
+M4f adds two groups (*Hearth-Pot*, *Forgings*), each folded by **X on its header** (Decided Q7). Later: the Journal's
+Recipes page.
 
 **Data.** PROPOSED `data/items/recipes.json`: each recipe's id, name key, group and order. The matcher stays code
 (`systems/items/hearth_pot.gd`, pure and tested). **Story recipes** (the finale's `sun_mend`) are rows with
@@ -282,14 +287,13 @@ done under a fold, Y pins a side quest), Recipes, Lore, and **Cards** (each act 
 |---|---|
 | `quests` | Unchanged flags; quest-done ids join it |
 | `quest_steps` | quest id → {"step", "counts"} for quests in progress |
-| `chapter`, `act` | The story position (1, 1 for a new hero); drives town talk and the act cards |
+| `chapter`, `act` | The story position (1, 1 for a new hero); drives town talk and the act cards. **Not** `Tuning.world_tier` (N9) |
 | `tracked` | The pinned side quest, or "" |
-| `recipes_known` | Recipe ids (Forgings stay in `forgings_known`) |
 | `story_items` | Sun-shards and other story items, by id |
 | `lore_found`, `cards_seen`, `events_done` | Ids |
 | `ui_folds` | Folded group ids (or the settings file) |
 
-**Migration** (unchanged from the 2026-12-02 review, with the new ids): Kindle Up, Brighten and Thaw known; progress
+**Migration** (from the 2026-12-02 review, with the new ids): recipes as v6 already has them (Shipped default); progress
 inferred **per flag** (`sledge_hound_slain` → Q1–Q4 done, Q5 at the relight; `frostgate_relit` → Q5 done;
 `skarrow_slain` → Q6 and Q7 done); inferred quests pay their **points**, not items or XP (the relight point is already
 paid); `chapter` 1, `act` 1. New fixtures for each flag case; a new `test_saves_v7`. Agent runs never touch
@@ -305,15 +309,15 @@ ten acts, PROPOSED (N2), keeping §4.1's totals and putting points on the story'
 | 1 | 2 (the relight, Skarrow's Table) | 4 (The Relief Sledge, The Miller's Ledger) |
 | 3 | 1 (Harl Soot: "We did") | 2 (the return scenes) |
 | 4 | 1 (the Widow) | — |
-| 5, 6 | — | 2 each (Wick, Tallow) |
-| 7 | 1 (Glede: Chapter II ends) | — |
-| 9 | 1 (the Climbers) | — |
+| 6 | — | 2 (Tallow) |
+| 7 | 1 (Glede: Chapter II ends) | 2 |
+| 8 | 1 (Skarrow, Filled) | — |
 | **Total** | **6** | **10** |
 
-Acts 2, 8 and 10 give items and recipes, not points (Act 10's reward is the ending). Fold points (†) carry no points, so
-a cut scope keeps the totals.
+Acts 2, 5, 9 (the fold points †) and 10 give items and recipes, not points (Act 10's reward is the ending), so a cut
+scope keeps the totals.
 
-**XP** (N6): quest XP counts inside the plan's events line, at most 3% of an act's XP sum, set in each act file and
+**XP** (N6): quest XP is **carved out of** the plan's events line (§7's sum is unchanged), at most 3% of an act's XP sum, set in each act file and
 checked by the bench. In Act 1 that keeps §7's "level 11 only on a full clear". The level bands are the content
 roadmap's (its redo proposes Chapter I 1–40, II 40–52, III 52–62, endgame 62–70), not this plan's.
 
@@ -326,7 +330,7 @@ roadmap's (its redo proposes Chapter I 1–40, II 40–52, III 52–62, endgame 
 | Slice | Scope | Tests | Owner check |
 |---|---|---|---|
 | **Q-1** | `QuestBook`, the event list, `data/quests/` schema, `strings/talk_en.json` and quest strings, save v7 and migration | Unit tests per event kind; `test_saves_v7` | None (nothing visible) |
-| **Q-2** | Recipe discovery and the collapsible book (if the playtest fixes have not done it) | An unknown recipe is learned on Stoke; the preview hides unknown results | New hero: no recipes; Stoke 3 Soot: Kindle Up appears |
+| **Q-2** | The recipe groups (Hearth-Pot, Forgings) with X on a header, the "Stoke to find out" preview, `recipes.json` (discovery itself is Shipped) | The preview hides unknown results | Open the pot: two groups; fold one with X |
 | **Q-3** | The talk panel (pages, per-act town talk, voice slot), the tracker, NPC marks, map markers | Input-lock: closing the panel never buys or stokes; a missing voice file is silence | Talk to Brannoc and Tova on a pad and with the mouse |
 | **Q-4** | Act 1 Q1–Q7 as data, with **placeholder lines marked as drafts** until Tim writes them | A road bot from a new hero to Skarrow completes every main step | The full run: does each quest teach what it says? Time it |
 | **Q-5** | The Journal tab (Quests, Recipes, Lore; the Cards page waits for C1) | Tab and fold navigation by pad | Find a recipe and a lore line |
@@ -362,7 +366,10 @@ shows (§8), the act's end and hook (§8), the quest titles (round 3 Q4), the ho
 | **N3** | Add "Edda's Sons" (find her frozen sons) as an Act 1 side quest, or keep her sons for later? | **Keep them for Act 4**, where the Callers' frozen villages are; in Act 1 she only asks. It pays off the Widow's cost |
 | **N4** | Q9 refined: town NPCs talk the Diablo II way (greeting, this act's view, their thread, then the service) in a paged panel with voice, instead of "1–4 lines then the service"? | **Yes** (the bible's §11) |
 | **N5** | Pierce in Act 2's stilt town and Recast in Act 3's, each taught by a town quest? | **Yes** |
-| **N6** | Quest XP inside the events line, at most 3% of an act's XP? | **Yes** |
+| **N6** | Quest XP carved out of the events line, at most 3% of an act's XP? | **Yes** |
+| **N7** | The Act 1 side quests as working titles (The Drovers' Tally, The Miller's Ledger, Hessa's Ice, When the White Comes), each web-checked before it ships? | **Yes** |
+| **N8** | Does the Widow's Act 4 line change for a player who never did Free the Frozen? | **No**: she names the cost either way (it is the Callers' work she means); no story branches |
+| **N9** | The shipped world tiers (`Tuning.world_tier` replays Act 1's zones at levels 39+ and 60+): retire the replay from the story path now that chapters are new lands? | **Yes, retire it**; the content roadmap (PR #15) owns the change and whether it survives as an endgame difficulty |
 
 **Owner writes** (not questions, but waiting on Tim): Act 1's lines for Q1–Q7 and the four NPCs' Act 1 town talk; the
 lore finds (the beacon, the drovers' tally board, the miller's ledger, the Hollow Pine's post); the act cards when their
