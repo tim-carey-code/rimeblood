@@ -49,7 +49,10 @@ VAT files, 3.4 MB, leave). The budget for a trash monster is **6,000 triangles a
 
 Gotchas found: Godot renames `mixamorig:Hips` to `mixamorig_Hips`; Blender 5's actions keep F-curves in slot channel bags
 (`build_creature.fcurves`); the full-detail model is 17,494 vertices once Godot splits the seams, **over the far tier's
-16,384-column texture limit**, so decimation is not optional for a monster.
+16,384-column texture limit**, so decimation is not optional for a monster. Two engine oddities: the very first `--import` of the new worktree
+segfaulted once in the filesystem scan and ran clean on the retry (a fresh clone imported clean first time, so it is not
+the plugin); and the strip loading its Hollowed at run time instead of `preload` made `test_perf` abort at exit with heap
+corruption, so the strip keeps its preload and swaps in `_ready` only when the flag is given.
 
 ## The three open questions (PIPELINE.md §7), settled
 
@@ -110,7 +113,8 @@ game camera at night and are dropped.
   far tier imported with its clips, nothing baked committed, the swap flag, and four Meshy Hollowed fighting on the strip
   in the Crowd's loop (strikes at the Hollowed's 5% of R(3), death clips and corpses, the far tier past 12 m).
 - `tools/art/test_pipeline.sh`: the rebuild matches, with the creature's triangles, bones, clips and walk speeds.
-- The full run: see the PR (`tools/run_tests.sh`).
+- The full run (`tools/run_tests.sh`): 2,219 checks, 0 of 51 steps failed. `test_perf` and `test_road_bot` pass on `main`
+  and here; the first full run here failed both, from the strip-preload crash above (the road bot only after it).
 
 ## For Tim
 
