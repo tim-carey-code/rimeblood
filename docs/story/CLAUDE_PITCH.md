@@ -5,6 +5,9 @@ Narrative Lead with the Game Director, 2026-12-02. Written from what is locked o
 game plan, the art direction, the shipped Act 1). It was written without reading the GPT re-pitch or the story bible
 branch, so the two pitches can be compared cold. All new names are working names.
 
+**Read `CLAUDE_PITCH_ECHOES.md` with this.** Tim found the pitch echoes far more than section 8 admits. That doc lists
+every echo and proposes a reworked spine (§3 there) that replaces sections 2, 3 and 5 here.
+
 ---
 
 ## 1. The hook
