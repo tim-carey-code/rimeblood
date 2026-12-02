@@ -13,12 +13,25 @@ Owner-supplied Gemini concept art, 2026-11-28. These are the visual target.
 | `05-trash-enemies.jpg` | Rag-wrapped frost corpse-thing | **Locked** — this is the trash Leeched |
 | `06-item-icons.jpg` | Five equipment icons in frames | Superseded by 07 |
 | `07-item-icons-clean.jpg` | Five icons, isolated, no frames | **Locked** — the icon style |
-| `08-rimeblood-heart.jpg` | The frozen sun's heart in the glacier | **Locked** — the endgame chamber. *(Story, 2026-12-02: in the spine the sun's heart-coal was cut out and the Red Sun grew in the wound; what this red mass is in the new story is for the story bible.)* |
+| `08-rimeblood-heart.jpg` | The frozen sun's heart in the glacier | **Locked** — the endgame chamber. **To be redone for the story** (see below) |
 | `09-rimeblood-horizon.jpg` | The glacier and its red wound from outside | **Locked** — the backdrop and skyline |
 | `10-hearthkeeper.jpg` | The Hearthkeeper, front and back | **Locked** — the second class |
 | `11-leechwright-mask.jpg` | Leechwright mask, six variants (front + 3/4) | **Superseded** by 13 (owner, 2026-12-01): the cracked-porcelain variant A is no longer the target; kept for comparison |
 | `12-leechwright-masked.png` | Earlier masked Leechwright, mask inside hood, waist up | **Superseded** as the character appearance reference by 13; retained for comparison |
 | `13-leechwright-frozen-storm.png` | Leechwright in the Frozen Storm, promotional key art | **Locked** — owner's preferred Leechwright appearance and key art direction |
+
+## What the new story changes (owner, 2026-12-02)
+
+The story is now `docs/story/STORY_SPINE.md` and `docs/story/STORY_BIBLE.md`. The owner: any concept art that no longer
+fits the story can be redone. Nothing is regenerated yet; this is the list.
+
+- **08, redo.** The heart-coal was cut out nine years ago, so the red mass is not the sun's heart: it is **the wound,
+  with the Red Sun growing where the heart was**, held in the Widow of Varrow's clamp of ice and chain (the bible's Varrow Glacier row), lit
+  red, not gold (gold is kept for the last frame). Keep the scale, the one small figure and the vein network; the veins
+  are the Red Sun's, under the whole Skarn.
+- **02 and 05, names only.** The figures still fit; they are now called the Leeched (people the sun has drained and
+  relit with a spark).
+- **09** (the red wound on the skyline) already fits. **01, 03, 04, 07, 10, 13** carry no premise and are unchanged.
 
 ## Leechwright update — Frozen Storm
 

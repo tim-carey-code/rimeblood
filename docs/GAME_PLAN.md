@@ -328,11 +328,11 @@ Rigs: Thralls use the Leeched rig, Wailers the Rime-Caller, Gravehounds the Fros
 | ★ **Red Thaw** (1) | — | A corpse bursts in 4 m for 30% of its max life (+2%/rank) as Blood damage. **Uses up the corpse** | 10 | /rank | +3%/pt Gorge | C5 (short); burst, decal |
 | ★ **Raise Wailer** (6) | Raise Thrall | A ranged minion: 8–12 Blood bolts from 12 m every 1.8 s. **Count: 1 at rank 1; 2 at 6; 3 at 12; 4 at 18** | 16 | +15%/rank | Choir Mastery | C5; Rime-Caller rig and clip |
 | **Gorge** (6) | Raise Thrall | Each Thrall eats a corpse: heals 50% and gains +20% damage for 8 s (+2%/rank). **Uses up the corpse** | 6 | /rank | — | Crouch-eat clip |
-| **Hollow Hymn** (12) | Raise Thrall | A toggled song that reserves 10% of Warmth. Minions get +10% attack speed (+1%/rank). +1 Warmth per second per minion | Reserve | /rank | — | Ground ring, hum loop |
+| **Wakesong** (12; was Hollow Hymn, owner 2026-12-02; ID `hollow_hymn`) | Raise Thrall | A toggled song that reserves 10% of Warmth. Minions get +10% attack speed (+1%/rank). +1 Warmth per second per minion | Reserve | /rank | — | Ground ring, hum loop |
 | **Choir Mastery** (12, passive) | Raise Thrall | Minions +8% life and +6% damage per rank | — | /rank | — | None |
 | **Gravehound** (18) | Raise Wailer | A fast minion whose bites bleed. **Count: 2 at rank 1; 3 at 9; 4 at 17** | 18 | +12%/rank | Choir Mastery | Hound rig |
 | **Offering** (18) | Red Thaw, Gorge | Sacrifice a minion: a 5 m burst for 60% of its life (+3%/rank); you heal 10% | 8 | /rank | — | Red Thaw burst |
-| **Choirmaster** (24) | Gravehound, Hollow Hymn | One huge minion that draws attacks. All minions +15% damage while it lives | 30 | +10%/rank | Choir Mastery | Barrow-Kin rig scaled |
+| **Choirmaster** (24) | Gravehound, Wakesong | One huge minion that draws attacks. All minions +15% damage while it lives | 30 | +10%/rank | Choir Mastery | Barrow-Kin rig scaled |
 | **Thousand Throats** (30) | Choirmaster, Offering | For 8 s, enemies within 6 m of a minion lose 2% life per second (bosses 0.5%). +1 Warmth per enemy per second (up to 20) | 40, 25 s cooldown | +0.2 s/rank | — | C3; rings |
 
 ### The first-playable 10
