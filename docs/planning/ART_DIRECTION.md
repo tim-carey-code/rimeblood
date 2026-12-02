@@ -116,7 +116,7 @@ Approved, and it does the one job a class roster needs: a silhouette that cannot
 
 - **Wide and round against lean and tall.** Fur mantle, layered skirts, hunched heavy stance. At 40 px the two are instantly different, which is the whole point.
 - **She is the orange light source.** Warm light from her own caged brazier, cold blue rim from behind. That is the palette rule made into a character, and it has a gameplay consequence worth keeping: the Hearthkeeper carries light into a nine-year night, so she is visible where the Leechwright is not. That contrast can drive her whole skill identity — light, warmth, warding — without any new art. **(Owner should confirm this is the direction he wants.)**
-- **No face rig is needed.** She is a sculpted static face, not an animated one, because nobody in this game speaks. The Leechwright's mask and her weathered face are the same technical cost: zero.
+- **No face rig is needed.** She is a sculpted static face, not an animated one, because nobody in this game speaks. *(Withdrawn by the owner, 2026-12-02: people speak. A static face still serves, since talk is text panels with no lip-sync; see `OWNER_BRIEF.md`.)* The Leechwright's mask and her weathered face are the same technical cost: zero.
 - **Fur is the one expensive thing.** Model it as 3–4 sculpted clumps, not strands and not alpha cards. Alpha cards cost fill rate and fall apart in motion; clumps read as fur at gameplay distance.
 - **The caged brazier staff** is an unusually good readable object — a lantern on a stick. It doubles as her weapon type and as a light.
 

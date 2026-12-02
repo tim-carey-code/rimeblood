@@ -36,6 +36,7 @@ var windows := 0                      ## glowing windows (tests)
 var pieces := 0                       ## kit pieces placed
 var pine_count := 0
 var flames: GPUParticles3D
+var chimneys: Array[Vector3] = []     ## M4e: each house's chimney (the town's smoke rises from them; zone_dressing.gd)
 var _materials := {}                  ## nature-kit material name -> ShaderMaterial
 var _meshes := {}                     ## model -> Array of [Mesh, Transform3D]
 var _backdrop_mats: Array[ShaderMaterial] = []
@@ -244,6 +245,7 @@ func _house(h: Array) -> void:
 	# A chimney through the roof near one end.
 	var ch := Vector3(x0 + w * (0.75 if along_x else 0.3), floors * c + span * 0.1, z0 + d * (0.3 if along_x else 0.75))
 	place("town/chimney", ch, 0.0, c * 0.9, house)
+	chimneys.append(ch)
 
 ## A lit window: a warm glowing pane set in the kit piece's window hole (local coordinates of the 1 m piece).
 func _window(piece: Node3D) -> void:
@@ -329,10 +331,14 @@ func _cliff_lip() -> void:
 func _fire(fire: Node3D) -> void:
 	place("nature/campfire_stones", Vector3.ZERO, 0.4, 3.6, fire)
 	place("nature/campfire_logs", Vector3(0, 0.05, 0), 1.1, 3.4, fire)
-	flames = _particles("Flames", 34, 0.7, Vector3(0, 0.3, 0), 0.3, Vector2(1.2, 2.2), Vector3(0, 0.6, 0), 0.42,
+	_fire_flames(fire)
+
+## The fire's flames, embers and smoke without its stones and logs (M4e: Frostgate Mill's great hearth brings its own).
+func _fire_flames(fire: Node3D, base_y := 0.0) -> void:
+	flames = _particles("Flames", 34, 0.7, Vector3(0, 0.3 + base_y, 0), 0.3, Vector2(1.2, 2.2), Vector3(0, 0.6, 0), 0.42,
 			[Color(1.0, 0.85, 0.45, 0.0), Color(1.0, 0.62, 0.2, 0.9), Color(1.0, 0.36, 0.08, 0.7), Color(0.6, 0.08, 0.02, 0.0)], 1.5)
 	fire.add_child(flames)
-	var embers := _particles("Embers", 28, 2.4, Vector3(0, 0.6, 0), 0.4, Vector2(1.2, 2.8), Vector3(0.2, 0.3, 0.0), 0.07,
+	var embers := _particles("Embers", 28, 2.4, Vector3(0, 0.6 + base_y, 0), 0.4, Vector2(1.2, 2.8), Vector3(0.2, 0.3, 0.0), 0.07,
 			[Color(1.0, 0.7, 0.3, 1.0), Color(1.0, 0.45, 0.1, 0.9), Color(0.8, 0.15, 0.05, 0.0)], 6.0)
 	(embers.process_material as ParticleProcessMaterial).turbulence_enabled = true
 	(embers.process_material as ParticleProcessMaterial).turbulence_noise_strength = 1.2
@@ -342,7 +348,7 @@ func _fire(fire: Node3D) -> void:
 	smoke.top_level = false
 	smoke.amount = 18
 	smoke.lifetime = 4.5
-	smoke.position = Vector3(0, 1.8, 0)
+	smoke.position = Vector3(0, 1.8 + base_y, 0)
 	smoke.visibility_aabb = AABB(Vector3(-4, -1, -4), Vector3(8, 12, 8))
 	var spm := smoke.process_material as ParticleProcessMaterial
 	spm.initial_velocity_min = 0.6
