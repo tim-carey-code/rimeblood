@@ -5,7 +5,7 @@ Layouts, numbers and slices are the approved starting point; slices may refine t
 
 > **OWNER OVERRIDE of D5 (2026-11-30 19:09):** no Kenney look in the shipped game. Rimeblood gets **its own environment kit, built in Blender** (the headless pipeline in `tools/art/`, by script like `build_banner.py`, `build_hound.py`), to the concept sheets and ART_DIRECTION, with Gemini for surface textures and prop reference sheets. Kenney stays only as a **grey placeholder during the layout slices** (S1, S2, S4, S6, S7 layout work) and is removed zone by zone as the kit lands. New slice **K (the Rimeblood kit)** goes before the first dressing slice: **K1** = a small sample set (a longhouse, a palisade run, a frozen pine and 3 rocks, a ruin wall), captured at the game camera next to sheet 03 for an owner art review; only after the owner approves the style does **K2** build the full set (houses, fences, carts and sledges, logs, rocks, pines, ruins, the landmarks). The bench budget and the per-cell merge still apply. S10 (the alternative-kit spike) is dropped.
 
-> **OWNER DECISION (2026-11-30 19:21): Tripo3D approved** as the image-to-3D tool (a sign-up tool; the owner uses his own account). Workflow: Gemini image of one object, front-on, flat even lighting, plain background → Tripo → GLB in `~/Downloads/rimeblood-ai/3d/` with its source image → the Blender pipeline cleans it (decimate, scale, pivot, palette, game material, collision) → `assets/AI_ASSETS.md` row naming Tripo and the plan tier. **Licence:** Tripo's help page says commercial use needs a paid plan and that Tripo keeps rights to free-plan outputs; free-plan models are placeholders only and must be regenerated on a paid plan (owner's spending call) before anything ships. To add to AGENTS.md / AI_ASSETS.md after the perf merge lands.
+> **OWNER DECISION (2026-11-30 19:21): Tripo3D approved** as the image-to-3D tool (a sign-up tool; the owner uses his own account). Workflow: Gemini image of one object, front-on, flat even lighting, plain background → Tripo → GLB in `~/.local/share/rimeblood-agents/ai-originals/3d/` with its source image → the Blender pipeline cleans it (decimate, scale, pivot, palette, game material, collision) → `assets/AI_ASSETS.md` row naming Tripo and the plan tier. **Licence:** Tripo's help page says commercial use needs a paid plan and that Tripo keeps rights to free-plan outputs; free-plan models are placeholders only and must be regenerated on a paid plan (owner's spending call) before anything ships. To add to AGENTS.md / AI_ASSETS.md after the perf merge lands.
 
 
 **Inputs (read-only):** the `wt-ui-overhaul` worktree at `79326c5`: `AGENTS.md`, `docs/GAME_PLAN.md` (cited as §n),
@@ -356,7 +356,7 @@ in one style".
 
 ### 4.3 How Gemini images become game files (lessons from M4a and the UI pass)
 - Gemini gives JPEG data named `.png`, often 2048 × 2048 or 2752 × 1536 (Shipped: `assets/AI_ASSETS.md`). The originals stay in
-  `~/Downloads/rimeblood-ai/`, are never modified, and are hashed. Processed files go to `assets/art/ai/`.
+  `~/.local/share/rimeblood-agents/ai-originals/`, are never modified, and are hashed. Processed files go to `assets/art/ai/`.
   - Every shipped file gets a row in `AI_ASSETS.md` and a CREDITS row marked "AI-generated".
   - Concept images that don't ship are logged as "not in the repo".
 - **Textures** are cropped, high-passed (to remove the light and shade that shows the repeat), made to tile by offset-and-blend,
@@ -366,7 +366,7 @@ in one style".
 - Each processing step is a deterministic script, like `tools/art/process_ui_textures.py`.
 
 ### 4.4 Gemini prompts, in priority order
-Run them in the free Gemini app. Save each as named in `~/Downloads/rimeblood-ai/`. **Session A** is the first six (everything the
+Run them in the free Gemini app. Save each as named in `~/.local/share/rimeblood-agents/ai-originals/`. **Session A** is the first six (everything the
 ground needs). **Session B** is the rest. If Gemini adds text, a frame or a border, re-run it.
 
 **Session A: textures**
