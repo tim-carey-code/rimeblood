@@ -2,6 +2,13 @@
 
 Each milestone ends with something for the owner to run. Newest first.
 
+## The Meshy hero: your whole Leechwright (about 5 minutes)
+
+`tools/play.sh gear`: the fire square with a fresh, never-saved hero, your Meshy model at 2.25 m, and the M3 gear in his
+backpack. By eye at the game camera, then with **V** (the close view): the hood, the pale beak, the coal on the beak,
+the run, the attacks, a death. Does he read at night? Armour no longer changes how he looks (your call, 2026-12-02):
+an item's quality shows on its name, label and frame; helmets are not drawn over his hood.
+
 ## The close view: a Diablo IV style camera zoom (about 5 minutes)
 
 Press **V** (keyboard) or **L3** (pad) to push the camera in on the hero, and again to pull back. It eases in over about

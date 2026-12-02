@@ -1,29 +1,29 @@
 {
  "run": {
-  "ground_speed": 5.546,
+  "ground_speed": 6.657,
   "length": 0.9333,
   "plants": [
    {
     "foot": "l",
-    "t": 0.0189
+    "t": 0.0169
    },
    {
     "foot": "r",
-    "t": 0.4844
+    "t": 0.4836
    }
   ]
  },
  "walk": {
-  "ground_speed": 1.009,
+  "ground_speed": 1.212,
   "length": 1.3333,
   "plants": [
    {
     "foot": "l",
-    "t": 0.0914
+    "t": 0.0478
    },
    {
     "foot": "r",
-    "t": 0.756
+    "t": 0.7078
    }
   ]
  }

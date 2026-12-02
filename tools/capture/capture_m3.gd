@@ -75,7 +75,7 @@ func _pose_hero() -> void:
 func _hero_crop() -> Rect2i:
 	var cam := get_viewport().get_camera_3d()
 	var p := cam.unproject_position(square.player.global_position + Vector3(0, 1.0, 0))
-	return Rect2i(int(p.x) - 160, int(p.y) - 160, 320, 320)
+	return Rect2i(int(p.x) - 200, int(p.y) - 200, 400, 400)
 
 func _square() -> void:
 	await _make_square()
