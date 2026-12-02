@@ -10,7 +10,7 @@
 
 ## 0. In short
 
-**What it is.** A single-player 3D action RPG, gamepad first: Path of Exile's pace, Diablo II's items and builds (§13 lists every difference), and a Diablo IV-style connected world. Mother Rime froze the sun; the Hollowed hunt the living for heat, and heat is blood.
+**What it is.** A single-player 3D action RPG, gamepad first: Path of Exile's pace, Diablo II's items and builds (§13 lists every difference), and a Diablo IV-style connected world. Nine winters ago the Skarn's towns cut their fires out of the sun's heart; the dying sun drinks the warmth of everything near it, and the Leeched it sends out hunt the living for heat, and heat is blood. The story is `docs/story/STORY_SPINE.md` (signed off by the owner, 2026-12-02).
 
 **Pillars:** (1) the item hunt never ends; (2) your build, your choice; (3) fast hands, loud kills; (4) fights that make sense; (5) blood is heat.
 
@@ -18,7 +18,7 @@
 - Rimeblood's world, all new. Godot 4.7.2, 3D, Forward+. **M0 passed** on the RTX 2070 (150 enemies about 280 fps, 250 about 185 fps at 1080p, placeholder models); the decision stands.
 - **Guiding line:** D2's systems plus PoE's pace, but its own game, not a clone of either.
 - Stylised look carried by lighting, fog, snow, firelight and blood. Fixed camera angle.
-- Classes Hearthkeeper, Rimebreaker and Leechwright; **the Leechwright first**. The Hollowed, the Hearthkeeper and the Hearth-Pot are the owner's renames.
+- Classes Hearthkeeper, Rimebreaker and Leechwright; **the Leechwright first**. The Leeched (first the Hollowborn, then the Hollowed), the Widow of Varrow (was Mother Rime), the Hearthkeeper and the Hearth-Pot are the owner's renames.
 - **The D2 departures and gamepad (OB 2026-11-28):** no misses; no durability, repairs or ethereal items; level cap 70 for now; D2-style potions with a small kill refill; a dodge roll for every class; death costs some gold plus a little XP on harder tiers, no corpse run; mana is called Warmth; no hirelings, charms or weapon swap for now; the §3 gamepad layout as a start.
 - Project at `~/Projects/rimeblood`, private repo. Blender 5.3.0 installed (Flatpak; `blender` runs headless).
 - **No spending:** free CC0 kits and free animation libraries until the owner sees the look test and approves a budget. AI art in the shipped game: **allowed for any asset** (owner, 2026-11-30), logged in `assets/AI_ASSETS.md` for the Steam disclosure.
@@ -43,7 +43,7 @@
 | 2 | **Your build, your choice** | Skill trees; dislikes being pushed into skills he isn't using | 3 tabs of 10, free points, synergies; no prompts or auto-spend; a respec from day one |
 | 3 | **Fast hands, loud kills** | Path of Exile and Torchlight pace; "art and sounds will go a long way" | Dense packs, an area clear by level 6, a movement skill and dodge, a loot filter, strong hit and drop feedback |
 | 4 | **Fights that make sense** | Bosses that fight; a mid-boss hits harder than trash; R3 target lock | Bosses with phases and 6+ moves. A strict damage ladder (§7). Readable tells. R3 lock is core |
-| 5 | **Blood is heat** | The theme of blood and evil | Every system uses the world's language. The Leechwright drinks warmth, Cinders are coals, loot comes Frozen, and the evil stole the sun |
+| 5 | **Blood is heat** | The theme of blood and evil | Every system uses the world's language. The Leechwright drinks warmth, Cinders are coals, loot comes Frozen, and every town fire is a piece cut from the sun's heart |
 
 **Non-goals:** no multiplayer or online play (owner 2026-11-30: single-player confirmed; co-op may be revisited after the core game, not planned now); no "AAA" detail (3D §1 rules it out; we aim for dark, moody and readable); no monster scaling in normal areas (only the Whiteout lifts monsters to your level + 2, clamped, §8); no rotating camera. More in §12.
 
@@ -51,13 +51,32 @@
 
 ## 2. World and story frame
 
-- **The Skarn:** pine, peat bog, grey sea and longhouses.
-- **Mother Rime:** a hearth-witch who froze her heart to outlive death, then froze the sun inside the Varrow glacier to keep its heat. The sky has been black for nine years.
-- **The Hollowed:** people frozen hollow, who drink the heat out of the living.
-- **The one-fire towns:** each keeps one great fire, and every fire is a target. Relight a stronghold's fire and it becomes a waypoint or town.
-- **The Leechwright:** an outcast who draws warmth from the living and the dead. Pitch 1's blood mage; here blood magic is heat magic.
+The story is the owner's signed-off spine, `docs/story/STORY_SPINE.md` (2026-12-02), and the story bible built on it in
+`docs/story/`. Those files win over this summary; nothing here adds lore beyond them.
 
-**Tone:** hard, hungry and quiet. Red blood steams on white snow under a black sky. No planned cutscenes.
+- **The Skarn:** the country, the cold north where the game is set: pine, peat bog, grey sea and longhouses.
+- **The sun and its heart:** the sun is a living thing with a heart of burning coal. Nine winters ago, in the worst winter
+  anyone remembered, a party of hearth-witches climbed the Varrow glacier to cut one small coal from it; the whole
+  heart-coal came away. They broke it up: each town's one great fire is a piece, and the largest pieces, the
+  **Sun-shards**, were sold abroad from Saltwick's quay. Heartless, the sun fell into the glacier, dying, and pulls the
+  warmth out of everything near it. That is the cold and the night.
+- **The Leeched:** people the sun has drained, relit with a spark and sent out to bring back more warmth, and their dead.
+- **The Widow of Varrow:** the hearth-witch who led the climb and packed the sun in ice to slow its drinking (the Skarn
+  says she smothered it). Chapter I's villain and by the end the hero's ally: right about the danger, wrong about the cure
+  (her Rime-Callers freeze living people whole so the thing in the ice has nothing to drink).
+- **The Red Sun:** the great evil, a hungry mind grown in the sun's wound and waking. **The coal-lords**, who bought the
+  Sun-shards, are the human evil.
+- **The one-fire towns:** each keeps one great fire, a piece of the sun's heart, and every fire is a target. Relight a
+  stronghold's fire and it becomes a waypoint or town.
+- **The Leechwright:** a surgeon who draws warmth from the living and the dead, behind a beaked mask. The craft is the
+  Red Sun's own craft in small, which is why the Skarn fears the mask. Pitch 1's blood mage; here blood magic is heat magic.
+- **Three chapters:** I. The Clamp (the Skarn, ending at Varrow and the Widow), II. The Coal Road (new lands across the
+  frozen sea, the Sun-shards), III. The Red Sun (down the Bore at Saltwick and inside the sun's veins). The ending, and
+  why the endgame exists (the hero survives, cold), are in the spine.
+- **People speak:** a talk panel with the words and a recorded voice, no lip-sync; the hero speaks through the mask and
+  the Leeched repeat their own last words. Lines are written first (spine, "How it is told").
+
+**Tone:** hard, hungry and quiet (quiet means sparse, not silent: people speak). Red blood steams on white snow under a black sky. No planned cutscenes.
 
 ### Regions and level bands (PROPOSED)
 
@@ -69,7 +88,7 @@ Fixed monster levels per world tier (Systems §6, structure A). *Reason: "item l
 | **The Mirewold** | 12–22 | 44–50 | 63–66 | Black peat bog, half-sunk longhouses, steam vents, yellow-green marsh-lights |
 | **The Ashfell** | 22–32 | 50–56 | 66–68 | Farms whose fires were stolen: ash in the snow, charred beams, embers that flare |
 | **Varrow Glacier** | 32–40 | 56–62 | 68–70 | Blue ice canyons lit gold from below by the trapped sun |
-| **Mother Rime's heart-chamber** | — | — | 72 (pinnacle) | Red veins in blue ice around the sun |
+| **The sun's heart-chamber** | — | — | 72 (pinnacle; **open**: the spine ends the story here, so where the pinnacle goes is undecided) | Red veins in blue ice around the sun |
 
 **Tier caps:** 40 / 62 / 70.
 
@@ -278,6 +297,8 @@ at a town fire, or on a reload (§10's area reset). The town portal's "boss room
 | **Heartwring** (24) | Open Vein, Blood Chain | Wrings one enemy: 60–90 Blood damage. On a kill, a 5 m burst for 50% and 20% Warmth back | 24, 2 s cooldown | +14%/rank | +5%/pt Open Vein | C2 (short); pull, burst |
 | **Red Sun** (30) | Heartburst, Heartwring | A small sun of stolen heat for 8 s. Pulses 40–60 in 7 m each second. Kills add 1 s | 45, 20 s cooldown | +12%/rank | +4%/pt Heartburst | C3; sphere, light, heat haze |
 
+**Open (name):** the capstone **Red Sun** now shares its name with the story's great evil (spine). It may be a deliberate echo (the craft is the Red Sun's own in small) or need a new name: the owner's call. The skill is not built yet; `skill_red_sun` keeps its string until then.
+
 ### Clot
 
 | Skill (gate) | Needs | Does | Cost | Scales | Syn | 3D needs |
@@ -295,7 +316,7 @@ at a town fire, or on a reload (§10's area reset). The town portal's "boss room
 
 ### Thrall Choir
 
-Rigs: Thralls use the Hollowed rig, Wailers the Rime-Caller, Gravehounds the Frostjaw Hound, the Choirmaster the Barrow-Kin at 1.5×.
+Rigs: Thralls use the Leeched rig, Wailers the Rime-Caller, Gravehounds the Frostjaw Hound, the Choirmaster the Barrow-Kin at 1.5×.
 
 **Minion rules (PROPOSED):** **hard cap 16** (a full summoner: 7 Thralls with the Throat-Torc, 4 Wailers, 4 Gravehounds, the Choirmaster). They attack your R3 target within 15 m, else the nearest enemy that hit you or them, or that you hit, in the last 8 s ("or that you hit": owner, 2026-12-01), else follow within 6 m, walking at least 1.15 times your speed to keep up. Leash 20 m; past 30 m they teleport to you.
 
@@ -464,7 +485,7 @@ Coals that never go out, giving a fixed bonus by slot. **The ladder (PROPOSED), 
 | 7 | **Ashbrand** | 8 | 262 (5.9%) | Hits burn: 20% of the hit as fire over 3 s | +5% run speed | +8% block |
 | 8 | **Glede** | 9 | 210 (4.7%) | +10% cast speed | +2 life per second | +10% cast speed |
 | 9 | **Smoor** | 11 | 168 (3.8%) | Hits slow 15% for 2 s | +10% Rot resistance | Same |
-| 10 | **Balefire** | 12 | 134 (3.0%) | +20% damage to the Hollowed | +5% all resistances | Same |
+| 10 | **Balefire** | 12 | 134 (3.0%) | +20% damage to the Leeched | +5% all resistances | Same |
 
 The weights sum to 4,463. Balefire is 1 in 33, but only at ilvl 10 or more: the Barrows, the Gnawing Hall and the Whiteout.
 
@@ -631,7 +652,7 @@ One list for all vendors; never saved (a quit and reload clears it).
 
 | Family | Role, pack | Life × T | Hit (% R), every | Speed (m/s) | XP × | Pressure | Rig and clips |
 |---|---|---|---|---|---|---|---|
-| **The Hollowed** | Melee trash, 6–10 | 1.0 | 5%, 1.8 s | 3.5; lunge 8 | 1.0 | Surrounds you; lunges at anyone standing still | Humanoid: walk, lunge, swipe, hit, death, crouch-eat |
+| **The Leeched** | Melee trash, 6–10 | 1.0 | 5%, 1.8 s | 3.5; lunge 8 | 1.0 | Surrounds you; lunges at anyone standing still | Humanoid: walk, lunge, swipe, hit, death, crouch-eat |
 | **Frostjaw Hounds** | Flankers, 4–6 | 0.7 | 3.5%, 1.0 s | 7.0 | 0.9 | Bites from behind; punishes long channels | **Quadruped**; a CC0 source must pass the M1a gate |
 | **Rime-Callers** | Casters, 1–2 per pack | 0.8 | 7% shard (1.0 s tell), 2.5 s | 3.0 | 1.3 | Hangs back and shields allies with ice | Humanoid plus cast clips |
 | **Barrow-Kin** | Armoured dead, 3–5 (Barrows) | 1.6 | 7%, 2.2 s | 3.0 | 1.5 | Shields block 50% of projectile damage from the front; flank them, or use ground skills | Humanoid with shield |
@@ -647,7 +668,7 @@ After its death clip a monster swaps to a **static (non-skinned) corpse mesh** (
 
 - **Champion packs:** 3 champions. Blue tint, 10% larger, 15% faster.
 - **Unique monsters:** a gold name and 2 affixes (3 in Tier II, 4 in Tier III), with 4–6 minions that share one affix.
-- **Nine affixes:** Iceskin (−50% physical taken), Hungering (eats corpses for 5%), Snow-Wrapped (a sight-cutting bubble), Shattering (death shards, 0.8 s tell), Swift (+30% speed), Rime-Trail (a slowing trail), Heatless (can't be drained; +25% fire taken), Kin-Called (3 Hollowed every 10 s), Cold Heart (a cold ring every 6 s, 1.0 s tell, may freeze 0.5 s).
+- **Nine affixes:** Iceskin (−50% physical taken), Hungering (eats corpses for 5%), Snow-Wrapped (a sight-cutting bubble), Shattering (death shards, 0.8 s tell), Swift (+30% speed), Rime-Trail (a slowing trail), Heatless (can't be drained; +25% fire taken), Kin-Called (3 Leeched every 10 s), Cold Heart (a cold ring every 6 s, 1.0 s tell, may freeze 0.5 s).
 
 ### Density
 
@@ -719,7 +740,7 @@ Minions and Red Thaw shorten these. The bench checks every row for every path.
 | 1 | **Two-Fist Slam**: 5 m circle, leaves slowing cracked ice | 1.2 s | 30% |
 | 1 | **Ice Hurl** | Marker, 1.0 s | 18% |
 | 1 | **Belly Roar**: a freezing cone, 4 ticks over 2 s | Belly swells, 1.0 s | 10% per tick (40% maximum), 50% slow |
-| 2 (65–30%) | **Hollow Call**: 6 Hollowed every 25 s (no potion refill) | Roar, 1.5 s | — |
+| 2 (65–30%) | **Hollow Call**: 6 Leeched every 25 s (no potion refill) | Roar, 1.5 s | — |
 | 2 | **Feast** | Walks to the corpse, then channels | Heals 4% |
 | 2 | **Split Hurl**: 3 shards landing 3 m apart, so only one can hit you | 1.0 s | 18% |
 | 3 (below 30%, +20% move speed) | **Triple Slam** stepping towards you | 0.9 s each, 1.0 s apart | 25% each |
@@ -774,7 +795,7 @@ Money cost: **$0 on the free route**.
 
 **Cave rewards:** the end chest gives a first Core at 80% (same depth 45%, one deeper 35%, one shallower 20%) and a second at 20%: **about 1.0 back per run**, so the Bore roughly breaks even, drifting +0.15 depth per Core. The Whiteout adds the surplus: about 1.5 Cores per 13-minute sweep (507 kills × 0.1% = 0.5, plus 6.5 elites × 15% = 1.0), about 7 an hour.
 
-**Pinnacle (after M5).** Each Tier III act boss has a 1-in-8 chance to drop its **Sun-shard**. Four, joined in the Hearth-Pot, open **Mother Rime's heart-chamber** (level 72).
+**Pinnacle (after M5).** Each Tier III act boss has a 1-in-8 chance to drop its **Sun-shard**. Four, joined in the Hearth-Pot, open **the sun's heart-chamber** (level 72). **Open (story):** the spine puts the Sun-shards in the Hearth-Pot at the end of Chapter II and ends the story in the heart-chamber, and says where the pinnacle fight goes is still undecided; this paragraph is the pre-spine design until that is settled.
 
 ### A 30-minute farming session (Tier III, level 64)
 
@@ -792,7 +813,7 @@ Money cost: **$0 on the free route**.
 
 **Decided (OB):** stylised 3D carried by lighting, fog, snow, firelight and blood (reachable per 3D §4; D4-level detail is not promised).
 
-**Palette (M2 test values):** night `#0b0f17`; snow `#c9d4e3` with blue shadows; fire `#ff8a2a` in warm pools only; blood `#8e0f14` (fresh hits brighter, steaming); Hollowed eyes cyan `#5fe1ff`; uniques gold, sets green, Frozen ice-blue.
+**Palette (M2 test values):** night `#0b0f17`; snow `#c9d4e3` with blue shadows; fire `#ff8a2a` in warm pools only; blood `#8e0f14` (fresh hits brighter, steaming); Leeched eyes cyan `#5fe1ff`; uniques gold, sets green, Frozen ice-blue.
 
 **Regions** differ by colour (coast grey-green and black rock; Mirewold peat and marsh-lights; Ashfell ash-snow and embers; glacier blue lit gold from below) and by one tall landmark each (the mill wheel, a whale skeleton, the falls).
 
@@ -858,11 +879,11 @@ No dates. Each milestone ends with an owner check on his gamepad.
 
 | Part | M1a scope |
 |---|---|
-| Map | A grey-box Drift Road strip, about 200 × 60 m, levels 1 → 4: 4 trash pack areas, 1 champion pack, 1 unique Hollowed (Swift, Shattering) with 4 minions. Start square: a fire (rest resets the strip for farming), Tova, a stash stub |
+| Map | A grey-box Drift Road strip, about 200 × 60 m, levels 1 → 4: 4 trash pack areas, 1 champion pack, 1 unique Leeched (Swift, Shattering) with 4 minions. Start square: a fire (rest resets the strip for farming), Tova, a stash stub |
 | Hero | The Leechwright with §4 stats, levels and XP, the basic attack and the free Leech Bolt rank |
 | Skills | **Leech Bolt, Clot Shards, Raise Thrall** (one gate-1 starter per path), plus **Red Mist** and the **dodge**. All 3 tabs shown |
 | Minion spike | A debug toggle raises the Thrall cap to 16 against 100 enemies with 40 corpses; it must meet the performance pass rule |
-| Lock, monsters | R3 as in §3. The Hollowed and Frostjaw Hounds with §7 numbers, champion and unique variants, 2 affixes, static corpses with the cap |
+| Lock, monsters | R3 as in §3. The Leeched and Frostjaw Hounds with §7 numbers, champion and unique variants, 2 affixes, static corpses with the cap |
 | Potions, death | A 1-row belt, Small Blood and Warmth Draughts in the start square, kill refill. Death: gold loss, respawn at the fire |
 | Feel, save | Hit-stop per §9, damage numbers (on/off), blood decals, placeholder sounds. One save slot, `save_version` 1, a fixture |
 | Tests | Unit tests (damage, XP, potions), bench levels 1–4, a fight test against the unique, the minion spike, **the quadruped gate** (a CC0 quadruped runs, bites and dies in Godot before any M4 boss work) |
@@ -901,7 +922,7 @@ No dates. Each milestone ends with an owner check on his gamepad.
 
 ### M2: look test, "one beautiful room"
 
-- **Scope:** Saltwick's fire square at night plus 50 m of road: snow shader, volumetric fog, firelight, blood on snow, grading, bloom, vignette; Leech Bolt and Open Vein effects; 20 Hollowed; a Whiteout toggle; the §9 readability rules.
+- **Scope:** Saltwick's fire square at night plus 50 m of road: snow shader, volumetric fog, firelight, blood on snow, grading, bloom, vignette; Leech Bolt and Open Vein effects; 20 Leeched; a Whiteout toggle; the §9 readability rules.
 - **Owner check:** judge 5 screenshots and a 2-minute clip; play 5 minutes and read every enemy and tell at night and in the Whiteout.
 - **Tests:** the pass rule with full lighting. **Cut order:** footprints → Whiteout toggle. Never cut fire, fog, blood or readability.
 
@@ -974,7 +995,7 @@ Also watch add-on support for 4.7.2 and the name checks (§14).
 
 ## 14. Owner questions
 
-**Answered on 2026-11-28 (OB) and removed:** 3 (gamepad), 5 (no misses), 6 (dodge), 7 (kill refill), 8 (death), 9 (Warmth), 13 (no durability or ethereal), 18 (level cap 70), 21 and 22 (renames: the Hollowed, formerly called Hollowborn; the Hearthkeeper, formerly Emberkeeper; the Hearth-Pot, formerly the Ember Pot; Cinders and Forgings keep their names), 26 (no hirelings, charms or weapon swap for now), 30 (renames: the base-item tier is now **Homespun**, the instant potion is now the **Fireside Draught**; "Hearth" is the class only). Numbers below are kept stable.
+**Answered on 2026-11-28 (OB) and removed:** 3 (gamepad), 5 (no misses), 6 (dodge), 7 (kill refill), 8 (death), 9 (Warmth), 13 (no durability or ethereal), 18 (level cap 70), 21 and 22 (renames: the Hollowed, formerly called Hollowborn, now the Leeched (2026-12-02); the Hearthkeeper, formerly Emberkeeper; the Hearth-Pot, formerly the Ember Pot; Cinders and Forgings keep their names), 26 (no hirelings, charms or weapon swap for now), 30 (renames: the base-item tier is now **Homespun**, the instant potion is now the **Fireside Draught**; "Hearth" is the class only). Numbers below are kept stable.
 
 **Still open, by milestone.** None blocks M1a: builders use the recommendation until the owner says otherwise.
 

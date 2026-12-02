@@ -423,7 +423,7 @@ func _fight(dt: float, map: RID) -> int:
 	if state != State.CHASE:
 		_set_state(State.CHASE)
 		_set_anim(def.walk_anim)
-	# The Hollowed lunge at a target standing still.
+	# The Leeched lunge at a target standing still.
 	if def.lunge_speed > 0.0 and lunge_cd <= 0.0 and dist > 2.5 and dist < 6.0 and foe.get("still_time") != null and float(foe.get("still_time")) > 0.8:
 		lunge_t = 0.35
 		lunge_cd = 4.0

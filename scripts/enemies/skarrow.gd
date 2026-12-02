@@ -6,7 +6,7 @@ extends RefCounted
 ## tick()). He is the UBC humanoid at 2.5x with the owner's Mixamo clips (assets/art/skarrow/skarrow.glb).
 ## Phase 1 (100-65%): Swipe (0.6 s, 18%), Two-Fist Slam (1.2 s, 30% in a 5 m circle, leaves slowing cracked ice), Ice Hurl
 ## (a marker 1.0 s, 18%), Belly Roar (the belly swells 1.0 s, a freezing cone: 4 ticks of 10% over 2 s, 50% slow).
-## Phase 2 (65-30%): Hollow Call (a roar 1.5 s, 6 Hollowed every 25 s that count for no potion refill), Feast (walks to a
+## Phase 2 (65-30%): Hollow Call (a roar 1.5 s, 6 Leeched every 25 s that count for no potion refill), Feast (walks to a
 ## corpse and channels 2.5 s to heal 4%), Split Hurl (3 shards 3 m apart, 1.0 s, 18%: only one can hit you).
 ## Phase 3 (below 30%, +20% move speed, tells unchanged): Triple Slam stepping towards you (0.9 s each, 25% each), Ceiling
 ## Fall (markers, 1.2 s, 20%), Grab (hands open 1.0 s, a lunge at the front; 45%: held in his fist, then thrown down).

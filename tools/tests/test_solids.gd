@@ -4,7 +4,7 @@ extends "res://tools/tests/test_base_m4a.gd"
 ## solid-looking piece the dressing draws stands on the navmesh, and every layout prop's footprint (as drawn: a road
 ## pine's canopy, not its old trunk) is off it (tools/audit/audit_solids.gd, which found 62 such places before the fix);
 ## every start, spawn, edge landing, door, chest, person, the town portal's spot and the waypoint's touch spot is still
-## on it; click-to-move goes round a longhouse and a road pine, never through; a chasing Hollowed goes round the pine
+## on it; click-to-move goes round a longhouse and a road pine, never through; a chasing Leeched goes round the pine
 ## too (the crowd keeps to the navmesh). Run:
 ##   godot --headless --audio-driver Dummy --fixed-fps 60 --path . res://tools/tests/test_solids.tscn
 ## timeout: 420
@@ -98,7 +98,7 @@ func _house_detour(w: Overworld) -> void:
 	var end := w.player.global_position
 	check(not inside and Vector2(end.x - b.x, end.z - b.z).length() < 1.5, "a click across %s takes the hero round it, never inside its walls" % h[0])
 
-## The same past a road pine (its canopy is solid now), and a chasing Hollowed goes round it as well.
+## The same past a road pine (its canopy is solid now), and a chasing Leeched goes round it as well.
 func _pine_detour(w: Overworld) -> void:
 	var z := await load_zone(w, "drift_road")
 	var pine: Dictionary = {}
@@ -117,7 +117,7 @@ func _pine_detour(w: Overworld) -> void:
 		near[0] = minf(near[0], p.distance_to(at))
 		return p.distance_to(at) < r - 0.05)
 	check(not inside, "a click past a road pine goes round its canopy (closest %.2f m, canopy %.2f m)" % [near[0], r])
-	# A Hollowed on the far side chases the hero round it.
+	# A Leeched on the far side chases the hero round it.
 	w.crowd.clear_hostiles()
 	w.put_hero(a)
 	var e := w.crowd.spawn_enemy(load("res://data/enemies/hollowed.tres"), w.crowd.ground(b), {"level": 1, "aggro": true})
@@ -127,7 +127,7 @@ func _pine_detour(w: Overworld) -> void:
 		if not is_instance_valid(e) or not e.alive:
 			break
 		closest = minf(closest, Vector2(e.global_position.x, e.global_position.z).distance_to(at))
-	check(closest >= r - 0.05, "a chasing Hollowed goes round the pine too (closest %.2f m, canopy %.2f m)" % [closest, r])
+	check(closest >= r - 0.05, "a chasing Leeched goes round the pine too (closest %.2f m, canopy %.2f m)" % [closest, r])
 	w.crowd.clear_hostiles()
 
 ## Click-to-moves from a to b; true if `bad` held for any frame's position.

@@ -7,13 +7,13 @@ Owner-supplied Gemini concept art, 2026-11-28. These are the visual target.
 | File | Subject | Verdict |
 |---|---|---|
 | `01-leechwright.jpg` | Leechwright front + back | **Locked** — use as the character target |
-| `02-monsters.jpg` | Hollowed, Sledge-Hound, Skarrow | **Locked as elite tier** — trash needs simpler variants |
+| `02-monsters.jpg` | Leeched, Sledge-Hound, Skarrow | **Locked as elite tier** — trash needs simpler variants |
 | `03-world-village.jpg` | Frozen valley village at night | **Locked** — this is the M2 look-test target |
 | `04-dungeon-ice-cave.jpg` | Ice cave under the village | **Locked** — the M2 dungeon target |
-| `05-trash-enemies.jpg` | Rag-wrapped frost corpse-thing | **Locked** — this is the trash Hollowed |
+| `05-trash-enemies.jpg` | Rag-wrapped frost corpse-thing | **Locked** — this is the trash Leeched |
 | `06-item-icons.jpg` | Five equipment icons in frames | Superseded by 07 |
 | `07-item-icons-clean.jpg` | Five icons, isolated, no frames | **Locked** — the icon style |
-| `08-rimeblood-heart.jpg` | The frozen sun's heart in the glacier | **Locked** — the endgame chamber |
+| `08-rimeblood-heart.jpg` | The frozen sun's heart in the glacier | **Locked** — the endgame chamber. *(Story, 2026-12-02: in the spine the sun's heart-coal was cut out and the Red Sun grew in the wound; what this red mass is in the new story is for the story bible.)* |
 | `09-rimeblood-horizon.jpg` | The glacier and its red wound from outside | **Locked** — the backdrop and skyline |
 | `10-hearthkeeper.jpg` | The Hearthkeeper, front and back | **Locked** — the second class |
 | `11-leechwright-mask.jpg` | Leechwright mask, six variants (front + 3/4) | **Superseded** by 13 (owner, 2026-12-01): the cracked-porcelain variant A is no longer the target; kept for comparison |
@@ -45,7 +45,7 @@ That discipline is why sheet 3 reads so well and it is the single most achievabl
 
 ### Monsters
 - **Sledge-Hound** is the strongest read of the three. It is also a quadruped, which is the animation risk flagged in M0/M1a. Concept is approved; the rig question stands.
-- **Hollowed** is drawn at elite quality. Trash Hollowed must be a stripped version: rag wrappings, the frost cavity, no staff, no fine cloth.
+- **Leeched** is drawn at elite quality. Trash Leeched must be a stripped version: rag wrappings, the frost cavity, no staff, no fine cloth.
 - **Skarrow** is the best image but the most expensive object: chains, hooks, crows, crossbar. Reserve the full version for the M2 hero piece and prototype a reduced Skarrow (crossbar, tattered coat, one crow) until then.
 
 ## Round 2 — received and locked
@@ -60,7 +60,7 @@ Notes for the M2 room:
 
 ### Trash enemies (`05-trash-enemies.jpg`)
 Approved. The four poses are the animation reference itself: idle hunch, walk, reach, leap. Hand the whole sheet to whoever rigs the trash mob.
-- It reads as a wraith-mummy rather than the frost-cavity elite, and that is better: the elite Hollowed keeps its unique chest cavity, trash stays cheap.
+- It reads as a wraith-mummy rather than the frost-cavity elite, and that is better: the elite Leeched keeps its unique chest cavity, trash stays cheap.
 - No armour, no weapons, one texture. Buildable at 150 on screen.
 
 ### Item icons, first pass (`06-item-icons.jpg`)

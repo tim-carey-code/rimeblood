@@ -27,7 +27,7 @@
 |---|---|---|---|
 | **Classes** | 3: Leechwright, Hearthkeeper, Rimebreaker (§0, §5) | The Leechwright only | 1 of 3 |
 | **Skills** | 30 per class, gates 1 to 30 (§5): 90 in all | 10 Leechwright skills (gates 1 and 6), the movement skill and the dodge (§0; M4B results) | About 11% |
-| **Regions** | 4 regions × 3 tiers, plus Mother Rime's heart-chamber (§2) | Region 1 trimmed: Saltwick Hold, Drift Road, Blackpine Wood, Frostgate Mill, Thaw Barrows, the Gnawing Hall (§2). Weeping Falls and the Ice Mine are "Later". Tier II is a temporary table for region 1 at 13–20 (§8) | About 1 of 13 region-tier slots, partly |
+| **Regions** | 4 regions × 3 tiers, plus the sun's heart-chamber (§2; was Mother Rime's, see the note under M13) | Region 1 trimmed: Saltwick Hold, Drift Road, Blackpine Wood, Frostgate Mill, Thaw Barrows, the Gnawing Hall (§2). Weeping Falls and the Ice Mine are "Later". Tier II is a temporary table for region 1 at 13–20 (§8) | About 1 of 13 region-tier slots, partly |
 | **Levels** | Cap 70 (§4.1; OB "for now") | Skarrow at level 10, leave at 11 (§0). The temporary Tier II runs to about 20 (**Inferred** from §8's 13–20) | About 20 of 70 levels, but only 1 h of play |
 | **Play time** | Level 40 in about 15–20 h; level 70 in about 140–180 h (§4.1) | 60–75 min of campaign (§0), plus Tier II, Whiteout and Bore farming | About 5% of the Tier I campaign; under 1% of the time to cap |
 | **Bosses** | Sledge-Hound and Skarrow so far. One act boss per region in each tier (**Inferred**: four Sun-shards come from Tier III act bosses, §8). The pinnacle (§8) | Sledge-Hound, Skarrow, and Bore depth bosses on reused rigs (M5; first to cut, §11) | 2 of at least 5 hand-made bosses |
@@ -95,7 +95,7 @@ Each stage has a plain definition and a gate. The gate passes only when every li
 
 **Scope**
 - **One style family for everything** (3D §3: "Do not mix styles"). Either one paid stylised kit or Quaternius plus KayKit. Retint and remix it through the headless Blender pipeline (M3).
-- **Monsters to AD's sheets.** Trash Hollowed as the rag-wrapped corpse (sheet 05; currently the KayKit skeleton, M4A results). The elite Hollowed with the frost cavity (sheet 02). A trash Frostjaw Hound from Quaternius' animals (M4A results suggest it). The Rime-Caller, Barrow-Kin and Rimelice. **Reduced Skarrow** (crossbar, tattered coat, one crow; AD).
+- **Monsters to AD's sheets.** Trash Leeched as the rag-wrapped corpse (sheet 05; currently the KayKit skeleton, M4A results). The elite Leeched with the frost cavity (sheet 02). A trash Frostjaw Hound from Quaternius' animals (M4A results suggest it). The Rime-Caller, Barrow-Kin and Rimelice. **Reduced Skarrow** (crossbar, tattered coat, one crow; AD).
 - **The hero.** A textured coat and hood to sheet 12. Raider and Rimeforged gear tints (M3 results say they wait for M5). Real set and unique trims via a trim mask (M3 results).
 - **Places.** Saltwick Hold to sheet 03. Drift Road, Blackpine Wood, Frostgate Mill, the Barrows (prefab rooms) and the Gnawing Hall. The glacier backdrop and wound to sheet 09 (AD calls it "the cheapest hero shot").
 - **Icons and UI.** Icons for every base in the sheet 07 style. A themed UI to replace the fallback font (M1B results risk 4). Rarity colour stays the only saturated hue (AD).
@@ -110,7 +110,7 @@ Each stage has a plain definition and a gate. The gate passes only when every li
 4. Fill an inventory and check the icons read at grid size.
 5. Run the bench: PASS on the owner's PC with the final art.
 
-**Cut order:** full modular armour (§12 already leaves it out) → Barrow room variety (fewer prefabs) → elite Hollowed separate from trash (tint the trash model) → the glacier close-up. **Never cut:** the hero, the 5 families, both bosses, readability.
+**Cut order:** full modular armour (§12 already leaves it out) → Barrow room variety (fewer prefabs) → elite Leeched separate from trash (tint the trash model) → the glacier close-up. **Never cut:** the hero, the 5 families, both bosses, readability.
 
 ---
 
@@ -195,7 +195,7 @@ One phase per region, in §2's order. **Each region is built to the vertical sli
 - **Tiers II and III across all four regions** with §2's real level bands. This replaces M5's temporary table (§8). Tier resistance penalties 0 / −30 / −60 (§4.1; #23).
 - **Items to the full plan:** Raider and Rimeforged bases (33 tiered, §6), affixes to 60+, Cinders 11–30 up to Dawn, Bright gems in use, more Forgings, sets and uniques. **Smithed items** (#24; §6 says "after M5").
 - **The Bore to depth 12** (monster level 69–80), all 8 modifiers, depth bosses (§8).
-- **Sun-shards** from Tier III act bosses, joined in the Hearth-Pot to open **Mother Rime's heart-chamber** (level 72, AD sheet 08). That means a pinnacle boss design.
+- **Sun-shards** from Tier III act bosses, joined in the Hearth-Pot to open **the sun's heart-chamber** (level 72, AD sheet 08). That means a pinnacle boss design. **Open (story, 2026-12-02):** the signed-off spine (`docs/story/STORY_SPINE.md`) replaces Mother Rime with the Widow of Varrow (Chapter I's villain, then the hero's ally), puts the Sun-shards in the Hearth-Pot at the end of Chapter II, and ends the story in the heart-chamber; who or what the pinnacle fight is, and where it goes, is not decided.
 - The XP curve to 70 checked against §4.1's 140–180 h, and the Dawn target (about 100–270 h, §6), **by bot and statistics test**. No human can play this to check it.
 
 **Owner decisions:** the pinnacle boss's concept. Whether 140–180 h to cap is still right (§4.1). Smithed recipes.
@@ -203,7 +203,7 @@ One phase per region, in §2's order. **Each region is built to the vertical sli
 **Owner checks on gamepad (about 3 h, using debug heroes)**
 1. A debug level-60 hero in Tier III: is it visibly harder, and does the resistance penalty show (the M5 check, extended)?
 2. A depth-8+ Bore run with 3 modifiers.
-3. Join four Sun-shards and fight Mother Rime: every move, every tell.
+3. Join four Sun-shards and fight the pinnacle boss (to be decided, see above): every move, every tell.
 4. 30 minutes of the §8 farming session. Does it feel like the table says?
 
 **Cut order:** Bore depth bosses beyond 4 → Smithed items (to after launch) → Cinders 26–30 (Dawn stays) → extra Forgings. **Never cut:** Tiers II and III, the heart-chamber, the Dawn chase.

@@ -67,7 +67,7 @@ var alive := true
 var god := false                     ## bench: hits are computed and shown but do not lower life
 var life := 76.0
 var warmth := 61.0
-var still_time := 0.0                ## s without moving (the Hollowed lunge at a target standing still)
+var still_time := 0.0                ## s without moving (the Leeched lunge at a target standing still)
 var lock_target: Enemy
 var dodge_charges := 2
 var dodges := 0

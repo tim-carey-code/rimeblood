@@ -1,3 +1,6 @@
+> **Story superseded (2026-12-02):** the Rimeblood pitch's world and evil below (Mother Rime, the stolen sun) are replaced
+> by the owner's signed-off spine, `docs/story/STORY_SPINE.md`. Kept as the record of the pitch.
+
 # New ARPG: three one-page pitches
 
 **DRAFT for owner choice.** Writer, 2026-11-28. Inputs: `OWNER_BRIEF.md` and `research/ARPG_SYSTEMS_BRIEF.md` (cited below as "brief §n"). All names are made-up working names. None has been checked against existing games or trademarks yet.

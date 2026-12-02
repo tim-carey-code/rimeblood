@@ -66,7 +66,7 @@ const PROPS := [
 	["nature/stone_tallA", -1.2, -34.0, 0.0, 1.6, Vector3(1.0, 1.4, 1.0)],
 ]
 
-## Packs of the Hollowed on the road (20 in all): [name, x, z, count, level, radius].
+## Packs of the Leeched on the road (20 in all): [name, x, z, count, level, radius].
 const PACKS := [
 	["Pack1", 0.5, -19.0, 5, 1, 2.6],
 	["Pack2", -0.5, -31.0, 5, 1, 2.6],

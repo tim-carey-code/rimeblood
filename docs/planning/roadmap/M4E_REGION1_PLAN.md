@@ -181,7 +181,7 @@ These are the rules every proposal in §3 follows. Each is meant to be checked b
 11. **The palette rule holds (AD).** About 80% cold blue-grey. Warm orange only for fire: lanterns, windows, the great fires, one
     cellar. One red accent.
     - Ground textures enter the game greyscale, low in contrast and tinted by the shader, so they can't break the palette.
-    - **No cyan in the world.** The Hollowed's eyes own cyan `#5fe1ff` (Plan §9). Ice gets pale white-blue or deep blue, never
+    - **No cyan in the world.** The Leeched's eyes own cyan `#5fe1ff` (Plan §9). Ice gets pale white-blue or deep blue, never
       cyan, never glowing.
     - **Red stays for blood and the wound.** The Hollow Pine's core (§3.3) is the one exception. It is dim, small and off the
       fighting ground, and it is checked in the art review.
@@ -260,7 +260,7 @@ fog: "the villages that died, keep them in any version"); **sheet 13** (the stor
 
 ### 3.3 Blackpine Wood: two ways through, and the Hollow Pine ([map](m4e-maps/blackpine_wood.png))
 Concept anchors: **sheet 03**'s left side (dense, snow-laden black pines); **sheet 13** (the frozen storm); **sheet 08**'s red vein
-motif (the Hollow Pine's core); **sheet 02**'s Hollowed (the villagers in ice).
+motif (the Hollow Pine's core); **sheet 02**'s Leeched (the villagers in ice).
 
 | Part | What (PROPOSED) | Trash (of 250) |
 |---|---|---|
@@ -344,7 +344,7 @@ the gate.
 
 | Moves into M4e | Stays in M7 |
 |---|---|
-| Region 1's **layouts** (M7 assumed them done) | Monsters to the sheets: trash Hollowed (05), elite Hollowed (02), hound, Rime-Caller, Barrow-Kin, Rimelice, reduced Skarrow |
+| Region 1's **layouts** (M7 assumed them done) | Monsters to the sheets: trash Leeched (05), elite Leeched (02), hound, Rime-Caller, Barrow-Kin, Rimelice, reduced Skarrow |
 | **Ground and material textures** for Saltwick, Drift Road, Blackpine and the mill | The hero (sheet 13 is now the appearance target) and gear trims |
 | **Landmarks** and region props, at placeholder-plus quality | Final finish of every place, the Barrows and the Gnawing Hall |
 | Saltwick's coast props and lanterns (partly sheet 03) | Icons for every base, the town portal's art (backlog) |

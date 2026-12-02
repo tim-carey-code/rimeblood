@@ -323,7 +323,7 @@ func _red_thaw(strip: Strip) -> void:
 	var want := HOL.life_at(6, "normal") * 0.3
 	check(sk.cast("red_thaw"), "it casts on the corpse (%s)" % sk.last_fail)
 	check(near(sk.last_thaw_damage, want, 0.01) and near(inside.max_health - inside.health, want, 0.05),
-		"it bursts for 30%% of the corpse's life (a level 6 Hollowed: %.2f, dealt %.2f)" % [want, inside.max_health - inside.health])
+		"it bursts for 30%% of the corpse's life (a level 6 Leeched: %.2f, dealt %.2f)" % [want, inside.max_health - inside.health])
 	check(outside.health == outside.max_health and sk.last_hits == 1, "within 4 m only")
 	check(strip.crowd.corpses.count() == 0, "the corpse is used up")
 	hero.state.ranks["red_thaw"] = 6

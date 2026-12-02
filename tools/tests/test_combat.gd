@@ -66,7 +66,7 @@ func run() -> void:
 		await cast("basic_attack", 1)
 		if e.health < before:
 			hits += 1
-	check(not e.alive, "the basic attack kills a level 1 Hollowed (%d hits)" % hits)
+	check(not e.alive, "the basic attack kills a level 1 Leeched (%d hits)" % hits)
 	check(hero.warmth > 10.0 + hits * 0.5, "the basic attack returns Warmth on hit (%.1f)" % hero.warmth)
 	check(hits >= 5 and hits <= 12, "the basic attack (Gutting Lancet 2-5) is weaker than Leech Bolt (%d hits to kill 24 life)" % hits)
 
