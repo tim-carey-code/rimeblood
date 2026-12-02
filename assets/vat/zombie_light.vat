@@ -1,0 +1,9 @@
+{
+ "model": "res://assets/characters/kenney_mini/character-zombie.glb",
+ "clips": [
+  "attack-melee-right",
+  "walk"
+ ],
+ "fps": 30.0,
+ "model_sha256": "f13105173ed2e10abbb83e9935f015cfae8ca0caa125e6444992e9d866ee6b68"
+}

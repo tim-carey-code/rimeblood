@@ -127,12 +127,21 @@ func _hero_model() -> void:
 	var mask := root.find_children("Mask", "MeshInstance3D", true, false)
 	check(mask.size() == 1, "the mask is one mesh")
 	var mats := _surface_materials(root)
-	check(mats.get("Mask", []) == ["mask", "mask_eye", "mask_crack"] and mats.get("Hood", []) == ["hood_outer", "hood_inner"],
-		"the mask has its porcelain, eye and crack materials; the hood its outer and inner")
-	var eye: StandardMaterial3D = (mask[0] as MeshInstance3D).mesh.surface_get_material(1)
-	check(eye and not eye.emission_enabled, "the mask's eyes do not glow (ART_DIRECTION: red depth, never glowing)")
-	var porcelain: StandardMaterial3D = (mask[0] as MeshInstance3D).mesh.surface_get_material(0)
-	check(porcelain.albedo_color.get_luminance() > 0.6, "the mask is the pale thing (luminance %.2f)" % porcelain.albedo_color.get_luminance())
+	check(mats.get("Mask", []) == ["mask", "mask_coal"] and mats.get("Hood", []) == ["hood_outer", "hood_inner"],
+		"the mask has its textured metal and its coal; the hood its outer and inner")
+	var mm := (mask[0] as MeshInstance3D).mesh
+	var metal: StandardMaterial3D = mm.surface_get_material(0)
+	check(metal and metal.albedo_texture != null and not metal.emission_enabled,
+		"the mask (the owner's Meshy model) carries its own texture and no glow of its own (the lenses are dark in it)")
+	var tris := 0
+	for k in mm.get_surface_count():
+		tris += (mm.surface_get_array_index_len(k) if mm.surface_get_array_index_len(k) > 0 else mm.surface_get_array_len(k)) / 3
+	check(tris > 3000 and tris < 8000, "the mask is cut to its budget (%d triangles)" % tris)
+	# sheet 13's beak: the mask reaches well forward of the face (the silhouette that reads from above)
+	var box := mm.get_aabb()
+	check(box.size.z > 0.22, "the beak stands out from the face (the mask is %.2f m deep)" % box.size.z)
+	var coal := mm.surface_get_material(1) as StandardMaterial3D
+	check(coal and coal.emission_enabled, "the breathing-coal in the beak carries its glow")
 	root.queue_free()
 	await frames(1)
 

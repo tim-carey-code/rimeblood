@@ -1,0 +1,31 @@
+{
+ "hollow_meshy": {
+  "bones": 28,
+  "budget": 6000,
+  "clips": [
+   "idle",
+   "walk",
+   "run",
+   "shamble",
+   "attack",
+   "slash",
+   "death",
+   "feast"
+  ],
+  "ground_speed": {
+   "run": 2.635,
+   "shamble": 0.498,
+   "walk": 1.412
+  },
+  "height_m": 1.66,
+  "source": "hollow_rigged.glb",
+  "source_sha256": "13fb04de3b8a3587a0046dd58c1cfe8d2ae524d2fc07cfc568814a00c384dbe7",
+  "source_tris": 22484,
+  "texture": {
+   "embedded": true,
+   "px": 1024
+  },
+  "tris": 5999,
+  "vertices": 3170
+ }
+}

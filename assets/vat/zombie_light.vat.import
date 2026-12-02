@@ -1,0 +1,14 @@
+[remap]
+
+importer="rimeblood.vat"
+type="Resource"
+uid="uid://dmlfwjcnu5j5s"
+path="res://.godot/imported/zombie_light.vat-26b0c84bd0ed6dab7037c352d703b7b2.res"
+
+[deps]
+
+source_file="res://assets/vat/zombie_light.vat"
+dest_files=["res://.godot/imported/zombie_light.vat-26b0c84bd0ed6dab7037c352d703b7b2.res"]
+
+[params]
+

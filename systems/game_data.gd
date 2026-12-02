@@ -91,5 +91,30 @@ static func zone_ids() -> Array:
 ## An enemy family's data (data/enemies/<family>.tres), loaded once.
 static func enemy_def(family: String) -> EnemyDef:
 	if not _defs.has(family):
-		_defs[family] = load("res://data/enemies/%s.tres" % family)
+		_defs[family] = load("res://data/enemies/%s.tres" % family_swaps().get(family, family))
 	return _defs[family]
+
+static var _swaps: Variant = null
+
+## C0's test flag: `-- swap=hollowed:hollowed_meshy` (the `tools/play.sh creature` start) puts another family's body and
+## clips where a family spawns, for the whole run, without touching the zone data. Several swaps: one arg each.
+static func family_swaps() -> Dictionary:
+	if _swaps == null:
+		_swaps = parse_swaps(OS.get_cmdline_user_args())
+	return _swaps
+
+static func parse_swaps(args: PackedStringArray) -> Dictionary:
+	var out := {}
+	for a in args:
+		if a.begins_with("swap=") and a.count(":") == 1:
+			var p := a.trim_prefix("swap=").split(":")
+			if ResourceLoader.exists("res://data/enemies/%s.tres" % p[1]):
+				out[p[0]] = p[1]
+			else:
+				push_warning("GameData: no enemy family %s to swap in for %s" % [p[1], p[0]])
+	return out
+
+## Tests: set the swaps (and forget the loaded families, so the next enemy_def() sees them).
+static func set_swaps(swaps: Dictionary) -> void:
+	_swaps = swaps
+	_defs.clear()

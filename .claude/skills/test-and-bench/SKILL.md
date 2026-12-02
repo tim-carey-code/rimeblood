@@ -25,7 +25,7 @@ and each test has a watchdog.
 
 ## Test scenes
 Each runs headless (`godot --headless --audio-driver Dummy --fixed-fps 60 --path . res://tools/tests/<name>.tscn`):
-- `tools/tests/test_movement.tscn`: input map (the Diablo IV layout, R3 lock, B cancels, no WASD), stick movement, click-and-hold movement, right-stick and mouse facing, click-to-move round a wall
+- `tools/tests/test_movement.tscn`: input map (the Diablo IV layout, R3 lock, B cancels, no WASD), stick movement, click-and-hold movement, right-stick and mouse facing, click-to-move round a wall, the close view (V / L3: eases in, hero centred, menus own the button, the wheel)
 - `tools/tests/test_navmesh.tscn`: no navmesh islands on or inside obstacles, every polygon reachable, spawns reachable, clicks on obstacles stop on the near side
 - `tools/tests/test_enemies.tscn`: enemies spawn on the navmesh, reach the player, the area burst removes them
 - `tools/tests/test_crowd_modes.tscn`: every crowd preset switches at run time and does what it claims
@@ -136,6 +136,11 @@ Each runs headless (`godot --headless --audio-driver Dummy --fixed-fps 60 --path
 - `tools/tests/test_act1.tscn` (M4f, about 30 s): Act 1's seven quests from a new hero to Skarrow's Table through the
   world's own hooks (the panel, the pot, the shop, sockets, a pick-up, the sledges, a waypoint, a portal, the mill, the
   floors, the Kept Thane, Skarrow; foes fall at once), each paid once, no start chest
+- `tools/tests/test_creature.tscn` (C0): the owner's Meshy Hollowed as a game creature (one skinned body inside the 6,000
+  triangle budget, under the far tier's 16,384 vertices, Meshy's Mixamo-named rig, every clip moving it, the trimmed
+  attack, the in-place shamble), its EnemyDef on the Hollowed's numbers, every far-tier descriptor current and imported
+  with each family's walk and attack clips (nothing baked committed), the `swap=` flag, and four of them fighting on the
+  strip in the Crowd's loop (strikes, deaths, corpses, the far tier)
 - `tools/tests/test_art.tscn` (M3): the pipeline's hero and hound as Godot imports them against `assets/art/manifest.json`, sockets, every clip moving the skeleton, the 3 weapons and the helm on and off through the inventory, tints on their slots only, the icons, the hound viewer's keys and the chain lash
 
 
@@ -157,6 +162,13 @@ godot --headless --audio-driver Dummy --path . res://tools/bench/spike_probe.tsc
 tools/bench/run_m4a_bench.sh --tune=hostile_leash_m:40 --out=bench_m4a_leash40   # OWNER ONLY: an A/B run with Tuning values set (printed with the results)
 # perf: draw calls per zone need a renderer: tools/bench/zone_draws.tscn and tools/capture/perf_look.tscn (ab=1, a same-run look A/B) on the virtual display below
 ```
+C0: `gpu_bench.tscn` takes `enemy=a,b,...` (families from `data/enemies/`, run in turn at each count and preset so an
+A/B shares the GPU's clocks) and `repeat=N`, and prints `gpu frame` (the GPU from the frame's start, so with the skinning
+pass) beside `gpu ms` (the viewport only). Agents run it on the RTX 2070 on a virtual display with `out=c0_*` (never the
+owner's file): `env -u WAYLAND_DISPLAY VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/nvidia_icd.json xvfb-run -a -s "-screen 0
+1920x1080x24" godot --display-driver x11 --audio-driver Dummy --resolution 1920x1080 --path . res://tools/bench/gpu_bench.tscn
+-- enemy=skeleton_minion,hollowed_meshy out=c0_gpu_ab`. On Xvfb the GPU idles between frames (P5, about 1 GHz), so read
+its times as an A/B, not as the owner's numbers.
 Presets: `a` AnimationPlayer per enemy, `a_tree` AnimationTree per enemy, `b` = a + LOD (**the game's
 default**), `c` = b + VAT far tier (in reserve), `c_only` = a + VAT, `off` no animation. Agents never run
 `run_gpu_bench.sh` on the owner's desktop; to check its logic use `--headless --quick`, or a virtual display
@@ -178,12 +190,14 @@ env -u WAYLAND_DISPLAY VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json \
 `tools/capture/capture_strip.tscn` (M1a), `tools/capture/capture_m1b.tscn` (loot, inventory, slots) and
 `tools/capture/capture_feel.tscn` (a bolt in flight, an impact with the wisp; add `--fixed-fps 60`) take the same
 arguments; `tools/capture/capture_m2.tscn` takes the M2 owner's five screenshots (`shots=` to pick);
+`tools/capture/capture_zoom.tscn` the close view (normal, halfway and close, in Saltwick and on Drift Road; 1920x1080),
 `tools/capture/capture_m4a.tscn` M4a's (each zone, the edge, the waypoint menu, the stash, the map, a cellar),
 `tools/capture/capture_m4c.tscn` M4c's (the Barrow Door, each floor, the hall, each of Skarrow's tells, a burning corpse),
 `tools/capture/capture_ui.tscn` the UI overhaul's menu screens (run it at 1920x1080), `tools/capture/capture_notice_dot.tscn`
 the notice dot (the pulsing ember on tabs with unspent points: stills, look variants, one pulse's frames; 1920x1080), `tools/capture/capture_m3.tscn` M3's
-(the hero at night bare and in gear, the inventory's icons, a frame per hound clip), `tools/capture/capture_m4f.tscn` M4f's (the ember rune over Brannoc,
-both maps' quest marker, the Journal's pages and 150% text), `tools/capture/capture_town.tscn` M4e's
+(the hero at night bare and in gear, the inventory's icons, a frame per hound clip; `shots=face` the mask up close,
+two frames half a breath apart), `tools/capture/capture_m4f.tscn` M4f's (the ember rune over Brannoc, both maps' quest
+marker, the Journal's pages and 150% text), `tools/capture/capture_town.tscn` M4e's
 town dressing (the Meshy props in Saltwick, on Drift Road and in the mill, cold and relit; `shots=` to pick, `probe` lists
 what stands between the camera and the hero). Software rendering is fine for
 looking, useless for GPU numbers. Pass `out=` under `~/.cache/rimeblood-agents/scratch/`; the UI pass's shots and slot
@@ -192,4 +206,4 @@ templates (`capture_ui.gd`, `tools/export_ui_slots.gd`) go under `~/.local/share
 ## Practice starts (`tools/play.sh`)
 `tools/play.sh` is the owner's launcher: it opens a window, so agents never run it. Its header lists each start (the
 strip, `square`, `gear`, `hound`, `road`, `world`, `mill`, `hound_fight`, `barrows`, `skarrow_fight`, `whiteout`,
-`ui`); `test_barrows`, `test_whiteout` and `test_ui_check` cover the starts headless.
+`ui`, `creature`); `test_barrows`, `test_whiteout`, `test_ui_check` and `test_creature` (its swap) cover the starts headless.

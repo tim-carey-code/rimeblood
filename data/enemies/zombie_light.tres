@@ -11,4 +11,4 @@ model_scale = 2.3
 walk_anim = &"walk"
 walk_anim_speed = 1.0
 attack_anim = &"attack-melee-right"
-vat_path = "res://assets/vat/zombie_light_vat.res"
+vat_path = "res://assets/vat/zombie_light.vat"

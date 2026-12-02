@@ -25,4 +25,4 @@ attack_range = 0.9
 speed = 5.0
 radius = 0.25
 xp_mult = 0.25
-vat_path = "res://assets/vat/skeleton_minion_vat.res"
+vat_path = "res://assets/vat/skeleton_minion.vat"

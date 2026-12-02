@@ -40,10 +40,12 @@ var _pending := {}                    ## a clicked target to walk to: {"kind", "
 var _loot_choice := {}                ## the drop D-right chose among several in reach (A takes it), or {}
 var _clock := 0.0
 var hero_is_new := false             ## M4f: this run started a new hero (not loaded from a save)
-var _hollowed: EnemyDef = preload("res://data/enemies/hollowed.tres")
+var _hollowed: EnemyDef = preload("res://data/enemies/hollowed.tres")   ## C0: `-- swap=hollowed:...` swaps it in _ready
 var _hound: EnemyDef = preload("res://data/enemies/frostjaw_hound.tres")
 
 func _ready() -> void:
+	if GameData.family_swaps().has("hollowed"):
+		_hollowed = load("res://data/enemies/%s.tres" % GameData.family_swaps().hollowed)
 	fire = get_node_or_null("Fire")
 	spawns = get_node_or_null("Spawns")          # M4a's world has none: its zones hold the packs
 	nav_region = get_node_or_null("NavRegion")

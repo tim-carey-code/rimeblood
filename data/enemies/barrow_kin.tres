@@ -28,4 +28,4 @@ xp_mult = 1.5
 front_block = 0.5
 front_arc_deg = 120.0
 shield_bone = &"handslot.l"
-vat_path = "res://assets/vat/skeleton_minion_vat.res"
+vat_path = "res://assets/vat/skeleton_minion.vat"

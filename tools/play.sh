@@ -27,6 +27,9 @@
 #                                  #   stat and skill points unspent, 5000 gold and a kit for every menu pad check (S1-S7: the
 #                                  #   Balefire lancet, Magic and Rare rings, the staff with a vessel worn, Banked Fire, a Worn
 #                                  #   knife, a unique, 3 Smoor, Tinder, a Frozen block); never saved (docs/PLAYTEST.md)
+#   tools/play.sh creature         # C0: the M1 strip with the Hollowed in Tim's Meshy body (hollow_rigged.glb, cleaned to
+#                                  #   6,000 triangles, Meshy's own rig and clips); never saved. Any start takes the same swap:
+#                                  #   `tools/play.sh road -- swap=hollowed:hollowed_meshy` (docs/C0_RESULTS.md)
 # Extra arguments go to Godot, e.g. `tools/play.sh -- save=off` to play without touching your save.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -62,6 +65,10 @@ case "${1:-}" in
 		set -- -- "${extra[@]}" ;;
 	hound_fight) scene=(res://scenes/main/world.tscn); shift
 		extra=(hound_fight save=off)
+		if [ "${1:-}" = "--" ]; then shift; extra+=("$@"); fi
+		set -- -- "${extra[@]}" ;;
+	creature) shift
+		extra=(swap=hollowed:hollowed_meshy save=off)
 		if [ "${1:-}" = "--" ]; then shift; extra+=("$@"); fi
 		set -- -- "${extra[@]}" ;;
 esac

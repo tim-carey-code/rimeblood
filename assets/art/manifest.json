@@ -30,6 +30,53 @@
   }
  },
  "glb": {
+  "creatures/hollow_meshy.glb": {
+   "animations": {
+    "attack": 1.2,
+    "death": 1.967,
+    "feast": 5.967,
+    "idle": 2.967,
+    "run": 0.6,
+    "shamble": 2.967,
+    "slash": 3.167,
+    "walk": 1
+   },
+   "joints": [
+    "mixamorig:Hips",
+    "mixamorig:LeftUpLeg",
+    "mixamorig:LeftLeg",
+    "mixamorig:LeftFoot",
+    "mixamorig:LeftToeBase",
+    "mixamorig:LeftToe_End",
+    "mixamorig:RightUpLeg",
+    "mixamorig:RightLeg",
+    "mixamorig:RightFoot",
+    "mixamorig:RightToeBase",
+    "mixamorig:RightToe_End",
+    "mixamorig:Spine",
+    "mixamorig:Spine1",
+    "mixamorig:Spine2",
+    "mixamorig:LeftShoulder",
+    "mixamorig:LeftArm",
+    "mixamorig:LeftForeArm",
+    "mixamorig:LeftHand",
+    "mixamorig:LeftHandMiddle4",
+    "mixamorig:Neck",
+    "mixamorig:Head",
+    "headfront",
+    "mixamorig:HeadTop_End",
+    "mixamorig:RightShoulder",
+    "mixamorig:RightArm",
+    "mixamorig:RightForeArm",
+    "mixamorig:RightHand",
+    "mixamorig:RightHandMiddle4"
+   ],
+   "meshes": {
+    "hollow_meshy": [
+     "hollow_body"
+    ]
+   }
+  },
   "gear/gutting_lancet.glb": {
    "animations": {},
    "joints": [],
@@ -192,8 +239,7 @@
     ],
     "Mask": [
      "mask",
-     "mask_eye",
-     "mask_crack"
+     "mask_coal"
     ]
    }
   },

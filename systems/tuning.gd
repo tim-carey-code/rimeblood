@@ -12,6 +12,14 @@ var camera_follow_speed := 10.0    ## higher = tighter follow; 0 = locked to the
 var camera_zoom_min := 11.0        ## mouse wheel zoom range (m); the plan's 16 m is the default
 var camera_zoom_max := 22.0
 var camera_zoom_step := 1.5
+# The close view (the zoom_toggle action: V, or L3 on the pad): a smooth push in on the hero, Diablo IV style. The
+# framing numbers sit here so a change to the hero's size only needs these (the normal view aims at his feet).
+var camera_close_distance := 6.5   ## metres from the aim point along the view ray in the close view
+var camera_close_pitch_deg := 40.0 ## a lower angle up close, so the hero is seen more from the side
+var camera_close_fov := 45.0
+var camera_aim_height := 0.0       ## the normal view aims this high above the hero's feet (m)
+var camera_close_aim_height := 1.0 ## the close view aims at the hero's chest, so he stays centred (m)
+var camera_zoom_time := 0.35       ## seconds for the push in or out (eased; real time, hit-stop doesn't slow it)
 var occluder_fade := true          ## level blocks between the camera and the hero turn see-through
 
 # --- Player movement ---
@@ -115,9 +123,13 @@ var hero_warm_range := 3.0
 var hero_rim_energy := 2.2         ## §9: a cold rim light behind the hero (screen-up of it)
 var hero_rim_range := 4.5
 var hero_rim_color := Color(0.62, 0.8, 1.0)
-## M3: the mask's porcelain gives off a faint cold light of its own so the pale oval stays the brightest thing on the
-## hero under any light, at the game camera's height (ART_DIRECTION "Leechwright, masked"). The eye holes never glow.
-var hero_mask_glow := 0.45
+## M3: the mask gives off a faint cold light of its own so it stays readable inside the dark hood under any light, at the
+## game camera's height. Sheet 13's beaked mask: the light is tinted by the metal's own colour (Player.mask_material).
+## The lenses never glow.
+var hero_mask_glow := 2.5
+## The breathing-coal in the beak (STORY_BIBLE "The mask"): its glow at the top of a breath, and seconds per breath.
+var hero_coal_glow := 2.5
+var hero_coal_breath := 3.6
 ## M4a owner playtest: a faint cold rim on the pines' needles (emission at grazing angles), so they read as trees at
 ## night, not dark blobs. 0 turns it off.
 var pine_rim := 0.35
@@ -128,7 +140,6 @@ var rarity_letters := true            ## S10 (D6): the rarity letter in an item 
 var glyph_set := "xbox"               ## S10: button glyphs "xbox" or "playstation" (Options; keyboard keys follow the last device)
 var compare_start_off := false        ## UI overhaul D2: the inventory's compare toggle is remembered; on = always start off (Options)
 var ai_icons := true                  ## inventory icons: the AI set (true) or M3's pipeline renders (false); Options
-var hero_mask_ai := false             ## the AI face texture on the mask (off: M3's plain porcelain read better at 40 px; see M4A_RESULTS)
 var hero_cloth_ai := true             ## the AI wool as a low-contrast detail on the mantle
 var hero_mask_glow_color := Color(0.86, 0.9, 1.0)
 var eye_color := Color(0.373, 0.882, 1.0)   ## #5fe1ff: the Leeched's glowing eyes (§9)
