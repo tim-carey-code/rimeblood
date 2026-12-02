@@ -147,3 +147,4 @@ godot --headless --audio-driver Dummy --path . -s res://tools/bake_vat.gd      #
   NPCs, items, loot and the Hearth-Pot.
 - `.claude/skills/input-and-ui/SKILL.md`: the input layout and bindings, testing pad input, the menu frame and its
   screens.
+- Studio roles, approvals and review gates: `docs/studio/STUDIO.md` (roles in `docs/studio/roles/`; procedures in the `review-gate`, `results-doc` and `playtest-triage` skills).
