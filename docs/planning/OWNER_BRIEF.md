@@ -106,4 +106,7 @@ Owner: "all good to the 9 questions, it's basically D2 but better which is what 
 - **The Widow of Varrow must read clearly.** The owner could not tell if she was a villain or a victim. The spine now
   says: Chapter I's villain, right about the danger and wrong about the cure, an ally by the end. **He chose that**
   on a decision card ("Villain first, ally at the end") over a pure villain or a pure victim.
+- **The story spine is signed off** (`docs/story/STORY_SPINE.md`): "yes the spine is good to sign off and the story
+  bible can be built on it." It is now the story's canon backbone. `GAME_PLAN.md` §2 and `AGENTS.md` still describe the
+  old story and names until they are updated.
 

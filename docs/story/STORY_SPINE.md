@@ -1,8 +1,8 @@
 # Rimeblood: the story spine
 
-**For Tim's sign-off.** One page. Once signed, this is the backbone the story bible and every line of dialogue are
-written from, and it changes only by his word. The working-out is in `CLAUDE_PITCH_V2.md`. Tim approved its direction on
-2026-12-02 (`docs/planning/OWNER_BRIEF.md`).
+**SIGNED OFF by Tim, 2026-12-02:** "the spine is good to sign off and the story bible can be built on it."
+One page. This is the backbone the story bible and every line of dialogue are written from, and it changes only by his
+word. The working-out is in `CLAUDE_PITCH_V2.md`; his decisions are in `docs/planning/OWNER_BRIEF.md`.
 
 ## The story in one line
 Every town in the Skarn keeps one fire that never goes out, and nobody asks where it came from: nine winters ago they
