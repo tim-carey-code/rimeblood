@@ -31,6 +31,8 @@ Tim (CEO, owner): final say on design, story, art, numbers, plans and every merg
 | QA Lead | [qa-lead.md](roles/qa-lead.md) | Tests, flaky tests, review gates and playtest triage. |
 | Producer | [producer.md](roles/producer.md) | Milestones, roadmap, briefs, results docs and the owner's decision log. |
 
+Ten roles is the size Tim chose (owner, 2026-12-02: "not too much, not too little").
+
 Merged on purpose: sound direction sits with the Art Director and the sound pipeline with the Technical Artist (no
 audio role yet); UI and input code sit with the Gameplay Engineer, with UX judged by the Game Director; saves sit with
 the Engine & Performance Engineer. Split a role out only when its work keeps colliding with the rest of the hat.

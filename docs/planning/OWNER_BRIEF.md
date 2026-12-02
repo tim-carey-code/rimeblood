@@ -74,3 +74,7 @@ Owner: "all good to the 9 questions, it's basically D2 but better which is what 
 - **ChatGPT approved** for images (owner, 2026-12-01): the Meshy props' source images were made with ChatGPT.
 - **The Meshy props are textured by default** (owner's art review, 2026-12-01): the cleaned base-colour texture, not the
   flat K1 palette.
+
+## Decisions on 2026-12-02 (the studio)
+- **Ten studio roles** (`docs/studio/STUDIO.md`): "10 roles is probably right ... perfect for a small team. Not too much
+  not too little." Whether agents may change placeholder `Tuning` numbers on their own is still open.
