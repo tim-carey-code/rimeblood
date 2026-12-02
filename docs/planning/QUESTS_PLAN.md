@@ -1,5 +1,10 @@
 # Rimeblood: quests, the journal and recipe discovery
 
+**ON HOLD until the story bible (owner, 2026-12-02):** "I really think the story bible needs to be fleshed out and
+planned deeply before any more quests and game content acts, etc are planned." No more quest or act planning happens
+here until the story bible is written. Decisions Q1–Q9 stay approved; Q10–Q13 and the story questions (§10) stay open
+until then.
+
 **Owner-reviewed 2026-12-01.** Writer. The owner read the plan and approved decisions Q1–Q9 (§10) as recommended
 (owner, 2026-12-01: "questions 1-9 I agree with the recommendations"; "im on board with the document"). The story
 questions in §10 are still open: the owner writes them. Planning only: no code, data or save changes come with this doc.
