@@ -155,7 +155,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		debug_drop("unique")
 	elif event.is_action_pressed("debug_drop_cinders"):
 		debug_drop("cinders")
+	elif event.is_action_pressed("zoom_toggle") and not player.input_locked:
+		rig.toggle_close()
 	elif event.is_action_pressed("zoom_in") or event.is_action_pressed("zoom_out"):
+		if rig.close:
+			if event.is_action_pressed("zoom_out"):
+				rig.set_close(false)   # the wheel works on the normal view: wheel out first eases back out to it
+			return
 		var step := -Tuning.camera_zoom_step if event.is_action_pressed("zoom_in") else Tuning.camera_zoom_step
 		Tuning.camera_distance = clampf(Tuning.camera_distance + step, Tuning.camera_zoom_min, Tuning.camera_zoom_max)
 		rig.apply_tuning()

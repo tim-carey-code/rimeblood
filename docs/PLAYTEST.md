@@ -2,6 +2,27 @@
 
 Each milestone ends with something for the owner to run. Newest first.
 
+## The Meshy hero: your whole Leechwright, and his glows (about 10 minutes)
+
+`tools/play.sh glows`: the fire square with a fresh, never-saved hero, your Meshy model at 2.25 m. He wears a **Set**
+coat, mittens, boots and belt (the green glow trim); his backpack holds a **Unique** of each piece (the gold trim, test
+pieces named "Glow Test", since no armour Unique drops yet) and the coat as **Magic** (blue dye) and **Rare** (red dye).
+
+1. **By eye at the game camera**, then with **V** (the close view): the hood, the pale beak, the coal on the beak, the
+   run, the attacks, a death. Does he read at night?
+2. **The glows:** swap each piece in the inventory (right click) and watch it change on him: Set green, Unique gold,
+   Magic and Rare as dyes over his texture. Take a piece off to see his own colours.
+3. **Questions:** are the tints strong enough over his dark texture (`HeroTints.textured_material`)? Helmets are not
+   drawn on him (his hood is part of the model): keep it that way? `tools/play.sh gear` still gives the M3 kit.
+
+## The close view: a Diablo IV style camera zoom (about 5 minutes)
+
+Press **V** (keyboard) or **L3** (pad) to push the camera in on the hero, and again to pull back. It eases in over about
+a third of a second, drops to a lower angle and aims at the hero's chest so he stays in the middle of the screen. The
+mouse wheel still sets the normal view's distance; wheeling out while close eases back out first. Walk and fight in it
+in Saltwick and Blackpine Wood. Is 6.5 m close enough, is the lower angle right, and is the speed right? The numbers are
+`camera_close_*` and `camera_zoom_time` in `systems/tuning.gd`.
+
 ## C0: your Meshy Hollowed in the game (about 5 minutes)
 
 `tools/play.sh creature`: the M1 strip with every Hollowed in your rigged Meshy body (`hollow_rigged.glb`, cleaned to
@@ -685,6 +706,7 @@ mouse button.
 | Target lock (ours; Diablo IV has none) | **R3** (again to release; flick the right stick to switch) | Middle mouse |
 | Rest at the fire | A next to it | Left-click the fire, or F next to it |
 | Zoom | | Mouse wheel (11-22 m; 16 m is the plan's camera) |
+| Close view (in and out) | L3 | V |
 | Menu: character, skills, options | Start (LB / RB switch tabs, A presses, B closes) | Esc; C character, K skills |
 | Debug | Back: crowd mode | F2 crowd mode, F3 fps overlay, F4 minion spike (16 Thralls), F6 damage numbers |
 

@@ -4,6 +4,8 @@
 #   tools/play.sh                  # the M1 strip (the main scene)
 #   tools/play.sh square           # M2's look test: Saltwick's fire square at night (your hero, read-only)
 #   tools/play.sh gear             # M3: the square with a fresh, unsaved hero and the M3 gear in his backpack
+#   tools/play.sh glows            # the Meshy hero's tints and glows: a fresh, unsaved hero in Set armour (green trim),
+#                                  #   a Unique of each piece (gold trim) and a Magic and a Rare coat in his backpack
 #   tools/play.sh hound            # M3: the Sledge-Hound clip viewer (keys 1-8, d-pad or arrows, A / Enter replays)
 #   tools/play.sh road             # M4a: the road out (Saltwick Hold, Drift Road, Blackpine Wood) in its own save slot
 #                                  #   (user://saves/m4a/; your M1-M3 hero is not touched). `tools/play.sh road -- fresh`
@@ -37,6 +39,7 @@ scene=()
 case "${1:-}" in
 	square) scene=(res://scenes/main/square.tscn); shift ;;
 	gear) scene=(res://scenes/main/square.tscn); shift; set -- "$@" -- gear ;;
+	glows) scene=(res://scenes/main/square.tscn); shift; set -- "$@" -- glows ;;
 	hound) scene=(res://scenes/viewer/hound_viewer.tscn); shift ;;
 	road) scene=(res://scenes/main/world.tscn); shift
 		extra=(save_path=user://saves/m4a/character.json)

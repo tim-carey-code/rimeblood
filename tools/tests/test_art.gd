@@ -186,7 +186,7 @@ func _hero_in_game() -> void:
 	var st := hero.state
 	var gv := hero.gear_view
 	var sk := gv.skeleton()
-	check(sk != null and sk.find_bone("socket_hand_r") >= 0 and hero.model_scale == 1.0, "the square's hero is the pipeline's Leechwright (the owner's Meshy hero, scale 1)")
+	check(sk != null and sk.find_bone("socket_hand_r") >= 0 and hero.model_scale == 1.0, "the square's hero is the pipeline's Leechwright (the owner's Meshy hero, 2.25 m at scale 1: ART_DIRECTION \"Scale\")")
 	var strip: Strip = load("res://scenes/main/strip.tscn").instantiate()
 	var arena: Node = load("res://scenes/main/arena.tscn").instantiate()
 	check((strip.get_node("Player") as Player).model_scene.resource_path == HERO and (arena.get_node("Player") as Player).model_scene.resource_path == HERO,
@@ -319,6 +319,18 @@ func _hero_in_game() -> void:
 			if ((n as VisualInstance3D).layers & NightLook.HERO_LAYER) == 0:
 				print("  not on the hero layer: ", hero.get_path_to(n))
 	check(on_layer and gv.main_node != null, "every mesh of the hero and his gear is on the hero-only light layer (M2's hero lights)")
+	# the glow check's kit (tools/play.sh glows): Set armour worn, a Unique of each piece and a Magic and a Rare coat packed
+	GearKit.apply(st, "glows")
+	await frames(2)
+	var glowing := true
+	for slot: String in ["body", "gloves", "boots", "belt"]:
+		for s: Array in gv.surfaces(HeroTints.material_slot(slot)):
+			var m := (s[0] as MeshInstance3D).get_surface_override_material(s[1]) as StandardMaterial3D
+			glowing = glowing and m != null and m.albedo_texture != null and m.emission_enabled and m.emission.is_equal_approx(HeroTints.trim("set")[0])
+	var packed := st.backpack.items().map(func(it: Item) -> String: return "%s:%s" % [it.id, it.quality])
+	var named := st.backpack.items().all(func(it: Item) -> bool: return it.quality != "unique" or it.display_name() == GameData.text("unique_glow_test"))
+	check(glowing and st.equipment.size() == 5 and packed.size() == 6 and packed.has("quilted_coat:unique") and packed.has("rope_belt:unique") and named,
+		"the glow kit: Set coat, mittens, boots and belt worn, each with the green trim over the texture; Uniques and a Magic and a Rare coat packed (%s)" % ", ".join(packed))
 	sq.queue_free()
 	await frames(2)
 

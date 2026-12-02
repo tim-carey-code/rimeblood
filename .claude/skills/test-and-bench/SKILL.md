@@ -25,7 +25,7 @@ and each test has a watchdog.
 
 ## Test scenes
 Each runs headless (`godot --headless --audio-driver Dummy --fixed-fps 60 --path . res://tools/tests/<name>.tscn`):
-- `tools/tests/test_movement.tscn`: input map (the Diablo IV layout, R3 lock, B cancels, no WASD), stick movement, click-and-hold movement, right-stick and mouse facing, click-to-move round a wall
+- `tools/tests/test_movement.tscn`: input map (the Diablo IV layout, R3 lock, B cancels, no WASD), stick movement, click-and-hold movement, right-stick and mouse facing, click-to-move round a wall, the close view (V / L3: eases in, hero centred, menus own the button, the wheel)
 - `tools/tests/test_navmesh.tscn`: no navmesh islands on or inside obstacles, every polygon reachable, spawns reachable, clicks on obstacles stop on the near side
 - `tools/tests/test_enemies.tscn`: enemies spawn on the navmesh, reach the player, the area burst removes them
 - `tools/tests/test_crowd_modes.tscn`: every crowd preset switches at run time and does what it claims
@@ -171,6 +171,7 @@ env -u WAYLAND_DISPLAY VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json \
 `tools/capture/capture_strip.tscn` (M1a), `tools/capture/capture_m1b.tscn` (loot, inventory, slots) and
 `tools/capture/capture_feel.tscn` (a bolt in flight, an impact with the wisp; add `--fixed-fps 60`) take the same
 arguments; `tools/capture/capture_m2.tscn` takes the M2 owner's five screenshots (`shots=` to pick);
+`tools/capture/capture_zoom.tscn` the close view (normal, halfway and close, in Saltwick and on Drift Road; 1920x1080),
 `tools/capture/capture_m4a.tscn` M4a's (each zone, the edge, the waypoint menu, the stash, the map, a cellar),
 `tools/capture/capture_m4c.tscn` M4c's (the Barrow Door, each floor, the hall, each of Skarrow's tells, a burning corpse),
 `tools/capture/capture_ui.tscn` the UI overhaul's menu screens (run it at 1920x1080), `tools/capture/capture_notice_dot.tscn`
@@ -178,11 +179,12 @@ the notice dot (the pulsing ember on tabs with unspent points: stills, look vari
 (the hero at night bare and in gear, the inventory's icons, a frame per hound clip; `shots=face` the mask up close,
 two frames half a breath apart), `tools/capture/capture_town.tscn` M4e's
 town dressing (the Meshy props in Saltwick, on Drift Road and in the mill, cold and relit; `shots=` to pick, `probe` lists
-what stands between the camera and the hero). Software rendering is fine for
+what stands between the camera and the hero), `tools/capture/capture_scale.tscn` the scale pass (the hero beside the
+townsfolk and among the common monsters; ART_DIRECTION "Scale"). Software rendering is fine for
 looking, useless for GPU numbers. Pass `out=` under `~/.cache/rimeblood-agents/scratch/`; the UI pass's shots and slot
 templates (`capture_ui.gd`, `tools/export_ui_slots.gd`) go under `~/.local/share/rimeblood-agents/ui-overhaul/`.
 
 ## Practice starts (`tools/play.sh`)
 `tools/play.sh` is the owner's launcher: it opens a window, so agents never run it. Its header lists each start (the
-strip, `square`, `gear`, `hound`, `road`, `world`, `mill`, `hound_fight`, `barrows`, `skarrow_fight`, `whiteout`,
+strip, `square`, `gear`, `glows`, `hound`, `road`, `world`, `mill`, `hound_fight`, `barrows`, `skarrow_fight`, `whiteout`,
 `ui`, `creature`); `test_barrows`, `test_whiteout`, `test_ui_check` and `test_creature` (its swap) cover the starts headless.

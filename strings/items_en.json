@@ -27,6 +27,7 @@
 	"gem_amber": "Amber", "gem_rimequartz": "Rimequartz", "gem_garnet": "Garnet", "gem_jet": "Jet",
 	"grade_rough": "Rough", "grade_cut": "Cut", "grade_bright": "Bright",
 	"unique_the_last_wick": "The Last Wick",
+	"unique_glow_test": "Glow Test",
 	"forging_banked_fire": "Banked Fire",
 	"item_tinder": "Tinder",
 	"item_gold": "%d Gold",

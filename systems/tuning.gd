@@ -12,11 +12,20 @@ var camera_follow_speed := 10.0    ## higher = tighter follow; 0 = locked to the
 var camera_zoom_min := 11.0        ## mouse wheel zoom range (m); the plan's 16 m is the default
 var camera_zoom_max := 22.0
 var camera_zoom_step := 1.5
+# The close view (the zoom_toggle action: V, or L3 on the pad): a smooth push in on the hero, Diablo IV style. The
+# framing numbers sit here so a change to the hero's size only needs these (the normal view aims at his feet).
+var camera_close_distance := 6.5   ## metres from the aim point along the view ray in the close view
+var camera_close_pitch_deg := 40.0 ## a lower angle up close, so the hero is seen more from the side
+var camera_close_fov := 45.0
+var camera_aim_height := 0.0       ## the normal view aims this high above the hero's feet (m)
+var camera_close_aim_height := 1.0 ## the close view aims at the hero's chest, so he stays centred (m)
+var camera_zoom_time := 0.35       ## seconds for the push in or out (eased; real time, hit-stop doesn't slow it)
 var occluder_fade := true          ## level blocks between the camera and the hero turn see-through
 
 # --- Player movement ---
 var player_speed := 6.5            ## m/s
 var player_turn_speed := 14.0      ## rad/s
+var npc_model_scale := 2.1         ## the stand-in townsfolk (Kenney mini, 0.78 m) at 1.63 m, a head under the hero (ART_DIRECTION "Scale")
 var stick_deadzone := 0.2
 var click_arrive_distance := 0.35  ## m: click-move stops this close to the clicked point
 var crowd_wade_slow := 0.7         ## speed factor while pushing through 3+ enemies (the crowd never fully blocks)
