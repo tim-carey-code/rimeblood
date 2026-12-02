@@ -305,7 +305,7 @@ func _shatter(at: Vector3, damage: float) -> void:
 func _on_hero_died() -> void:
 	deaths += 1
 	crowd.calm_all()
-	var lost := player.state.apply_death_penalty(Tuning.death_gold_loss, float(Tuning.death_xp_loss_by_tier[Tuning.world_tier]))
+	var lost := player.state.apply_death_penalty(Tuning.death_gold_loss, death_xp_loss())
 	if hud:
 		hud.show_message(GameData.text("msg_died") % int(lost.gold), Tuning.respawn_delay + 1.0)
 	await get_tree().create_timer(Tuning.respawn_delay, false).timeout
@@ -317,6 +317,15 @@ func respawn_hero() -> void:
 
 func respawn_point() -> Vector3:
 	return Vector3.ZERO
+
+## The share of the next level's XP a death costs: by the chapter of the zone you die in (§4.1; none in Chapter I).
+func death_xp_loss() -> float:
+	var by: Array = Tuning.death_xp_loss_by_chapter
+	return float(by[clampi(death_chapter() - 1, 0, by.size() - 1)])
+
+## The chapter the hero is in for the death penalty: the strip is Chapter I; the Overworld uses the current zone's.
+func death_chapter() -> int:
+	return 1
 
 ## The world's interactable near the hero (the strip's fire). Overridden.
 func can_interact(_hero: Player) -> bool:

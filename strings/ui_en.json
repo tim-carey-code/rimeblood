@@ -100,7 +100,6 @@
 	"msg_bought_back": "Bought back %s",
 	"char_level": "level %d",
 	"char_xp": "XP %d / %d to the next level",
-	"char_tier": "World tier %d",
 	"char_unspent": "Unspent points: %d",
 	"char_survival": "Survival",
 	"char_warmth_regen": "Regains 2% a second",
