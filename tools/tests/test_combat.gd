@@ -330,7 +330,7 @@ func run() -> void:
 	for k in 14:
 		pack.append(spawn(Vector3(randf_range(-1.5, 1.5), 0, -9 + randf_range(-1.5, 1.5)), 1, "normal", true))
 	hero.god = true
-	await frames(240)
+	await frames(480)                 # the Leeched shamble at 1.6 m/s: about 8 s to close 9 m and pack round him
 	var min_d := INF
 	for a in pack:
 		for b in pack:

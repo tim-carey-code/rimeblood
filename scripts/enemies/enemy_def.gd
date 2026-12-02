@@ -25,6 +25,11 @@ extends Resource
 @export var attack_range := 0.0
 @export var speed := 0.0
 @export var lunge_speed := 0.0            ## > 0: lunges at targets standing still (the Leeched)
+## How a family notices and turns (owner 2026-12-02: the Leeched shamble like Diablo II's zombies: slow, short-sighted
+## and late to react). 0 = the Tuning default / no delay.
+@export var sight := 0.0                  ## m: wakes when the hero comes this close (0 = Tuning.aggro_radius)
+@export var wake_delay := Vector2.ZERO    ## s: once woken (seen, called by its pack or hit) it stands this long (random in the range) before it moves
+@export var turn_rate := 10.0             ## how fast the body turns to where it walks (higher = snappier)
 @export var radius := 0.0
 @export var xp_mult := 1.0
 ## M4a casters (the Rime-Callers): a shard thrown from range after the tell, and ice shields for allies.
@@ -54,6 +59,9 @@ func get_health() -> float:
 
 func get_speed() -> float:
 	return speed if speed > 0.0 else Tuning.enemy_speed
+
+func get_sight() -> float:
+	return sight if sight > 0.0 else Tuning.aggro_radius
 
 func get_radius() -> float:
 	return radius if radius > 0.0 else Tuning.enemy_radius

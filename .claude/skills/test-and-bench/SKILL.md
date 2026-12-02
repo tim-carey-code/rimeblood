@@ -122,6 +122,9 @@ Each runs headless (`godot --headless --audio-driver Dummy --fixed-fps 60 --path
   attack, the in-place shamble), its EnemyDef on the Hollowed's numbers, every far-tier descriptor current and imported
   with each family's walk and attack clips (nothing baked committed), the `swap=` flag, and four of them fighting on the
   strip in the Crowd's loop (strikes, deaths, corpses, the far tier)
+- `tools/tests/test_leeched.tscn`: the Leeched shamble like zombies (owner 2026-12-02): slow next to the hero, a lurch
+  not a sprint, short sight (`EnemyDef.sight`), late to react once woken (`wake_delay`, each body its own draw), the
+  walk clip timed so the feet match the ground speed on both bodies (the minion stand-in and the Meshy shamble)
 - `tools/tests/test_art.tscn` (M3): the pipeline's hero and hound as Godot imports them against `assets/art/manifest.json`, sockets, every clip moving the skeleton, the 3 weapons and the helm on and off through the inventory, tints on their slots only, the icons, the hound viewer's keys and the chain lash
 
 
