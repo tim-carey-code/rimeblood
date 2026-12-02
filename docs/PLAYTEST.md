@@ -10,6 +10,19 @@ mouse wheel still sets the normal view's distance; wheeling out while close ease
 in Saltwick and Blackpine Wood. Is 6.5 m close enough, is the lower angle right, and is the speed right? The numbers are
 `camera_close_*` and `camera_zoom_time` in `systems/tuning.gd`.
 
+## C0: your Meshy Hollowed in the game (about 5 minutes)
+
+`tools/play.sh creature`: the M1 strip with every Hollowed in your rigged Meshy body (`hollow_rigged.glb`, cleaned to
+6,000 triangles, Meshy's own rig and clips; never saved). It is a cost test, not a final look: the creature may not fit
+the story. The same swap works on any start: `tools/play.sh road -- swap=hollowed:hollowed_meshy`.
+
+1. **By eye** (your sign-off for any monster, PIPELINE.md §2): the idle, the run, the claw (one swipe trimmed out of
+   Meshy's 4 s flurry), the death and the corpse. Does it read at the game camera, at night, beside the hero?
+2. **Far away**: walk back from a pack. Past 12 m the Hollowed switch to the far tier (baked at import now, nothing in
+   git); they should still run and swing, not slide.
+3. **Questions:** keep Meshy's run as their walk, or the slower `walk` or `shamble` clips? Is 6,000 triangles enough
+   detail? How many Meshy credits did the image, rig and animations cost you (C0_RESULTS.md asks)?
+
 ## M4e S9: the whole run, and the bench (about 90 minutes plus 15)
 
 The road with every M4e layout (S2, S4, S6, S7, S8), still in grey placeholder dressing.
@@ -379,8 +392,8 @@ block between the "copy" lines back.
 
 **Your AI images are in** (a separate commit): the painted icons in the inventory (Options -> "Painted item icons" to
 compare with the rendered set), two ward banners in Saltwick (one by the fire), and the wool as a faint detail on the
-mantle. The textured mask is built but **off**: it read worse than the plain one at the game camera (see
-[M4A_RESULTS.md](M4A_RESULTS.md)); to see it, set `hero_mask_ai = true` in `systems/tuning.gd`.
+mantle. (The textured porcelain mask that was here, off by default, is retired: the hero now wears sheet 13's beaked
+mask, 2026-12-02.)
 
 ### Please re-check after the playtest fixes (2026-11-29)
 
@@ -408,7 +421,7 @@ mantle. The textured mask is built but **off**: it read worse than the plain one
 ## M3: the art route trial (about 20 minutes)
 
 The Leechwright is a real character now: a CC0 body and rig with hands (Quaternius), dressed by a script as the
-masked Leechwright (dark hood, the old cracked porcelain mask (the target is now sheet 13's beaked mask, not yet built), ragged mantle, long coat, the bone saw on his back), with 9
+masked Leechwright (dark hood, sheet 13's beaked mechanical mask with round dark lenses and a coal breathing in the beak, ragged mantle, long coat, the bone saw on his back), with 9
 clips retargeted from a CC0 animation library. Weapons sit in his fist, the helm on his head, and armour tints his coat,
 gloves, boots and belt. The Sledge-Hound has its first clips and a code-driven chain lash. Everything comes out of one
 scripted Blender pipeline, at $0. What was built and checked: [M3_RESULTS.md](M3_RESULTS.md).

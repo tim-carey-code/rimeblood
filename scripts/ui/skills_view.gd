@@ -296,7 +296,7 @@ func _draw_tree(ti: int, t: Dictionary, st: CharacterState) -> void:
 		var b := GameData.text("skills_unspent") % st.skill_points
 		var bw := UiSkin.text_width(b, UiSkin.fs(16)) + 36
 		var br := Rect2(Vector2(TREES.end.x - bw - 10, TREES.position.y - 6 + 4), Vector2(bw, 30))
-		draw_circle(br.position + Vector2(14, 15), 9.0, UiSkin.RED)
+		UiSkin.draw_notice_dot(self, br.position + Vector2(14, 15))
 		_t(br.position + Vector2(30, 21), b, UiSkin.HEAD, 16)
 	# Gate labels down the tree's left edge.
 	for row in 6:

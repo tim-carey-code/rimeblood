@@ -1,37 +1,37 @@
 extends SceneTree
 ## (Untyped on purpose: in a -s script, classes that use the Tuning autoload must be loaded at run time.)
-## Bakes the far-tier vertex animation (walk and attack clips) for every enemy type in data/enemies/ into
-## its EnemyDef.vat_path. Re-run after changing a model or its animations:
+## C0: the far tier's vertex animation is generated at import, not stored in git (docs/C0_RESULTS.md). This writes the
+## small descriptors the importer (addons/vat_import/) bakes: one assets/vat/<name>.vat per EnemyDef.vat_path, listing
+## the model, every walk and attack clip of the families that share it, the bake rate (Tuning.vat_fps) and the model's
+## sha256 (so a changed model changes its descriptor, and Godot reimports it). Re-run after changing a model, its clips
+## or a family's vat_path, then import:
 ##   godot --headless --audio-driver Dummy --path . -s res://tools/bake_vat.gd
+##   godot --headless --audio-driver Dummy --path . --import
+## With `-- check` it writes nothing and exits 1 if a descriptor is missing or stale (test_vat runs the same check).
 
 const DEFS_DIR := "res://data/enemies/"
 
 func _initialize() -> void:
-	_bake_all.call_deferred()
+	_run.call_deferred()
 
-func _bake_all() -> void:
-	var failed := 0
-	for f in DirAccess.get_files_at(DEFS_DIR):
-		if not f.ends_with(".tres"):
+func _run() -> void:
+	var check := "check" in OS.get_cmdline_user_args()
+	var fps: float = root.get_node("Tuning").get("vat_fps")   # autoload names do not resolve in -s scripts
+	var want: Dictionary = load("res://tools/vat_descriptors.gd").wanted(DEFS_DIR, fps)
+	var bad := 0
+	for path: String in want:
+		var text: String = JSON.stringify(want[path], " ", false) + "\n"
+		var have := FileAccess.get_file_as_string(path) if FileAccess.file_exists(path) else ""
+		if have == text:
+			print("bake_vat: %s is current (%s)" % [path, ", ".join(want[path].clips)])
 			continue
-		var def: Resource = load(DEFS_DIR + f)
-		if def.vat_path == "":
+		if check:
+			print("bake_vat: %s is %s" % [path, "stale" if have != "" else "missing"])
+			bad += 1
 			continue
-		var model: Node3D = def.model_scene.instantiate()
-		root.add_child(model)
-		var t0 := Time.get_ticks_msec()
-		var anims: Array[StringName] = [def.walk_anim, def.attack_anim]
-		var fps: float = root.get_node("Tuning").get("vat_fps")   # autoload names do not resolve in -s scripts
-		var data: Resource = load("res://systems/crowd/vat_baker.gd").bake(model, anims, fps, def.model_scene.resource_path)
-		model.queue_free()
-		if data == null:
-			push_error("bake_vat: %s has no skinned mesh or animations" % def.id)
-			failed += 1
-			continue
-		DirAccess.make_dir_recursive_absolute(def.vat_path.get_base_dir())
-		var err := ResourceSaver.save(data, def.vat_path, ResourceSaver.FLAG_COMPRESS)
-		print("bake_vat: %s -> %s: %d vertices x %d frames, clips %s, %d ms (%s)" % [def.id, def.vat_path,
-				data.vertex_count, data.pos_tex.get_height(), data.clips, Time.get_ticks_msec() - t0, error_string(err)])
-		if err != OK:
-			failed += 1
-	quit(1 if failed else 0)
+		DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+		var f := FileAccess.open(path, FileAccess.WRITE)
+		f.store_string(text)
+		f.close()
+		print("bake_vat: wrote %s (%s); now run --import" % [path, ", ".join(want[path].clips)])
+	quit(1 if bad else 0)

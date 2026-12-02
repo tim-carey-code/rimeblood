@@ -5,7 +5,8 @@ extends Node
 ##   env -u WAYLAND_DISPLAY VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json \
 ##     xvfb-run -a -s "-screen 0 1920x1080x24" godot --display-driver x11 --audio-driver Dummy --resolution 1920x1080 \
 ##     --fixed-fps 60 --path . res://tools/capture/capture_m3.tscn -- out=<absolute dir outside the repo> [shots=square,gear]
-## Shots: square, gear, inventory, hound.
+## Shots: square, gear, inventory, hound; face (the bare hero with the camera pulled in to 5 m, two frames a breath
+## apart: the mask up close and the coal in its beak; not in the default set).
 
 const L := preload("res://scripts/world/square_layout.gd")
 const ALL := ["square", "gear", "inventory", "hound"]
@@ -84,6 +85,26 @@ func _square() -> void:
 	await _pose_hero()
 	await _shot("m3_1_square_night_bare")
 	await _shot("m3_1b_square_night_bare_crop", _hero_crop())
+
+func _face() -> void:
+	await _make_square()
+	var st := square.player.state
+	st.equipment.erase("body")
+	st.gear_changed()
+	await _pose_hero()
+	Tuning.camera_distance = 5.0
+	square.rig.apply_tuning()
+	square.rig.snap()
+	await _wait(20)
+	var cam := get_viewport().get_camera_3d()
+	var p := cam.unproject_position(square.player.global_position + Vector3(0, 1.4, 0))
+	var vs := Vector2i(get_viewport().get_visible_rect().size)
+	var crop := Rect2i(clampi(int(p.x) - 270, 0, vs.x - 540), clampi(int(p.y) - 270, 0, vs.y - 540), 540, 540)
+	await _shot("m3_4_face_close", crop)
+	await _wait(int(Tuning.hero_coal_breath * 30.0))       # half a breath later at 60 fps
+	await _shot("m3_4b_face_close_half_breath", crop)
+	Tuning.camera_distance = 16.0
+	square.rig.apply_tuning()
 
 func _gear() -> void:
 	await _make_square()

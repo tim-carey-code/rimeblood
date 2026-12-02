@@ -90,6 +90,21 @@ def main():
             check(o["tris"] < o["budget"], "Meshy prop %s: %d triangles, inside its %s budget of %d" % (pid, o["tris"], o["kind"], o["budget"]))
             for f in (pid + ".glb", o["texture"]["file"]):
                 check(os.path.exists(os.path.join(old_dir, "props", "ai", f)), "Meshy prop %s: %s is committed" % (pid, f))
+    # C0's Meshy creatures (build_creature.py): the same triangles, vertices, bones, clips and walk speeds, inside the
+    # monster budget (docs/C0_RESULTS.md: 6,000 triangles for a trash monster).
+    cr_rel = os.path.join("creatures", "manifest.json")
+    if os.path.exists(os.path.join(old_dir, cr_rel)):
+        oc = json.load(open(os.path.join(old_dir, cr_rel)))
+        nc_path = os.path.join(new_dir, cr_rel)
+        nc = json.load(open(nc_path)) if os.path.exists(nc_path) else {}
+        check(sorted(nc) == sorted(oc), "the rebuild wrote every Meshy creature (%s)" % ", ".join(sorted(oc)))
+        for cid, o in sorted(oc.items()):
+            n = nc.get(cid, {})
+            keys = ("source_sha256", "tris", "vertices", "bones", "clips", "texture", "ground_speed")
+            check(all(n.get(k) == o[k] for k in keys), "Meshy creature %s: the same %d triangles, %d bones and clips (%s)" % (
+                cid, o["tris"], o["bones"], ", ".join(o["clips"])))
+            check(o["tris"] <= o["budget"], "Meshy creature %s: %d triangles, inside its budget of %d" % (cid, o["tris"], o["budget"]))
+            check(os.path.exists(os.path.join(old_dir, "creatures", cid + ".glb")), "Meshy creature %s: its glb is committed" % cid)
     print("compare_manifest: %d failed" % fails)
     sys.exit(fails)
 

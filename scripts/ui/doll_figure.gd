@@ -1,7 +1,7 @@
 class_name DollFigure
 extends SubViewport
 ## The figure behind the paper doll's slots (UI_STYLE_SHEET "Paper doll slots"): the masked Leechwright, rendered live
-## from the hero's own model (assets/art/hero/leechwright.glb, dressed like the Player does: the porcelain mask and the
+## from the hero's own model (assets/art/hero/leechwright.glb, dressed like the Player does: the beaked mask and the
 ## near-black inner hood) in its idle clip, on a transparent background. The inventory draws this viewport's texture
 ## dimmed behind the slots, so it is backdrop only, never a slot and never covering one. A PNG at
 ## assets/ui/doll_figure.png replaces the render (InventoryView checks it first); with no model (headless runs,
@@ -83,11 +83,9 @@ func _dress() -> void:
 		if mi.mesh == null:
 			continue
 		for i in mi.mesh.get_surface_count():
-			var m := mi.mesh.surface_get_material(i)
-			if m and m.resource_name == "hood_inner":
-				mi.set_surface_override_material(i, Player.hood_inner_material())
-			elif m and m.resource_name == "mask" and m is StandardMaterial3D:
-				mi.set_surface_override_material(i, Player.mask_material(m as StandardMaterial3D))
+			var o := Player.hero_override(mi.mesh.surface_get_material(i))
+			if o:
+				mi.set_surface_override_material(i, o)
 
 func _bounds() -> AABB:
 	var box := AABB()
