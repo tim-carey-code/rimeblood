@@ -1,6 +1,8 @@
 # Rimeblood: new tier, new content
 
-**DRAFT for the owner's review, 2026-12-01.** Writer. Nothing here is approved. Every count, size, name and date is
+**DRAFT for the owner's review, 2026-12-01.** Writer. **On hold** until PR #16 (the studio roles) merges; then this
+roadmap is reviewed through those roles before the remaining decisions. **D1 is owner-approved (2026-12-02): tiers become
+chapters.** Nothing else here is approved. Every count, size, name and date is
 **PROPOSED**, a **Guess** or an **Estimate**. Planning only: no code, data or save changes come with this doc, and
 `GAME_PLAN.md` is left as it is until the owner approves the plan change in §1.
 
@@ -29,7 +31,7 @@ at size or time, not a promise. **Owner writes**: story and lore. Every region, 
   tier opens **new regions** with new zones, new families, new bosses and new mechanics. Old foes come back stronger only
   where the story puts them there. Nothing forces a player through the same campaign twice.
 - **This is a plan change** (§1): `GAME_PLAN.md` §2 and §8 run the same four regions three times at higher levels (Dusk,
-  Long Night, Black Rime). Until the owner approves, that text stands; §1 lists every line the change touches.
+  Long Night, Black Rime). **The owner approved the change on 2026-12-02**; GAME_PLAN.md is updated later, and §1 lists every line it touches.
 - **What Shipped today:** 2 bosses, Region 1 (trimmed), 5 hostile families, **1 unique, 0 sets, 1 Forging, 20 affixes,
   13 bases**. Thinner than even the plan's first playable (8 uniques, 2 sets). §2 has the table.
 - **Three sizes (§4).** Acts are spread over the three tiers; Tier II opens when the Tier I acts are done.
@@ -51,7 +53,10 @@ at size or time, not a promise. **Owner writes**: story and lore. Every region, 
 
 ---
 
-## 1. The plan change: tiers become chapters (needs the owner's approval)
+## 1. The plan change: tiers become chapters (owner-approved, 2026-12-02)
+
+**Decided (owner, 2026-12-02):** "yeah i think tiers become chapters" (D1). `GAME_PLAN.md` is not changed yet; the
+lines below are what a later plan update will touch.
 
 **Today (Plan, §2 and §8):** four regions, each with three level bands (Tier I Dusk, Tier II Long Night, Tier III Black
 Rime). You play all four regions in Dusk to level 40, then the same four again in the Long Night at 38–62, then again in
@@ -461,7 +466,7 @@ An audio direction page can wait for the sound pass (A1). Pillars stay in `GAME_
 
 | # | Question | Recommendation | Needed by |
 |---|---|---|---|
-| **D1** | **Tiers become chapters** with their own regions; nothing replays (§1)? | **Yes** (your rule) | Now |
+| **D1** | **Tiers become chapters** with their own regions; nothing replays (§1)? | **Decided (owner, 2026-12-02): yes** | Done |
 | **D2** | Which size: Lean, Medium or Ambitious? | **Medium**, with Chapter II at one act as the cut line | Before C1 |
 | **D3** | The story shape in §3 (Dusk ends when the last light goes out; the Long Night leaves the Skarn for the Greyfast and the Hollow Holds; Black Rime is Varrow), or your own? | **Your call**; §3 is only a starting point | S0 |
 | **D4** | In the endgame, may the Whiteout lift any earlier zone to your level as optional farming? | **Yes**: farming by choice, never a required replay | Before E1 |
