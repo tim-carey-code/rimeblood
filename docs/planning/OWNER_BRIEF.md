@@ -80,3 +80,15 @@ Owner: "all good to the 9 questions, it's basically D2 but better which is what 
   not too little."
 - **Agents may change placeholder `Tuning` numbers on their own** (said in the PR); the plan's formulas, drop rates
   and boss numbers still need the owner: "it will keep small tweaks fast and anything that shapes the game stays with me."
+
+## Decisions on 2026-12-02 (story bible, round 1)
+Tim: "all yes" to round 1 (`docs/story/STORY_BIBLE.md` §15), on the signed-off spine (`docs/story/STORY_SPINE.md`):
+1. Pitch v2's detail is the bible's working draft, changeable piece by piece.
+2. **Rimeblood** is the sun's blood, frozen: the red threads in the ice and the veins under the Skarn.
+3. The hero was half drained in the first years and learned to pull back; Tova treated them.
+4. After the dawn the sun is mended but weak: short grey days, the endgame at night and underground, towns guarding
+   ordinary fires that can die.
+5. The chapters are **the Clamp, the Coal Road and the Red Sun**, replacing Dusk, the Long Night and Black Rime; the
+   bible is written for ten acts with fold points.
+6. The Hearth-Pot is one of the quay coal-pots Brannoc made: the pot that sold the sun mends it.
+7. Free the Frozen stays, with a cost the Widow names in Act 4; Tova gives the opening relief-sledge job.

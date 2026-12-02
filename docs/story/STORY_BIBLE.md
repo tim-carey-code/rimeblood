@@ -10,8 +10,8 @@ on PR 19's branch until it merges. Earlier canon, and what it was, is in `CANON_
 
 **Labels.**
 - **LOCKED**: in the spine, or a decision Tim made in words. Changes only by his word.
-- **DRAFT (v2)**: detail from `CLAUDE_PITCH_V2.md`. Its direction is approved, its details are not yet confirmed one by
-  one. Round 1 Q1 asks to take them as the working draft.
+- **DRAFT (v2)**: detail from `CLAUDE_PITCH_V2.md`, **confirmed as the working draft** (Tim, round 1 Q1). It stands
+  until Tim changes a piece.
 - **PROPOSAL**: new here, from the Narrative Lead. Open until Tim confirms.
 - **OPEN**: a question. The round that asks it is named.
 
@@ -73,13 +73,15 @@ Each rule: what is so, and what it lets the game do.
 | **The Leeched speak** | Only their own last words, over and over | DRAFT (v2) | Barks: "Shut the door." "I'm not cold." "Is that you?" |
 | **The Red Sun** | A hungry mind grown in the wound, with veins under the whole Skarn, reaching for every hearth that holds a piece of its heart. No words of its own: it stitches sentences from the last words of the drained | LOCKED (shape); voice DRAFT (v2) | The great evil; every Leeched turning its head at once when it stirs |
 | **The Widow's ice** | A frozen thing gives the sun nothing to drink. Her Rime-Callers freeze the living, whole, to put them out of its reach | LOCKED | Rime-Callers; Free the Frozen (see §15 note); Frozen drops |
-| **Rimeblood** | The sun's blood, frozen: the red threads in the ice. It keeps whole whatever it closes over | DRAFT (v2); round 1 Q2 | The title; Frozen drops (+3 item level); the Hollow Pine's red core; the Rimebreaker's veins |
-| **The Leechwright's craft** | The Red Sun's own craft in small: drawing warmth, clotting, relighting the dead. Nine years old; the first Leechwrights were people the sun half drained who learned to pull back | LOCKED (the first part); DRAFT (the origin) | Why the mask is feared; why the last boss fights with the hero's own three tabs |
+| **Rimeblood** | The sun's blood, frozen: the red threads in the ice, the veins under the Skarn. It keeps whole whatever it closes over | LOCKED (round 1 Q2) | The title; Frozen drops (+3 item level); the Hollow Pine's red core; the Rimebreaker's veins |
+| **The Leechwright's craft** | The Red Sun's own craft in small: drawing warmth, clotting, relighting the dead. Nine years old; the first Leechwrights were people the sun half drained who learned to pull back | LOCKED (round 1 Q3) | Why the mask is feared; why the last boss fights with the hero's own three tabs |
 | **The mask** | A breathing-coal in the beak, so the thing in the ice cannot taste warm breath; dark round lenses for looking into the red (sheet 13) | DRAFT (v2) | The locked mask design |
 | **Towns at peace** | At a true hearth the drained go still: it is the one place they remember | DRAFT (v2) | `Player.in_town`; no fighting in town |
 | **Resting refills the roads** | The fire calls them: blood creeps toward its heart | DRAFT (v2) | The area reset |
 | **The Whiteout** | Where her ice comes down on its reach; the map's storm clock is the Skarn reading a pulse | DRAFT (v2) | The roaming storm |
 | **The Bore** | A drill into the vein under Saltwick; in Chapter III the way in | DRAFT (v2) | The Bore's plot; Chapter III |
+| **The Hearth-Pot** | One of the iron coal-pots that carried pieces of the sun to the ships. Brannoc made it and hands it to the hero. The pot that sold the sun is the pot that mends it | LOCKED (round 1 Q6) | The finale's Forging; quest 1 |
+| **After the dawn** | The sun is mended but weak: short grey days. The Leeched are fewer and slower without the Red Sun. Towns light ordinary fires that can die, and guard them | LOCKED (round 1 Q4) | The endgame plays at night and underground; towns stay safe in play |
 | **Forgings** | The craft of setting coals in order: what made the Skarn greedy, and what mends the sun | LOCKED (the last act is a Forging) | Forgings; the finale in the Hearth-Pot |
 
 ## 4. History and timeline
@@ -97,6 +99,20 @@ drink; the Widow banked it; nine years; the Red Sun grows.
 | Years 1 to 9 | The first Leeched. The first Leechwrights (half-drained, pulling back; Tova treats them). Rime-Callers freezing villages. The villages on the skyline die (sheet 09). The Ashfell's hearths stripped and the coals sold | DRAFT (v2); dates OPEN, round 2 |
 | Year 9, the game | Something in the wound is waking. The Leeched are hauling the dead north faster | LOCKED (waking) |
 | After the ending | Every town fire goes out; a gold sky over Saltwick; the hero walks the night, cold | LOCKED |
+
+**Dated middle years (PROPOSAL, round 2 Q1):**
+
+| Year | What |
+|---|---|
+| 0, midwinter | The climb; the heart comes away; the sun falls |
+| 0, spring that never came | The shares go out to the towns; the shards leave Saltwick's quay before the sea freezes |
+| 1 | The Widow banks the sun in ice. The first Leeched. Saltwick names her a thief |
+| 2 | The first half-drained who pull back. Tova treats them; **the hero is one of them** |
+| 3 | The Rime-Callers begin freezing villages whole. Free the Frozen's villagers go into the ice in year 8 |
+| 4 to 5 | The Ashfell's hearths stripped and sold by Saltwick's coal-factor (Harl Soot) |
+| 6 | The villages on the skyline die (sheet 09). The Sledge-Hound first seen on the coast road |
+| 8 | The sea freezes far enough that Saltwick's trade ends |
+| 9 | The game. The Leeched haul the dead north faster: something is waking |
 
 Every Frozen item, set and unique should sit on this timeline: Frozen drops are things the ice closed over in these nine
 years. **OPEN, round 2:** dated years for the middle rows; when Saltwick last saw a summer.
@@ -152,7 +168,9 @@ Each entry: **wants / knows / hides / arc / voice.** Lines are drafts for Tim to
 - **LOCKED:** a surgeon; masked (sheet 13), no face rig; speaks, short and dry, through the mask; survives the ending,
   cold. Name, face and pronoun open (the spine uses "they").
 - **Wants:** at first, the job (Tova's request, Act 1). Then the diagnosis. Then the operation.
-- **Knows:** the craft, and that it frightens people. **Hides:** where the craft came from (round 1 Q3).
+- **Knows:** the craft, and that it frightens people. **Hides:** where it came from: **the hero was half drained in the
+  first years and learned to pull back; Tova treated them** (LOCKED, round 1 Q3). The craft is in their own blood, which
+  is why giving it all back at the end costs what it does.
 - **Arc (LOCKED):** diagnose (Chapter I), fetch the organ (Chapter II), operate (Chapter III). At the end does the one
   thing the craft has never done: gives instead of draws, all of it, and freezes their own heart at the last instant
   so something walks out. Ends where the Widow began: cold, masked, and blamed.
@@ -214,23 +232,69 @@ By Act 3 the player can go back and catch each of them in it.
 | **II. The Coal Road** | Across the frozen sea | Who will give their fire back? | The Sun-shards are in the Hearth-Pot. The Red Sun is awake | LOCKED |
 | **III. The Red Sun** | Down the Bore, inside the veins | Can it still be mended? | The Widow holds it still, the hero cuts, the last act is a Forging, and the hero pays for it | LOCKED |
 
-**Acts:** v2 has ten (4 + 3 + 3) and folds to fewer by merging the acts it marks †. How many is open (round 1 Q5).
+**Chapter names (LOCKED, round 1 Q5):** the Clamp, the Coal Road, the Red Sun, everywhere, replacing Dusk, the Long
+Night and Black Rime. **Acts (LOCKED, round 1 Q5):** the bible is written for v2's ten acts (4 + 3 + 3), with fold
+points marked (v2's †: Acts 2, 5 and 9 can merge into their neighbours), so content scope can be cut without
+rewriting the story. Scope itself is the content roadmap's call (D2).
 
 **Act beats** (per act: the question, what the hero wants, what the enemy does, the turn, the boss's meaning, the hook
 onward). Act 1 is drafted here because it is shipped and M4f's quests wait on it; the rest come in round 2.
 
 **Act 1, Saltwick Coast (DRAFT, PROPOSAL where marked):**
 - *Question:* what is happening on the coast road?
-- *Hook:* Tova gives the hero the relief-sledge job: names of the people aboard; bring back whoever is alive (PROPOSAL,
-  folded in from the re-pitch, which Tim liked in part).
-- *Brannoc* hands over the Hearth-Pot and teaches it (LOCKED, quest decision Q3); its origin is round 1 Q6.
+- *Hook:* Tova gives the hero the relief-sledge job: names of the people aboard; bring back whoever is alive (LOCKED,
+  round 1 Q7).
+- *Brannoc* hands over the Hearth-Pot and teaches it (LOCKED, quest decision Q3): one of his quay pots (round 1 Q6).
 - *Drift Road:* wrecked sledges; the dead are gone, dragged north.
 - *Blackpine Wood:* the Callers have frozen villagers whole (Free the Frozen); a red vein glows in the Hollow Pine.
+  Freeing them is right, and costs something the Widow names in Act 4 (LOCKED, round 1 Q7).
 - *Frostgate Mill:* the Sledge-Hound hauling a sledge of corpses north. Kill it, relight the mill's fire (a piece of
   the sun, though the hero does not know it yet). Edda, her frozen sons, her ledger.
 - *Thaw Barrows and the Gnawing Hall:* Skarrow feeding on the dead the Leeched were owed.
 - *Turn:* the drag marks all lead the same way: north, toward Varrow.
 - *Hook onward:* the Falls Road to the Mirewold.
+
+**Act 2, the Mirewold (PROPOSAL, on v2's act table; fold point †):**
+- *Question:* where are the dead going?
+- *Hook:* the drag marks from Frostgate run down the Falls Road into the bog. Refugees on the road: a village roped and
+  walked north by the Leeched.
+- *The stilt town* (name open): the act's town, its fire a piece of the sun like Saltwick's. Its people blame the Widow
+  too, louder.
+- *The Callers get a voice:* the first Rime-Caller who talks instead of fights. "We keep them from it." The hero sees a
+  village half frozen by the Callers and half taken by the Leeched, the two sides fighting over it.
+- *Old Peatcrown* (mini): a barrow-lord the vein has kept whole for centuries. The first proof that the Rimeblood keeps
+  what it closes over (and why Frozen drops come out whole).
+- *The Long Drover* (act boss): the Sledge-Hound's master, walking the roped village north. Cut the ropes; the freed go
+  to the stilt town's fire.
+- *Turn:* the bog's steam vents carry red veins, and every one points north.
+- *Hook onward:* Ashfell refugees in the stilt town: their hearths were stripped years ago, "by Saltwick men".
+
+**Act 3, the Ashfell (PROPOSAL):**
+- *Question:* why were the Ashfell's fires taken?
+- *Hook:* the refugees' story; a Saltwick coal-box (Brannoc's ironwork) in a burnt farm.
+- *Beats:* farms with empty hearths and ash in the snow; families who sold their own coal for a season's grain.
+- *The Ashwife* (mini): a Hearthkeeper whose coal was taken, keeping a hearth of nothing. What the Hearthkeeper could
+  become (and, for a Hearthkeeper hero, a sister).
+- *Harl Soot* (act boss): Saltwick's coal-factor, who gathered the stripped coals for sale. He fights with Cinders:
+  every socket effect the player knows, thrown. He makes his case: the Ashfell would have died anyway; the coin fed
+  Saltwick.
+- *Turn: "We did."* His ledger matches the hand in Edda's.
+- *Back in Saltwick:* the player can catch each of the four in it: Brannoc's tongs, Hessa's steps, Edda's ledger, Tova's
+  first patients (one short scene each, optional but rewarded).
+- *Hook onward:* Hessa tells the way up Varrow: her steps are still there.
+
+**Act 4, Varrow Glacier (PROPOSAL):**
+- *Question:* what is she holding?
+- *Beats:* Hessa's steps cut into the ice; the Callers' last villages, frozen whole round the climb; the red veins
+  thickening under the ice; the clamp of ice and chain round a red heart (sheet 08), lit red.
+- *Brand the Unthawed* (mini): her doorkeeper, a man who asked to be frozen and woke anyway.
+- *The Widow of Varrow* (act boss): she fights to keep the hero off the patient. She names what Free the Frozen cost
+  (round 1 Q7): the villagers the hero thawed in Blackpine were drained within the month. Halfway, the ice cracks, the
+  Leeched pour in, and for one phase they fight back to back without a word. The clamp fails.
+- *Chapter I ends:* the wound on the skyline opens wider than it has ever been, and every Leeched, everywhere, turns its
+  head. Act card.
+- *Hook onward:* Edda's ledger names where the three Sun-shards went. The Widow's place in Chapter II is round 2 Q2.
+
 
 ## 9. Mysteries and reveals
 
@@ -240,8 +304,8 @@ onward). Act 1 is drafted here because it is shipped and M4f's quests wait on it
 | Who is the Widow? | Hessa's steps; the Callers; her few lines | Act 4 (her fight); Act 9 (the Climbers) |
 | Why does the Hollow Pine glow red? | Shipped landmark | Act 8 (its roots, from below) |
 | Why do the Leeched say those words? | Barks from Act 1 on | Act 4's head-turn; Act 10's borrowed voices |
-| Where does the Leechwright's craft come from? | Tova; the mask | Round 1 Q3 decides |
-| What is the Rimeblood? | Frozen drops' red threads; the wound | Round 1 Q2 decides |
+| Where does the Leechwright's craft come from? | Tova; the mask; the hero's own cold blood | Act 3 (Tova, caught in it) |
+| What is the Rimeblood? | Frozen drops' red threads; the wound; the Hollow Pine | Act 4 (the clamp), Act 8 (inside it) |
 
 ## 10. The ending and the endgame (LOCKED)
 
@@ -252,8 +316,9 @@ The hero climbs out of the Bore into a town of dead hearths, as cold as the Leec
 decides who to blame. **The hero survives, cold: the one person the dawn does not warm, still out there every night.
 That is why the endgame exists.**
 
-**OPEN:** what the world looks like after the dawn, and how towns work with their fires gone (round 1 Q4). Where the
-pinnacle goes, now the heart-chamber ends the story (round 2, with the Systems & Balance Designer).
+**After the dawn (LOCKED, round 1 Q4):** the sun is mended but weak. Short grey days; the endgame plays at night and
+underground (the Bore). Towns light ordinary fires that can die, and guard them; towns stay safe in play because the
+Leeched are fewer and slower without the Red Sun. **OPEN:** where the pinnacle goes (round 2 Q5).
 
 ## 11. How the story is told (LOCKED: people speak)
 
@@ -286,8 +351,10 @@ pinnacle goes, now the heart-chamber ends the story (round 2, with the Systems &
 Kept: the Skarn, Varrow, Saltwick and every Act 1 name, the Leechwright, the Hearthkeeper, the Rimebreaker, the
 Hearth-Pot, Cinders, Forgings.
 
+**Locked chapter names (round 1 Q5):** the Clamp, the Coal Road, the Red Sun.
+
 **Working (open):** the Red Sun; the coal-lords (Harl Soot, Wick, Tallow, Glede); the Chapter II and III regions; every
-new boss in §7.6; the chapter names (round 1 Q5).
+new boss in §7.6.
 
 **Retired:** Mother Rime; the Hollowed (renaming the shipped text is its own change: `AGENTS.md`, the plan and about
 ten `strings/` entries); the Herald and PR 15's act and boss proposals (to be redone on this spine); the GPT re-pitch
@@ -320,9 +387,11 @@ Not story work, but the bible must not hide it:
 
 ---
 
-## 15. Round 1 (2026-12-02): mostly confirms
+## 15. Questions
 
-Seven questions. Answer "yes", a letter, or your own words. My pick is marked ★.
+### Round 1 (2026-12-02): answered "all yes" (see the log)
+
+Seven questions; Tim took every ★.
 
 **Q1. Take pitch v2's detail as the working draft?** Everything marked DRAFT (v2) above: the Saltwick secrets, the
 class ways in, the act and boss lists, the barks, the mask's breathing-coal, Rimeblood keeping things whole. It stays
@@ -366,11 +435,54 @@ slower and blocks the quest work.
 - ★ **Tova gives the opening job:** the missing relief sledge, the names of those aboard, "bring back whoever is alive".
   One idea from the GPT re-pitch, kept because it gives Act 1 a reason. *(Yes / no.)*
 
+### Round 2 (2026-12-02): Chapter I and the loose ends
+
+Seven questions. "Yes", a letter, or your own words. ★ is my pick.
+
+**Q1. The dated timeline (§4) and Acts 2 to 4 as drafted (§8)?** ★ **Yes, as the working draft.** Both stay editable.
+The beats keep v2's bosses and add: the Callers getting a voice in Act 2, Harl Soot's ledger matching Edda's, a short
+optional scene with each Saltwick NPC after Act 3, and the Widow naming Free the Frozen's cost in Act 4.
+
+**Q2. Where is the Widow during Chapter II?** (The clamp failed; she must be alive to hold the sun in Chapter III.)
+- ★ **A. She stays at Varrow,** holding the waking sun with her own ice, alone. The wound on the skyline is her losing.
+  Chapter III opens with the hero going down to her.
+- B. She travels with the hero across the sea, a few lines per act.
+- C. She is captured by a coal-lord (Glede wants her craft) and freed in Act 7.
+
+**Q3. What do Saltwick's people think of the hero at the start?**
+- ★ **A. Fear of the mask, need of the craft.** They let the hero in because Tova vouches. Nobody else will go up the coast
+  road.
+- B. They do not know what a Leechwright is yet; the fear grows as the story spreads.
+- C. Open hostility: the hero earns the gate in quest 1.
+
+**Q4. Rename the Hollow Reeve** (the Barrows' third-floor unique; "reeve" is from the unchosen pitch).
+- ★ **A. The Kept Thane.** Ties to the Rimeblood keeping things whole, and foreshadows Chapter III's "Kept" foes.
+  Web check: nothing found.
+- B. Old Barrowfast (unchecked).
+- C. Your own.
+- (Dropped: "Mound-Keeper", too close to Path of Exile's boss "the Guardian of the Mound".)
+
+**Q5. Where does the pinnacle fight go,** now the heart-chamber ends the story?
+- ★ **A. The missing shard.** One Sun-shard never came back: sold farther than the ledgers reach. That is why the mended
+  sun is weak (round 1 Q4). The endgame hunts it, and whoever holds it is the pinnacle. Gives the endless game a goal.
+- B. What the ice kept longest: the deepest thing the Bore reaches, older than the climb.
+- C. The Red Sun's remnant: a piece of it survived the operation, down in the veins.
+
+**Q6. "Mother" as a hearth-witch's title?** The shipped uniques Mother Ninefrost and Mother Gravelid become hearth-witches
+who followed the Widow to the ice. ★ **Yes.**
+
+**Q7. The voice guide (§12)?** Plain and northern, no fantasy archaisms, Saltwick talks round things until Act 3, the
+Widow speaks in hearth-craft, the coal-lords sound reasonable, the hero says least, lore finds are one line. ★ **Yes.**
+
 ### Next rounds
-- **Round 2:** Acts 2 to 4 beats; the timeline's dates; the pinnacle's home; the voice guide; the Hollow Reeve's new
-  name; the "Mother" title.
 - **Round 3:** Chapters II and III in beats; the coal-lords' cases; the lore finds (Tim writes them); quest titles.
 - **Then:** the quest plan (PR 13) and the content roadmap (PR 15) are redone against this bible.
 
 ### Answers log
 Each round's answers go here in Tim's words, with the date, and are copied to `docs/planning/OWNER_BRIEF.md`.
+
+- **Round 1, 2026-12-02. Tim: "all yes".** Q1 pitch v2's detail is the working draft; Q2 Rimeblood is the sun's blood,
+  frozen; Q3 the hero was half drained in the first years and Tova treated them; Q4 after the dawn a weak sun, short grey
+  days, guarded ordinary fires, endgame at night and underground; Q5 the Clamp, the Coal Road, the Red Sun, and ten acts
+  with fold points; Q6 the Hearth-Pot is a quay coal-pot Brannoc made; Q7 Free the Frozen stays with a cost the Widow
+  names in Act 4, and Tova gives the opening relief-sledge job.
