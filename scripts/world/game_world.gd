@@ -162,6 +162,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			if event.is_action_pressed("zoom_out"):
 				rig.set_close(false)   # the wheel works on the normal view: wheel out first eases back out to it
 			return
+		if event.is_action_pressed("zoom_in") and Tuning.camera_distance <= Tuning.camera_zoom_min + 0.01:
+			rig.set_close(true)    # one more notch in from the nearest wheel zoom is the close view (as V / L3)
+			return
 		var step := -Tuning.camera_zoom_step if event.is_action_pressed("zoom_in") else Tuning.camera_zoom_step
 		Tuning.camera_distance = clampf(Tuning.camera_distance + step, Tuning.camera_zoom_min, Tuning.camera_zoom_max)
 		rig.apply_tuning()

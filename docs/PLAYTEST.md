@@ -6,7 +6,8 @@ Each milestone ends with something for the owner to run. Newest first.
 
 Press **V** (keyboard) or **L3** (pad) to push the camera in on the hero, and again to pull back. It eases in over about
 a third of a second, drops to a lower angle and aims at the hero's chest so he stays in the middle of the screen. The
-mouse wheel still sets the normal view's distance; wheeling out while close eases back out first. Walk and fight in it
+mouse wheel still sets the normal view's distance; one notch in past its nearest zoom (11 m) eases into the close view
+too, and wheeling out while close eases back out first. Walk and fight in it
 in Saltwick and Blackpine Wood. Is 6.5 m close enough, is the lower angle right, and is the speed right? The numbers are
 `camera_close_*` and `camera_zoom_time` in `systems/tuning.gd`.
 
@@ -693,7 +694,7 @@ mouse button.
 | Target lock (ours; Diablo IV has none) | **R3** (again to release; flick the right stick to switch) | Middle mouse |
 | Rest at the fire | A next to it | Left-click the fire, or F next to it |
 | Zoom | | Mouse wheel (11-22 m; 16 m is the plan's camera) |
-| Close view (in and out) | L3 | V |
+| Close view (in and out) | L3 | V, or wheel in past the nearest zoom |
 | Menu: character, skills, options | Start (LB / RB switch tabs, A presses, B closes) | Esc; C character, K skills |
 | Debug | Back: crowd mode | F2 crowd mode, F3 fps overlay, F4 minion spike (16 Thralls), F6 damage numbers |
 
