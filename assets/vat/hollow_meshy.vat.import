@@ -1,0 +1,14 @@
+[remap]
+
+importer="rimeblood.vat"
+type="Resource"
+uid="uid://bwyedw6lyglky"
+path="res://.godot/imported/hollow_meshy.vat-f33c7a403eb69277738ed360d200cbc8.res"
+
+[deps]
+
+source_file="res://assets/vat/hollow_meshy.vat"
+dest_files=["res://.godot/imported/hollow_meshy.vat-f33c7a403eb69277738ed360d200cbc8.res"]
+
+[params]
+

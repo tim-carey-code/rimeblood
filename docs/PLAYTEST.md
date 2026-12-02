@@ -2,6 +2,19 @@
 
 Each milestone ends with something for the owner to run. Newest first.
 
+## C0: your Meshy Hollowed in the game (about 5 minutes)
+
+`tools/play.sh creature`: the M1 strip with every Hollowed in your rigged Meshy body (`hollow_rigged.glb`, cleaned to
+6,000 triangles, Meshy's own rig and clips; never saved). It is a cost test, not a final look: the creature may not fit
+the story. The same swap works on any start: `tools/play.sh road -- swap=hollowed:hollowed_meshy`.
+
+1. **By eye** (your sign-off for any monster, PIPELINE.md §2): the idle, the run, the claw (one swipe trimmed out of
+   Meshy's 4 s flurry), the death and the corpse. Does it read at the game camera, at night, beside the hero?
+2. **Far away**: walk back from a pack. Past 12 m the Hollowed switch to the far tier (baked at import now, nothing in
+   git); they should still run and swing, not slide.
+3. **Questions:** keep Meshy's run as their walk, or the slower `walk` or `shamble` clips? Is 6,000 triangles enough
+   detail? How many Meshy credits did the image, rig and animations cost you (C0_RESULTS.md asks)?
+
 ## M4e S9: the whole run, and the bench (about 90 minutes plus 15)
 
 The road with every M4e layout (S2, S4, S6, S7, S8), still in grey placeholder dressing.

@@ -49,6 +49,11 @@ The licensing rules (CC0, CREDITS rows, the AI log) are in `AGENTS.md`; this is 
   K1 palette-slot glbs, textured by default (the graded base colour embedded; Godot extracts `<id>_albedo.png`), and
   their own `manifest.json`. The world sets them down through `scripts/world/ai_props.gd` (a layout's `ai_props`; the
   builder makes each one's collider from its manifest row, the dressing draws its glb): see the `world-and-bosses` skill.
+- Meshy creatures (C0, `docs/C0_RESULTS.md`): the owner's rigged and animated Meshy .glb, cleaned by
+  `tools/art/build_creature.py` (data: `tools/art/creatures.json`) into `assets/art/creatures/` with Meshy's own rig
+  and clips; review frames with `tools/art/render_creature.py`. Budget: a trash monster 6,000 triangles and a 1024 px
+  base colour. The first one, `hollow_meshy`, is a test monster (`data/enemies/hollowed_meshy.tres`, only in the game
+  behind `swap=hollowed:hollowed_meshy`, `tools/play.sh creature`).
 - Every AI-made file needs its `assets/AI_ASSETS.md` row and a CREDITS row marked "AI-generated" (see `AGENTS.md`).
 
 ## Sound

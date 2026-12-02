@@ -13,7 +13,7 @@ first with keyboard and mouse. Read `docs/planning/OWNER_BRIEF.md` (owner decisi
 
 Milestones so far, each with a results doc (`docs/M*_RESULTS.md`): M0 the engine spike (passed on the owner's RTX 2070,
 `docs/M0_RESULTS.md`), M1a combat feel, M1b the loot loop, M2 the look test, M3 the art route, M4a the road out, M4b the
-kit and the Mill, M4c the Barrows and Skarrow, M4d Frozen loot and the Whiteout. What to run as a player:
+kit and the Mill, M4c the Barrows and Skarrow, M4d Frozen loot and the Whiteout; C0 the creature spike (`docs/C0_RESULTS.md`: a Meshy creature end to end, the far tier baked at import). What to run as a player:
 `docs/PLAYTEST.md`.
 
 Story: the owner's signed-off spine, `docs/story/STORY_SPINE.md` (2026-12-02), and the story bible built on it in
@@ -74,7 +74,7 @@ godot --headless --audio-driver Dummy --path . -s res://tools/build_strip.gd   #
 godot --headless --audio-driver Dummy --path . -s res://tools/build_arena.gd   # the M0 arena and its navmesh
 godot --headless --audio-driver Dummy --path . -s res://tools/build_square.gd  # M2's square (colliders, navmesh)
 godot --headless --audio-driver Dummy --path . -s res://tools/build_zones.gd   # scenes/zones/ and world.tscn (import first)
-godot --headless --audio-driver Dummy --path . -s res://tools/bake_vat.gd      # the VAT far tier, after a model change
+godot --headless --audio-driver Dummy --path . -s res://tools/bake_vat.gd      # the VAT far tier's descriptors, after a model change (then --import)
 ```
 - `scenes/main/arena.tscn` comes from `tools/build_arena.gd` (layout, navmesh bake, island pruning, stable node IDs).
 - `scenes/main/square.tscn` comes from `tools/build_square.gd` and `scripts/world/square_layout.gd` (colliders and the
@@ -101,10 +101,13 @@ godot --headless --audio-driver Dummy --path . -s res://tools/bake_vat.gd      #
   layout changes. Never re-run the freeze tool. A saved town portal is snapped onto its zone's navmesh when the zone is in
   (`TownPortal.snap_spot`); a cellar portal returns to the cellar's door where the road's layout has it now.
   `test_saves_v6` (fixtures `save_v5_m4e*.json`).
-- `assets/art/` comes from `tools/art/build.sh` (see the `art-and-audio` skill).
-- `assets/vat/*.res` (far-tier vertex animation, 3.2 MB for the minion) comes from `tools/bake_vat.gd`. The bake is
-  deterministic, so an unchanged model adds nothing to history; re-bake only when a model or its clips change. Revisit
-  (Git LFS or a bake-on-import plugin) when more than about three enemy types have bakes.
+- `assets/art/` comes from `tools/art/build.sh` (see the `art-and-audio` skill); Meshy creatures from
+  `tools/art/build_creature.py` (`creatures.json`; C0).
+- The far tier's vertex animation is **not** committed (C0, `docs/C0_RESULTS.md`): `assets/vat/*.vat` are small JSON
+  descriptors (model, clips, the model's sha256) written by `tools/bake_vat.gd`, and the `vat_import` editor plugin
+  (`addons/vat_import/`, enabled in `project.godot`) bakes each one into `.godot/imported/` on `--import`; `load(vat_path)`
+  returns the VatData. Re-run `bake_vat.gd` when a model, its clips or a family's `vat_path` change (`test_creature`
+  fails on a stale descriptor). A model's Godot vertex count must stay under 16,384 (one texture column per vertex).
 
 ## Machine, silence and storage
 - All automated runs are silent: always `--audio-driver Dummy`. Never play sound through the owner's speakers.
