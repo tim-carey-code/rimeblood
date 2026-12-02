@@ -13,7 +13,7 @@ towns and boss arenas, with the right density and pace.
 ## Read first
 `AGENTS.md` (baked files, the M4e layout rules, no solid dressing on the navmesh, towns at peace),
 `docs/GAME_PLAN.md` §2, §7 (density) and §8, `docs/planning/roadmap/M4E_REGION1_PLAN.md`, the
-`world-and-bosses` skill.
+`world-and-bosses` skill, `docs/studio/PIPELINE.md` (§5).
 
 ## Outputs and handoffs
 - Layout changes with their rebuilt scenes (`tools/build_zones.gd`) and a drawn map (`tools/world/layout_map.gd`) in

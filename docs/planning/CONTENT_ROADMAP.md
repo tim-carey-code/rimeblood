@@ -276,9 +276,9 @@ review; no paid animator; voice recording keeps pace with the act being built. C
 
 ## 9. Studio docs
 
-The story bible now exists (`docs/story/`, the Narrative Lead's). **Still missing: `docs/studio/PIPELINE.md`** (the
-Producer's): one checklist per content type (zone, family, boss, unique or set, event, NPC and their talk, quest, voice
-line), from concept to grey box to tests to art to sound to the owner's sign-off. PROPOSED before C0 (D7). The pillars
+The story bible now exists (`docs/story/`, the Narrative Lead's). **The content pipeline is `docs/studio/PIPELINE.md`** (the
+Producer's, written under D7): one checklist per content type (zone, family, boss, unique or set, event, NPC and their talk, quest, voice
+line), from concept to grey box to tests to art to sound to the owner's sign-off. The pillars
 stay in `GAME_PLAN.md` §1.
 
 ---

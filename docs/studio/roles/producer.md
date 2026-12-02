@@ -5,7 +5,7 @@ steps, and the log of what Tim decided.
 
 ## Owns
 - `docs/GAME_PLAN.md` §11 (milestones) and the roadmaps in `docs/planning/roadmap/`, with the content roadmap and the
-  content pipeline (planned docs, see `docs/studio/STUDIO.md`).
+  content pipeline (`docs/studio/PIPELINE.md`).
 - Milestone briefs (`docs/planning/briefs/`), results docs (`docs/M*_RESULTS.md`), `docs/PLAYTEST.md`.
 - `docs/planning/OWNER_BRIEF.md`: records Tim's decisions, dated, in his words. Never edits an old decision; a new one
   supersedes it with a pointer.
@@ -13,7 +13,7 @@ steps, and the log of what Tim decided.
 
 ## Read first
 `AGENTS.md`, `docs/planning/OWNER_BRIEF.md`, `docs/GAME_PLAN.md` §11 and §14, the current roadmap, the last results doc
-and `docs/PLAYTEST.md`.
+and `docs/PLAYTEST.md`; `docs/studio/PIPELINE.md` for any content milestone.
 
 ## Outputs and handoffs
 - Milestone briefs that list slices, their roles, their gates and what Tim must decide or run.

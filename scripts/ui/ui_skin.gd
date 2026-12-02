@@ -19,12 +19,27 @@ const DIM := Color("#8796a0")
 const COLD := Color("#7fb4d0")
 const FOCUS := Color("#e8913f")          ## the cursor / focus rim
 const PRIMARY := Color("#c8662a")        ## Stoke, confirm: a rim and fill, the label stays bone
-const RED := Color("#b3262e")            ## the unspent badge and penalties
+const RED := Color("#b3262e")            ## penalties and unmet requirements
 const TEXT := Color("#e8e0cf")
 const HEAD := Color("#f3ead8")
 const GAIN := Color("#6fb3a6")           ## muted teal (compare gains; colour only helps, the arrow carries it)
 const LOSS := Color("#b5653f")           ## rust (compare losses)
 const PANEL_ALPHA := 0.92                ## panels over the world (spec §12: text never sits on snow)
+
+## The notice dot: a small ember that pulses softly where something waits for the player (unspent points on a tab, on
+## the character header and beside the skill tree's count). It replaced the red number badge (owner, 2026-12-02: "looks
+## like Facebook notifications"). Every knob of its look is here, so a new look is a change to these numbers only;
+## `tools/capture/capture_notice_dot.tscn` renders it in the menu, and any variants given to it, side by side.
+static var notice := {
+	"core": Color("#ffd27a"),        ## the hot centre (warm yellow)
+	"glow": Color("#e8913f"),        ## the halo round it (the ember / focus orange)
+	"radius": 4.5,                   ## the centre's radius, px at 1080p
+	"glow_radius": 18.0,             ## how far the halo reaches, px
+	"glow_alpha": 1.0,               ## the halo's strength at the top of a pulse
+	"period": 1.8,                   ## seconds per pulse (0 = steady)
+	"pulse": 0.55,                   ## how far the halo dims between peaks (0 = steady, 1 = to nothing)
+	"swell": 0.15,                   ## how much the halo grows at the peak (a fraction of glow_radius)
+}
 
 ## slot -> {size, margin (9-slice, px; 0 = not 9-slice), tile (tile the centre)}
 const SLOTS := {
@@ -324,6 +339,39 @@ static func draw_text(ci: CanvasItem, p: Vector2, t: String, c := TEXT, fs := 18
 
 static func draw_header(ci: CanvasItem, p: Vector2, t: String, fs := 24, c := HEAD) -> void:
 	ci.draw_string(header_font(), p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, c)
+
+## The notice dot centred on `c` (see `notice`). Draw it from a view that redraws every frame, or it will not pulse.
+static func draw_notice_dot(ci: CanvasItem, c: Vector2, scale := 1.0) -> void:
+	var period := float(notice.period)
+	var k := 1.0
+	if period > 0.0:
+		var t := notice_time if notice_time >= 0.0 else Time.get_ticks_msec() / 1000.0
+		k = 0.5 + 0.5 * sin(t * TAU / period)          # 0 .. 1, peak at 1
+	var halo := float(notice.glow_radius) * scale * (1.0 + float(notice.swell) * k)
+	var a := float(notice.glow_alpha) * (1.0 - float(notice.pulse) * (1.0 - k))
+	var hr := Rect2(c - Vector2(halo, halo), Vector2(halo, halo) * 2.0)
+	ci.draw_texture_rect(_halo_texture(), hr, false, Color(notice.glow, a))
+	ci.draw_texture_rect(_halo_texture(), hr.grow(-halo * 0.45), false, Color(notice.core, a * 0.6))   # a warmer inner glow
+	var r := float(notice.radius) * scale
+	ci.draw_circle(c, r, Color(notice.core).lerp(Color.WHITE, 0.15 * k), true, -1.0, true)
+	ci.draw_circle(c, r, Color(notice.glow, 0.9), false, 1.2, true)
+
+static var _halo: Texture2D
+## A fixed clock for the pulse (seconds) when >= 0: captures use it to step through one pulse evenly.
+static var notice_time := -1.0
+
+## A white radial falloff, tinted when drawn (the notice dot's halo).
+static func _halo_texture() -> Texture2D:
+	if _halo == null:
+		var n := 64
+		var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+		var ctr := Vector2(n, n) * 0.5
+		for y in n:
+			for x in n:
+				var d := clampf(Vector2(x + 0.5, y + 0.5).distance_to(ctr) / (n * 0.5), 0.0, 1.0)
+				img.set_pixel(x, y, Color(1, 1, 1, exp(-d * d * 5.0) * (1.0 - d)))
+		_halo = ImageTexture.create_from_image(img)
+	return _halo
 
 static func text_width(t: String, fs := 18) -> float:
 	return font().get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x

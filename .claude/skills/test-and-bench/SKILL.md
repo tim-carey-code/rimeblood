@@ -180,9 +180,10 @@ env -u WAYLAND_DISPLAY VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json \
 arguments; `tools/capture/capture_m2.tscn` takes the M2 owner's five screenshots (`shots=` to pick);
 `tools/capture/capture_m4a.tscn` M4a's (each zone, the edge, the waypoint menu, the stash, the map, a cellar),
 `tools/capture/capture_m4c.tscn` M4c's (the Barrow Door, each floor, the hall, each of Skarrow's tells, a burning corpse),
-`tools/capture/capture_ui.tscn` the UI overhaul's menu screens (run it at 1920x1080), `tools/capture/capture_m3.tscn` M3's
-(the hero at night bare and in gear, the inventory's icons, a frame per hound clip), `tools/capture/capture_m4f.tscn` M4f's (the ember rune over Brannoc, both maps' quest marker, the Journal's pages and
-150% text), `tools/capture/capture_town.tscn` M4e's
+`tools/capture/capture_ui.tscn` the UI overhaul's menu screens (run it at 1920x1080), `tools/capture/capture_notice_dot.tscn`
+the notice dot (the pulsing ember on tabs with unspent points: stills, look variants, one pulse's frames; 1920x1080), `tools/capture/capture_m3.tscn` M3's
+(the hero at night bare and in gear, the inventory's icons, a frame per hound clip), `tools/capture/capture_m4f.tscn` M4f's (the ember rune over Brannoc,
+both maps' quest marker, the Journal's pages and 150% text), `tools/capture/capture_town.tscn` M4e's
 town dressing (the Meshy props in Saltwick, on Drift Road and in the mill, cold and relit; `shots=` to pick, `probe` lists
 what stands between the camera and the hero). Software rendering is fine for
 looking, useless for GPU numbers. Pass `out=` under `~/.cache/rimeblood-agents/scratch/`; the UI pass's shots and slot

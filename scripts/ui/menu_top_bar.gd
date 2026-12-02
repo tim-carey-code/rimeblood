@@ -1,7 +1,7 @@
 class_name MenuTopBar
 extends Control
-## The menu's top bar (UI_OVERHAUL_SPEC §3): the LB glyph, the five tabs, the RB glyph; a red badge on a tab while it
-## has unspent points; on the right level and gold (the "Live" chip was removed after the owner's playtest). The
+## The menu's top bar (UI_OVERHAUL_SPEC §3): the LB glyph, the five tabs, the RB glyph; a pulsing ember dot on a tab
+## while it has unspent points (`UiSkin.draw_notice_dot`); on the right level and gold (the "Live" chip was removed after the owner's playtest). The
 ## glyphs come from the bindings; on keyboard and mouse each tab shows its own key (I, C, K, J) instead. Tabs are clickable.
 
 signal tab_clicked(index: int)
@@ -18,6 +18,17 @@ var _tab_rects: Array[Rect2] = []
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
+
+## The dot pulses, so the bar redraws every frame while one shows.
+func _process(_delta: float) -> void:
+	if is_visible_in_tree() and has_badge():
+		queue_redraw()
+
+func has_badge() -> bool:
+	for v in badges.values():
+		if int(v) > 0:
+			return true
+	return false
 
 func set_state(n: Array[String], cur: int, b: Dictionary, inf: String, use_pad: bool) -> void:
 	if n == names and cur == current and b == badges and inf == info and use_pad == pad:
@@ -59,12 +70,8 @@ func _draw() -> void:
 			UiSkin.HEAD if on else UiSkin.DIM)
 		if not pad and i < TAB_KEYS.size() and TAB_KEYS[i] != "":
 			UiSkin.draw_glyph(self, Vector2(r.position.x + 2, r.position.y - 2), Bindings.label(TAB_KEYS[i], false), 20.0)
-		var n := int(badges.get(i, 0))
-		if n > 0:
-			var c := Vector2(r.end.x - 8, r.position.y + 6)
-			draw_circle(c, 12.0, UiSkin.RED)
-			var t := str(n)
-			draw_string(UiSkin.font(), c + Vector2(-UiSkin.text_width(t, 15) * 0.5, 5.5), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, UiSkin.HEAD)
+		if int(badges.get(i, 0)) > 0:
+			UiSkin.draw_notice_dot(self, Vector2(r.end.x - 14, r.position.y + 14))
 	if pad and not _tab_rects.is_empty():
 		UiSkin.draw_glyph(self, Vector2(_tab_rects[-1].end.x + 24, gy), Bindings.label("menu_next_tab", true), 34.0)
 	# right: level and gold
