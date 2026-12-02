@@ -184,3 +184,9 @@ Tim: "All as recommended" to `docs/planning/QUESTS_PLAN.md` §10 (version 2, on 
 7. The Act 1 side-quest titles are working titles, each web-checked before it ships.
 8. The Widow names Free the Frozen's cost either way; no story branches.
 9. The shipped world-tier replay is retired from the story path; the content roadmap (PR #15) owns the change.
+
+## Decisions on 2026-12-02 (the content pipeline)
+Tim: "yes to both" to the two new sign-offs in `docs/studio/PIPELINE.md` §2 (PR #21, written under the content roadmap's D7):
+1. A feel playtest at the end of each act's grey box (its C milestone), before its art starts.
+2. Tim sees the concept or source images before anything goes into Meshy.
+The rest of §2's table restates sign-offs already decided (STUDIO.md approval rules, D4, D6, D8).

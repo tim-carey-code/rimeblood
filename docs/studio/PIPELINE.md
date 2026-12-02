@@ -2,8 +2,9 @@
 
 How a piece of content goes from an idea to done: one checklist per kind. Owner: the Producer, with the Technical
 Artist (the art steps) and the World & Level Designer (the zone steps). Written under decision D7 of the content
-roadmap (`docs/planning/CONTENT_ROADMAP.md` §9 and §10: PIPELINE.md before C0). Its §2 sign-off list is put to Tim
-with this doc.
+roadmap (`docs/planning/CONTENT_ROADMAP.md` §9 and §10: PIPELINE.md before C0). Its §2 sign-off list,
+including the two new rows (a feel playtest at each act's grey box, source images before Meshy), is the owner's
+(2026-12-02: "yes to both"; recorded in `docs/planning/OWNER_BRIEF.md`).
 
 It writes down what the repo already does (M3's art route, M4a-M4e's zones, the two bosses, the Meshy props) and adds
 only the owner's sign-offs. Where a step is still unknown, it says so and names who settles it (§7). C0, the creature
