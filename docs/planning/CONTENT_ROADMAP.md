@@ -27,7 +27,7 @@ at size or time, not a promise. **Owner writes**: story and lore. Every region, 
 
 ## 0. In short
 
-- **The owner's rule, as a design rule (PROPOSED):** *a world tier is a new chapter of the story, not a replay.* Each
+- **The owner's rule, as a design rule (Decided, owner, 2026-12-02):** *a world tier is a new chapter of the story, not a replay.* Each
   tier opens **new regions** with new zones, new families, new bosses and new mechanics. Old foes come back stronger only
   where the story puts them there. Nothing forces a player through the same campaign twice.
 - **This is a plan change** (§1): `GAME_PLAN.md` §2 and §8 run the same four regions three times at higher levels (Dusk,
