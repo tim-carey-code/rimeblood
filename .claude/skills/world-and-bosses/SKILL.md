@@ -53,6 +53,13 @@ the navmesh) are one line each in `AGENTS.md`; this is the detail and the code m
   `events_done`, `ui_folds`; v6 saves infer Act 1 from the flags (`QuestBook.infer_v6`).
 - A new hero in the Overworld gets Brannoc's kit from The Quay Pot instead of the start chest (`hero_is_new` sets
   `chest_opened`); the M1 strip keeps its chest.
+- Quest marks and map markers: a person with a quest conversation waiting has the ember rune over their head
+  (`Overworld._update_npc_marks`, a `QuestRune` Sprite3D). A step's `where` in the act file is its map marker
+  (`QuestBook.where`): a zone, and in it a place (a Places marker's name or kind), an obstacle model (the nearest) or a
+  unique's title id. `Overworld.quest_marker()` resolves the tracked quest's step in the zone the hero is in, or the
+  edge or stair that leads towards the step's zone (`Overworld.next_zone`, breadth first over every layout's edges and
+  places with a `to`); `WorldMap.quest_mark` draws it on both maps (on the corner map's rim when far). Steps done in a
+  screen (the pot, sockets, a portal) have no `where`.
 
 ## The Thaw Barrows and Skarrow (M4c)
 - `scripts/world/zones/barrow_layout.gd` is the generator (`generate(seed)`); one floor per instance.

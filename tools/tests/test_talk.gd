@@ -47,7 +47,10 @@ func run() -> void:
 	var st := w.player.state
 	var tp := w.talk
 	var sign := (w.npcs.brannoc as Node3D).get_node("Sign") as Label3D
-	check(sign.text.begins_with(GameData.text("talk_quest_mark")) and not ((w.npcs.tova as Node3D).get_node("Sign") as Label3D).text.begins_with(GameData.text("talk_quest_mark")),
+	var rune := func(kind: String) -> bool:
+		var r := (w.npcs[kind] as Node3D).get_node_or_null("QuestRune") as Sprite3D
+		return r != null and r.visible
+	check(rune.call("brannoc") and not rune.call("tova"),
 		"a new hero: the ember mark over Brannoc (The Quay Pot), none over Tova")
 	check(w.tracker.title == "The Quay Pot" and w.tracker.line == GameData.text("quest_the_quay_pot_talk") and w.tracker.visible_now(),
 		"the tracker shows The Quay Pot's first step: '%s'" % w.tracker.line)
@@ -71,7 +74,7 @@ func run() -> void:
 	await pad("A")
 	check(tp.mode == "menu" and tp.is_open and QuestBook.step_index(st, "the_quay_pot") == 1 and st.backpack.count() == 7,
 		"past the last page: the step moves on, his kit is in the pack, and his menu shows")
-	check(not sign.text.begins_with(GameData.text("talk_quest_mark")), "and his mark goes (nothing waits now)")
+	check(not rune.call("brannoc") and sign.text == GameData.text("npc_brannoc"), "and his mark goes (nothing waits now)")
 	check(tp.options == ["talk", "service", "leave"] and tp.pages_shown.back() == "brannoc_greet", "the menu: his greeting over Talk, Trade, Leave")
 	# --- Talk: Act 1's view, with the mouse ---
 	tp.click(tp.option_rect(0).get_center())

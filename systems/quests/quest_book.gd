@@ -113,8 +113,11 @@ static func active(st: CharacterState) -> Array[String]:
 			out.append(qid)
 	return out
 
-## The quest the tracker shows: the active main quest of lowest order ("" if none).
+## The quest the tracker shows: the one pinned in the Journal while it runs, else the active main quest of lowest order
+## ("" if none).
 static func tracked(st: CharacterState) -> String:
+	if st.tracked != "" and is_active(st, st.tracked):
+		return st.tracked
 	for qid in active(st):
 		if str(quest(qid).get("kind", "main")) == "main":
 			return qid
@@ -142,6 +145,57 @@ static func npcs_waiting(st: CharacterState) -> Array[String]:
 		if str(s.get("on", "")) == "talk" and not out.has(str(s.get("target", ""))):
 			out.append(str(s.target))
 	return out
+
+## Pins an active quest in the Journal (the tracker and the map marker follow it); pinning the pinned one, or a quest
+## not running, unpins (the tracker falls back to the main quest). Returns the quest tracked now.
+static func track(st: CharacterState, qid: String) -> String:
+	st.tracked = "" if qid == st.tracked or not is_active(st, qid) else qid
+	return tracked(st)
+
+## Where an active quest's current step is, for the map marker: the step's `where` ({zone, and place, obstacle or
+## unique}), or {} for a step done in a screen (the pot, sockets, a portal).
+static func where(st: CharacterState, qid: String) -> Dictionary:
+	return current_step(st, qid).get("where", {})
+
+## Done quests, in the book's order.
+static func done_ids(st: CharacterState) -> Array[String]:
+	var out: Array[String] = []
+	for qid in ids():
+		if is_done(st, qid):
+			out.append(qid)
+	return out
+
+## The Journal's step list for a quest: [string id, "done" | "now"] for each step reached so far (all done once the
+## quest is). Steps ahead are not shown.
+static func journal_steps(st: CharacterState, qid: String) -> Array:
+	var out := []
+	var s := steps(qid)
+	var upto := s.size() if is_done(st, qid) else step_index(st, qid) + 1
+	for i in mini(upto, s.size()):
+		var now := not is_done(st, qid) and i == upto - 1
+		out.append(["quest_%s_%s" % [qid, str(s[i].get("id", ""))], "now" if now else "done"])
+	return out
+
+## A reward in words ("2 stat points, 150 gold, Recipe: Thaw").
+static func reward_text(r: Dictionary) -> String:
+	var parts: Array[String] = []
+	if int(r.get("skill_points", 0)) > 0:
+		parts.append(GameData.text("reward_skill_points") % int(r.skill_points))
+	if int(r.get("stat_points", 0)) > 0:
+		parts.append(GameData.text("reward_stat_points") % int(r.stat_points))
+	if int(r.get("gold", 0)) > 0:
+		parts.append(GameData.text("reward_gold") % int(r.gold))
+	if int(r.get("xp", 0)) > 0:
+		parts.append(GameData.text("reward_xp") % int(r.xp))
+	var recs: Array[String] = []
+	for rec: String in r.get("recipes", []):
+		recs.append(GameData.text("recipe_name_" + rec))
+	if not recs.is_empty():
+		parts.append(GameData.text("reward_recipes") % ", ".join(recs))
+	for row: Array in r.get("items", []):
+		var it := Item.make(str(row[0]), str(row[1]), int(row[2]) if row.size() > 2 else 1)
+		parts.append(("%d x %s" % [int(row[2]), it.display_name()]) if row.size() > 2 and int(row[2]) > 1 and it.stack_max() == 1 else it.display_name())
+	return ", ".join(parts)
 
 ## True when an active quest's current step waits on this event kind (the Overworld checks quest places only then).
 static func wants(st: CharacterState, kind: String) -> bool:

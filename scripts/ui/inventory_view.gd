@@ -1286,16 +1286,20 @@ func toggle_group(g: String) -> void:
 ## order, then the Forgings in the order found. `group` "" lists every group. Pierce and Recast (later) are not listed
 ## (owner 2026-12-01: only what has been found).
 func recipe_rows(group := "") -> Array:
+	return recipe_rows_for(state(), group)
+
+## recipe_rows for any hero (the Journal's Recipes page shares it).
+static func recipe_rows_for(st: CharacterState, group := "") -> Array:
 	var rows: Array = []
 	var recs: Dictionary = recipe_db().get("recipes", {})
 	if group == "" or group == "hearth_pot":
 		var ids: Array = recs.keys()
 		ids.sort_custom(func(a: String, b: String) -> bool: return int(recs[a].get("order", 0)) < int(recs[b].get("order", 0)))
 		for r: String in ids:
-			if state().recipes_known.has(r) and str(recs[r].get("group", "hearth_pot")) == "hearth_pot":
+			if st.recipes_known.has(r) and str(recs[r].get("group", "hearth_pot")) == "hearth_pot":
 				rows.append([r, GameData.text(str(recs[r].get("name", "recipe_" + r))), false, "hearth_pot"])
 	if group == "" or group == "forgings":
-		for f: String in state().forgings_known:
+		for f: String in st.forgings_known:
 			var fd: Dictionary = GameData.items().forgings[f]
 			var order: Array[String] = []
 			for c: String in fd.order:
@@ -1305,14 +1309,17 @@ func recipe_rows(group := "") -> Array:
 
 ## Recipes and Forgings in the game not found yet (story recipes, quest_only, are never counted).
 func recipes_to_find() -> int:
-	var known := state().forgings_known.size()
+	return recipes_to_find_for(state())
+
+static func recipes_to_find_for(st: CharacterState) -> int:
+	var known := st.forgings_known.size()
 	var total := 0
 	var recs: Dictionary = recipe_db().get("recipes", {})
 	for r: String in recs:
 		if recs[r].get("quest_only", false):
 			continue
 		total += 1
-		if state().recipes_known.has(r):
+		if st.recipes_known.has(r):
 			known += 1
 	return total + (GameData.items().forgings as Dictionary).size() - known
 

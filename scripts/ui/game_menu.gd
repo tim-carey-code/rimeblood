@@ -1,6 +1,6 @@
 class_name GameMenu
 extends CanvasLayer
-## The menu (Start / Esc; I the inventory, C the character sheet, K the skills): Inventory (the paper doll,
+## The menu (Start / Esc; I the inventory, C the character sheet, K the skills, J the Journal): Inventory (the paper doll,
 ## backpack and a side panel: Hearth-Pot, stash or the smith; scripts/ui/inventory_view.gd), Character (stats
 ## with + buttons, life, Warmth, Defence, damage per skill), Skills (the six skill slots, then the three tabs;
 ## every point is placed by hand, no hints), Options. Works on a gamepad: LB / RB switch tabs, d-pad or stick
@@ -10,7 +10,8 @@ extends CanvasLayer
 const TAB_INVENTORY := 0
 const TAB_CHARACTER := 1
 const TAB_SKILLS := 2
-const TAB_OPTIONS := 3
+const TAB_JOURNAL := 3                ## M4f: quests, recipes, lore (J)
+const TAB_OPTIONS := 4
 const SLOT_NAMES: Array[String] = ["slot_name_basic", "slot_name_core", "slot_name_1", "slot_name_2", "slot_name_3", "slot_name_4"]
 
 var world: GameWorld
@@ -19,6 +20,7 @@ var inventory: InventoryView
 var _shade: ColorRect
 var character: CharacterView          ## S8: the Character tab
 var skills: SkillsView                ## S9: the Skills tab
+var journal: JournalView              ## M4f: the Journal tab
 var _opt_box: VBoxContainer
 var _crowd_button: Button
 var _feel_button: CheckButton
@@ -35,6 +37,8 @@ func bind(w: GameWorld) -> void:
 		character.world = w
 	if skills:
 		skills.world = w
+	if journal:
+		journal.world = w
 	_add_whiteout_toggle()
 
 ## S1 of the UI overhaul (UI_OVERHAUL_SPEC §3): one full-screen frame on a 1920 x 1080 reference (the project's
@@ -122,6 +126,11 @@ func _ready() -> void:
 	skills.menu = self
 	skills.world = world
 	tabs.add_child(skills)
+	journal = JournalView.new()
+	journal.name = GameData.text("menu_journal")
+	journal.menu = self
+	journal.world = world
+	tabs.add_child(journal)
 	_opt_box = VBoxContainer.new()
 	_opt_box.add_theme_constant_override("separation", 8)
 	tabs.add_child(_page(GameData.text("menu_options"), _opt_box))
@@ -222,7 +231,7 @@ func apply_options() -> void:
 	UiSkin.apply_options()
 	_msg.add_theme_font_size_override("font_size", UiSkin.fs(20))
 	_sync_accessibility()
-	for c: CanvasItem in [top_bar, hint_bar, inventory, inventory.card, character, skills]:
+	for c: CanvasItem in [top_bar, hint_bar, inventory, inventory.card, character, skills, journal]:
 		if c:
 			c.queue_redraw()
 
@@ -322,6 +331,7 @@ func close() -> void:
 	inventory.active = false
 	character.active = false
 	skills.active = false
+	journal.active = false
 	close_chooser()
 	visible = false
 	get_tree().paused = false
@@ -341,6 +351,9 @@ func _on_tab_changed(tab: int) -> void:
 	inventory.active = tab == TAB_INVENTORY
 	character.active = tab == TAB_CHARACTER
 	skills.active = tab == TAB_SKILLS
+	journal.active = tab == TAB_JOURNAL
+	if tab == TAB_JOURNAL:
+		journal.open()
 	if tab == TAB_CHARACTER:
 		character.open()
 	if tab == TAB_SKILLS:
@@ -355,6 +368,8 @@ func _on_tab_changed(tab: int) -> void:
 		character.grab_focus()
 	elif tab == TAB_SKILLS:
 		skills.grab_focus()
+	elif tab == TAB_JOURNAL:
+		journal.grab_focus()
 	else:
 		_focus_first()
 
@@ -389,6 +404,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			tab = TAB_CHARACTER
 		elif event.is_action_pressed("skills_menu"):
 			tab = TAB_SKILLS
+		elif event.is_action_pressed("journal"):
+			tab = TAB_JOURNAL
 		if tab >= 0:
 			if tab == TAB_INVENTORY:
 				inventory.open("pot")
@@ -411,7 +428,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	else:
 		# I, C and K switch to their tab, or close it when it is already showing (Diablo IV's toggle).
-		for pair: Array in [["inventory", TAB_INVENTORY], ["character", TAB_CHARACTER], ["skills_menu", TAB_SKILLS]]:
+		for pair: Array in [["inventory", TAB_INVENTORY], ["character", TAB_CHARACTER], ["skills_menu", TAB_SKILLS], ["journal", TAB_JOURNAL]]:
 			if event.is_action_pressed(pair[0]):
 				if tabs.current_tab == pair[1]:
 					close()
@@ -429,6 +446,8 @@ func _process(delta: float) -> void:
 		character.grab_focus()
 	if tabs.current_tab == TAB_SKILLS and get_viewport().gui_get_focus_owner() == null:
 		skills.grab_focus()
+	if tabs.current_tab == TAB_JOURNAL and get_viewport().gui_get_focus_owner() == null:
+		journal.grab_focus()
 	if _msg_t > 0.0:
 		_msg_t -= delta
 		_msg.visible = _msg_t > 0.0
@@ -439,7 +458,7 @@ func use_pad() -> bool:
 
 ## The top bar and the hint bar follow the tab, the cursor and the live bindings (called every frame while open).
 func refresh_frame() -> void:
-	var names: Array[String] = [GameData.text("menu_inventory"), GameData.text("menu_character"), GameData.text("menu_skills"), GameData.text("menu_options")]
+	var names: Array[String] = [GameData.text("menu_inventory"), GameData.text("menu_character"), GameData.text("menu_skills"), GameData.text("menu_journal"), GameData.text("menu_options")]
 	var badges := {}
 	var inf := ""
 	if world:
@@ -452,6 +471,7 @@ func refresh_frame() -> void:
 		TAB_INVENTORY: ctx = inventory.hints()
 		TAB_CHARACTER: ctx = character.hints()
 		TAB_SKILLS: ctx = skills.hints()
+		TAB_JOURNAL: ctx = journal.hints()
 		TAB_OPTIONS: ctx = [["ui_accept", GameData.text("hint_toggle")]]
 	var glob: Array = []
 	if tabs.current_tab == TAB_INVENTORY:

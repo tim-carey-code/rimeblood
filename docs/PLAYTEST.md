@@ -13,14 +13,19 @@ rewrite (`strings/talk_en.json`). No voices are recorded yet, so the panel is si
 tools/play.sh road -- fresh
 ```
 
-1. **A new hero.** There is no start chest now: Brannoc has an ember mark (◆) over his name. Talk to him (A, F or a
+1. **A new hero.** There is no start chest now: Brannoc has an ember rune over his head (a placeholder until the Art
+   Director's), and the corner map marks him with it. Talk to him (A, F or a
    click). His conversation plays first, page by page (A or a click turns the page, B closes); then his greeting over
    Talk, Trade and Leave. The tracker under the corner map says what to do next, and fades after 10 seconds (the map
    button brings it back).
 2. **The Quay Pot.** Open the pot, stoke 3 Soot, then 3 Rough Amber, and show Brannoc. Before you stoke Kindle Up the
    "Stoke gives" line says "Stoke to find out" instead of naming the result. Open the recipe book (View / Back or R): two
    groups, Hearth-Pot and Forgings; X on a group's header (or a click) folds it.
-3. **Play on** to Skarrow, following the tracker: Tova's relief sledge (the wrecked sledges on Drift Road, the Whale
+3. **The Journal** (J, or Start then RB to its tab). Quests: the running ones, each with the steps you have reached;
+   A on one tracks it (the tracker and the map marker follow; A again stops). "Done" unfolds the finished ones. LT / RT
+   (or a click) turns to Recipes and Lore. When a step is in another zone, the map's rune sits on the edge or stair that
+   leads there ("the way on").
+4. **Play on** to Skarrow, following the tracker and the map's rune: Tova's relief sledge (the wrecked sledges on Drift Road, the Whale
    Strand waystone, a town portal home), Brannoc's lancet (Tallow then Soot), the first Frozen block (Hessa's line), the
    mill and Edda, the Barrows' third floor and the Kept Thane, the Gnawing Hall and back to Tova.
 
@@ -33,6 +38,8 @@ Questions:
 - Is the talk panel easy to read and to get out of, on the pad and with the mouse? Do the D2-style choices (Talk, the
   service, Leave) feel right, or should the service open straight after a quest conversation?
 - The lines: rewrite any you like (or tell me which to keep), and I will mark them final.
+- The Journal and the map's rune: is the way on clear enough, or do you want a marker on the compass or the screen edge
+  too? Is the rune readable over a person's head?
 
 ## M4e S9: the whole run, and the bench (about 90 minutes plus 15)
 

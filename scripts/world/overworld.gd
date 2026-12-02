@@ -1593,24 +1593,7 @@ func _spill(items: Array) -> void:
 	_say_quest(GameData.text("msg_quest_gives_ground"))
 
 func _reward_text(r: Dictionary) -> String:
-	var parts: Array[String] = []
-	if int(r.get("skill_points", 0)) > 0:
-		parts.append(GameData.text("reward_skill_points") % int(r.skill_points))
-	if int(r.get("stat_points", 0)) > 0:
-		parts.append(GameData.text("reward_stat_points") % int(r.stat_points))
-	if int(r.get("gold", 0)) > 0:
-		parts.append(GameData.text("reward_gold") % int(r.gold))
-	if int(r.get("xp", 0)) > 0:
-		parts.append(GameData.text("reward_xp") % int(r.xp))
-	var recs: Array[String] = []
-	for rec: String in r.get("recipes", []):
-		recs.append(GameData.text("recipe_name_" + rec))
-	if not recs.is_empty():
-		parts.append(GameData.text("reward_recipes") % ", ".join(recs))
-	for row: Array in r.get("items", []):
-		var it := Item.make(str(row[0]), str(row[1]), int(row[2]) if row.size() > 2 else 1)
-		parts.append(("%d x %s" % [int(row[2]), it.display_name()]) if row.size() > 2 and int(row[2]) > 1 and it.stack_max() == 1 else it.display_name())
-	return ", ".join(parts)
+	return QuestBook.reward_text(r)
 
 func _say_quest(t: String) -> void:
 	_quest_msgs.append(t)
@@ -1646,8 +1629,12 @@ func talk_to(kind: String) -> void:
 func _on_talk_finished(npc: String, _quest: String) -> void:
 	quest_event("talk", [npc])
 
-## The ember mark over a town person with a quest conversation waiting (QUESTS_PLAN §7; a placeholder glyph until the Art
-## Director's rune).
+## The ember rune over a town person with a quest conversation waiting (QUESTS_PLAN §7: not "!" or "?"). The rune is
+## UiSkin's "ember_rune" slot (a code-drawn placeholder until the Art Director's PNG lands in assets/ui/), on a billboard
+## over the name, breathing slowly; the name warms to ember too.
+const RUNE_HEIGHT := 3.5
+const RUNE_PIXEL := 0.0085
+
 func _update_npc_marks() -> void:
 	var waiting := QuestBook.npcs_waiting(player.state)
 	for kind: String in npcs:
@@ -1658,5 +1645,119 @@ func _update_npc_marks() -> void:
 		if l == null:
 			continue
 		var mark := waiting.has(kind)
-		l.text = (GameData.text("talk_quest_mark") + " " if mark else "") + GameData.text("npc_" + kind)
+		l.text = GameData.text("npc_" + kind)
 		l.modulate = Color(1.0, 0.62, 0.28) if mark else Color(0.85, 0.82, 0.75)
+		var rune := n.get_node_or_null("QuestRune") as Sprite3D
+		if mark and rune == null:
+			rune = _make_rune()
+			n.add_child(rune)
+		if rune:
+			rune.visible = mark
+
+## A person's ember rune: a billboard sprite with a slow breath (scale and glow) and a small bob.
+func _make_rune() -> Sprite3D:
+	var r := Sprite3D.new()
+	r.name = "QuestRune"
+	r.texture = UiSkin.texture("ember_rune")
+	r.pixel_size = RUNE_PIXEL
+	r.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	r.shaded = false
+	r.double_sided = true
+	r.alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED
+	r.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	r.render_priority = 2
+	r.position = Vector3(0, RUNE_HEIGHT, 0)
+	var tw := r.create_tween().set_loops()
+	tw.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(r, "modulate", Color(1.15, 1.05, 0.95), 0.9)
+	tw.parallel().tween_property(r, "position:y", RUNE_HEIGHT + 0.08, 0.9)
+	tw.tween_property(r, "modulate", Color(0.8, 0.72, 0.65), 0.9)
+	tw.parallel().tween_property(r, "position:y", RUNE_HEIGHT, 0.9)
+	return r
+
+# --- Map markers (QUESTS_PLAN §7) ----------------------------------------------------------------------
+
+static var _links := {}               ## zone id -> [zone ids one step away] (edges and stairs; cellars left out)
+
+## Zones joined by an edge or a stair, from every zone's layout (built once).
+static func zone_links() -> Dictionary:
+	if _links.is_empty():
+		for id: String in GameData.zone_ids():
+			if str(GameData.zone(id).get("kind", "")) == "cellar":
+				continue
+			var lay := Zone.layout_for(id)
+			var out: Array = []
+			for e: Dictionary in lay.edges:
+				out.append(str(e.to))
+			for p: Dictionary in lay.places:
+				if p.has("to") and not out.has(str(p.to)):
+					out.append(str(p.to))
+			_links[id] = out
+	return _links
+
+## The next zone on the walk from `from` to `to` (breadth first over edges and stairs); "" if there is none.
+static func next_zone(from: String, to: String) -> String:
+	var links := zone_links()
+	if from == to or not links.has(from):
+		return ""
+	var came := {from: ""}
+	var queue: Array[String] = [from]
+	while not queue.is_empty():
+		var z: String = queue.pop_front()
+		for n: String in links.get(z, []):
+			if came.has(n):
+				continue
+			came[n] = z
+			if n == to:
+				var step := n
+				while came[step] != from:
+					step = came[step]
+				return step
+			queue.append(n)
+	return ""
+
+## The tracked quest's marker in the zone the hero is in: {pos, here (true: the step's own place; false: the way out
+## towards it), quest}. {} when the step has no place (done in a screen) or its zone is here with nothing to point at.
+func quest_marker() -> Dictionary:
+	if current == null or player == null or player.state == null:
+		return {}
+	var qid := QuestBook.tracked(player.state)
+	var w := QuestBook.where(player.state, qid) if qid != "" else {}
+	if w.is_empty():
+		return {}
+	var zone := str(w.get("zone", ""))
+	if zone == current.zone_id:
+		var p := _marker_point(w)
+		return {} if p == Vector3.INF else {"pos": p, "here": true, "quest": qid}
+	var hop := next_zone(current.zone_id, zone)
+	if hop == "":
+		return {}
+	for e in current.edge_markers():
+		if str(e.get_meta("to", "")) == hop:
+			return {"pos": e.global_position, "here": false, "quest": qid}
+	for m in current.places():
+		if str(m.get_meta("to", "")) == hop:
+			return {"pos": m.global_position, "here": false, "quest": qid}
+	return {}
+
+func _marker_point(w: Dictionary) -> Vector3:
+	if w.has("place"):
+		for m in current.places():
+			if m.name == str(w.place) or str(m.get_meta("kind", "")) == str(w.place):
+				return m.global_position
+	elif w.has("obstacle"):
+		var best := Vector3.INF
+		for o: Dictionary in current.layout.obstacles:
+			if str(o.get("model", "")) == str(w.obstacle):
+				var p := current.to_global(Vector3((o.at as Vector2).x, 0.0, (o.at as Vector2).y))
+				if best == Vector3.INF or p.distance_squared_to(player.global_position) < best.distance_squared_to(player.global_position):
+					best = p
+		return best
+	elif w.has("unique"):
+		for e: Enemy in crowd.enemies:
+			if is_instance_valid(e) and str(e.get_meta("title", "")) == str(w.unique):
+				return e.global_position
+		for m in current.spawn_markers():
+			if str(m.get_meta("title", "")) == str(w.unique):
+				return m.global_position
+	return Vector3.INF

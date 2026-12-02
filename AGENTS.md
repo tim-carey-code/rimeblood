@@ -13,7 +13,7 @@ first with keyboard and mouse. Read `docs/planning/OWNER_BRIEF.md` (owner decisi
 
 Milestones so far, each with a results doc (`docs/M*_RESULTS.md`): M0 the engine spike (passed on the owner's RTX 2070,
 `docs/M0_RESULTS.md`), M1a combat feel, M1b the loot loop, M2 the look test, M3 the art route, M4a the road out, M4b the
-kit and the Mill, M4c the Barrows and Skarrow, M4d Frozen loot and the Whiteout, M4f quests and the talk panel (Act 1's
+kit and the Mill, M4c the Barrows and Skarrow, M4d Frozen loot and the Whiteout, M4f quests, the talk panel and the Journal (Act 1's
 quests 1-7, save v7). What to run as a player:
 `docs/PLAYTEST.md`.
 

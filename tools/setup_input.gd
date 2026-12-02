@@ -71,6 +71,8 @@ func _actions() -> Dictionary:
 		"inventory": [_key(KEY_I)],
 		"character": [_key(KEY_C)],
 		"skills_menu": [_key(KEY_K)],
+		# M4f: J the Journal (quests, recipes, lore); on a gamepad, Start then LB / RB to its tab.
+		"journal": [_key(KEY_J)],
 		# Item labels: L toggles them (on a gamepad: the Options tab; View / Back is the map since the M4a owner
 		# playtest); holding Alt shows them while they are off. Z cycles the loot-filter preset (on a gamepad: Options tab).
 		"toggle_labels": [_key(KEY_L)],

@@ -71,5 +71,26 @@
 	"talk_help_kbm": "Click or %s: next    %s: close",
 	"talk_help_menu_pad": "%s choose    %s leave",
 	"talk_help_menu_kbm": "Click or %s: choose    %s: leave",
-	"talk_quest_mark": "◆"
+
+	"menu_journal": "Journal",
+	"journal_page_quests": "Quests",
+	"journal_page_recipes": "Recipes",
+	"journal_page_lore": "Lore",
+	"journal_main": "The road",
+	"journal_side": "Side quests",
+	"journal_no_main": "Nothing on the road for now.",
+	"journal_no_side": "None yet.",
+	"journal_done": "Done (%d)",
+	"journal_no_lore": "Nothing found yet. What the Coast remembers turns up in old places and in people's mouths.",
+	"journal_from": "From %s · %s",
+	"journal_running": "Running",
+	"journal_tracked": "Tracked",
+	"journal_done_one": "Done",
+	"journal_reward": "Reward: %s",
+	"journal_forging_where": "In a %d-socket %s, socketed in this order. The item then needs level %d.",
+	"journal_hint_page": "Open page",
+	"journal_hint_pages": "Pages",
+	"journal_hint_pin": "Track",
+	"journal_hint_unpin": "Stop tracking",
+	"journal_hint_fold": "Show / hide"
 }

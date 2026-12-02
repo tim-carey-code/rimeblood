@@ -38,6 +38,7 @@ const SLOTS := {
 	"corner_bone_vein": {"size": Vector2i(72, 72), "margin": 0, "tile": false},
 	"frost_edge": {"size": Vector2i(1920, 1080), "margin": 240, "tile": false},   # full screen: nothing stretches
 	"hearth_glow": {"size": Vector2i(256, 256), "margin": 0, "tile": false},
+	"ember_rune": {"size": Vector2i(64, 96), "margin": 0, "tile": false},   # M4f: over a person with a quest talk waiting, the map marker, the Journal
 }
 
 ## S10 text size (UI_OVERHAUL_SPEC §12): 1.0, 1.25 or 1.5 of the 1080p sizes (body 18 / 22 / 27 px). Grids keep their cell
@@ -85,6 +86,7 @@ static func placeholder(slot: String) -> Image:
 			q.resize(SLOTS.frost_edge.size.x, SLOTS.frost_edge.size.y, Image.INTERPOLATE_BILINEAR)
 			return q
 		"hearth_glow": return _glow(SLOTS.hearth_glow.size)
+		"ember_rune": return _ember_rune(SLOTS.ember_rune.size)
 	push_error("UiSkin: no slot " + slot)
 	return Image.create(4, 4, false, Image.FORMAT_RGBA8)
 
@@ -508,4 +510,36 @@ static func _glow(size: Vector2i) -> Image:
 			var a := clampf(1.0 - d, 0.0, 1.0)
 			a = a * a * 0.55
 			img.set_pixel(x, y, Color(c0, a))
+	return img
+
+## M4f's ember rune (placeholder until the Art Director's): a stave through a pointed ember, two feet like a hearth's
+## firedogs and a spark above, white-hot in the stroke, ember at its edge, a dark rim (it reads on snow) and a warm glow.
+## Not "!" or "?" (QUESTS_PLAN §7).
+static func _ember_rune(size: Vector2i) -> Image:
+	var img := Image.create(size.x, size.y, false, Image.FORMAT_RGBA8)
+	var k := size.x / 64.0
+	var segs: Array = []
+	for pair: Array in [[[32, 16], [32, 82]], [[32, 24], [47, 48]], [[47, 48], [32, 72]], [[32, 72], [17, 48]], [[17, 48], [32, 24]],
+			[[32, 82], [20, 90]], [[32, 82], [44, 90]]]:
+		segs.append([Vector2(pair[0][0], pair[0][1]) * k, Vector2(pair[1][0], pair[1][1]) * k])
+	var spark := Vector2(32, 8) * k
+	var w := 3.2 * k
+	var hot := Color(1.0, 0.94, 0.74)
+	var ember := Color(0.95, 0.47, 0.13)
+	for y in size.y:
+		for x in size.x:
+			var p := Vector2(x + 0.5, y + 0.5)
+			var d := p.distance_to(spark) - 2.6 * k
+			for sg: Array in segs:
+				d = minf(d, _seg(p, sg[0], sg[1], 0.0))
+			var c := Color(0, 0, 0, 0)
+			var glow := clampf(1.0 - d / (14.0 * k), 0.0, 1.0)
+			c = Color(ember, glow * glow * 0.55)
+			if d < w + 2.0 * k:
+				var rim := clampf((w + 2.0 * k - d) / (1.2 * k), 0.0, 1.0)
+				c = c.lerp(Color(0.08, 0.03, 0.02, 0.85), rim)
+			if d < w:
+				var t := clampf(1.0 - d / w, 0.0, 1.0)
+				c = c.lerp(ember.lerp(hot, t * t), clampf((w - d) / (0.9 * k), 0.0, 1.0))
+			img.set_pixel(x, y, c)
 	return img

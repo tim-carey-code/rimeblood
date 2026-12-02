@@ -5,9 +5,10 @@ Date: 2026-12-02. Built on branch `claude/project-thread-inwz0p` from `main` at 
 Not yet played by Tim. **Every line of dialogue is a placeholder** drafted from the story bible's voice guide (§7.5,
 §12) and tagged DRAFT in the game: Tim writes the final words.
 
-Scope: slices Q-1 to Q-4 of `docs/planning/QUESTS_PLAN.md` §9 (decisions Q1-Q9 and N1-N9, all approved), on the story
-bible v1 (`docs/story/STORY_BIBLE.md`, which wins where the two differ). Q-5 (the Journal tab) and Q-6 (Act 1's side
-quests and Tim's lines) are not in this PR; see [Not done](#not-done).
+Scope: slices Q-1 to Q-5 of `docs/planning/QUESTS_PLAN.md` §9 (decisions Q1-Q9 and N1-N9, all approved), with the map
+markers and the ember rune over people's heads (added the same night, owner's go: "start 1, 2, and 4"), on the story
+bible v1 (`docs/story/STORY_BIBLE.md`, which wins where the two differ). Q-6 (Act 1's side quests and Tim's lines) is not
+in this PR; see [Not done](#not-done).
 
 ## What was built
 
@@ -55,8 +56,29 @@ quests and Tim's lines) are not in this PR; see [Not done](#not-done).
   (`assets/voice/README.md`, `docs/SOUNDS.md` "Voices"). A class line `<id>@<class>` replaces a line when it exists.
 - **The tracker** (`scripts/ui/quest_tracker.gd`): the tracked main quest's title and step under the corner map; it
   shows when the step changes or a zone is entered, fades after 10 s, and the map button shows it again.
-- **The ember mark**: a placeholder ◆ before the name of a person with a quest conversation waiting, until the Art
-  Director's rune.
+- **The ember rune** over a person with a quest conversation waiting: a billboard over their name that breathes slowly
+  (`Overworld._update_npc_marks`); the name warms to ember too. It is `UiSkin`'s new `ember_rune` slot (a stave through a
+  pointed ember, two feet like firedogs, a spark above; not "!" or "?"), drawn in code as a placeholder until the Art
+  Director's PNG goes in `assets/ui/` (`assets/ui/README.md` lists it).
+
+### 3b. The Journal and the map markers (Q-5)
+- **The Journal tab** (`scripts/ui/journal_view.gd`): the menu's fifth tab, between Skills and Options; J opens and
+  closes it, and on the pad it is Start then LB / RB. Three pages, turned by LT / RT or a click on their names:
+  - **Quests**: the running main quests, the side quests ("None yet" until Q-6) and the done ones under a "Done (n)" fold
+    (A or a click). The right side shows the chosen quest: who gave it, Running / Tracked / Done, the steps reached so
+    far (ticked, the current one marked), never the steps ahead, and the reward.
+  - **Recipes**: the Hearth-Pot recipes and the Forgings found, each with what it makes (a Forging: its order, the
+    sockets and bases, the level it then needs), and how many are left to find.
+  - **Lore**: the lore found. Empty until Tim's lore lines (Q-6).
+  - Cards waits for C1 with the act cards.
+- **Pinning**: A on a running quest tracks it (the tracker and the map marker follow); A again stops. Saved with the hero
+  (`CharacterState.tracked`, already in save v7). With nothing pinned the tracker keeps the lowest main quest.
+- **Map markers**: the ember rune on both maps marks the tracked quest's current step. Each step's `where` in
+  `data/quests/act_1.json` says where it happens (a zone, and a place, an obstacle or a unique in it). In the step's
+  zone the rune sits on the place (Brannoc, the nearest wrecked sledge, the waypoint, the hound's yard, the mill fire,
+  the Kept Thane, Skarrow). From any other zone it sits on the edge or stair that leads there, labelled "the way on" on
+  the full map (`Overworld.next_zone` walks every zone's edges and stairs). Off the corner map it rides the rim, pointing
+  the way. Steps done in a screen (the pot, sockets, a portal) have no marker.
 
 ### 4. Act 1's quests 1-7 (Q-4)
 Titles are the bible's (locked, round 3 Q4). Lines are drafts.
@@ -78,13 +100,17 @@ unchanged and quest XP is under 1% of the act's 23,100.
 
 ## Tests
 
-Four new tests, and two existing ones updated (talking now opens the panel before the shop; the pot no longer names an
+Five new tests, and two existing ones updated (talking now opens the panel before the shop; the pot no longer names an
 unknown recipe's result):
 
 - `tools/tests/test_quests.tscn` (41 checks): the data and every rule above, each event kind, rewards, a full backpack.
 - `tools/tests/test_saves_v7.tscn` (14 checks): the v6 fixtures (`tools/tests/fixtures/save_v6_*.json`, written by the
   v6 code), the v1-v5 chain, a migrated hero loaded in the world.
 - `tools/tests/test_talk.tscn` (23 checks): the panel on the tests' private pad and with the mouse.
+- `tools/tests/test_journal.tscn` (36 checks): the ember rune (its slot, who has it and when it moves), the map marker
+  (a place here, none for a screen step, the way out to another zone, both maps, the walk between zones), and the
+  Journal on keys, mouse and pad (J, the steps reached and never ahead, pin and unpin, the saved pin, the fold, Recipes,
+  Lore).
 - `tools/tests/test_act1.tscn` (40 checks): a new hero through all seven quests by the world's own hooks (foes fall at
   once; the fight tests fight them). This stands in for the plan's road bot: it does not walk the roads.
 - `tools/tests/test_town_events.tscn` and `tools/tests/test_ui_check.tscn`: updated as above.
@@ -95,12 +121,15 @@ one frame of 38 ms on the way back under the full run's load; it passed twice on
 version 6 or exact quest flags were updated for v7 (`test_saves_v6`, `test_saves_world`) and pass. The four new tests and
 the touched ones were run again after the last change (179 checks, all pass).
 
+After the Journal, the map markers and the rune (the same night): full run 2,353 checks in 55 steps, only `test_perf`'s
+crowd CPU budget failing (7.3 ms against 6), as on `main` in the cloud. `test_ui_frame` now expects five tabs; `test_talk`
+and `test_saves_v7` check the rune instead of the old ◆. Shots: `tools/capture/capture_m4f.tscn`.
+
 ## Not done
-- **Q-5, the Journal tab** (Quests, Recipes, Lore; Cards in C1): next, before or with the side quests. The pot's book
-  holds the recipes meanwhile.
 - **Q-6, Act 1's side quests** (The Drovers' Tally, The Miller's Ledger, Hessa's Ice, When the White Comes; working
   titles, N7) and the lore finds: they wait on Tim's words. The Miller's Ledger carries Act 1's other 2 stat points.
-- **Map markers** for the current step, and the Art Director's ember rune (a ◆ stands in).
+- **The Art Director's ember rune**: a code-drawn placeholder stands in (the `ember_rune` slot).
+- **The Journal's Cards page**: C1, with the act cards.
 - **Voices**: none recorded; the slot is there.
 - **Class lines**: the lookup works (`<id>@<class>`), but only the Leechwright exists.
 - **Q8 The Drag Marks, barks and the act card**: C1, with Weeping Falls (as planned).
@@ -115,6 +144,11 @@ the touched ones were run again after the last change (179 checks, all pass).
   wreck on the road yet. A marked wreck can come with the Drift Road dressing (S3).
 - **What the Ice Keeps** starts with Hessa's line as a message, not a talk in town (the plan: "Hessa's word on reaching
   Blackpine Wood").
+- **Pinning any running quest, main ones too** (the plan: "Y pins a side quest"): with no side quests yet, and Q2 and Q3
+  often running at once, the player can choose which the tracker and the marker follow. A pins (the pad's Y is not a
+  menu button yet). Recommendation: keep.
+- **One marker, the tracked quest's**, not one per running quest: the map stays readable; the Journal switches it.
+- **The marker leads by walking** (edges and stairs), not by waypoint or portal, even when a waypoint is quicker.
 - **Event XP carved** (N6): the cairn 160, the frozen 420. Tell me if the events now feel thin.
 - **The lines.** Every line is a placeholder in the bible's voice; four reuse the bible's own draft lines (Brannoc's "Nine
   winters", Hessa's "Ice keeps what you give it", Edda's "Why does she leave the fire?"). Tim rewrites them; once he

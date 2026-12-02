@@ -79,7 +79,8 @@ func _world() -> void:
 		and w.tracker.line == GameData.text("quest_the_sledge_going_north_relight"),
 		"the world loads the migrated hero: the tracker shows '%s: %s'" % [w.tracker.title if w.tracker else "", w.tracker.line if w.tracker else ""])
 	var sign := (w.npcs.brannoc as Node3D).get_node("Sign") as Label3D
-	check(not sign.text.begins_with(GameData.text("talk_quest_mark")), "Brannoc has no mark: his quests are behind this hero")
+	var rn := (w.npcs.brannoc as Node3D).get_node_or_null("QuestRune") as Sprite3D
+	check(sign.text == GameData.text("npc_brannoc") and (rn == null or not rn.visible), "Brannoc has no mark: his quests are behind this hero")
 	check(w.current.place("Chest") == null or not w._places().any(func(p: Dictionary) -> bool: return p.kind == "chest"),
 		"the opened start chest is not offered")
 	w.save_game()

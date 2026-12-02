@@ -311,12 +311,48 @@ func _icons(c: Control, z: Zone, centre: Vector2, scale_f: float, clip: Rect2, b
 			if str(e.get_meta("closed")) != "":
 				label += " " + GameData.text("map_closed")
 			c.draw_string(font, p + Vector2(14, 6), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(0.95, 0.95, 1.0))
+	quest_mark(c, centre, scale_f, clip, big)
 	# The hero: an arrow pointing where he faces.
 	var hp := to_screen(world.player.global_position, centre, scale_f, clip)
 	var f := turn(Vector2(world.player.facing.x, world.player.facing.z)).normalized()
 	var side := Vector2(-f.y, f.x)
 	var s := 11.0 if big else 7.0
 	c.draw_colored_polygon(PackedVector2Array([hp + f * s, hp - f * s * 0.6 + side * s * 0.7, hp - f * s * 0.6 - side * s * 0.7]), Color(1.0, 0.3, 0.25))
+
+## M4f (QUESTS_PLAN §7): the tracked quest's marker, the ember rune on the step's place, or on the way out towards its
+## zone (an edge or a stair). Off the corner map it sits on the rim, pointing the way. `last_mark` is what was drawn
+## (tests): {pos, here, quest, screen, on_rim}.
+var last_mark := {}
+
+func quest_mark(c: Control, centre: Vector2, scale_f: float, clip: Rect2, big: bool) -> void:
+	var m := world.quest_marker() if world.has_method("quest_marker") else {}
+	if m.is_empty():
+		last_mark = {}
+		return
+	var p := to_screen(m.pos, centre, scale_f, clip)
+	var inner := clip.grow(-16.0)
+	var on_rim := not inner.has_point(p)
+	if on_rim:
+		var mid := clip.get_center()
+		var d := p - mid
+		var t := minf(absf(inner.size.x * 0.5 / d.x) if absf(d.x) > 0.001 else INF, absf(inner.size.y * 0.5 / d.y) if absf(d.y) > 0.001 else INF)
+		p = mid + d * minf(t, 1.0)
+		var f := d.normalized()
+		var side := Vector2(-f.y, f.x)
+		c.draw_colored_polygon(PackedVector2Array([p + f * 12.0, p + side * 7.0, p - side * 7.0]), Color(0.1, 0.04, 0.02, 0.9))
+		c.draw_colored_polygon(PackedVector2Array([p + f * 10.0, p + side * 5.0, p - side * 5.0]), UiSkin.FOCUS)
+	else:
+		c.draw_arc(p, 9.0 if big else 6.0, 0.0, TAU, 20, Color(UiSkin.FOCUS, 0.9), 2.0)
+	var tex := UiSkin.texture("ember_rune")
+	var h := 40.0 if big else 24.0
+	var sz := Vector2(h * tex.get_width() / float(tex.get_height()), h)
+	c.draw_texture_rect(tex, Rect2(p - Vector2(sz.x * 0.5, sz.y + (4.0 if on_rim else 6.0)), sz), false)
+	if big:
+		var label := GameData.text("quest_" + str(m.quest))
+		if not m.here:
+			label = GameData.text("map_quest_way") % label
+		c.draw_string(ThemeDB.fallback_font, p + Vector2(14, -10), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(1.0, 0.78, 0.5))
+	last_mark = m.merged({"screen": p, "on_rim": on_rim})
 
 func _draw_mini() -> void:
 	if world.current == null:

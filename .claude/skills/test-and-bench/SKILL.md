@@ -128,6 +128,11 @@ Each runs headless (`godot --headless --audio-driver Dummy --fixed-fps 60 --path
   pages, DRAFT tag, the hero's lines), the menu (greeting, Talk with Act 1's view, the service, Leave), the voice slot
   (silence without a file, a file plays), B closes without a dodge, the A that chooses Trade buys nothing, the ember mark
   and the tracker
+- `tools/tests/test_journal.tscn` (M4f Q-5): the ember rune over whoever has a quest talk waiting (and its slot), the map
+  marker (the step's place here, nothing for a step done in a screen, the way out towards another zone, both maps),
+  `next_zone` over edges and stairs, the Journal (J opens and closes it, the steps reached but never the ones ahead, A
+  pins and unpins and the tracker follows, the pin saved, the done fold, Recipes, Lore, a click on a page, and on the
+  pad: RB to the tab, the d-pad, A, B)
 - `tools/tests/test_act1.tscn` (M4f, about 30 s): Act 1's seven quests from a new hero to Skarrow's Table through the
   world's own hooks (the panel, the pot, the shop, sockets, a pick-up, the sledges, a waypoint, a portal, the mill, the
   floors, the Kept Thane, Skarrow; foes fall at once), each paid once, no start chest
@@ -176,7 +181,8 @@ arguments; `tools/capture/capture_m2.tscn` takes the M2 owner's five screenshots
 `tools/capture/capture_m4a.tscn` M4a's (each zone, the edge, the waypoint menu, the stash, the map, a cellar),
 `tools/capture/capture_m4c.tscn` M4c's (the Barrow Door, each floor, the hall, each of Skarrow's tells, a burning corpse),
 `tools/capture/capture_ui.tscn` the UI overhaul's menu screens (run it at 1920x1080), `tools/capture/capture_m3.tscn` M3's
-(the hero at night bare and in gear, the inventory's icons, a frame per hound clip), `tools/capture/capture_town.tscn` M4e's
+(the hero at night bare and in gear, the inventory's icons, a frame per hound clip), `tools/capture/capture_m4f.tscn` M4f's (the ember rune over Brannoc, both maps' quest marker, the Journal's pages and
+150% text), `tools/capture/capture_town.tscn` M4e's
 town dressing (the Meshy props in Saltwick, on Drift Road and in the mill, cold and relit; `shots=` to pick, `probe` lists
 what stands between the camera and the hero). Software rendering is fine for
 looking, useless for GPU numbers. Pass `out=` under `~/.cache/rimeblood-agents/scratch/`; the UI pass's shots and slot

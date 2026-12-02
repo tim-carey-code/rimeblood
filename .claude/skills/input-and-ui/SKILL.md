@@ -35,3 +35,9 @@ detail.
     under the corner map, fading after 10 s (the map button shows it again).
   - The Hearth-Pot's recipe book (M4f): two groups from `data/items/recipes.json`, each header a cursor stop that X, A or
     a click folds (saved in `CharacterState.ui_folds`); an unknown recipe's mix says "Stoke to find out".
+  - `JournalView` (`scripts/ui/journal_view.gd`, M4f Q-5): the menu's Journal tab (`GameMenu.TAB_JOURNAL`, between
+    Skills and Options; J, or Start then LB / RB). Pages Quests, Recipes, Lore (LT / RT or a click on a page's name); A
+    on a running quest pins it (`QuestBook.track`, saved as `CharacterState.tracked`), A on "Done" unfolds the done
+    quests. It shows only the steps reached, never the ones ahead.
+  - The ember rune is `UiSkin`'s `ember_rune` slot (a code-drawn placeholder; a PNG named ember_rune in `assets/ui/` replaces it):
+    over a person with a quest talk waiting, the map's quest marker, the Journal's tracked quest.
