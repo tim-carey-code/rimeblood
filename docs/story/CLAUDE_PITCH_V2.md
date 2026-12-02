@@ -144,9 +144,13 @@ and spikes. **Choir:** a thousand throats. Then the operation, and it takes both
 one last time to hold it still, and the hero cuts. **The last act of the game is a Forging**, in the Hearth-Pot: the
 Sun-shards set in the right order.
 
-**The ending is Tim's.** The one I would stand behind: as the Forging takes, every town fire in the world goes out at
-once, their coals going home, and the sky over Saltwick turns gold for the first time in the game. The hearths will be
-ordinary fires from now on, and they can die. The dawn is warm with everyone it took.
+**The ending: the hero takes the fall (Tim, 2026-12-02).** A mended heart needs a first beat, and a beat takes warmth.
+The hero gives instead of draws, all of it (the Leechwright already has skills called Offering and Bloodprice), and
+freezes their own heart at the last instant, as the Widow once did, so that something is left to walk out. Every town
+fire in the world goes out at once, the coals going home, and the sky over Saltwick turns gold. The Widow's heart thaws
+and she dies warm. The hero climbs out of the Bore into a town of dead hearths, as cold as the Leeched, and Saltwick
+decides who to blame. The hero ends where the Widow began. It also gives the endgame its wanderer: the one person the
+dawn does not warm. (This is closer to Dark Souls' ending than the last version; Tim has said that echo is fine.)
 
 ## 6. How the story is told: people speak
 
