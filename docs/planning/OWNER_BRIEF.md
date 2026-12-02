@@ -91,6 +91,11 @@ Owner: "all good to the 9 questions, it's basically D2 but better which is what 
   owner decision; it is withdrawn. The Leechwright stays masked with no face rig.
 - **Text plus recorded voice, like Path of Exile:** "I can record voices of characters" (owner). The panel shows the
   text and a recording reads it; no lip-sync. Who voices which character is open.
-- **Working names, not locked** ("I suppose"): **the Leeched** for the Hollowed and **the Widow of Varrow** for Mother
-  Rime. The owner finds "the Hollowed" too generic and "Mother Rime" too close to D&D's *Rime of the Frostmaiden*.
-  `AGENTS.md`, the plan and `strings/` keep the old names until he locks new ones.
+- **Names locked: the Leeched** (was the Hollowed) **and the Widow of Varrow** (was Mother Rime). First "I suppose",
+  then "those names are good enough to lock". The owner found "the Hollowed" too generic and "Mother Rime" too close to
+  D&D's *Rime of the Frostmaiden*. `AGENTS.md`, the plan and `strings/` still carry the old names: renaming them is its
+  own change.
+- **The replacement story's direction is approved** (the owner's answers to `CLAUDE_PITCH_V2.md` §11): it reads as
+  Rimeblood's own ("i love dark souls so fuck it", on the remaining Dark Souls echo); the Red Sun with the coal-lords is
+  evil enough; the ending stands (every hearth goes dark so the sun can rise); voices wait until the lines exist. The
+  one-page spine for his sign-off is `docs/story/STORY_SPINE.md`.

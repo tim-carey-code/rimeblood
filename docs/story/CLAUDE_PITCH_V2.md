@@ -205,21 +205,21 @@ this story needs it more than most, because **it is a story about a town that is
 
 ## 8. Names
 
-Tim, 2026-12-02: **the Leeched** and **the Widow of Varrow** ("I suppose", so they are working names, not locked). He
-turned down "the Smoorwife" and "the Drawn".
+Tim, 2026-12-02: **the Leeched** and **the Widow of Varrow** are **locked** ("good enough to lock"). He turned down
+"the Smoorwife" and "the Drawn".
 
 Quick web searches the same day, which are not a trademark check:
 
-| Was | Now (working) | What the search found |
+| Was | Now | What the search found |
 |---|---|---|
-| the Hollowed | **the Leeched** | No game or tabletop faction by that name. Nearby single monsters: Evil West's "Leecher", Gears of War's "Leech". Low risk |
-| Mother Rime | **the Widow of Varrow** | Nothing by that name. One thing to know about the locked place name: "Varrow" is one letter-pair from RuneScape's city "Varrock" |
+| the Hollowed | **the Leeched** (locked) | No game or tabletop faction by that name. Nearby single monsters: Evil West's "Leecher", Gears of War's "Leech". Low risk |
+| Mother Rime | **the Widow of Varrow** (locked) | Nothing by that name. One thing to know about the locked place name: "Varrow" is one letter-pair from RuneScape's city "Varrock" |
 | (new) | **the Red Sun** | Already the Leechwright's top Vein skill. A common phrase (films, comics): safe as a word, weak as a mark |
 | (new) | Soot, Wick, Tallow, Glede | The coal-lords, named up the Cinder ladder. Unchecked |
 
 The region and boss names in §5 are unchecked placeholders. "Rime-Caller", "Skarrow Hollowbelly" and "Hask the Hollow
 Woodsman" can stay: "rime" and "hollow" are ordinary words there. Renaming the Hollowed touches `AGENTS.md`, the plan
-and `strings/`, so it is a small code change of its own once Tim locks the name.
+and `strings/`, so it is a small code change of its own.
 
 ## 9. What changes from the existing lore (each needs Tim)
 
@@ -251,6 +251,9 @@ Leechwright with no face rig (a mask can talk).
 | The GPT re-pitch's "living Rimeblood organism" | **Unknown.** I know it only as one line in the project notes | Worth Tim's eye, since he has read both |
 
 ## 11. For Tim
+
+**Answered 2026-12-02:** 1 yes (he is fine with the Dark Souls echo); 2 lock both names; 3 yes; 4 yes; 5 voices wait
+until the lines exist. The one-page spine for sign-off is `STORY_SPINE.md`.
 
 1. Does this read as Rimeblood's own?
 2. The names: are the Leeched and the Widow of Varrow good enough to lock, or still placeholders?
