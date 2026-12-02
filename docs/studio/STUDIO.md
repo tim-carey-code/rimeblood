@@ -119,9 +119,8 @@ Per milestone, the gates that must pass:
 - **An art milestone** (look tests, kits, rebuilds): Art, Pipeline, Performance, QA, Milestone.
 - **A tech or tools PR**: QA, plus Performance when it touches the frame.
 
-## Planned studio docs
+## Studio design docs
 
-The content roadmap (CONTENT_ROADMAP.md, being drafted in `docs/planning/`) proposes the design docs a studio keeps:
-the design pillars, a story bible, a content pipeline, and how each new tier comes with new content. They are written
-there, not here. When they land, the roles that own them (Game Director: pillars; Narrative Lead: story bible;
-Producer: content pipeline) add them to their "read first" lists.
+The design pillars stay in `docs/GAME_PLAN.md` §1 (Game Director), the story bible is `docs/story/` (Narrative Lead),
+the content roadmap is `docs/planning/CONTENT_ROADMAP.md`, and the content pipeline is [PIPELINE.md](PIPELINE.md)
+(Producer): one checklist per kind of content, from idea to grey box to art to the owner's sign-offs.

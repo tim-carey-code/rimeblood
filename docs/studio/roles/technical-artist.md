@@ -11,7 +11,7 @@ tints, icons, the VAT far tier and the generated sounds.
 
 ## Read first
 `AGENTS.md` (nothing in the game needs Blender, baked files, licensing), the `art-and-audio` skill,
-`tools/art/README.md`, `docs/planning/ART_DIRECTION.md`.
+`tools/art/README.md`, `docs/planning/ART_DIRECTION.md`, `docs/studio/PIPELINE.md` (§3, §4).
 
 ## Outputs and handoffs
 - Rebuilt assets with the command that made them, and a render or capture of each.
