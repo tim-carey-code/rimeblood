@@ -24,7 +24,7 @@ tools/play.sh road -- fresh
    stoke 3 Soot, then 3 Rough Amber, and show him; the step news shows on the menu's line, over the pot. Before you
    stoke Kindle Up the "Stoke gives" line says "Stoke to find out". Open the recipe book (View / Back or R): two groups,
    Hearth-Pot and Forgings; X on a group's header (or a click) folds it. Straight after, Brannoc gives his 2-socket
-   lancet: socket Tallow, then the last Soot (Banked Fire needs level 4).
+   lancet: socket Tallow, then the last Soot (Banked Fire needs level 3).
 3. **The Journal** (J, or Start then RB to its tab). Quests: the running ones, each with the steps you have reached;
    A on one tracks it (the tracker and the map marker follow; A again stops). "Done" unfolds the finished ones. LT / RT
    (or a click) turns to Recipes and Lore. When a step is in another zone, the map's rune sits on the edge or stair that

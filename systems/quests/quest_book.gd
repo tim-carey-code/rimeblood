@@ -86,6 +86,17 @@ static func town(npc: String) -> Dictionary:
 	return (talk_data().get("town", {}) as Dictionary).get(npc, {})
 
 ## True when Tim has written or signed off this line (no DRAFT tag).
+## A town person's view of what is happening: their "after" lines for the latest done quest that has some (by the act's
+## order), else their act's lines. Tova stops saying the sledge is late once you have found it (owner, 2026-12-02).
+static func town_lines(st: CharacterState, npc: String) -> Array:
+	var t := town(npc)
+	var after: Dictionary = t.get("after", {})
+	var best := ""
+	for qid: String in after.keys():
+		if is_done(st, qid) and (best == "" or int(quest(qid).get("order", 0)) > int(quest(best).get("order", 0))):
+			best = qid
+	return after[best] if best != "" else t.get("act_%d" % st.act, [])
+
 static func is_final(line_id: String) -> bool:
 	return (talk_data().get("final", []) as Array).has(line_id.split("@")[0])
 

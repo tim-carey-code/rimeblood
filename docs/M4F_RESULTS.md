@@ -155,6 +155,10 @@ and `test_saves_v7` check the rune instead of the old ◆. Shots: `tools/capture
   Brannoc's stock lancet and socketed early was stuck). (4) **A named kill is kept** (`slain_<title>` in the quest
   flags), so the Kept Thane slain before Edda sent you down still counts (before, the hero had to reset the area and
   kill him again). Plan change for the owner: QUESTS_PLAN §4.1 has Q5 start on reaching the mill.
+- **Owner's answers to the audit (2026-12-02).** Banked Fire and Tallow need **level 3** (were 4), so Brannoc's lancet is
+  wearable when a hero comes home from the Whale Strand (the road bot: level 3-4 there); Tallow now drops from item
+  level 1. The first Frozen block stays a 4% drop (no guarantee). Tova's view changes once The Relief Sledge is done
+  (talk.json `town.<npc>.after`, `QuestBook.town_lines`). Hessa in person: open.
 - **Brannoc opens Tallow, Then Soot with a talk** (the plan's steps start at "buy the lancet"): he gives the lancet and
   says in what order to socket. Recommendation: keep.
 - **The Kept Dead and Skarrow's Table have no opening talk.** Edda's last line in The Sledge Going North sends the hero to

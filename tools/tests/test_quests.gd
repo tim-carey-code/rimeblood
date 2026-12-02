@@ -54,13 +54,23 @@ func _data() -> void:
 			missing.append(sl)
 	for npc: String in ["brannoc", "tova", "hessa", "edda"]:
 		var t := QuestBook.town(npc)
-		for l: String in [str(t.get("greet", "")), str(t.get("service", ""))] + Array(t.get("act_1", [])):
+		var all := [str(t.get("greet", "")), str(t.get("service", ""))] + Array(t.get("act_1", []))
+		for qid: String in (t.get("after", {}) as Dictionary).keys():
+			if not QuestBook.ids().has(qid):
+				missing.append("after " + qid)
+			all += Array(t.after[qid])
+		for l: String in all:
 			if not GameData.has_text(l):
 				missing.append(l)
 	lines_ok = missing.is_empty()
 	check(lines_ok, "every step has a tracker line, every talk step a conversation, every line its words, every town person a greeting, a service and Act 1's view (%s)" % ", ".join(missing))
 	check(not QuestBook.is_final("brannoc_qp_1") and (QuestBook.talk_data().final as Array).is_empty(),
 		"every line is a DRAFT until Tim signs it off (talk.json 'final' is empty)")
+	var st_t := fresh()
+	var before := QuestBook.town_lines(st_t, "tova")
+	st_t.quests["the_relief_sledge"] = true
+	check(before == QuestBook.town("tova").act_1 and QuestBook.town_lines(st_t, "tova") != before and QuestBook.town_lines(st_t, "brannoc") == QuestBook.town("brannoc").act_1,
+		"Tova stops saying the sledge is late once The Relief Sledge is done (her 'after' lines); the others keep their act's")
 	check(TalkPanel.speaker_of("hero_qp_1") == "hero" and TalkPanel.speaker_of("brannoc_qp_1") == "brannoc", "a line's speaker is its id's first word")
 	# Act 1's points (Decided Q6, N2): the quests here give 1 skill (Skarrow's Table; the relight's is zones.json's) and 2
 	# stat (The Relief Sledge; The Miller's Ledger, a side quest, gives the other 2).

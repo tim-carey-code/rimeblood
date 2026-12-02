@@ -158,7 +158,7 @@ func choose(i: int) -> void:
 
 ## This person's view of what is happening in the hero's act (one entry per act).
 func act_lines() -> Array:
-	return QuestBook.town(npc).get("act_%d" % world.player.state.act, [])
+	return QuestBook.town_lines(world.player.state, npc)
 
 ## A line's id for the hero's class: <id>@<class> when that exists (QUESTS_PLAN §8.1), else <id>.
 func line_id(id: String) -> String:
