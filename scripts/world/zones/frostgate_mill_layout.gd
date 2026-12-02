@@ -11,6 +11,7 @@ const YARD := Vector2(-95.0, -1056.0)      ## the yard's middle: the boss's home
 const YARD_RADIUS := 30.0                  ## no trash pack stands within this of the yard's middle
 const FIRE := Vector2(-95.0, -1080.0)      ## the mill's great fire (cold until relit)
 const WHEEL := Vector2(-70.5, -1046.0)     ## the water wheel, against the mill house
+const BRAZIER_FIRE_Y := 1.35               ## m: the braziers' bowls, where their flames sit once the fire is relit
 const BARROW_DOOR := Vector2(-88.0, -1087.0) ## M4c: the barrow mound's door behind the fire (the Thaw Barrows)
 
 ## The yard's edge clutter (log stacks and a broken cart by the west wall): one table for the dressing (what you see) and
@@ -67,6 +68,14 @@ func _init() -> void:
 		{"kind": "edda", "at": Vector2(-106.0, -1066.0)},
 		# M4c: the way down into the Thaw Barrows (open once the hound is slain).
 		{"kind": "barrow_door", "at": BARROW_DOOR, "to": "barrows_1", "arrive": "Start"},
+	]
+	# M4e town dressing (the owner's Meshy props): the stash's chest on its spot between two frozen braziers (they take
+	# flame with the great fire, when the yard becomes a town). The great fire itself is the great hearth (zone_dressing.gd
+	# _mill). The mill house's door faces away from the camera, so nothing stands there.
+	ai_props = [
+		{"id": "stash_chest", "at": Vector2(-84.0, -1072.7), "rot": deg_to_rad(180.0)},     # just behind the stash spot
+		{"id": "mill_brazier", "at": Vector2(-81.0, -1073.0), "rot": 0.4},
+		{"id": "mill_brazier", "at": Vector2(-87.0, -1072.4), "rot": 1.9},
 	]
 	tree_count = 420
 	tree_spacing = 2.8

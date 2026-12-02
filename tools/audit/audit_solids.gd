@@ -66,6 +66,24 @@ static func layout_offenders(w: Node3D, z: Zone) -> Array:
 		var q := NavigationServer3D.map_get_closest_point(map, p)
 		if Vector2(q.x - p.x, q.z - p.z).length() < 0.6:
 			out.append({"zone": z.zone_id, "name": "whale rib foot at %s" % str(f), "centre": p})
+	# M4e town dressing: each solid Meshy prop's middle and a ring at 80% of its footprint are off the navmesh (its
+	# collider cut it out), however low it stands (a chest, a whale bone).
+	const AI_PROPS := preload("res://scripts/world/ai_props.gd")
+	for i in lay.ai_props.size():
+		var ap: Dictionary = lay.ai_props[i]
+		if not ap.get("solid", true):
+			continue
+		var at: Vector2 = ap.at
+		var r := AI_PROPS.footprint_r(ap)
+		var samples: Array[Vector2] = [at]
+		for k in 6:
+			samples.append(at + Vector2.from_angle(TAU * k / 6.0) * r * 0.8)
+		for s2: Vector2 in samples:
+			var p := Vector3(s2.x, 0.0, s2.y)
+			var q := NavigationServer3D.map_get_closest_point(map, p)
+			if Vector2(q.x - p.x, q.z - p.z).length() < 0.15:
+				out.append({"zone": z.zone_id, "name": "Meshy prop %d (%s)" % [i, ap.id], "centre": p})
+				break
 	# M4e: guide-rope posts and junction lanterns stand just off the walkable ground.
 	for p2: Vector2 in lay.guide_posts() + lay.lantern_spots():
 		var p := Vector3(p2.x, 0.0, p2.y)

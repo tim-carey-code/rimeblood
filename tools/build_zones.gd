@@ -12,6 +12,7 @@ extends "res://tools/build_arena.gd"
 ## A rebuild of an unchanged layout is byte-identical (stable node ids, seeded layouts).
 
 const WALL_HEIGHT := 4.0
+const AI_PROPS := preload("res://scripts/world/ai_props.gd")
 const WORLD_OUT := "res://scenes/main/world.tscn"
 const DATA := "res://data/world/zones.json"
 
@@ -99,12 +100,14 @@ func _build_zone(zid: String, z: Dictionary, lay: ZoneLayout) -> void:
 	# M4b: a stronghold's great fire has a stone ring you walk round (as Saltwick's).
 	for p: Dictionary in lay.places:
 		if p.kind == "mill_fire":
+			# M4e: the great fire is the great hearth (a Meshy prop): its stone ring and iron cage, as its manifest says.
+			var hearth: Dictionary = AI_PROPS.collider({"id": "great_hearth", "at": p.at})
 			var ring := StaticBody3D.new()
 			ring.name = "FireRing"
 			var rs := CollisionShape3D.new()
 			rs.name = "Shape"
 			var cyl := CylinderShape3D.new()
-			cyl.radius = 1.2
+			cyl.radius = float(hearth.get("radius", 1.2))
 			cyl.height = 0.8
 			rs.shape = cyl
 			rs.position = Vector3((p.at as Vector2).x, 0.4, (p.at as Vector2).y)
@@ -248,7 +251,9 @@ func _town_colliders(region: Node, lay: ZoneLayout) -> void:
 ## Frostgate Mill's yard clutter. Positions follow scripts/world/zone_dressing.gd.
 func _solid_dressing(region: Node, lay: ZoneLayout) -> void:
 	if lay.waypoint != Vector2.INF:
-		_post(region, "WardStone", lay.waypoint, 0.7, 1.2)
+		# M4e: the waypoint's carved stone is the ward stone (a Meshy prop; zone_dressing.gd _waypoint).
+		var ward: Dictionary = AI_PROPS.collider({"id": "ward_stone", "at": lay.waypoint})
+		_post(region, "WardStone", lay.waypoint, float(ward.get("radius", 0.7)), float(ward.get("height", 1.2)))
 		for k in 5:
 			var a := TAU * k / 5.0
 			_post(region, "WardRing%d" % k, lay.waypoint + Vector2(cos(a), sin(a)) * 1.9, 0.45, 1.2)
@@ -264,6 +269,23 @@ func _solid_dressing(region: Node, lay: ZoneLayout) -> void:
 			var sz: Vector3 = yp[3]
 			var b := _block(region, "YardProp%d" % i, Vector3((yp[1] as Vector2).x, sz.y * 0.5, (yp[1] as Vector2).y), sz, null)
 			b.rotation.y = float(yp[2])
+
+	# M4e town dressing: the owner's Meshy props, each with its manifest collider.
+	for i in lay.ai_props.size():
+		var ap: Dictionary = lay.ai_props[i]
+		if not ap.get("solid", true):
+			continue
+		var c: Dictionary = AI_PROPS.collider(ap)
+		if c.is_empty():
+			push_error("build_zones: %s: no manifest row for the Meshy prop %s" % [lay.id, ap.id])
+			_failed = true
+			continue
+		var n := "AIProp%02d_%s" % [i, ap.id]
+		if c.shape == "box":
+			var b := _block(region, n, c.centre, c.size, null)
+			b.rotation.y = float(c.rot)
+		else:
+			_post(region, n, ap.at, float(c.radius), float(c.height))
 
 ## An upright cylinder collider (a stone, a tree's foot).
 func _post(parent: Node, n: String, at: Vector2, r: float, h: float) -> StaticBody3D:

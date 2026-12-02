@@ -54,6 +54,9 @@ var side_road_width := 2.4            ## the trodden path along a side path (the
 var corner_spots: Array = []          ## the walk's and islands' corners (merge_paths): no collider stands near one
 var caches: Array = []                ## M4e (D6): dead-end rewards, {id, at}: a chest in the open (the cellar row at 1 pick)
 var lanterns: Array = []              ## Vector2: warm lanterns at the junctions (§2 rule 9, rule 13): a post and a dim light
+## M4e town dressing: the owner's Meshy props set down here, {id, at: Vector2, rot (radians), scale (1), solid (true)}:
+## the builder gives each solid one its manifest collider, the dressing draws its glb (scripts/world/ai_props.gd).
+var ai_props: Array = []
 var guide_rope := false               ## Blackpine (the Whiteout zone): guide-rope posts along the main road (rule 13)
 const GUIDE_POST_EVERY := 24.0        ## m between guide-rope posts
 const CORNER_CLEAR := 6.0             ## m: road pines and road props keep this far from a corner (no pocket to snag in)
@@ -136,6 +139,14 @@ func lantern_spots() -> Array:
 		var q := S.closest_on(l, walk)
 		return q + (q - l).normalized() * GUIDE_OUT if q.distance_to(l) > 0.01 else l)
 
+## A Meshy prop set just outside the walk's edge: `inside` is a point on the walk near where it goes; it stands `out` m
+## beyond the nearest edge, its long side (its local x) along the edge. {id, at, rot}
+func edge_prop(id: String, inside: Vector2, out: float, turn := 0.0) -> Dictionary:
+	var q := S.closest_on(inside, walk)
+	var outv := (q - inside).normalized()
+	var along := Vector2(-outv.y, outv.x)
+	return {"id": id, "at": q + outv * out, "rot": atan2(-along.y, along.x) + turn}
+
 ## The polygons trees and rocks keep out of (the drops), for the scatters.
 func drop_polys() -> Array:
 	return drops.map(func(d: Dictionary) -> PackedVector2Array: return d.poly)
@@ -185,12 +196,26 @@ func warm() -> void:
 		wide_trees()
 		rocks()
 
+## Trees and rocks keep out of the town: the shoulder reaches past the town gate into Saltwick (Drift Road's pines and
+## rocks stood among the market's stalls and hid the stash), and the town dresses its own ground. Past the other edges
+## (the bridge, the pass) the neighbour's scatter stops at its own edge, so the overlap stays dressed by both.
+func _own_side(list: Array) -> Array:
+	var gates := edges.filter(func(e: Dictionary) -> bool: return e.kind == "gate")
+	if gates.is_empty():
+		return list
+	return list.filter(func(t: Array) -> bool:
+		var p := Vector2(t[0], t[1])
+		return gates.all(func(e: Dictionary) -> bool: return past_edge(e, p) < 0.0))
+
 func _near_trees() -> Array:
+	return _own_side(_near_trees_all())
+
+func _near_trees_all() -> Array:
 	return S.band(seed_value + 31, walk, shoulder, near_tree_count, TREE_CLEAR, near_tree_far, near_tree_spacing, 6,
 			Vector2(3.2, 5.6), avoid_rects(), sea_side != 0 and drops.is_empty(), drop_polys()) if near_tree_count > 0 else []
 
 func _wide_trees() -> Array:
-	return S.scatter(seed_value, walk, shoulder, tree_count, TREE_CLEAR, tree_spacing, 6, Vector2(3.6, 6.2), avoid_rects(), drop_polys())
+	return _own_side(S.scatter(seed_value, walk, shoulder, tree_count, TREE_CLEAR, tree_spacing, 6, Vector2(3.6, 6.2), avoid_rects(), drop_polys()))
 
 func merge_trees(near: Array, wide: Array) -> Array:
 	if near.is_empty():
@@ -300,7 +325,7 @@ func rocks() -> Array:
 	return _rocks()
 
 func _rocks() -> Array:
-	return S.scatter(seed_value + 17, walk, shoulder, rock_count, 0.6, 3.5, 5, Vector2(1.2, 2.6), avoid_rects(), drop_polys())
+	return _own_side(S.scatter(seed_value + 17, walk, shoulder, rock_count, 0.6, 3.5, 5, Vector2(1.2, 2.6), avoid_rects(), drop_polys()))
 
 func length() -> float:
 	return S.length(centre)
