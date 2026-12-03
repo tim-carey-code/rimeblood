@@ -221,7 +221,7 @@ ring to compare), and the mouse (click, right click, wheel).
 | 62 (end of the story) | 12.9 million in all | 47.0 h | Set on the bench (D2) |
 | 70 | 25.5 million in all; last level 1.94 million | 82 h | ≈ 140–180 h |
 
-Play-time factor: the first playable has about 25 minutes of killing in a 60–75 minute run (×2.5); later farming is leaner (×1.7–2.2). **Open (Systems & Balance Designer, D2's bench check):** on this curve Chapters II–III are about 39 h of killing (40 to 62), so roughly 65–85 h of play, far more than the roadmap's first estimate; quest and story XP, or a gentler curve from 40, would shorten it. A curve change goes to the owner.
+Play-time factor: the first playable has about 25 minutes of killing in a 60–75 minute run (×2.5); later farming is leaner (×1.7–2.2). **Open (Systems & Balance Designer, D2's bench check):** on this curve Chapters II–III are about 39 h of killing (40 to 62), so roughly 65–85 h of play, far more than the roadmap's first estimate; quest and story XP, or a gentler curve from 40, would shorten it. A curve change goes to the owner. **Checked 2026-12-02:** [planning/XP_CURVE_CHECK.md](planning/XP_CURVE_CHECK.md) (the drag starts at Act 2; options X1–X4, the endgame to 99, wait on the owner).
 
 **Death (Decided, OB 2026-11-28; numbers are test values).** Lose 10% of carried gold; in Chapters II and III and the endgame also 4% (Chapter II) or 8% (Chapter III and after; the chapter of the zone you die in, PROPOSED) of the XP for your next level (never a level). Respawn at the last fire with your gear (no corpse run). A boss resets.
 

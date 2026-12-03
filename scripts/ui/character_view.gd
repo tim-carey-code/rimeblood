@@ -166,6 +166,8 @@ func _draw_header(st: CharacterState) -> void:
 	draw_rect(Rect2(bar.position, Vector2(bar.size.x * clampf(float(have) / maxf(1.0, need), 0.0, 1.0), bar.size.y)), UiSkin.COLD.darkened(0.2))
 	draw_rect(bar, UiSkin.IRON, false, 1.0)
 	_t(Vector2(bx, 76), GameData.text("char_xp") % [have, need], UiSkin.DIM, 16)
+	if world.ticks_play_clock():
+		_t(Vector2(1240, 52), GameData.text("char_play_time") % PlayLog.clock_text(st.play.play_s), UiSkin.DIM, 18)
 	var pts := GameData.text("char_unspent") % st.stat_points
 	var px := HEADER.end.x - 40 - UiSkin.text_width(pts, UiSkin.fs(20)) - 34
 	if st.stat_points > 0:

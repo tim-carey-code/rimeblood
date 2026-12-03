@@ -456,6 +456,10 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	if not visible:
 		return
+	# The play clock (PlayLog) keeps counting with the Inventory, Character or Skills tab open (they pause the world), as
+	# menu time; the Options tab is the pause menu and stops it.
+	if world and world.ticks_play_clock() and tabs.current_tab != TAB_OPTIONS:
+		world.player.state.play.tick(clampf(delta, 0.0, 0.25), world.play_zone(), true)
 	if tabs.current_tab == TAB_INVENTORY and not inventory.has_focus() and get_viewport().gui_get_focus_owner() == null:
 		inventory.grab_focus()
 	if tabs.current_tab == TAB_CHARACTER and get_viewport().gui_get_focus_owner() == null:

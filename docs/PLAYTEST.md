@@ -2,6 +2,25 @@
 
 Each milestone ends with something for the owner to run. Newest first.
 
+## Timed run for the XP curve (about 60-75 minutes)
+
+Measures the real time the XP curve check ([planning/XP_CURVE_CHECK.md](planning/XP_CURVE_CHECK.md)) is built on. The
+game keeps a play clock: "Play 0:12:34" at the end of the HUD's top line and "Play time" on the character sheet. It
+counts real time, hit-stop included, and keeps counting with the Inventory, Character or Skills tab open (shown apart as
+menu time, since gear and points are part of play). It stops only on the **Options** tab (the pause menu) and while the
+game is shut.
+
+1. `tools/play.sh timed -- fresh`: a new hero in the timed run's own save slot (`user://saves/timed/`), so your road,
+   mill and Barrows heroes are not touched. Play Saltwick to Skarrow the way you would normally play: side paths, cellars
+   and caches as you like. Don't farm the Whiteout, so the run matches the plan's. To carry on after quitting, run
+   `tools/play.sh timed` without `fresh`.
+2. If you step away, open the Options tab first, so the clock stops.
+3. Kill Skarrow (or stop wherever you get to), then quit from the menu.
+4. Send back `~/.local/share/godot/app_userdata/Rimeblood/saves/timed/character_play_log.txt` (paste it, or just say it's
+   done: the file is on your PC). It has the total time and the menu share, each level's time and minutes, every zone's
+   first visit, the hound and Skarrow, your deaths, kills and the time per zone.
+5. In a line or two: did any level feel slow, and where?
+
 ## M4f: Act 1's quests and the talk panel (about 60-90 minutes)
 
 People speak now, and Act 1 is told through seven quests: The Quay Pot, The Relief Sledge, What the Ice Keeps, Tallow,

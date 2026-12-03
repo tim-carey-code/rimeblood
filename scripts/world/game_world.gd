@@ -311,12 +311,21 @@ func _shatter(at: Vector3, damage: float) -> void:
 
 func _on_hero_died() -> void:
 	deaths += 1
+	player.state.play.note("death", play_zone(), player.state.level)
 	crowd.calm_all()
 	var lost := player.state.apply_death_penalty(Tuning.death_gold_loss, death_xp_loss())
 	if hud:
 		hud.show_message(GameData.text("msg_died") % int(lost.gold), Tuning.respawn_delay + 1.0)
 	await get_tree().create_timer(Tuning.respawn_delay, false).timeout
 	respawn_hero()
+
+## Whether this world runs the hero's play clock (the Overworld); the HUD shows it only then.
+func ticks_play_clock() -> bool:
+	return false
+
+## The zone the play log files time and deaths under (the Overworld's current zone; none on the strip).
+func play_zone() -> String:
+	return ""
 
 ## Back at the last fire with your gear; a boss (here the unique) resets. Overridden by the strip.
 func respawn_hero() -> void:

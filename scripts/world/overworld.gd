@@ -86,6 +86,7 @@ var whiteout_elites: Array[Enemy] = [] ## Whiteout elites alive (tests: no dupli
 var _wo_look := false                 ## the look's Whiteout as last set by the storm (F10 can still flip it by hand)
 var _wo_arg_phase := ""
 var _wo_arg_left := -1.0
+var _play_wall_us := 0                ## the play clock's last tick (wall clock), for frames slowed by hit-stop
 
 func _init() -> void:
 	night_look = true
@@ -120,7 +121,7 @@ func _ready() -> void:
 			whiteout_speed = maxf(0.0, float(a.trim_prefix("whiteout_speed=")))
 	if hound_fight or skarrow_fight or slush_gorge or whiteout_practice or ui_check:
 		new_hero = true                                  # `tools/play.sh hound_fight` / `skarrow_fight`: a practice hero, never saved
-	if fresh and (save_path.begins_with("user://saves/m4a/") or save_path.begins_with("user://saves/m4b/") or save_path.begins_with("user://saves/m4c/") or save_path.begins_with("user://saves/m4f/")):
+	if fresh and (save_path.begins_with("user://saves/m4a/") or save_path.begins_with("user://saves/m4b/") or save_path.begins_with("user://saves/m4c/") or save_path.begins_with("user://saves/m4f/") or save_path.begins_with("user://saves/timed/")):
 		CharacterState.delete_save(save_path)          # `tools/play.sh road -- fresh`: start the M4a slot over
 		SharedStash.delete_save(SharedStash.path_for(save_path))
 	if new_hero:
@@ -188,6 +189,7 @@ func _ready() -> void:
 	_light_waypoints()
 	_sync_whiteout_look()
 	_note_town(current)
+	player.state.play.note_zone(current.zone_id, player.state.level)   # where the hero wakes (the hero is new or loaded by now)
 	portal.sync_all()
 	ready_done = true
 
@@ -302,6 +304,8 @@ func _set_current(z: Zone) -> void:
 		return
 	current = z
 	zone_log.append(z.zone_id)
+	if player and player.state:
+		player.state.play.note_zone(z.zone_id, player.state.level)
 	_note_town(z)
 	zone_entered.emit(z.zone_id)
 	if hud and is_inside_tree() and player:
@@ -385,6 +389,15 @@ func _process(delta: float) -> void:
 		return
 	_tick_loads()
 	_tick_whiteout(delta)
+	if not get_tree().paused:
+		# The play clock: real seconds (hit-stop slows delta, never the clock), never the Whiteout's QA speed. Menu tabs pause
+		# the world, so GameMenu ticks it while one is open.
+		var now := Time.get_ticks_usec()
+		var wall := (now - _play_wall_us) / 1.0e6 if _play_wall_us > 0 else delta
+		player.state.play.tick(PlayLog.real_seconds(delta, Engine.time_scale, wall), play_zone())
+		_play_wall_us = now
+	else:
+		_play_wall_us = 0
 	portal.tick(delta)
 	if not _busy:
 		_tick_edges()
@@ -665,6 +678,8 @@ func _on_enemy_died(e: Enemy, killer: Node) -> void:
 			if not mem.dead.has(key):
 				mem.dead[key] = []
 			(mem.dead[key] as Array).append(int(e.get_meta("idx")))
+	if e.team == Enemy.Team.HOSTILE:
+		player.state.play.kills += 1
 	super._on_enemy_died(e, killer)
 	if e.team == Enemy.Team.HOSTILE:
 		var title := str(e.get_meta("title", ""))
@@ -1204,9 +1219,29 @@ func respawn_hero() -> void:
 func save_game() -> void:
 	if save_enabled:
 		super.save_game()
+		write_play_log()
 		var err := shared.save_to(shared_path)
 		if err != OK:
 			push_warning("Overworld: shared stash save failed (%s)" % error_string(err))
+
+func ticks_play_clock() -> bool:
+	return true
+
+func play_zone() -> String:
+	return current.zone_id if current else ""
+
+## The play log as text next to the save (`<save>_play_log.txt`, e.g. user://saves/m4a/character_play_log.txt), written
+## with every save, for the owner to paste back after a timed playtest. Never written when saving is off.
+func play_log_path() -> String:
+	return save_path.get_basename() + "_play_log.txt"
+
+func write_play_log() -> void:
+	var f := FileAccess.open(play_log_path(), FileAccess.WRITE)
+	if f == null:
+		push_warning("Overworld: play log not written (%s)" % error_string(FileAccess.get_open_error()))
+		return
+	f.store_string(player.state.play.report(player.state.level, player.state.xp, save_path))
+	f.close()
 
 static func _xz(p: Vector3) -> Vector2:
 	return Vector2(p.x, p.z)
@@ -1299,6 +1334,7 @@ func _on_boss_died() -> void:
 	var id := String(boss.def.id)
 	boss_memory.erase(id)
 	player.state.quests[id + "_slain"] = true
+	player.state.play.note("boss", id, player.state.level)
 	if boss_brain:
 		boss_brain._clear_decals()
 	if skarrow_brain:

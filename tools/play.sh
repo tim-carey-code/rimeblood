@@ -35,6 +35,9 @@
 #   tools/play.sh creature         # C0: the M1 strip with the Hollowed in Tim's Meshy body (hollow_rigged.glb, cleaned to
 #                                  #   6,000 triangles, Meshy's own rig and clips); never saved. Any start takes the same swap:
 #                                  #   `tools/play.sh road -- swap=hollowed:hollowed_meshy` (docs/C0_RESULTS.md)
+#   tools/play.sh timed            # the timed run for the XP curve: the whole road in its own save slot (user://saves/timed/;
+#                                  #   no other hero is touched). `tools/play.sh timed -- fresh` starts that slot over. The play
+#                                  #   clock's log is written beside it (character_play_log.txt)
 # Extra arguments go to Godot, e.g. `tools/play.sh -- save=off` to play without touching your save.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -52,6 +55,10 @@ case "${1:-}" in
 		if [ "${1:-}" = "--" ]; then shift; extra+=("$@"); fi
 		set -- -- "${extra[@]}" ;;
 	world) scene=(res://scenes/main/world.tscn); shift ;;
+	timed) scene=(res://scenes/main/world.tscn); shift
+		extra=(save_path=user://saves/timed/character.json)
+		if [ "${1:-}" = "--" ]; then shift; extra+=("$@"); fi
+		set -- -- "${extra[@]}" ;;
 	mill) scene=(res://scenes/main/world.tscn); shift
 		extra=(save_path=user://saves/m4b/character.json)
 		if [ "${1:-}" = "--" ]; then shift; extra+=("$@"); fi
