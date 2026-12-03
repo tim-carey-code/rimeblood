@@ -370,6 +370,15 @@ func run() -> void:
 	await frames(130)
 	check(hero.warmth > 5.0 + 30.0, "a Small Warmth Draught restores 30 over 2 s (%.1f)" % hero.warmth)
 	check(hero.state.belt[0] == "" and hero.state.belt[2] == "", "drunk potions leave the belt")
+	# What a draught's tooltip says is what drinking it does (Item.potion_effect reads the same Tuning numbers).
+	hero.life = 1.0
+	hero.warmth = 1.0
+	var plain := Item.make("potion", "fireside_plain").potion_effect(int(hero.state.mod("potion_effect")))
+	hero.drink_kind("fireside_plain")
+	check(absf(hero.life - (1.0 + hero.max_life() * float(plain.share))) < 0.5 and absf(hero.warmth - (1.0 + hero.max_warmth() * float(plain.share))) < 0.5,
+		"a Plain Fireside Draught restores the share its tooltip shows, at once (%.0f%%: life %.1f, warmth %.1f)" % [float(plain.share) * 100.0, hero.life, hero.warmth])
+	var small := Item.make("potion", "blood_small").potion_effect(int(hero.state.mod("potion_effect")))
+	check(absf(float(small.life) - 40.0 * (1.0 + hero.state.mod("potion_effect") / 100.0)) < 0.01, "the Blood Draught's tooltip heal matches what the test above measured")
 
 	# Q / LB is the drink action: a real button press drinks the next draught.
 	hero.state.belt = ["", "", "", "warmth"] as Array[String]

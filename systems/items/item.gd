@@ -257,8 +257,50 @@ func req_level() -> int:
 		r = int(cinder().req)
 	return r
 
-## Tooltip lines (shown text, built from the mod strings).
-func describe() -> Array[String]:
+## What a draught does, from Tuning (the numbers Player.drink_kind uses): {"life", "warmth"} as points restored
+## over "seconds" (Blood, Warmth), or {"share"} of max Life and max Warmth restored at once (Fireside).
+## `effect_pct` is the hero's "+% potion effect" (of the Brewer), which scales every number as drinking does.
+func potion_effect(effect_pct := 0) -> Dictionary:
+	var pe := 1.0 + effect_pct / 100.0
+	match CharacterState.potion_kind(id):
+		"blood": return {"life": Tuning.small_blood * pe, "warmth": 0.0, "seconds": Tuning.potion_time}
+		"warmth": return {"life": 0.0, "warmth": Tuning.small_warmth * pe, "seconds": Tuning.potion_time}
+		"fireside_plain": return {"share": Tuning.fireside_plain * pe}
+		"fireside_full": return {"share": Tuning.fireside_full * pe}
+	return {}
+
+## A draught's tooltip lines: what it restores and how fast, how it stacks with another, where it goes in the belt,
+## and (with `effect_pct` from the hero's gear) the bonus it already counts.
+func potion_lines(effect_pct := 0) -> Array[String]:
+	var lines: Array[String] = []
+	var e := potion_effect(effect_pct)
+	if e.is_empty():
+		return lines
+	var secs := _num(float(e.get("seconds", 0.0)))
+	if e.has("share"):
+		lines.append(GameData.text("tip_potion_fireside") % _num(float(e.share) * 100.0))
+	elif float(e.life) > 0.0:
+		lines.append(GameData.text("tip_potion_life") % [_num(float(e.life)), secs])
+		lines.append(GameData.text("tip_potion_pool"))
+	else:
+		lines.append(GameData.text("tip_potion_warmth") % [_num(float(e.warmth)), secs])
+		lines.append(GameData.text("tip_potion_pool"))
+	if effect_pct != 0:
+		lines.append(GameData.text("tip_potion_bonus") % effect_pct)
+	if id == "fireside_plain":
+		lines.append(GameData.text("tip_potion_full_is") % _num(Tuning.fireside_full * 100.0))
+	var k := CharacterState.potion_kind(id)
+	lines.append(GameData.text("tip_potion_belt_any") if CharacterState.FIRESIDE.has(k) else GameData.text("tip_potion_belt_" + k))
+	lines.append(GameData.text("tip_potion"))
+	return lines
+
+## A number for shown text: whole numbers without decimals, else one decimal.
+static func _num(v: float) -> String:
+	return str(int(round(v))) if is_equal_approx(v, round(v)) else "%.1f" % v
+
+## Tooltip lines (shown text, built from the mod strings). `potion_effect_pct`: the hero's "+% potion effect", which
+## a draught's lines count in.
+func describe(potion_effect_pct := 0) -> Array[String]:
 	var lines: Array[String] = []
 	lines.append(display_name())
 	var sl := second_line()
@@ -281,7 +323,7 @@ func describe() -> Array[String]:
 			lines.append(GameData.text("tip_tinder") % stack_max())
 			return lines
 		"potion":
-			lines.append(GameData.text("tip_potion"))
+			lines.append_array(potion_lines(potion_effect_pct))
 			return lines
 		"frozen":
 			lines.append(GameData.text("tip_frozen"))

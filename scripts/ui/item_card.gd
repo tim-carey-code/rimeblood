@@ -220,6 +220,8 @@ func _footer(it: Item) -> void:
 	draw_rect(Rect2(0, top, size.x, footer_h()), Color(UiSkin.PANEL, 1.0))
 	draw_line(Vector2(PAD, top), Vector2(size.x - PAD, top), Color(UiSkin.IRON, 0.8), 1.0)
 	var subject := view.compare_subject()
+	if subject == null and it != null and not it.is_equipment():
+		return   # a draught, Cinder, gem, Tinder or Frozen block has nothing to compare: no chip at all
 	if not view.compare and subject == null:
 		return
 	var pad := view.world.player.device == Player.Device.PAD
@@ -337,7 +339,7 @@ static func wrong_order(it: Item) -> bool:
 
 ## The stat lines (the item's own description without the lines the card shows elsewhere).
 func _stats(it: Item, y: float) -> float:
-	var lines := it.describe()
+	var lines := it.describe(int(view.state().mod("potion_effect")) if it.kind == "potion" else 0)
 	var skip := [it.display_name(), it.second_line(), GameData.text("tip_req") % it.req_level(), GameData.text("tip_ilvl") % it.ilvl,
 		GameData.text("tip_cinder_req") % it.req_level()]
 	if it.sockets > 0:
@@ -347,7 +349,18 @@ func _stats(it: Item, y: float) -> float:
 		if (i == 0 and l == it.display_name()) or skip.has(l) or l.begins_with("  "):
 			continue
 		y = _para(l, BODY_FS, UiSkin.TEXT, PAD, y) + 3.0
+		if it.kind == "potion" and i == 1:
+			y = _fireside_now(it, y)
 	return y + 6.0
+
+## Under a Fireside Draught's share: what that is for the hero now, in points.
+func _fireside_now(it: Item, y: float) -> float:
+	var e := it.potion_effect(int(view.state().mod("potion_effect")))
+	var hero := view.world.player if view.world else null
+	if not e.has("share") or hero == null:
+		return y
+	var share := float(e.share)
+	return _para(GameData.text("tip_potion_now") % [int(round(hero.max_life() * share)), int(round(hero.max_warmth() * share))], BODY_FS, UiSkin.DIM, PAD, y) + 3.0
 
 func _requirement(it: Item, y: float) -> float:
 	if not (it.is_equipment() or it.kind == "cinder"):
