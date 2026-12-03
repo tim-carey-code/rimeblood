@@ -992,6 +992,10 @@ func _kbm_pass() -> void:
 	for r: Dictionary in menu.options.rows_for("interface"):
 		row_ok = row_ok or str(r.get("id", r.get("key", ""))) == "interface/cursor_color"
 	check(row_ok, "M+KB: Options > Interface has a Cursor colour row")
+	Settings.set_value("interface", "cursor_size", 1.5)
+	check(is_equal_approx(Tuning.cursor_size, 1.5) and GameCursor.size_for(1080) == 48 and GameCursor.size_for(2160) == 96,
+		"M+KB: the cursor size option scales it (150%: 48 px at 1080p, 96 px at 4K)")
+	Settings.set_value("interface", "cursor_size", 1.0)
 	menu.set_cursor_color("ember")
 	strip.update_cursor()
 	check(strip.cursor_shape == Input.CURSOR_ARROW, "M+KB: over open ground the world cursor is the pointer")

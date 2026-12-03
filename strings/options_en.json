@@ -64,6 +64,8 @@
 	"setd_interface_glyph_set": "The controller buttons the hints show. Keyboard keys follow whichever you used last.",
 	"set_interface_cursor_color": "Cursor colour",
 	"setd_interface_cursor_color": "The colour of the mouse cursor.",
+	"set_interface_cursor_size": "Cursor size",
+	"setd_interface_cursor_size": "The size of the mouse cursor (100% is 32 pixels at 1080p).",
 	"set_interface_rarity_letters": "Rarity letters on items",
 	"setd_interface_rarity_letters": "A letter in an item tile's corner as a second sign of its rarity, beside the frame's colour and pattern.",
 	"set_interface_hud_scale": "HUD size",

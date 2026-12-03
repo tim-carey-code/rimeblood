@@ -9,7 +9,8 @@ extends RefCounted
 ##   CROSS          an enemy under it: a click attacks (four shards closing on a coal; hotspot in the middle)
 ##   DRAG           an item in hand in the inventory (the pointer with a slot diamond on its tail)
 ## Its colour is an option, `Tuning.cursor_color` ("ember", "frost", "bone", "white"; Options). The size follows the
-## window (32 px at 1080p, up to 64), so it reads the same on a 1440p or 4K screen. Call apply() after changing either.
+## window (32 px at 1080p, up to 64 at 4K) times the size option (`Tuning.cursor_size`, 100-200%; Options), so it reads
+## the same on a 1440p or 4K screen. Call apply() after changing any of them.
 
 const COLORS := {
 	"ember": Color("#e8913f"),
@@ -20,6 +21,7 @@ const COLORS := {
 const ORDER: Array[String] = ["ember", "frost", "bone", "white"]
 const RIM := Color("#0b1116")
 const BASE := 32.0                       ## px at 1080p
+const MAX_PX := 128                      ## the largest: 4K at the 200% size option
 
 static var size_applied := 0             ## the size last applied (0: never; tests)
 static var color_applied := ""
@@ -47,7 +49,8 @@ static func apply(window_height := 0) -> void:
 
 ## The cursor's size in px for a window `h` pixels tall.
 static func size_for(h: int) -> int:
-	return clampi(int(round(BASE * clampf(h / 1080.0, 1.0, 2.0))), 32, 64)
+	var k := float(Tuning.cursor_size)
+	return clampi(int(round(BASE * clampf(h / 1080.0, 1.0, 2.0) * k)), 32, MAX_PX)
 
 ## The next colour in the Options button's cycle.
 static func next_color(current: String) -> String:
