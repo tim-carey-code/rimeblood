@@ -1,6 +1,6 @@
 extends Node
 ## The game cursor's contact sheet (M+KB pass, owner 2026-12-03): each look (pointer, use, attack, item in hand) in each
-## colour, at 1080p size and 2x, on snow and on a dark panel. Writes one PNG outside the repo; no window needed:
+## colour (the art slots in assets/ui/ when present), at 1080p size and 2x, on snow and on a dark panel. Writes one PNG outside the repo; no window needed:
 ##   godot --headless --audio-driver Dummy --path . res://tools/capture/capture_cursor.tscn -- out=<absolute dir>
 
 func _ready() -> void:
@@ -23,11 +23,16 @@ func _ready() -> void:
 				var bg := Color("#c9d6de") if half == 0 else UiSkin.PANEL
 				var x0 := (i * 2 + half) * cell
 				sheet.fill_rect(Rect2i(x0, row * cell, cell, cell), bg)
-				var small := GameCursor.image(shapes[i], 32, col)
-				var big := GameCursor.image(shapes[i], 64, col)
+				var small := _look(shapes[i], 32, col)
+				var big := _look(shapes[i], 64, col)
 				sheet.blend_rect(small, Rect2i(0, 0, 32, 32), Vector2i(x0 + 16, row * cell + 16))
 				sheet.blend_rect(big, Rect2i(0, 0, 64, 64), Vector2i(x0 + 70, row * cell + 70))
 	var path := out_dir.path_join("cursor_sheet.png")
 	sheet.save_png(path)
 	print("capture_cursor: ", path)
 	get_tree().quit(0)
+
+## The look the game shows: the art slot when it exists, else the code-drawn placeholder.
+func _look(shape: int, px: int, col: Color) -> Image:
+	var img := GameCursor.from_art(shape, px, col)
+	return img if img else GameCursor.image(shape, px, col)
