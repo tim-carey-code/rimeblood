@@ -17,14 +17,11 @@ Built on PR 58 (the Ice Mine) with main (the Falls Road, PR 59) merged in, so th
   passes. An independent Opus review found one must-fix (a broken `tools/play.sh` merge) and nine smaller points: all fixed.
 
 ## Left
-1. **Full suite**: 69 of 69 passed on commit "keep the start point only once the zone's own navmesh answers". The last
-   commit after that (a freed foe in `Enemy._foe_ok`, and `is_instance_valid` before `is Enemy` in zone_events/crowd,
-   found by the capture) has passed the compile check only: run `tools/run_tests.sh` once more.
-2. **Screenshots**: taken (event_card, thaw, fight, warden, chest) in `/mnt/project-files/world-events/`, but on the
-   OpenGL fallback (lavapipe Vulkan failed with VK_KHR_surface missing on this box), so the look is not the real one;
-   nobody has looked at them yet. Check the box top right, the markers and the beam, retake on Vulkan if needed.
-3. Mark PR 66 ready, and tell Tim how to play it (PLAYTEST.md's Ice Mine step 1).
-4. After PR 58 merges, merge main in again.
+1. Done: the full suite passed after main (PRs 44 and 61, the TRELLIS stones and the stash chest) was merged in again
+   on 2026-12-03; the zone rebuild was byte-identical. Vulkan captures on the RTX 2070 were taken and led to two fixes
+   (the start waits for the zone's navmesh; tracker lines wrap).
+2. Tim plays it (`tools/play.sh ice_mine -- save=off`, PLAYTEST.md's Ice Mine step 1) and makes the open calls: the
+   bonus size (+2 picks) and the DRAFT lines.
 
 ## Gotchas
 - All shown text is DRAFT and every number is a placeholder; the bonus size (+2 picks) is Tim's call.
