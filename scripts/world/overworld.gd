@@ -274,7 +274,12 @@ func zone_path(id: String) -> String:
 ## Loads a zone at once (a start, a travel or a cellar: a fade covers it) and dresses it completely.
 func _load_now(id: String) -> Zone:
 	if zones.has(id):
-		return zones[id]
+		# Streaming in at an edge, it may be only partly dressed: finish it now (the background loop then only joins it).
+		var have: Zone = zones[id]
+		if not have.dressed:
+			have.finish_dressing()
+			_after_dressed(have)
+		return have
 	var path := zone_path(id)
 	var packed: PackedScene
 	if _loading.has(id):
