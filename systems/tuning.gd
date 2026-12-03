@@ -268,3 +268,12 @@ var enemy_one_surface := true      ## part 2: a body drawn with one override mat
 ## pack monster this many metres from where it stood gives up, walks home and waits there again (a hit wakes it again).
 ## It changes what the player meets (trains of followers end), so it is off; the bench can try it: tune=hostile_leash_m:40.
 var hostile_leash_m := 0.0
+
+# --- C1: the elite affixes that act over time (systems/combat/elite_affixes.gd; GAME_PLAN §7). ---
+var kin_called_every := 10.0       ## s between a Kin-Called elite's calls (the plan's)
+var kin_called_count := 3          ## Leeched per call (the plan's)
+var kin_called_cap := 6            ## placeholder: most of its own callers alive at once (no endless XP)
+var rime_trail_every := 0.4        ## placeholder: s between a Rime-Trail elite's patches while it moves
+var rime_trail_life := 4.0         ## placeholder: s a patch lasts
+var rime_trail_radius := 1.3       ## placeholder: m
+var rime_trail_slow := 0.3         ## placeholder: share of the hero's speed lost in a patch

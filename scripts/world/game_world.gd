@@ -17,6 +17,7 @@ var rig: ArpgCamera
 var crowd: Crowd
 var projectiles: Projectiles
 var feedback: Feedback
+var affixes := EliteAffixes.new()     ## C1: Kin-Called and Rime-Trail, ticked once a frame
 var hud: GameHud
 var menu: GameMenu
 var sun: DirectionalLight3D
@@ -83,6 +84,7 @@ func _ready() -> void:
 	player.projectiles = projectiles
 	player.feedback = feedback
 	player.world = self
+	affixes.world = self
 	crowd.enemy_died.connect(_on_enemy_died)
 	crowd.enemy_damaged.connect(_on_enemy_damaged)
 	player.died.connect(_on_hero_died)
@@ -405,6 +407,7 @@ func save_game() -> void:
 # --- Per frame ----------------------------------------------------------------------------------
 
 func _process(delta: float) -> void:
+	affixes.tick(delta)
 	_occluder_t -= delta
 	if Tuning.occluder_fade and _occluder_t <= 0.0:
 		_occluder_t = 0.1
