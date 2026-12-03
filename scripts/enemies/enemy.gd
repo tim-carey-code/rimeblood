@@ -150,7 +150,7 @@ func setup(enemy_def: EnemyDef, owner_crowd: Node, use_tree: bool, merge: bool, 
 	if _mats.size() >= 3 and mesh:
 		mesh.material_override = _mats[0]
 	vat_offset = randf() * 2.0
-	if team == Team.ALLY or not aggro:
+	if team == Team.ALLY or not aggro or def.inert:
 		state = State.IDLE
 
 ## Sets a shared clip to loop only when it does not already (any write emits `changed`, which clears the caches of every
@@ -319,6 +319,9 @@ func ai_tick(dt: float, map: RID) -> int:
 	if state == State.DYING or state == State.RISING:
 		desired_velocity = Vector3.ZERO
 		_push_velocity()
+		return 0
+	if def.inert:
+		_stand()
 		return 0
 	if team == Team.ALLY:
 		return _ally_tick(dt, map)
@@ -722,7 +725,7 @@ func take_hit(damage: float) -> bool:
 	if not alive or state == State.RISING:
 		return false
 	health -= damage
-	if not aggro and team == Team.HOSTILE:
+	if not aggro and team == Team.HOSTILE and not def.inert:
 		crowd.wake(self)
 	if health <= 0.0:
 		health = 0.0

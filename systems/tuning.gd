@@ -28,6 +28,13 @@ var player_turn_speed := 14.0      ## rad/s
 var npc_model_scale := 2.1         ## the stand-in townsfolk (Kenney mini, 0.78 m) at 1.63 m, a head under the hero (ART_DIRECTION "Scale")
 var stick_deadzone := 0.2
 var click_arrive_distance := 0.35  ## m: click-move stops this close to the clicked point
+# Holding the left button (Player._tick_hold). Distances are the cursor's offset from the camera's focus on the
+# ground, so the camera's follow lag never makes a near cursor look reached.
+var hold_deadzone := 0.6           ## m: a held cursor this near the hero stops the walk (he only turns)
+var hold_resume := 0.9             ## m: a stopped held walk starts again past this (no flicker on the dead zone's rim)
+var hold_lookahead := 3.0          ## m: a held cursor nearer than this still walks the hero this far ahead
+var hold_repath := 0.05            ## s between held-walk path asks (0: every tick)
+var click_tap_time := 0.35         ## s: a press released sooner is a click (walk to the point); longer is a hold (stop on release)
 var crowd_wade_slow := 0.7         ## speed factor while pushing through 3+ enemies (the crowd never fully blocks)
 
 # --- Player combat feel (placeholders; the plan gives rates, not root times) ---
@@ -45,6 +52,7 @@ var red_mist_slow_time := 2.0      ## s (the plan gives the 20% slow, not its le
 var raise_radius := 10.0           ## m: Raise Thrall finds corpses this close to the aim point or the hero
 var damage_numbers := true
 var hit_stop := true
+var auto_equip := true            ## picked-up gear goes straight into an empty slot it fits (owner 2026-12-03; Options)
 
 # --- Dodge (plan §5, decided 2026-11-28; test values) ---
 var dodge_distance := 4.0
@@ -108,6 +116,26 @@ var look_moon_color := Color(0.70, 0.79, 1.0)
 var look_moon_fog := 0.35          ## how much the moon lights the fog
 var look_ambient := Color(0.22, 0.31, 0.50)
 var look_ambient_energy := 0.22
+## Thread "Match night lighting to snowfall" (owner 2026-12-03: "it cant be a bright moonlight sky when its snowing").
+## "overcast": it is snowing, so there is no moon. A low cloud deck lights everything softly from overhead (a dim top
+## light with soft shadows that fall under things), the snow is the brightest surface and props read as darker shapes on
+## it; a faint cold light radius round the hero. "clear": PR 41's moonlit night (look_moon_*), kept for a clear night
+## with no snow falling (look_snow_ratio is 0 then). Visual only.
+var look_sky := "overcast"
+var overcast_light_energy := 0.3    ## the cloud deck's top light (straight down, so upward faces and the snow take most)
+var overcast_light_color := Color(0.80, 0.85, 0.95)
+var overcast_light_pitch := -84.0   ## degrees: nearly overhead, so shadows sit under things
+var overcast_shadow_opacity := 0.55 ## soft contact shadows, never black
+var overcast_shadow_blur := 4.0
+var overcast_ambient := Color(0.34, 0.40, 0.54)  ## the light scattered between the snow and the cloud: less blue than the moon's sky
+var overcast_ambient_energy := 0.36
+var overcast_fog_albedo := Color(0.66, 0.70, 0.80)
+var overcast_fog_inject := 0.45     ## how much the ambient lights the fog (the clear night: 0.25)
+var overcast_backdrop := 0.7        ## the glacier and the wound, dimmed by the falling snow
+var overcast_whiteout_light := 0.2  ## the top light in the Whiteout (the storm thickens the cloud)
+var hero_radius_energy := 0.45      ## a faint cold light round the hero that lights the world (D2's light radius); 0 = off
+var hero_radius_range := 9.0
+var hero_radius_color := Color(0.78, 0.86, 1.0)
 var look_fire_energy := 3.0        ## the fire: the only warm light (§9); it flickers round this
 var look_fire_range := 14.0
 var look_fire_fog := 0.8           ## the fire's glow in the fog
@@ -261,3 +289,19 @@ var enemy_one_surface := true      ## part 2: a body drawn with one override mat
 ## pack monster this many metres from where it stood gives up, walks home and waits there again (a hit wakes it again).
 ## It changes what the player meets (trains of followers end), so it is off; the bench can try it: tune=hostile_leash_m:40.
 var hostile_leash_m := 0.0
+
+# --- C1: the elite affixes that act over time (systems/combat/elite_affixes.gd; GAME_PLAN §7). ---
+var kin_called_every := 10.0       ## s between a Kin-Called elite's calls (the plan's)
+var kin_called_count := 3          ## Leeched per call (the plan's)
+var kin_called_cap := 6            ## placeholder: most of its own callers alive at once
+var kin_called_max_calls := 4      ## placeholder: calls per elite in all (12 Leeched), so a hero can't farm it for XP
+var rime_trail_every := 0.4        ## placeholder: s between a Rime-Trail elite's patches while it moves
+var rime_trail_life := 4.0         ## placeholder: s a patch lasts
+var rime_trail_radius := 1.3       ## placeholder: m
+var rime_trail_slow := 0.3         ## placeholder: share of the hero's speed lost in a patch
+
+# --- C1: barks (systems/crowd/barks.gd; C1_BRIEF §4.7). ---
+var bark_radius := 16.0            ## m: a speaker this near the hero
+var bark_show_s := 2.0             ## s a bark stays over the speaker's head
+var bark_family_cd := 12.0         ## s between barks per family
+var bark_chance := 0.25            ## placeholder: chance per half-second look that someone near speaks (once the cooldown allows)

@@ -11,6 +11,11 @@ detail.
 ## Input
 - The layout is Diablo IV's (owner, 2026-11-28): click-to-move, no WASD. R3 / middle mouse is target lock; B dodges in
   play and cancels in menus; Start pauses.
+- Holding the left button walks at the cursor (`Player._tick_hold`): the cursor's offset is taken from the camera's
+  focus (never the hero: the camera trails him), a dead zone round the hero stops the walk, a near cursor still walks
+  `Tuning.hold_lookahead` ahead, letting go stops him, and a quick click walks to the point. `Player.move_to` never
+  sends a hero back along a zone edge's link he is already on. Numbers in `Tuning` (hold_*, click_tap_time); research
+  and causes in `docs/planning/research/CLICK_MOVE_RESEARCH.md`; test `test_click_move`.
 - Rewrite the input map after editing `tools/setup_input.gd`:
   ```
   godot --headless --audio-driver Dummy --path . -s res://tools/setup_input.gd

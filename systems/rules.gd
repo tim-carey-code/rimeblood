@@ -34,12 +34,28 @@ static func max_warmth(level: int, spirit: int) -> float:
 static func defence(agility: int) -> float:
 	return 2.0 * agility
 
+## The XP curve (owner, 2026-12-03: X1 and X2 of docs/planning/XP_CURVE_CHECK.md). Levels 1-11 keep 60 x L^2; from 12 a
+## level costs a set number of kills of the hero's own level (`kills_a_level`) times one such kill's XP (5 + 3 x L).
+const ENDGAME_GROWTH := 1.09   ## from 62 each level takes 9% more kills than the last (X2)
+
+## Kills of the hero's own level that `level` -> `level + 1` takes (0 below 12, where 60 x L^2 holds): Chapter I 210
+## rising 4 a level, Chapter II 360 rising 10, Chapter III 480 rising 12, then 700 x 1.09 per level after the dawn.
+static func kills_a_level(level: int) -> float:
+	if level < 12:
+		return 0.0
+	if level < 40:
+		return 210.0 + 4.0 * (level - 12)
+	if level < 52:
+		return 360.0 + 10.0 * (level - 40)
+	if level < 62:
+		return 480.0 + 12.0 * (level - 52)
+	return 700.0 * pow(ENDGAME_GROWTH, level - 62)
+
 ## XP needed to go from `level` to `level + 1`.
 static func xp_to_next(level: int) -> int:
-	var xp := 60.0 * level * level
-	if level >= 40:
-		xp *= 1.0 + 0.2 * (level - 40)
-	return int(xp)
+	if level < 12:
+		return 60 * level * level
+	return int(round(kills_a_level(level) * (5.0 + 3.0 * level)))
 
 ## Total XP at the start of `level` (level 1 = 0).
 static func xp_for_level(level: int) -> int:

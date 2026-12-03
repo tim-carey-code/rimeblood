@@ -13,6 +13,10 @@ extends Node3D
 ##   - footprints: the hero's boot prints in the snow, fading (faster in the Whiteout)
 ##   - the Whiteout toggle (F10, Options): heavier, faster snow, denser and paler fog (sight -40%), a dimmer moon,
 ##     enemy outlines within 12 m. Visuals and readability only; its rules are M4.
+##   - the sky (Tuning.look_sky, owner 2026-12-03, look B): while it snows ("overcast", the default) there is no moon.
+##     The Moon node is then the cloud deck's soft top light (nearly overhead, faint shadows, no fog scatter), the
+##     ambient is greyer and stronger, and a faint cold light radius round the hero lights the world. "clear" is
+##     the moonlit night above, with no snow falling.
 
 const SNOW_SHADER := preload("res://systems/look/snow_flake.gdshader")
 const OUTLINE_SHADER := preload("res://systems/look/outline.gdshader")
@@ -28,6 +32,7 @@ var moon: DirectionalLight3D
 var fire_light: OmniLight3D
 var hero_warm: OmniLight3D
 var hero_rim: OmniLight3D
+var hero_radius: OmniLight3D         ## the light radius round the hero (lights the world, not only him)
 var fog_clear: FogVolume
 var fog_clear_material: FogMaterial
 var snow_fine: GPUParticles3D
@@ -119,6 +124,14 @@ func _make_hero_lights() -> void:
 	hero_rim.light_specular = 1.0
 	hero_rim.top_level = true
 	add_child(hero_rim)
+	hero_radius = OmniLight3D.new()
+	hero_radius.name = "HeroRadius"
+	hero_radius.shadow_enabled = false
+	hero_radius.light_volumetric_fog_energy = 0.0
+	hero_radius.light_specular = 0.0
+	hero_radius.omni_attenuation = 1.4    # bright under him, gone by the edge: a pool, not a lamp
+	hero_radius.top_level = true
+	add_child(hero_radius)
 
 func _make_fog_clear() -> void:
 	fog_clear = FogVolume.new()
@@ -240,14 +253,19 @@ func set_whiteout(on: bool) -> void:
 func whiteout() -> bool:
 	return Tuning.whiteout
 
+## Whether it is an overcast, snowing night (no moon) or PR 41's clear moonlit one (Tuning.look_sky).
+func overcast() -> bool:
+	return Tuning.look_sky != "clear"
+
 func apply() -> void:
 	var wo := Tuning.whiteout
+	var cloud := overcast()
 	if env:
 		env.background_mode = Environment.BG_COLOR
 		env.background_color = Color(0.043, 0.059, 0.09)                 # night #0b0f17
 		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-		env.ambient_light_color = Tuning.look_ambient
-		env.ambient_light_energy = Tuning.look_ambient_energy * (1.25 if wo else 1.0)
+		env.ambient_light_color = Tuning.overcast_ambient if cloud else Tuning.look_ambient
+		env.ambient_light_energy = (Tuning.overcast_ambient_energy if cloud else Tuning.look_ambient_energy) * (1.25 if wo else 1.0)
 		env.tonemap_mode = Environment.TONE_MAPPER_ACES
 		env.tonemap_exposure = Tuning.look_exposure
 		env.glow_enabled = true
@@ -261,12 +279,12 @@ func apply() -> void:
 			env.set_glow_level(i, [0.0, 0.6, 1.0, 0.8, 0.5, 0.25, 0.0][i])
 		env.volumetric_fog_enabled = true
 		env.volumetric_fog_density = fog_density()
-		env.volumetric_fog_albedo = Tuning.whiteout_fog_albedo if wo else Tuning.look_fog_albedo
+		env.volumetric_fog_albedo = Tuning.whiteout_fog_albedo if wo else (Tuning.overcast_fog_albedo if cloud else Tuning.look_fog_albedo)
 		env.volumetric_fog_emission = Tuning.whiteout_fog_emission if wo else Tuning.look_fog_emission
 		env.volumetric_fog_emission_energy = 1.0
 		env.volumetric_fog_length = 64.0
 		env.volumetric_fog_anisotropy = 0.35
-		env.volumetric_fog_ambient_inject = 0.6 if wo else 0.25
+		env.volumetric_fog_ambient_inject = 0.6 if wo else (Tuning.overcast_fog_inject if cloud else 0.25)
 		env.volumetric_fog_sky_affect = 0.0
 		env.volumetric_fog_temporal_reprojection_enabled = true
 		env.adjustment_enabled = true
@@ -280,14 +298,27 @@ func apply() -> void:
 		env.ssao_power = 1.4
 		env.fog_enabled = false
 	if moon:
-		moon.light_color = Tuning.look_moon_color
-		moon.light_energy = Tuning.whiteout_moon if wo else Tuning.look_moon_energy
-		moon.light_volumetric_fog_energy = Tuning.look_moon_fog
+		if not moon.has_meta("clear_rotation"):
+			moon.set_meta("clear_rotation", moon.rotation_degrees)
+		if cloud:
+			# No moon behind the snow cloud: a soft top light from the cloud deck, its shadows faint and under things.
+			var r: Vector3 = moon.get_meta("clear_rotation")
+			moon.rotation_degrees = Vector3(Tuning.overcast_light_pitch, r.y, 0.0)
+			moon.light_color = Tuning.overcast_light_color
+			moon.light_energy = Tuning.overcast_whiteout_light if wo else Tuning.overcast_light_energy
+			moon.light_volumetric_fog_energy = 0.0
+			moon.shadow_opacity = Tuning.overcast_shadow_opacity
+		else:
+			moon.rotation_degrees = moon.get_meta("clear_rotation")
+			moon.light_color = Tuning.look_moon_color
+			moon.light_energy = Tuning.whiteout_moon if wo else Tuning.look_moon_energy
+			moon.light_volumetric_fog_energy = Tuning.look_moon_fog
+			moon.shadow_opacity = 1.0
 		moon.shadow_enabled = true
 		moon.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 		moon.directional_shadow_max_distance = 70.0
 		fit_moon_shadow.call_deferred()        # perf: fitted to the view again (keeps the 7/14/35 m splits)
-		moon.shadow_blur = 1.5
+		moon.shadow_blur = Tuning.overcast_shadow_blur if cloud else 1.5
 	if fire_light:
 		fire_light.light_color = Color(1.0, 0.54, 0.16)                   # fire #ff8a2a
 		fire_light.omni_range = Tuning.look_fire_range
@@ -300,6 +331,10 @@ func apply() -> void:
 	hero_rim.light_color = Tuning.hero_rim_color
 	hero_rim.light_energy = Tuning.hero_rim_energy
 	hero_rim.omni_range = Tuning.hero_rim_range
+	hero_radius.light_color = Tuning.hero_radius_color
+	hero_radius.light_energy = Tuning.hero_radius_energy
+	hero_radius.omni_range = Tuning.hero_radius_range
+	hero_radius.visible = Tuning.hero_radius_energy > 0.0
 	var r := Tuning.look_clear_radius
 	fog_clear.size = Vector3(r * 2.0, 40.0, r * 2.0)
 	var share := Tuning.whiteout_clear_share if wo else Tuning.look_clear_share
@@ -307,7 +342,7 @@ func apply() -> void:
 	snow_material.set_shader_parameter("clear_radius", r)
 	snow_material.set_shader_parameter("clear_share", share)
 	snow_material.set_shader_parameter("color", Color(0.9, 0.94, 1.0, 0.95 if wo else 0.8))
-	var ratio := Tuning.whiteout_snow_ratio if wo else Tuning.look_snow_ratio
+	var ratio := Tuning.whiteout_snow_ratio if wo else (Tuning.look_snow_ratio if cloud else 0.0)   # a clear night: no snow
 	var speed := Tuning.whiteout_snow_speed if wo else 1.0
 	for p in [snow_fine, snow_big]:
 		(p as GPUParticles3D).amount_ratio = ratio
@@ -325,7 +360,7 @@ func apply() -> void:
 			if p == "opacity":
 				m.set_shader_parameter(p, minf(1.0, v + (0.5 if wo else 0.0)))
 			else:
-				m.set_shader_parameter(p, v * (Tuning.whiteout_backdrop if wo else 1.0))
+				m.set_shader_parameter(p, v * (Tuning.whiteout_backdrop if wo else (Tuning.overcast_backdrop if cloud else 1.0)))
 	(vignette.material as ShaderMaterial).set_shader_parameter("strength", Tuning.look_vignette)
 	var oc := Tuning.outline_color
 	outline_material.set_shader_parameter("color", oc)
@@ -346,6 +381,7 @@ func _process(delta: float) -> void:
 	var fwd := world.rig.ground_forward()
 	hero_warm.global_position = at - fwd * 1.3 + Vector3(0, 2.1, 0)
 	hero_rim.global_position = at + fwd * 1.5 + Vector3(0, 2.3, 0)
+	hero_radius.global_position = at + Vector3(0, 3.2, 0)
 	fog_clear.global_position = Vector3(at.x, at.y + 4.0, at.z)
 	snow_material.set_shader_parameter("hero_pos", at)
 	footprints.update(hero, delta)

@@ -18,7 +18,9 @@ the navmesh) are one line each in `AGENTS.md`; this is the detail and the code m
 - `scripts/world/overworld.gd`: the world (zone loading, edges, packs, waypoints, cellars, saves); its town portal is
   `scripts/world/town_portal.gd`.
 - `scripts/world/zone.gd` (one loaded zone), `scripts/world/zone_dressing.gd` (what you see, built in steps),
-  `scripts/world/zone_events.gd` (the two events), `scripts/world/zones/*_layout.gd` (each zone's road, edges, places and
+  `scripts/world/zone_events.gd` (the events: one routine per template, defend, rescue, break, hunt, its fields in the
+  header; a row in `zones.json` "events" names its template; break targets are inert bodies, `EnemyDef.inert`: hit like
+  hostiles, no AI, no XP, loot, kill or corpse), `scripts/world/zones/*_layout.gd` (each zone's road, edges, places and
   packs: one table for the builder and the dressing).
 - Data: `data/world/zones.json` (zones, one level band and a `chapter` each, edges, families, density, events); shown text in
   `strings/world_en.json`.
@@ -63,7 +65,9 @@ the navmesh) are one line each in `AGENTS.md`; this is the detail and the code m
   screen (the pot, sockets, a portal) have no `where`.
 
 ## The Thaw Barrows and Skarrow (M4c)
-- `scripts/world/zones/barrow_layout.gd` is the generator (`generate(seed)`); one floor per instance.
+- `scripts/world/zones/barrow_layout.gd` is the generator (`generate(seed, count, at, room_set)`); one floor per instance.
+  C1: the room set is a parameter (prefabs, big, start, end; a floor row may set `end_prefab`, `mood`, `families`,
+  `unique_affixes`): another dungeon extends the script and calls `super(floor_id, ITS_FLOORS, ITS_SET)`.
   `scripts/world/zones/gnawing_hall_layout.gd` is the boss room.
 - Skarrow's fight is `scripts/enemies/skarrow.gd`, its numbers `data/bosses/skarrow.json`. The Overworld keeps the
   hound's brain in `boss_brain` and Skarrow's in `skarrow_brain`.

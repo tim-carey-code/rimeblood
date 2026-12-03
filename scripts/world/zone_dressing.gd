@@ -18,7 +18,7 @@ var zl: ZoneLayout                    ## the zone's layout instance
 var y_offset := 0.0                   ## the snow sits a hair lower in each zone so overlapping grounds never fight
 var waypoint_fire: Node3D
 var waypoint_light: OmniLight3D
-var event_nodes: Array[Node3D] = []   ## the event's props (the cairn, or the frozen villagers)
+var event_nodes: Array[Node3D] = []   ## the event's props (the cairn, the frozen villagers, a break's target stand-ins)
 var torches := 0
 var ai_nodes: Array[Node3D] = []      ## M4e: the owner's Meshy props set down in this zone (the layout's ai_props)
 var braziers: Array[Node3D] = []      ## M4e: Frostgate Mill's braziers (lit with the great fire)
@@ -1195,14 +1195,30 @@ func _cellar_doors() -> void:
 		glow.position = Vector3(-outv.x * 0.8, 1.0, -outv.y * 0.8)
 		holder.add_child(glow)
 
-## The event's props: Keep the Cairn Lit's cairn (a stone stack with a fire bowl), or Free the Frozen's three
-## villagers in ice.
+## The event's props, by its template (ZoneEvents): defend, a cairn (a stone stack with a fire bowl); rescue, the
+## frozen villagers in ice; break, stand-ins for the targets (hidden while the event's bodies stand there).
 func _event_props() -> void:
 	if zl.event.is_empty():
 		return
 	var at: Vector2 = zl.event.at
-	match str(zl.event.id):
-		"keep_the_cairn_lit":
+	var c: Dictionary = (GameData.world().events as Dictionary).get(str(zl.event.id), {})
+	var spots: Array = (zl.event.get("targets", []) as Array).duplicate()
+	var n := int(c.get("targets", 3))
+	if spots.is_empty():
+		var ring := float(c.get("ring", 6.0))
+		for k in n:
+			var a := TAU * k / n + 0.3
+			spots.append(at + Vector2(cos(a), sin(a)) * ring)
+	match str(c.get("template", "")):
+		"break":
+			var model: PackedScene = load("res://scenes/events/break_target.tscn")
+			for k in spots.size():
+				var post: Node3D = model.instantiate()
+				post.name = "Target%d" % k
+				post.position = Vector3((spots[k] as Vector2).x, 0, (spots[k] as Vector2).y)
+				add_child(post)
+				event_nodes.append(post)
+		"defend":
 			var cairn := Node3D.new()
 			cairn.name = "Cairn"
 			cairn.position = Vector3(at.x, 0, at.y)
@@ -1214,12 +1230,11 @@ func _event_props() -> void:
 				for k in 4:
 					place("nature/stone_smallA", Vector3(0, k * 0.45, 0), k * 0.8, 2.4 - k * 0.35, cairn)
 			event_nodes.append(cairn)
-		"free_the_frozen":
-			for k in 3:
-				var a := TAU * k / 3.0 + 0.3
+		"rescue":
+			for k in spots.size():
 				var v := Node3D.new()
 				v.name = "Frozen%d" % k
-				v.position = Vector3(at.x + cos(a) * 6.0, 0, at.y + sin(a) * 6.0)
+				v.position = Vector3((spots[k] as Vector2).x, 0, (spots[k] as Vector2).y)
 				add_child(v)
 				var body: Node3D = (load("res://assets/characters/kenney_mini/character-female-a.glb") as PackedScene).instantiate()
 				body.scale = Vector3.ONE * Tuning.npc_model_scale

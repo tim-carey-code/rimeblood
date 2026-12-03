@@ -64,5 +64,18 @@
 	"hero_sn_1": "The hound was hauling a sledge north. Full.",
 	"edda_sn_2": "My sons went north like that. The Callers froze them first.",
 	"edda_sn_3": "She leaves the fire and takes the sons. Why does she leave the fire?",
-	"edda_sn_4": "The barrows past the yard are open now. The old dead down there don't lie still. Something keeps them."
+	"edda_sn_4": "The barrows past the yard are open now. The old dead down there don't lie still. Something keeps them.",
+	"_barks": "C1 barks (C1_BRIEF 4.7): the Leeched say their own last words, ordinary, never threats. DRAFT: the first three are the bible's (SB 3), the rest the brief's drafts. Tim rewrites.",
+	"bark_shut_the_door": "Shut the door.",
+	"bark_not_cold": "I'm not cold.",
+	"bark_is_that_you": "Is that you?",
+	"bark_leave_the_lamp": "Leave the lamp lit.",
+	"bark_wake_me": "Wake me at first light.",
+	"bark_count_the_nets": "Count the nets.",
+	"bark_tell_her": "Tell her I'm coming.",
+	"bark_not_yet": "Not yet.",
+	"bark_is_it_morning": "Is it morning?",
+	"bark_hold_my_hand": "Hold my hand.",
+	"bark_whos_at_the_fire": "Who's at the fire?",
+	"bark_mind_the_step": "Mind the step."
 }
