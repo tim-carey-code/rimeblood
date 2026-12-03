@@ -1,17 +1,17 @@
 class_name JournalView
 extends CursorView
-## M4f (QUESTS_PLAN §7, slice Q-5): the Journal tab (J, or Start then LB / RB). Three pages along the top: Quests,
-## Recipes and Lore (Cards joins in C1 with the act cards). Each page is a list on the left and the chosen entry on the
-## right.
+## M4f (QUESTS_PLAN §7, slice Q-5): the Journal tab (J, or Start then LB / RB). Four pages along the top: Quests,
+## Recipes, Lore and Cards (C1). Each page is a list on the left and the chosen entry on the right.
 ## - Quests: the running main quests, the side quests (none until Q-6), and the done ones under a fold. A on a running
 ##   quest pins it (the tracker and the map marker follow it); A again unpins it. The page shows each step reached so
 ##   far, never the steps ahead.
 ## - Recipes: the Hearth-Pot recipes and the Forgings found, and how many are still to find (the pot's book shows the same).
 ## - Lore: the lore found (Tim's lines; none until the side quests and the lore finds, Q-6).
+## - Cards (C1): each act card seen; A (or a click) plays it again over the Journal, which comes back when it ends.
 ## The d-pad or the stick moves; LT / RT (or a click on a page's name) turn the page; the wheel or the right stick
 ## scrolls a long list.
 
-const PAGES: Array[String] = ["quests", "recipes", "lore"]
+const PAGES: Array[String] = ["quests", "recipes", "lore", "cards"]
 const TABS := Rect2(0, 0, 1856, 70)
 const LIST := Rect2(0, 90, 720, 790)
 const DETAIL := Rect2(744, 90, 1112, 790)
@@ -86,6 +86,12 @@ func entries() -> Array:
 				out.append({"key": "lore:" + id, "kind": "lore", "text": GameData.text("lore_%s_title" % id)})
 			if st.lore_found.is_empty():
 				out.append({"key": "", "kind": "none", "text": GameData.text("journal_no_lore")})
+		"cards":
+			for id in QuestBook.card_ids():
+				if st.cards_seen.has(id):
+					out.append({"key": "card:" + id, "kind": "card", "text": GameData.text(str(QuestBook.card(id).get("title", "")))})
+			if out.is_empty():
+				out.append({"key": "", "kind": "none", "text": GameData.text("journal_no_cards")})
 	return out
 
 func done_open() -> bool:
@@ -164,6 +170,23 @@ func select() -> void:
 		toggle_done()
 	elif page == "quests" and QuestBook.is_active(state(), k):
 		pin(k)
+	elif k.begins_with("card:"):
+		play_card(k.trim_prefix("card:"))
+
+## A on a card: it plays over the Journal, which stops taking the buttons until the card ends and they are let go.
+func play_card(id: String) -> void:
+	var ow := world as Overworld
+	if ow == null or ow.card == null or not ow.card.show_card(id):
+		return
+	active = false
+	if not ow.card.finished.is_connected(_on_card_finished):
+		ow.card.finished.connect(_on_card_finished)
+
+func _on_card_finished(_id: String) -> void:
+	if menu and menu.is_open() and menu.tabs.current_tab == menu.TAB_JOURNAL:
+		active = true
+		_armed = false                     # the A that ended the card must be let go before the Journal acts on it
+	queue_redraw()
 
 func quick() -> void:
 	select()
@@ -198,6 +221,8 @@ func hints() -> Array:
 		h.append(["inv_select", GameData.text("journal_hint_fold"), "LMB"])
 	elif page == "quests" and QuestBook.is_active(state(), k):
 		h.append(["inv_select", GameData.text("journal_hint_unpin" if state().tracked == k else "journal_hint_pin"), "LMB"])
+	elif k.begins_with("card:"):
+		h.append(["inv_select", GameData.text("journal_hint_card"), "LMB"])
 	h.append([["inv_prev_panel", "inv_next_panel"], GameData.text("journal_hint_pages")])
 	if max_scroll() > 0.0:
 		h.append([["menu_scroll_up", "menu_scroll_down"], GameData.text("hint_scroll"), "Wheel"])
@@ -301,6 +326,12 @@ func _draw_detail() -> void:
 		var id := k.trim_prefix("lore:")
 		UiSkin.draw_header(self, Vector2(x, y), GameData.text("lore_%s_title" % id), UiSkin.fs(30))
 		_para(Vector2(x, y + 24), GameData.text("lore_" + id), 20, w, UiSkin.TEXT)
+	elif k.begins_with("card:"):
+		var c := QuestBook.card(k.trim_prefix("card:"))
+		UiSkin.draw_header(self, Vector2(x, y), GameData.text(str(c.get("title", ""))), UiSkin.fs(30))
+		y += 24
+		for l: String in c.get("lines", []):
+			y = _para(Vector2(x, y), GameData.text(l), 20, w, UiSkin.TEXT) + 10
 
 ## Wrapped text with its top at `p`; returns the y under it.
 func _para(p: Vector2, t: String, size: int, w: float, c: Color) -> float:

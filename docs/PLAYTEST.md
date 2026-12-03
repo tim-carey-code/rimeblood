@@ -15,14 +15,29 @@ tools/play.sh falls_road     # a level 11 hero just after Skarrow, by the mill's
    a real save it stays shut until quest 8 starts (C1-3): walk into it and a DRAFT line says "not yet".
 2. Through the gate: the gate road, a champion pack at the first bend, the Drovers' Post spur on the right (a cache).
 3. The Rimewater Fork: the Gorge Rim (left, along the drop) or the Cutters' Track loop (right: sheds, a champion pack, a
-   cache). They meet at the Cutters' Yard: touch the waypoint. The Ice Mine's door is the spur to the right (it does
-   nothing until the Ice Mine lands).
+   cache). They meet at the Cutters' Yard: touch the waypoint. The Ice Mine's door is the spur to the right.
 4. The Narrows' champions, then the junction: right to the Haul Camp (Old Windlass in a ring of sledges), left to
    Windlass Head on the falls' lip: start the Lowering at the windlass and break the three rope anchors in 60 s.
 5. The Descent's two switchbacks, the Undercliff cellar's door on the left at the foot, then the Mirewold edge (closed).
 
 Questions: does the road read as one road with the gorge on the left? Is 565 m (about 5-6 minutes on the main road) too
 long? The Descent is flat ground for now (C1-4's fallback, see [C1_FALLS_ROAD.md](C1_FALLS_ROAD.md)).
+
+## C1: the Ice Mine (about 10 minutes)
+
+The optional farming dungeon off the Falls Road ([planning/C1_LAYOUTS.md](planning/C1_LAYOUTS.md) §4): two fixed
+floors at level 12, grey-box (placeholder ice, blocks and timber; the art comes in A1). Walk in by the Falls Road's Mine Door, or start
+inside: `tools/play.sh ice_mine` (a geared level 12 hero at the top of floor 1, never saved), then:
+
+1. Walk floor 1 to its stair down. Halfway, Splitmaul (a Leeched cutter, Swift and Shattering) waits with his pack.
+   (The Sealed Cutters event in the far dead-end cutting is switched off until its D4-style redesign in its own thread.)
+2. Go down. Floor 2's waypoint is by the stair. Walk to the deepest room: the Red Seam glows in its far wall, Mother
+   Seamfast (a Rime-Caller, Iceskin and Rime-Trail) stands before it, and the chest is beside it.
+3. Take the waypoint menu back to the second floor and say whether a farming run (waypoint, walk, Seamfast) feels short
+   enough.
+4. Say whether the mine reads as cold, pale and quiet, and whether the walls ever hide the hero.
+5. The stair up on floor 1 goes to the Falls Road's Mine Door in the Cutters' Yard; the Mine Door brings you back.
+
 ## Auto-equip on pickup (about 3 minutes)
 
 Gear you pick up goes straight on when its slot is empty and you can wear it; worn gear is never swapped. `tools/play.sh

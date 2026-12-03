@@ -8,7 +8,7 @@ const SQUARE_BASE := preload("res://tools/tests/test_base_m2.gd")
 ## timeout: 300
 
 const ZONES := ["saltwick", "drift_road", "blackpine", "frostgate_mill", "barrows_1", "barrows_2", "barrows_3", "gnawing_hall",
-	"cellar_drift_1", "cellar_drift_2", "cellar_blackpine_1", "cellar_blackpine_2", "falls_road", "cellar_falls_1"]
+	"cellar_drift_1", "cellar_drift_2", "cellar_blackpine_1", "cellar_blackpine_2", "falls_road", "cellar_falls_1", "ice_mine_1", "ice_mine_2"]
 const MIN_H := 1.0
 const MIN_W := 0.8
 const SKIP := ["Ground", "Floor", "Snow", "Sea", "Drift", "Stream", "Backdrop", "Cliff", "Sky", "Fog", "Glow", "Light", "Beam", "Flames", "Smoke", "Ice", "Banner", "Cloth",

@@ -59,6 +59,11 @@ func steps(w: Node3D, layout: ZoneLayout) -> Array[Callable]:
 	elif zl.kind == "cellar":
 		out.append(_make_materials)
 		out.append(_cellar)
+	elif zl.kind == "dungeon" and zl.mood == "mine":
+		out.append(_make_materials)
+		out.append(_mine_floor)
+		out.append(_mine_walls)
+		out.append(_mine_props)
 	elif zl.kind == "dungeon" or zl.kind == "arena":
 		out.append(_make_materials)
 		out.append(_barrow_floor)
@@ -968,6 +973,12 @@ func _barrow_props() -> void:
 		torch.add_child(_particles("Flame", 10, 0.6, Vector3.ZERO, 0.08, Vector2(0.5, 1.0), Vector3(0, 0.4, 0), 0.16,
 				[Color(1.0, 0.85, 0.45, 0.0), Color(1.0, 0.62, 0.2, 0.9), Color(0.6, 0.08, 0.02, 0.0)], 1.5))
 		torches += 1
+	_stairs()
+	if zl.kind == "arena":
+		_fire_bowls()
+
+## The stairs (a cold light falls down the way up; a warm glow climbs from below).
+func _stairs() -> void:
 	for p: Dictionary in zl.places:
 		var k := str(p.kind)
 		if not k in ["stair_up", "stair_down", "hall_door"]:
@@ -993,34 +1004,35 @@ func _barrow_props() -> void:
 		l.omni_range = 6.0
 		l.position = Vector3(0, 2.5, 0)
 		holder.add_child(l)
-	if zl.kind == "arena":
-		for b: Vector2 in zl.get("bowls"):
-			var bowl := Node3D.new()
-			bowl.name = "FireBowl%d" % fire_bowls.size()
-			bowl.position = Vector3(b.x, 0, b.y)
-			add_child(bowl)
-			var cm := CylinderMesh.new()
-			cm.top_radius = 0.85
-			cm.bottom_radius = 0.45
-			cm.height = 1.1
-			var mi := MeshInstance3D.new()
-			mi.mesh = cm
-			mi.material_override = _prop_material(Color(0.18, 0.14, 0.11), 0.0, 0.9, 0.7)
-			mi.position.y = 0.55
-			bowl.add_child(mi)
-			var top := Node3D.new()
-			top.name = "Fire"
-			top.position.y = 1.0
-			top.scale = Vector3.ONE * 0.45
-			bowl.add_child(top)
-			_fire(top)
-			var light := OmniLight3D.new()
-			light.light_color = Color(1.0, 0.54, 0.16)
-			light.light_energy = 4.0
-			light.omni_range = 14.0
-			light.position = Vector3(0, 2.0, 0)
-			bowl.add_child(light)
-			fire_bowls.append(bowl)
+
+func _fire_bowls() -> void:
+	for b: Vector2 in zl.get("bowls"):
+		var bowl := Node3D.new()
+		bowl.name = "FireBowl%d" % fire_bowls.size()
+		bowl.position = Vector3(b.x, 0, b.y)
+		add_child(bowl)
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.85
+		cm.bottom_radius = 0.45
+		cm.height = 1.1
+		var mi := MeshInstance3D.new()
+		mi.mesh = cm
+		mi.material_override = _prop_material(Color(0.18, 0.14, 0.11), 0.0, 0.9, 0.7)
+		mi.position.y = 0.55
+		bowl.add_child(mi)
+		var top := Node3D.new()
+		top.name = "Fire"
+		top.position.y = 1.0
+		top.scale = Vector3.ONE * 0.45
+		bowl.add_child(top)
+		_fire(top)
+		var light := OmniLight3D.new()
+		light.light_color = Color(1.0, 0.54, 0.16)
+		light.light_energy = 4.0
+		light.omni_range = 14.0
+		light.position = Vector3(0, 2.0, 0)
+		bowl.add_child(light)
+		fire_bowls.append(bowl)
 
 ## Each edge: a palisade gate (Saltwick), a plank bridge over a frozen stream (Drift Road / Blackpine Wood), or a
 ## pass choked with rocks and fallen pines (towards Frostgate Mill; closed until M4b).
@@ -1278,6 +1290,220 @@ func _event_props() -> void:
 				ice.position = Vector3(0, 1.2, 0)
 				v.add_child(ice)
 				event_nodes.append(v)
+
+
+# --- C1: the Ice Mine (C1_LAYOUTS.md §4: cold, pale and quiet; the cutters' lanterns, the ice white-blue, the one red
+# thing the seam at the bottom of floor 2). Placeholder shapes until the art track's kit (A1). -------------------------
+
+var mine_pieces := 0                  ## ice walls, pillars, block stacks and timber props placed (tests)
+var mine_lanterns: Array[Node3D] = []
+var seam_light: OmniLight3D
+var hoist_count := 0
+
+## The mine's floor: trodden ice, pale under the lanterns, with the sledge-runners' ruts down each passage.
+func _mine_floor() -> void:
+	var poly: PackedVector2Array = Geometry2D.offset_polygon(zl.walk, 0.8)[0]
+	var idx := Geometry2D.triangulate_polygon(poly)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in range(0, idx.size(), 3):
+		var t: Array[Vector3] = []
+		for k in 3:
+			var v: Vector2 = poly[idx[i + k]]
+			t.append(Vector3(v.x, 0.0, v.y))
+		if (t[1] - t[0]).cross(t[2] - t[0]).y > 0.0:
+			t = [t[0], t[2], t[1]]
+		for v in t:
+			st.set_normal(Vector3.UP)
+			st.set_uv(Vector2(v.x, v.z) * 0.2)
+			st.add_vertex(v)
+	var mi := MeshInstance3D.new()
+	mi.name = "Floor"
+	mi.mesh = st.commit()
+	var ice := StandardMaterial3D.new()
+	ice.albedo_color = Color(0.34, 0.40, 0.47)
+	ice.roughness = 0.35
+	ice.metallic_specular = 0.6
+	mi.material_override = ice
+	add_child(mi)
+	# The ruts: two dark lines down the middle of each passage (flat; nothing to bump into).
+	var ruts := SurfaceTool.new()
+	ruts.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var g: Dictionary = zl.get("gen")
+	for l: Array in g.links:
+		var a: Vector2 = g.rooms[l[0]].at
+		var b: Vector2 = g.rooms[l[1]].at
+		var d := (b - a).normalized()
+		var s := Vector2(-d.y, d.x)
+		for off: float in [-0.55, 0.55]:
+			var p0 := a + s * off
+			var p1 := b + s * off
+			var w := s * 0.09
+			var q := [p0 - w, p1 - w, p1 + w, p0 + w]
+			for k: int in [0, 1, 2, 0, 2, 3]:
+				var v: Vector2 = q[k]
+				ruts.set_normal(Vector3.UP)
+				ruts.add_vertex(Vector3(v.x, 0.015, v.y))
+	var rm := MeshInstance3D.new()
+	rm.name = "Ruts"
+	rm.mesh = ruts.commit()
+	var dark := StandardMaterial3D.new()
+	dark.albedo_color = Color(0.12, 0.14, 0.17)
+	dark.roughness = 0.9
+	dark.cull_mode = BaseMaterial3D.CULL_DISABLED
+	rm.material_override = dark
+	add_child(rm)
+	# A cold light down the hoist shafts, so the floor and the dead read between the lanterns (§9).
+	var sky := DirectionalLight3D.new()
+	sky.name = "MineLight"
+	sky.light_color = Color(0.6, 0.74, 0.95)
+	sky.light_energy = 0.4
+	sky.rotation_degrees = Vector3(-70.0, 30.0, 0.0)
+	sky.shadow_enabled = false
+	add_child(sky)
+
+## Walls of old ice along the walkable edge, the roof-ice pillars, the cut blocks stacked in the cuttings and the timber
+## props round each hoist: merged per TREE_CELL square and per material, as the barrow's walls are (perf).
+func _mine_walls() -> void:
+	var mats := {
+		"ice": _mine_material(Color(0.26, 0.33, 0.42), 0.3, Color(0.2, 0.36, 0.55), 0.03),
+		"block": _mine_material(Color(0.55, 0.68, 0.8), 0.2, Color(0.3, 0.5, 0.75), 0.1),
+		"timber": _mine_material(Color(0.26, 0.18, 0.12), 0.85, Color.BLACK, 0.0),
+	}
+	var cells := {}                   # [material, Vector2i] -> SurfaceTool
+	var add := func(mat: String, m: Mesh, xf: Transform3D) -> void:
+		var c := Vector2i(floori(xf.origin.x / TREE_CELL), floori(xf.origin.z / TREE_CELL))
+		var key := [mat, c]
+		if not cells.has(key):
+			var st := SurfaceTool.new()
+			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			cells[key] = st
+		var centre := Vector3((c.x + 0.5) * TREE_CELL, 0.0, (c.y + 0.5) * TREE_CELL)
+		(cells[key] as SurfaceTool).append_from(m, 0, Transform3D(xf.basis, xf.origin - centre))
+		mine_pieces += 1
+	var w: PackedVector2Array = zl.walk
+	for i in w.size():
+		var a: Vector2 = w[i]
+		var b: Vector2 = w[(i + 1) % w.size()]
+		if a.distance_to(b) < 0.3:
+			continue
+		var bm := BoxMesh.new()
+		bm.size = Vector3(a.distance_to(b) + 0.8, 3.4, 0.9)
+		var mid := (a + b) * 0.5
+		add.call("ice", bm, Transform3D(Basis(Vector3.UP, -atan2(b.y - a.y, b.x - a.x)), Vector3(mid.x, 1.7, mid.y)))
+	var pillar := CylinderMesh.new()
+	pillar.top_radius = 1.15
+	pillar.bottom_radius = 0.85
+	pillar.height = 3.6
+	pillar.radial_segments = 7
+	var post := BoxMesh.new()
+	post.size = Vector3(0.45, 3.4, 0.45)
+	var beam := BoxMesh.new()
+	beam.size = Vector3(0.35, 0.35, 2.6)
+	for ob: Dictionary in zl.obstacles:
+		var at: Vector2 = ob.at
+		var sz: Vector3 = ob.size
+		match str(ob.model):
+			"ice_pillar":
+				add.call("ice", pillar, Transform3D(Basis(Vector3.UP, at.x * 0.37), Vector3(at.x, 1.8, at.y)))
+			"block_stack":
+				# Two courses of cut blocks, the top one set back and turned a little.
+				var lower := BoxMesh.new()
+				lower.size = Vector3(sz.x, sz.y * 0.5, sz.z)
+				var upper := BoxMesh.new()
+				upper.size = Vector3(sz.x * 0.6, sz.y * 0.5, sz.z * 0.9)
+				add.call("block", lower, Transform3D(Basis.IDENTITY, Vector3(at.x, sz.y * 0.25, at.y)))
+				add.call("block", upper, Transform3D(Basis(Vector3.UP, 0.12), Vector3(at.x - sz.x * 0.12, sz.y * 0.75, at.y)))
+			"timber_prop":
+				add.call("timber", post, Transform3D(Basis.IDENTITY, Vector3(at.x, 1.7, at.y)))
+				add.call("timber", beam, Transform3D(Basis.IDENTITY, Vector3(at.x, 3.3, at.y)))
+	for key: Array in cells:
+		var c: Vector2i = key[1]
+		var mi := MeshInstance3D.new()
+		mi.name = "Walls_%s_%d_%d" % [key[0], c.x, c.y]   # "Walls_": the solids audit checks merged cells from the layout
+		mi.mesh = (cells[key] as SurfaceTool).commit()
+		mi.material_override = mats[key[0]]
+		mi.position = Vector3((c.x + 0.5) * TREE_CELL, 0.0, (c.y + 0.5) * TREE_CELL)
+		add_child(mi)
+
+func _mine_material(c: Color, rough: float, glow: Color, glow_energy: float) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = c
+	m.roughness = rough
+	if glow_energy > 0.0:
+		m.emission_enabled = true
+		m.emission = glow
+		m.emission_energy_multiplier = glow_energy
+		m.rim_enabled = true
+		m.rim = 0.4
+	return m
+
+## The cutters' lanterns (a pale, warm light on each long wall), the hoists' landing boards, the stairs and, on floor 2,
+## the Red Seam's glow in the last room's far wall.
+func _mine_props() -> void:
+	var lantern_mat := StandardMaterial3D.new()
+	lantern_mat.albedo_color = Color(1.0, 0.82, 0.55)
+	lantern_mat.emission_enabled = true
+	lantern_mat.emission = Color(1.0, 0.72, 0.4)
+	lantern_mat.emission_energy_multiplier = 2.0
+	for t: Vector2 in zl.get("lanterns_at"):
+		var holder := Node3D.new()
+		holder.name = "Lantern%d" % mine_lanterns.size()
+		holder.position = Vector3(t.x, 2.3, t.y)
+		add_child(holder)
+		var box := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.22, 0.3, 0.22)
+		box.mesh = bm
+		box.material_override = lantern_mat
+		holder.add_child(box)
+		var l := OmniLight3D.new()
+		l.light_color = Color(1.0, 0.78, 0.5)
+		l.light_energy = 1.8
+		l.omni_range = 9.0
+		l.shadow_enabled = false
+		holder.add_child(l)
+		mine_lanterns.append(holder)
+	var boards := StandardMaterial3D.new()
+	boards.albedo_color = Color(0.22, 0.16, 0.11)
+	boards.roughness = 0.9
+	for h: Vector2 in zl.get("hoists"):
+		var b := MeshInstance3D.new()
+		b.name = "HoistBoards%d" % hoist_count
+		hoist_count += 1
+		var pm := BoxMesh.new()
+		pm.size = Vector3(3.2, 0.04, 3.2)
+		b.mesh = pm
+		b.material_override = boards
+		b.position = Vector3(h.x, 0.02, h.y)
+		add_child(b)
+	_stairs()
+	var seam: Vector2 = zl.get("seam_at")
+	if seam != Vector2.INF:
+		var dir: Vector2 = zl.get("seam_dir")
+		var holder := Node3D.new()
+		holder.name = "RedSeam"
+		holder.position = Vector3(seam.x, 0.0, seam.y)
+		holder.rotation.y = atan2(dir.x, dir.y)
+		add_child(holder)
+		var vein := MeshInstance3D.new()
+		var vm := BoxMesh.new()
+		vm.size = Vector3(7.0, 3.0, 0.5)
+		vein.mesh = vm
+		var red := StandardMaterial3D.new()
+		red.albedo_color = Color(0.45, 0.04, 0.03)
+		red.emission_enabled = true
+		red.emission = Color(0.9, 0.08, 0.04)
+		red.emission_energy_multiplier = 3.0
+		vein.material_override = red
+		vein.position = Vector3(0, 1.8, 0.2)
+		holder.add_child(vein)
+		seam_light = OmniLight3D.new()
+		seam_light.light_color = Color(1.0, 0.18, 0.1)
+		seam_light.light_energy = 3.5
+		seam_light.omni_range = 16.0
+		seam_light.position = Vector3(0, 2.2, -1.5)
+		holder.add_child(seam_light)
 
 # --- M4b: Frostgate Mill -------------------------------------------------------------------------------------
 
