@@ -7,7 +7,7 @@ extends Node
 ## Software rendering (lavapipe), silent, a new hero, never saved. Run:
 ##   env -u WAYLAND_DISPLAY VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json \
 ##     xvfb-run -a -s "-screen 0 1920x1080x24" godot --display-driver x11 --audio-driver Dummy --resolution 1920x1080 \
-##     --fixed-fps 60 --path . res://tools/capture/capture_town.tscn -- out=<absolute dir outside the repo>
+##     --fixed-fps 60 --path . res://tools/capture/capture_town.tscn -- out=<absolute dir outside the repo> [shots=a,b] [whiteout]
 
 ## [shot name, zone, what to frame (x, z), zoom ("" default, "close" nearest, "wide" widest), "lit" (the mill relit)]:
 ## the hero stands a few metres below the subject on screen (on the camera's side, so nothing he walks behind hides it).
@@ -37,6 +37,7 @@ const SHOTS := [
 
 var out_dir := ""
 var only: Array = []                  ## shots=a,b: just these
+var whiteout := false                 ## `whiteout`: every shot in the Whiteout's look
 var w: Overworld
 
 func _ready() -> void:
@@ -45,6 +46,8 @@ func _ready() -> void:
 			out_dir = a.trim_prefix("out=")
 		elif a.begins_with("shots="):
 			only = Array(a.trim_prefix("shots=").split(","))
+		elif a == "whiteout":
+			whiteout = true
 	if out_dir == "" or out_dir.begins_with("res://"):
 		push_error("capture_town: give out=<absolute dir outside the repo>")
 		get_tree().quit(1)
@@ -54,7 +57,7 @@ func _ready() -> void:
 		push_error("capture_town: watchdog")
 		get_tree().quit(2))
 	Tuning.hit_stop = false
-	Tuning.whiteout = false
+	Tuning.whiteout = whiteout
 	w = load("res://scenes/main/world.tscn").instantiate()
 	w.save_enabled = false
 	w.load_on_start = false

@@ -123,12 +123,37 @@ func _ai_props() -> void:
 			continue
 		n.name = "%s_%d" % [p.id, i]
 		n.position.y = y_offset
+		ai_look(n)
 		holder.add_child(n)
 		ai_nodes.append(n)
 		if p.id == "mill_brazier":
 			braziers.append(n)
 	if fire_lit:
 		_light_braziers()
+
+## A Meshy prop in the kit's night look (owner playtest 2026-12-03: under plain lit materials the dark iron and wood
+## went black at night while the kit beside them read): each surface's graded texture through prop.gdshader, the same
+## wrapped moonlight and blue shadow fill as the houses, a little snow on its top faces, lifted by its slot's gain
+## (Tuning.ai_prop_gain) and edged with the pines' cold rim. One material per source material, so instances still batch.
+func ai_look(n: Node3D) -> void:
+	for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+		for k in mi.mesh.get_surface_count():
+			var src := mi.mesh.surface_get_material(k) as StandardMaterial3D
+			if src == null or src.albedo_texture == null:
+				continue
+			var key := "_ai_" + str(src.get_instance_id())
+			if not _materials.has(key):
+				var slot := src.resource_name
+				var m := _prop_material(Color.WHITE, 0.0 if slot == "kit_snow" else 0.7, 0.72,
+						float(Tuning.ai_prop_gain.get(slot, 1.6)))
+				m.set_shader_parameter("use_texture", true)
+				m.set_shader_parameter("albedo_tex", src.albedo_texture)
+				m.set_shader_parameter("desaturate", 0.0)          # the build already graded it cold
+				m.set_shader_parameter("cold_mix", 0.0)
+				m.set_shader_parameter("roughness_value", src.roughness)
+				m.set_shader_parameter("rim", Tuning.ai_prop_rim)
+				_materials[key] = m
+			mi.set_surface_override_material(k, _materials[key])
 
 ## M4e (plan §3.1 "Life"): a thin plume of smoke from every chimney in town (the great fire keeps the only open flame).
 func _chimney_smoke() -> void:
@@ -553,7 +578,9 @@ var lantern_lights: Array[OmniLight3D] = []
 var guide_post_count := 0
 
 func _wayfinding() -> void:
-	var wood := _prop_material(Color(0.20, 0.14, 0.10), 0.0, 0.85, 0.6)
+	# Lighter wood and the props' cold rim: the thin posts drew as black lines at night (owner playtest 2026-12-03).
+	var wood := _prop_material(Color(0.34, 0.26, 0.2), 0.6, 0.85, 0.75)
+	wood.set_shader_parameter("rim", Tuning.ai_prop_rim * 1.7)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var post := CylinderMesh.new()
@@ -575,8 +602,10 @@ func _wayfinding() -> void:
 		var glow := OmniLight3D.new()
 		glow.name = "Lantern_%d_%d" % [roundi(at.x), roundi(at.y)]
 		glow.light_color = Color(1.0, 0.6, 0.25)
-		glow.light_energy = 0.75 if zl.kind == "town" else 1.1     # in town, kept dimmer than the great fire (plan §3.1)
-		glow.omni_range = 5.5 if zl.kind == "town" else 6.5
+		# In town, kept dimmer than the great fire (plan §3.1).
+		glow.light_energy = Tuning.look_lantern_energy * (1.0 if zl.kind == "town" else 1.3)
+		glow.omni_range = Tuning.look_lantern_range * (1.0 if zl.kind == "town" else 1.15)
+		glow.omni_attenuation = Tuning.look_fire_attenuation
 		glow.shadow_enabled = false
 		glow.position = Vector3(at.x, 2.3, at.y)
 		add_child(glow)
@@ -1051,6 +1080,7 @@ func _waypoint() -> void:
 	var flame_y := 1.15
 	if ward:
 		ward.name = "WardStone"
+		ai_look(ward)
 		waypoint_fire.add_child(ward)
 		flame_y = float(AI_PROPS.row("ward_stone").size_m[1]) - 0.1
 	else:
@@ -1198,6 +1228,7 @@ func _mill() -> void:
 	var hearth := AI_PROPS.instance("great_hearth", Vector2.ZERO, 0.3)
 	if hearth:
 		hearth.name = "GreatHearth"
+		ai_look(hearth)
 		mill_fire.add_child(hearth)
 	else:
 		place("nature/campfire_stones", Vector3.ZERO, 0.4, 4.4, mill_fire)
@@ -1274,10 +1305,15 @@ func set_fire_lit(lit: bool) -> void:
 		mill_light = OmniLight3D.new()
 		mill_light.name = "FireLight"
 		mill_light.light_color = Color(1.0, 0.54, 0.16)
-		mill_light.light_energy = 4.0
-		mill_light.omni_range = 14.0
+		mill_light.light_energy = Tuning.look_hearth_energy
+		mill_light.omni_range = Tuning.look_hearth_range
+		mill_light.omni_attenuation = Tuning.look_fire_attenuation
+		mill_light.light_size = Tuning.look_fire_size
+		mill_light.light_volumetric_fog_energy = Tuning.look_fire_fog
 		mill_light.shadow_enabled = true
-		mill_light.position = Vector3(0, 1.4, 0)
+		# Above the cage (the great hearth stands 2.4 m): from inside it the stone ring shaded the snow round the fire
+		# and the bars threw long spokes of shadow (owner playtest 2026-12-03).
+		mill_light.position = Vector3(0, Tuning.look_hearth_y if mill_fire.has_node("GreatHearth") else 1.4, 0)
 		mill_fire.add_child(mill_light)
 
 ## M4e: the mill house's braziers take flame with the great fire (small flames, a dim warm light, no shadow).
@@ -1293,8 +1329,9 @@ func _light_braziers() -> void:
 		var l := OmniLight3D.new()
 		l.name = "BrazierLight"
 		l.light_color = Color(1.0, 0.55, 0.2)
-		l.light_energy = 0.9
-		l.omni_range = 5.0
+		l.light_energy = Tuning.look_brazier_energy
+		l.omni_range = Tuning.look_brazier_range
+		l.omni_attenuation = Tuning.look_fire_attenuation
 		l.shadow_enabled = false
 		l.position = Vector3(0, y + 0.4, 0)
 		b.add_child(l)
