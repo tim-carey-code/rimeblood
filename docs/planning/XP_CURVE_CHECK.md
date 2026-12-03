@@ -20,8 +20,8 @@ like diablo 2. what i want to fix is the grind though" (the endgame to 99, §6).
 - **My pick, Option A:** keep levels 1–11 exactly as they are, then set each band's cost as *kills of your own level a
   level takes*. The story becomes about **18–27 hours** and no story level takes more than about 50 minutes. Saves are
   untouched.
-- **The endgame to 99 (owner):** a curve with monsters reaching 99 that takes about **110–115 hours at the owner's
-  pace** of varied play from 62 to 99 (about 174 h of plain killing; §6); what you do there is the endgame design's.
+- **The endgame to 99 (owner):** a curve with monsters topping out at 92 that takes about **115–120 hours at the
+  owner's pace** of varied play from 62 to 99 (about 180 h of plain killing; §6); what you do there is the endgame design's.
 - **The 45 minutes was a guess**, so every hour here hangs on it. The game now keeps a real play clock and a run log
   (§9); one timed run fixes the calibration.
 
@@ -146,6 +146,18 @@ is the endgame design's, `docs/planning/ENDGAME_DESIGN.md` (its own PR), which q
   (Level times at the owner's pace.) The endgame design's Feats and Embers make varied play about a third shorter
   than plain killing, so **×1.09 with monsters to 99 gives about 110–115 h at the owner's pace for varied play**;
   plain repetition takes about 174 h. The model's `endgame_hours(growth, rate, monster_cap)` reproduces these.
+
+  **Settled (owner, 2026-12-03, endgame design E8, PR #25): monsters top out at about level 92**, the pinnacle at 100.
+  A hero gets full XP from level 92 monsters up to his level 97; at 98 the level-gap rule gives 85%. Plain killing:
+
+  | Growth a level, monsters to 92 | 62 → 99 plain (owner / first time) | Level 70 | Level 80 | Level 90 | Level 97 | Level 98 |
+  |---|---|---|---|---|---|---|
+  | ×1.08 | 141 h / 212 h | 1.2 h | 2.7 h | 5.8 h | 10.5 h | 13.5 h |
+  | ×1.085 | 159 h / 240 h | 1.3 h | 2.9 h | 6.6 h | 12.3 h | 15.9 h |
+  | **×1.09** | **180 h / 271 h** | 1.3 h | 3.2 h | 7.5 h | 14.5 h | 18.8 h |
+
+  (Level times at the owner's pace.) **×1.09 with monsters to 92 is about 115–120 h at the owner's pace for varied
+  play**, about 180 h of plain repetition.
 - **Death costs minutes, not hours:** today's loss is a share of the next level (8% from Chapter III), which late on
   is most of an hour of play. Proposed: the smaller of that share and about 5 minutes of play at your level.
 - **What 99 costs elsewhere (for E1, not now).** `Rules.LEVEL_CAP` goes from 70 to 99. Trash life T(L) = 24 ×
@@ -158,7 +170,7 @@ is the endgame design's, `docs/planning/ENDGAME_DESIGN.md` (its own PR), which q
 | # | Question | Recommendation |
 |---|---|---|
 | **X1** | Replace the curve from level 12 with Option A (kills a level per band)? | **Yes.** Story about 18–27 h, no story level over about 50 min |
-| **X2** | The endgame to 99: each level about 8% or 9% longer than the last, with monsters reaching 99 (62 → 99 in about 137 or 174 h of plain killing at your pace; about two thirds of that with the endgame design's varied play)? | **9%**: about 110–115 h at your pace for varied play; the last level alone is about 15 h of plain killing |
+| **X2** | The endgame to 99: each level about 8%, 8.5% or 9% longer than the last, with monsters topping out at 92 (62 → 99 in about 141, 159 or 180 h of plain killing at your pace; about two thirds of that with the endgame design's varied play)? | **9%**: about 115–120 h at your pace for varied play; the last level alone is about 19 h of plain killing |
 | **X3** | The story's target length: about 20–30 h, set by the acts' content, not by slower levels? | **Yes.** A longer story comes from bigger acts; the World & Level Designer sizes each act against §5's target |
 | **X4** | Cap the death XP loss at about 5 minutes of play at your level? | **Yes.** Late levels take hours; a death should cost minutes |
 
