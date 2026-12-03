@@ -79,7 +79,17 @@ func _init(floor_id := "ice_mine_1") -> void:
 		unique_room = int(gen.end)
 	else:
 		# Floor 1: Splitmaul waits halfway down the way from the stair to the stair down.
-		unique_room = int(gen.path[int(gen.path.size() / 2)])
+		# Floor 1: Splitmaul waits in a hall halfway down the way from the stair to the stair down (the hall on that way
+		# nearest its middle; any room there if the way has no hall).
+		var path: Array = gen.path
+		var mid := path.size() / 2
+		unique_room = -1
+		for k in range(1, path.size() - 1):
+			var ri := int(path[k])
+			if str(rooms[ri].prefab) == "hall" and (unique_room < 0 or absi(k - mid) < absi(path.find(unique_room) - mid)):
+				unique_room = ri
+		if unique_room < 0:
+			unique_room = int(path[mid])
 		if unique_room == int(gen.start) or unique_room == int(gen.end):
 			unique_room = int(end.parent)
 

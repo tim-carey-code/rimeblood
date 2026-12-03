@@ -24,6 +24,7 @@
 	"unique_ice_mine_1_0": "Splitmaul",
 	"unique_ice_mine_2_0": "Mother Seamfast",
 	"hint_mine_door": "Go into the Ice Mine",
+	"msg_way_blocked": "Fallen ice blocks the way.",
 	"hint_barrow_door": "Go down into the Thaw Barrows",
 	"hint_stair_down": "Go down",
 	"hint_stair_up": "Go up",

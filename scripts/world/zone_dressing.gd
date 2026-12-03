@@ -1242,6 +1242,7 @@ func _event_props() -> void:
 var mine_pieces := 0                  ## ice walls, pillars, block stacks and timber props placed (tests)
 var mine_lanterns: Array[Node3D] = []
 var seam_light: OmniLight3D
+var hoist_count := 0
 
 ## The mine's floor: trodden ice, pale under the lanterns, with the sledge-runners' ruts down each passage.
 func _mine_floor() -> void:
@@ -1412,7 +1413,8 @@ func _mine_props() -> void:
 	boards.roughness = 0.9
 	for h: Vector2 in zl.get("hoists"):
 		var b := MeshInstance3D.new()
-		b.name = "HoistBoards"
+		b.name = "HoistBoards%d" % hoist_count
+		hoist_count += 1
 		var pm := BoxMesh.new()
 		pm.size = Vector3(3.2, 0.04, 3.2)
 		b.mesh = pm

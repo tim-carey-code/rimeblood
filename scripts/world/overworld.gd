@@ -844,6 +844,11 @@ func use_stair(m: Marker3D) -> bool:
 		if hud:
 			hud.show_message(GameData.text("msg_barrow_sealed"), 3.0)
 		return false
+	if GameData.zone(str(m.get_meta("to"))).is_empty():
+		# C1: a way to a zone not built yet (the Ice Mine's stair up before the Falls Road lands) stays shut.
+		if hud:
+			hud.show_message(GameData.text("msg_way_blocked"), 3.0)
+		return false
 	return await take_stair(str(m.get_meta("to")), str(m.get_meta("arrive", "Start")))
 
 ## Down (or up) a stair: a fade, every other zone freed, `to` in, the hero at its `arrive` place. Corpses stay behind.

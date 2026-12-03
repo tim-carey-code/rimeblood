@@ -46,6 +46,10 @@ func run() -> void:
 	check(down != null and str(down.get_meta("to")) == "ice_mine_2", "ice_mine_1: its stair goes down to the second floor")
 	var up1 := w.current.place("Stair Up")
 	check(up1 != null and str(up1.get_meta("to")) == "falls_road" and str(up1.get_meta("arrive")) == "Mine Door", "ice_mine_1: its stair goes up to the Falls Road's Mine Door")
+	if falls.is_empty():
+		var shut := await w.use_stair(up1)
+		check(not shut and w.current.zone_id == "ice_mine_1" and is_instance_valid(w.current) and not w._busy,
+			"ice_mine_1: until the Falls Road is built, its stair up stays shut (no black screen)")
 	await w.use_stair(down)
 	# --- Floor 2 ---
 	check(w.current.zone_id == "ice_mine_2", "down the stair: the second floor")
@@ -203,8 +207,8 @@ func _floor(w: Overworld, fid: String) -> void:
 		var mid: int = lay.unique_room
 		var at_path := (lay.gen.path as Array).find(mid)
 		check(title == "unique_ice_mine_1_0" and GameData.text(title) == "Splitmaul" and fam == "hollowed" and mid != lay.gen.start and mid != lay.gen.end
-			and at_path > 0 and u2.distance_to(rooms[mid].at) < 6.0,
-			"ice_mine_1: Splitmaul, a Leeched, waits halfway down (room %d of the %d to the stair down)" % [at_path, (lay.gen.path as Array).size()])
+			and at_path > 0 and u2.distance_to(rooms[mid].at) < 6.0 and str(rooms[mid].prefab) == "hall",
+			"ice_mine_1: Splitmaul, a Leeched, waits in a hall halfway down (room %d of the %d to the stair down)" % [at_path, (lay.gen.path as Array).size()])
 		check((u.get_meta("affixes") as Array) == ["swift", "shattering"], "ice_mine_1: Splitmaul is Swift and Shattering (%s)" % [u.get_meta("affixes")])
 	else:
 		var seam: Vector2 = lay.seam_at
