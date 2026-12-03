@@ -304,6 +304,20 @@ func clear() -> void:
 	_attackers.clear()
 	_hero_targets.clear()
 
+## Takes one hostile out of the world with no death (C1: an event's leftover target, or a hunt's quarry that got away).
+func remove_enemy(e: Enemy) -> void:
+	if not is_instance_valid(e):
+		return
+	enemies.erase(e)
+	dying.erase(e)
+	_flashing.erase(e)
+	_attackers.erase(e)
+	_hero_targets.erase(e)
+	for a in allies:
+		if a.foe == e:
+			a.foe = null
+	e.queue_free()
+
 func clear_hostiles() -> void:
 	clear_casters()
 	for list: Array in [enemies, dying]:
@@ -492,7 +506,8 @@ func hostiles_near(p: Vector3, radius: float) -> Array[Enemy]:
 
 func _on_killed(e: Enemy, killer: Node) -> void:
 	if e.team == Enemy.Team.HOSTILE:
-		kills += 1
+		if not e.def.inert:
+			kills += 1
 		enemies.erase(e)
 	else:
 		allies.erase(e)
@@ -506,13 +521,13 @@ func _on_killed(e: Enemy, killer: Node) -> void:
 ## After the death clip: a hostile becomes a static corpse (or, in the bench, comes back at the ring).
 func _finish_death(e: Enemy) -> void:
 	dying.erase(e)
-	if e.team == Enemy.Team.HOSTILE and corpses:
+	if e.team == Enemy.Team.HOSTILE and corpses and not e.def.inert:
 		# Physics can reach the deadline before the render tick advances the clip.
 		if e.def.full_death_anim and e.anim_player.has_animation(e.def.death_anim):
 			e.anim_player.play(e.def.death_anim)
 			e.anim_player.seek(e.death_time(), true)
 		corpses.add(e.def, e.variant, e.level, e.global_position, e.model.rotation.y, e._size_mult(), e.mesh)
-	if respawn and e.team == Enemy.Team.HOSTILE:
+	if respawn and e.team == Enemy.Team.HOSTILE and not e.def.inert:
 		e.respawn_at(_spawn_point())
 		enemies.append(e)
 	else:

@@ -220,6 +220,8 @@ func _on_enemy_damaged(e: Enemy, amount: float, source: Node) -> void:
 	feedback.number(e.global_position, amount, color)
 
 func _on_enemy_died(e: Enemy, killer: Node) -> void:
+	if e.def.inert:
+		return                            # C1: an event's object (EnemyDef.inert): no blood, XP, loot or kill
 	if feedback:
 		feedback.blood(e.global_position, 2.0 if e.is_elite() else 1.4)
 	if e.team != Enemy.Team.HOSTILE:

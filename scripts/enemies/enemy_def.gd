@@ -57,6 +57,10 @@ extends Resource
 ## plugin bakes at import (C0); load(vat_path) returns the VatData.
 @export_file("*.vat") var vat_path := ""
 
+## C1: an event's object (the break template's targets, ZoneEvents): a body the hero and his Thralls can hit like any
+## hostile, which never moves, wakes or attacks; its death gives no XP, loot or kill count and leaves no corpse.
+@export var inert := false
+
 func get_health() -> float:
 	return health if health > 0.0 else Tuning.enemy_health
 
