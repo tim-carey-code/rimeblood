@@ -4,8 +4,11 @@ extends Node3D
 ## every value from Tuning, applied again whenever the Whiteout toggles.
 ##   - the three-tone rule: cold blue-teal for most of the frame (ambient, the moon, the fog, the grade), warm only
 ##     where the fire is, red only for blood and the wound on the horizon
-##   - volumetric fog, lit by the moon and glowing round the fire; falling snow in two layers; both thin within
-##     6 m of the hero (a fog-clearing volume that follows the hero, and the snow shader)
+##   - volumetric fog, lit by the moon and glowing round the fire; falling snow in three layers (fine, big, and a
+##     few out-of-focus flakes just in front of the lens), each flake its own size, shape and flutter, pushed by
+##     gusts and streaked by its motion; blowing snow and a low mist over the ground (three soft sheets round the
+##     hero); fog and snow thin within 6 m of the hero (a fog-clearing volume that follows him, and the shaders).
+##     None of the weather falls under a roof (the Barrows, the Gnawing Hall, the cellars).
 ##   - post: tonemap, bloom (only emissive things pass the threshold), contrast and saturation, a colour grade
 ##     (a 3D lookup table: shadows and mid-tones pushed cold, warm and red hues kept), a vignette, SSAO
 ##   - readability (§9): a small warm light and a cold rim light on the hero; enemies' cyan eyes and cold rim are
@@ -13,8 +16,15 @@ extends Node3D
 ##   - footprints: the hero's boot prints in the snow, fading (faster in the Whiteout)
 ##   - the Whiteout toggle (F10, Options): heavier, faster snow, denser and paler fog (sight -40%), a dimmer moon,
 ##     enemy outlines within 12 m. Visuals and readability only; its rules are M4.
+##   - the sky (Tuning.look_sky, owner 2026-12-03, look B): while it snows ("overcast", the default) there is no moon.
+##     The Moon node is then the cloud deck's soft top light (nearly overhead, faint shadows, no fog scatter), the
+##     ambient is greyer and stronger, and a faint cold light radius round the hero lights the world. "clear" is
+##     the moonlit night above, with no snow falling.
 
 const SNOW_SHADER := preload("res://systems/look/snow_flake.gdshader")
+const DRIFT_SHADER := preload("res://systems/look/snow_drift.gdshader")
+## The blowing snow's sheets: height over the ground (m) per sheet, lowest first.
+const DRIFT_HEIGHTS := [0.08, 0.35, 0.8]
 const OUTLINE_SHADER := preload("res://systems/look/outline.gdshader")
 const VIGNETTE_SHADER := preload("res://systems/look/vignette.gdshader")
 const LUT_SIZE := 17
@@ -28,11 +38,17 @@ var moon: DirectionalLight3D
 var fire_light: OmniLight3D
 var hero_warm: OmniLight3D
 var hero_rim: OmniLight3D
+var hero_radius: OmniLight3D         ## the light radius round the hero (lights the world, not only him)
 var fog_clear: FogVolume
 var fog_clear_material: FogMaterial
 var snow_fine: GPUParticles3D
 var snow_big: GPUParticles3D
+var snow_near: GPUParticles3D        ## big, out-of-focus flakes just in front of the camera
 var snow_material: ShaderMaterial
+var snow_near_material: ShaderMaterial
+var drift_sheets: Array[MeshInstance3D] = []   ## blowing snow and ground mist
+var drift_materials: Array[ShaderMaterial] = []
+var weather_on := true               ## false under a roof (tests)
 var vignette: ColorRect
 var labels: LabelOverlay
 var lut: ImageTexture3D
@@ -119,6 +135,14 @@ func _make_hero_lights() -> void:
 	hero_rim.light_specular = 1.0
 	hero_rim.top_level = true
 	add_child(hero_rim)
+	hero_radius = OmniLight3D.new()
+	hero_radius.name = "HeroRadius"
+	hero_radius.shadow_enabled = false
+	hero_radius.light_volumetric_fog_energy = 0.0
+	hero_radius.light_specular = 0.0
+	hero_radius.omni_attenuation = 1.4    # bright under him, gone by the edge: a pool, not a lamp
+	hero_radius.top_level = true
+	add_child(hero_radius)
 
 func _make_fog_clear() -> void:
 	fog_clear = FogVolume.new()
@@ -134,14 +158,94 @@ func _make_snow() -> void:
 	snow_material = ShaderMaterial.new()
 	snow_material.shader = SNOW_SHADER
 	snow_fine = _snow_layer("SnowFine", 7000, 0.055, 7.0)
-	snow_big = _snow_layer("SnowBig", 1600, 0.075, 6.0)
+	snow_big = _snow_layer("SnowBig", 1600, 0.085, 7.0)
+	snow_material.set_shader_parameter("lifetime", 7.0)
+	snow_material.set_shader_parameter("near", 0.0)
+	# The near layer: a few big flakes drifting just in front of the lens, out of focus (depth: the eye reads the
+	# fine snow as far away against them).
+	snow_near_material = ShaderMaterial.new()
+	snow_near_material.shader = SNOW_SHADER
+	snow_near_material.set_shader_parameter("near", 1.0)
+	snow_near_material.set_shader_parameter("size_spread", 0.6)
+	snow_near_material.set_shader_parameter("lifetime", 3.0)
+	snow_near = _snow_layer("SnowNear", 90, 0.13, 3.0, snow_near_material)
+	var pm: ParticleProcessMaterial = snow_near.process_material
+	pm.emission_box_extents = Vector3(6.0, 3.5, 2.0)
+	pm.initial_velocity_min = 0.6
+	pm.initial_velocity_max = 1.2
+	world.rig.remove_child(snow_near)
+	world.rig.camera.add_child(snow_near)
+	snow_near.position = Vector3(0, 1.5, -6.5)
+	snow_near.visibility_aabb = AABB(Vector3(-8, -8, -6), Vector3(16, 14, 12))
+	_make_drift()
 
-func _snow_layer(name: String, amount: int, size: float, life: float) -> GPUParticles3D:
+## Blowing snow and a low mist: three flat sheets over the ground round the hero (systems/look/snow_drift.gdshader),
+## sharing one small tiling noise.
+func _make_drift() -> void:
+	var tex := make_drift_noise(128)
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(72, 72)
+	for i in DRIFT_HEIGHTS.size():
+		var m := ShaderMaterial.new()
+		m.shader = DRIFT_SHADER
+		m.set_shader_parameter("noise", tex)
+		m.set_shader_parameter("layer", float(i) / float(DRIFT_HEIGHTS.size() - 1))
+		var mi := MeshInstance3D.new()
+		mi.name = "Drift%d" % i
+		mi.mesh = plane
+		mi.material_override = m
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.top_level = true
+		mi.custom_aabb = AABB(Vector3(-36, -1, -36), Vector3(72, 2, 72))
+		add_child(mi)
+		drift_sheets.append(mi)
+		drift_materials.append(m)
+
+## A small tiling noise (value noise in three octaves, each lattice a whole fraction of the image so it wraps with no
+## seam; a NoiseTexture2D's blended seam showed as a hard line in the blowing snow). Grey in R, with mipmaps.
+static func make_drift_noise(size: int) -> ImageTexture:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 20261203
+	var octaves := [[8, 0.55], [16, 0.3], [32, 0.15]]       # [lattice cells across, weight]
+	var lattices: Array[PackedFloat32Array] = []
+	for o: Array in octaves:
+		var n: int = o[0]
+		var lat := PackedFloat32Array()
+		lat.resize(n * n)
+		for i in n * n:
+			lat[i] = rng.randf()
+		lattices.append(lat)
+	var img := Image.create(size, size, false, Image.FORMAT_L8)
+	for y in size:
+		for x in size:
+			var v := 0.0
+			for k in octaves.size():
+				var n: int = octaves[k][0]
+				var lat := lattices[k]
+				var fx := float(x) / size * n
+				var fy := float(y) / size * n
+				var ix := int(fx)
+				var iy := int(fy)
+				var tx := fx - ix
+				var ty := fy - iy
+				tx = tx * tx * (3.0 - 2.0 * tx)
+				ty = ty * ty * (3.0 - 2.0 * ty)
+				var x1 := (ix + 1) % n
+				var y1 := (iy + 1) % n
+				var a := lerpf(lat[iy * n + ix], lat[iy * n + x1], tx)
+				var b := lerpf(lat[y1 * n + ix], lat[y1 * n + x1], tx)
+				v += lerpf(a, b, ty) * float(octaves[k][1])
+			img.set_pixel(x, y, Color(v, v, v))
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
+
+func _snow_layer(name: String, amount: int, size: float, life: float, material: ShaderMaterial = null) -> GPUParticles3D:
 	var p := GPUParticles3D.new()
 	p.name = name
 	p.amount = amount
 	p.lifetime = life
 	p.preprocess = life
+	p.fixed_fps = 0
 	p.local_coords = false
 	p.position = Vector3(0, 13, 0)
 	p.visibility_aabb = AABB(Vector3(-32, -20, -32), Vector3(64, 26, 64))
@@ -156,13 +260,17 @@ func _snow_layer(name: String, amount: int, size: float, life: float) -> GPUPart
 	pm.turbulence_enabled = true
 	pm.turbulence_noise_strength = 0.5
 	pm.turbulence_noise_scale = 6.0
+	# A light touch: at Godot's default influence the turbulence herds flakes into lines of dots along its flow. The
+	# shader's gusts and flutter give the motion instead.
+	pm.turbulence_influence_min = 0.01
+	pm.turbulence_influence_max = 0.03
 	pm.scale_min = 0.6
 	pm.scale_max = 1.3
 	p.process_material = pm
 	_snow_procs.append(pm)
 	var q := QuadMesh.new()
 	q.size = Vector2(size, size)
-	q.material = snow_material
+	q.material = material if material else snow_material
 	p.draw_pass_1 = q
 	_flake_sizes[q] = size
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -240,14 +348,19 @@ func set_whiteout(on: bool) -> void:
 func whiteout() -> bool:
 	return Tuning.whiteout
 
+## Whether it is an overcast, snowing night (no moon) or PR 41's clear moonlit one (Tuning.look_sky).
+func overcast() -> bool:
+	return Tuning.look_sky != "clear"
+
 func apply() -> void:
 	var wo := Tuning.whiteout
+	var cloud := overcast()
 	if env:
 		env.background_mode = Environment.BG_COLOR
 		env.background_color = Color(0.043, 0.059, 0.09)                 # night #0b0f17
 		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-		env.ambient_light_color = Tuning.look_ambient
-		env.ambient_light_energy = Tuning.look_ambient_energy * (1.25 if wo else 1.0)
+		env.ambient_light_color = Tuning.overcast_ambient if cloud else Tuning.look_ambient
+		env.ambient_light_energy = (Tuning.overcast_ambient_energy if cloud else Tuning.look_ambient_energy) * (1.25 if wo else 1.0)
 		env.tonemap_mode = Environment.TONE_MAPPER_ACES
 		env.tonemap_exposure = Tuning.look_exposure
 		env.glow_enabled = true
@@ -261,12 +374,12 @@ func apply() -> void:
 			env.set_glow_level(i, [0.0, 0.6, 1.0, 0.8, 0.5, 0.25, 0.0][i])
 		env.volumetric_fog_enabled = true
 		env.volumetric_fog_density = fog_density()
-		env.volumetric_fog_albedo = Tuning.whiteout_fog_albedo if wo else Tuning.look_fog_albedo
+		env.volumetric_fog_albedo = Tuning.whiteout_fog_albedo if wo else (Tuning.overcast_fog_albedo if cloud else Tuning.look_fog_albedo)
 		env.volumetric_fog_emission = Tuning.whiteout_fog_emission if wo else Tuning.look_fog_emission
 		env.volumetric_fog_emission_energy = 1.0
 		env.volumetric_fog_length = 64.0
 		env.volumetric_fog_anisotropy = 0.35
-		env.volumetric_fog_ambient_inject = 0.6 if wo else 0.25
+		env.volumetric_fog_ambient_inject = 0.6 if wo else (Tuning.overcast_fog_inject if cloud else 0.25)
 		env.volumetric_fog_sky_affect = 0.0
 		env.volumetric_fog_temporal_reprojection_enabled = true
 		env.adjustment_enabled = true
@@ -280,14 +393,27 @@ func apply() -> void:
 		env.ssao_power = 1.4
 		env.fog_enabled = false
 	if moon:
-		moon.light_color = Tuning.look_moon_color
-		moon.light_energy = Tuning.whiteout_moon if wo else Tuning.look_moon_energy
-		moon.light_volumetric_fog_energy = Tuning.look_moon_fog
+		if not moon.has_meta("clear_rotation"):
+			moon.set_meta("clear_rotation", moon.rotation_degrees)
+		if cloud:
+			# No moon behind the snow cloud: a soft top light from the cloud deck, its shadows faint and under things.
+			var r: Vector3 = moon.get_meta("clear_rotation")
+			moon.rotation_degrees = Vector3(Tuning.overcast_light_pitch, r.y, 0.0)
+			moon.light_color = Tuning.overcast_light_color
+			moon.light_energy = Tuning.overcast_whiteout_light if wo else Tuning.overcast_light_energy
+			moon.light_volumetric_fog_energy = 0.0
+			moon.shadow_opacity = Tuning.overcast_shadow_opacity
+		else:
+			moon.rotation_degrees = moon.get_meta("clear_rotation")
+			moon.light_color = Tuning.look_moon_color
+			moon.light_energy = Tuning.whiteout_moon if wo else Tuning.look_moon_energy
+			moon.light_volumetric_fog_energy = Tuning.look_moon_fog
+			moon.shadow_opacity = 1.0
 		moon.shadow_enabled = true
 		moon.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 		moon.directional_shadow_max_distance = 70.0
 		fit_moon_shadow.call_deferred()        # perf: fitted to the view again (keeps the 7/14/35 m splits)
-		moon.shadow_blur = 1.5
+		moon.shadow_blur = Tuning.overcast_shadow_blur if cloud else 1.5
 	if fire_light:
 		fire_light.light_color = Color(1.0, 0.54, 0.16)                   # fire #ff8a2a
 		fire_light.omni_range = Tuning.look_fire_range
@@ -300,6 +426,10 @@ func apply() -> void:
 	hero_rim.light_color = Tuning.hero_rim_color
 	hero_rim.light_energy = Tuning.hero_rim_energy
 	hero_rim.omni_range = Tuning.hero_rim_range
+	hero_radius.light_color = Tuning.hero_radius_color
+	hero_radius.light_energy = Tuning.hero_radius_energy
+	hero_radius.omni_range = Tuning.hero_radius_range
+	hero_radius.visible = Tuning.hero_radius_energy > 0.0
 	var r := Tuning.look_clear_radius
 	fog_clear.size = Vector3(r * 2.0, 40.0, r * 2.0)
 	var share := Tuning.whiteout_clear_share if wo else Tuning.look_clear_share
@@ -307,14 +437,30 @@ func apply() -> void:
 	snow_material.set_shader_parameter("clear_radius", r)
 	snow_material.set_shader_parameter("clear_share", share)
 	snow_material.set_shader_parameter("color", Color(0.9, 0.94, 1.0, 0.95 if wo else 0.8))
-	var ratio := Tuning.whiteout_snow_ratio if wo else Tuning.look_snow_ratio
+	snow_near_material.set_shader_parameter("color", Color(0.86, 0.91, 1.0, 0.9 if wo else 0.75))
+	var ratio := Tuning.whiteout_snow_ratio if wo else (Tuning.look_snow_ratio if cloud else 0.0)   # a clear night: no snow
 	var speed := Tuning.whiteout_snow_speed if wo else 1.0
-	for p in [snow_fine, snow_big]:
+	for p in [snow_fine, snow_big, snow_near]:
 		(p as GPUParticles3D).amount_ratio = ratio
 		(p as GPUParticles3D).speed_scale = speed
+	var dir := Vector3(1.2, -1, 0.5) if wo else Vector3(0.25, -1, 0.1)
 	for pm in _snow_procs:
-		pm.direction = Vector3(1.2, -1, 0.5) if wo else Vector3(0.25, -1, 0.1)
+		pm.direction = dir
 		pm.turbulence_noise_strength = 1.4 if wo else 0.5
+	# The flakes' streaks follow their mean motion; the gusts blow harder in the storm.
+	var mean := dir.normalized() * 2.4 * speed
+	var gust := Tuning.whiteout_snow_gust if wo else Tuning.look_snow_gust
+	for m: ShaderMaterial in [snow_material, snow_near_material]:
+		m.set_shader_parameter("wind", mean)
+		m.set_shader_parameter("gust", gust)
+	var wind2 := Vector2(dir.x, dir.z).normalized()
+	for i in drift_materials.size():
+		var m := drift_materials[i]
+		m.set_shader_parameter("wind_dir", wind2)
+		m.set_shader_parameter("wind_speed", (Tuning.whiteout_drift_speed if wo else Tuning.look_drift_speed))
+		m.set_shader_parameter("streaks", Tuning.whiteout_drift_streaks if wo else Tuning.look_drift_streaks)
+		m.set_shader_parameter("mist", Tuning.whiteout_drift_mist if wo else Tuning.look_drift_mist)
+		m.set_shader_parameter("color", Tuning.whiteout_fog_albedo.lerp(Color(0.86, 0.9, 0.97), 0.5) if wo else Color(0.74, 0.8, 0.9))
 	for q: QuadMesh in _flake_sizes:
 		var s: float = _flake_sizes[q] * (Tuning.whiteout_flake_size if wo else 1.0)
 		q.size = Vector2(s, s)
@@ -325,7 +471,7 @@ func apply() -> void:
 			if p == "opacity":
 				m.set_shader_parameter(p, minf(1.0, v + (0.5 if wo else 0.0)))
 			else:
-				m.set_shader_parameter(p, v * (Tuning.whiteout_backdrop if wo else 1.0))
+				m.set_shader_parameter(p, v * (Tuning.whiteout_backdrop if wo else (Tuning.overcast_backdrop if cloud else 1.0)))
 	(vignette.material as ShaderMaterial).set_shader_parameter("strength", Tuning.look_vignette)
 	var oc := Tuning.outline_color
 	outline_material.set_shader_parameter("color", oc)
@@ -346,8 +492,11 @@ func _process(delta: float) -> void:
 	var fwd := world.rig.ground_forward()
 	hero_warm.global_position = at - fwd * 1.3 + Vector3(0, 2.1, 0)
 	hero_rim.global_position = at + fwd * 1.5 + Vector3(0, 2.3, 0)
+	hero_radius.global_position = at + Vector3(0, 3.2, 0)
 	fog_clear.global_position = Vector3(at.x, at.y + 4.0, at.z)
 	snow_material.set_shader_parameter("hero_pos", at)
+	snow_near_material.set_shader_parameter("hero_pos", at)
+	_update_weather(at)
 	footprints.update(hero, delta)
 	if fire_light:
 		var f := 0.86 + 0.08 * sin(_time * 9.1) + 0.05 * sin(_time * 23.7 + 1.3) + 0.04 * sin(_time * 4.3)
@@ -357,6 +506,24 @@ func _process(delta: float) -> void:
 		_outline_t = 0.1
 		update_outlines()
 	fit_moon_shadow()
+
+## The weather (falling snow, blowing snow, the low mist) follows the hero outdoors and stops under a roof.
+func _update_weather(at: Vector3) -> void:
+	var zone: Variant = world.get("current")
+	var outdoors: bool = zone == null or not (zone.is_below() or zone.is_cellar())
+	if outdoors != weather_on:
+		weather_on = outdoors
+		for p in [snow_fine, snow_big, snow_near]:
+			(p as GPUParticles3D).visible = outdoors
+			(p as GPUParticles3D).emitting = outdoors
+		for mi in drift_sheets:
+			mi.visible = outdoors
+	for i in drift_sheets.size():
+		var mi := drift_sheets[i]
+		if outdoors:
+			# Snapped to whole metres so the sheet's own grid never swims; the pattern is in world space anyway.
+			mi.global_position = Vector3(roundf(at.x), at.y + DRIFT_HEIGHTS[i], roundf(at.z))
+			drift_materials[i].set_shader_parameter("hero_pos", at)
 
 # --- Perf: the moon's shadow fitted to the view (perf/world-frames, docs/PERF_RESULTS.md) -----------------------
 

@@ -1,12 +1,12 @@
 extends Node
 ## C1: the Ice Mine's evidence on a virtual display (never the owner's desktop), silent: the top of floor 1 (the stair up
-## to the Falls Road), a cutting with its block stacks and a pack, Splitmaul's room, the Sealed Cutters event and its chest, a hall's roof-ice pillars on floor 2,
+## to the Falls Road), a cutting with its block stacks and a pack, Splitmaul's room, (the Sealed Cutters event and its chest, when it is on), a hall's roof-ice pillars on floor 2,
 ## the floor-2 waypoint, and the Red Seam with Mother Seamfast and the chest. A new level 12 hero, never saved. Run:
 ##   env -u WAYLAND_DISPLAY VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json \
 ##     xvfb-run -a -s "-screen 0 1280x720x24" godot --display-driver x11 --audio-driver Dummy --resolution 1280x720 \
 ##     --fixed-fps 60 --path . res://tools/capture/capture_ice_mine.tscn -- out=<absolute dir outside the repo> [shots=a,b]
 
-const ALL := ["stair", "cutting", "splitmaul", "event", "hall", "waypoint", "seam"]
+const ALL := ["stair", "cutting", "splitmaul", "hall", "waypoint", "seam"]   ## "event" too, once The Sealed Cutters is placed again
 
 var out_dir := ""
 var shots: Array = ALL
@@ -138,6 +138,9 @@ func _seam() -> void:
 func _event() -> void:
 	await _go("ice_mine_1")
 	var ev := w.current.place("Event")
+	if ev == null:
+		push_warning("capture_ice_mine: no event on floor 1 (The Sealed Cutters is off)")
+		return
 	_put(ev.global_position + Vector3(2, 0, 3))
 	await _wait(10)
 	w.use({"kind": "event"})
