@@ -237,6 +237,8 @@ func _potion_tooltips() -> void:
 	var boosted := Item.make("potion", "blood_small").describe(20)
 	check(boosted.has(GameData.text("tip_potion_life") % [str(int(round(Tuning.small_blood * 1.2))), secs]) and boosted.has(GameData.text("tip_potion_bonus") % 20),
 		"with +20%% potion effect the Blood Draught shows the boosted heal (%s)" % str(boosted))
+	var full := Item.make("potion", "fireside_full").describe(30)
+	check(full.has(GameData.text("tip_potion_fireside") % "100"), "a Full Fireside Draught never claims more than 100%% (%s)" % str(full))
 
 func _forging() -> void:
 	var r := rng(3)

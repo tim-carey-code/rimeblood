@@ -349,7 +349,7 @@ func _stats(it: Item, y: float) -> float:
 		if (i == 0 and l == it.display_name()) or skip.has(l) or l.begins_with("  "):
 			continue
 		y = _para(l, BODY_FS, UiSkin.TEXT, PAD, y) + 3.0
-		if it.kind == "potion" and i == 1:
+		if it.kind == "potion" and l.begins_with(GameData.text("tip_potion_fireside").get_slice("%", 0)):
 			y = _fireside_now(it, y)
 	return y + 6.0
 

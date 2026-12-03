@@ -265,8 +265,8 @@ func potion_effect(effect_pct := 0) -> Dictionary:
 	match CharacterState.potion_kind(id):
 		"blood": return {"life": Tuning.small_blood * pe, "warmth": 0.0, "seconds": Tuning.potion_time}
 		"warmth": return {"life": 0.0, "warmth": Tuning.small_warmth * pe, "seconds": Tuning.potion_time}
-		"fireside_plain": return {"share": Tuning.fireside_plain * pe}
-		"fireside_full": return {"share": Tuning.fireside_full * pe}
+		"fireside_plain": return {"share": minf(1.0, Tuning.fireside_plain * pe)}   # drinking caps at max too
+		"fireside_full": return {"share": minf(1.0, Tuning.fireside_full * pe)}
 	return {}
 
 ## A draught's tooltip lines: what it restores and how fast, how it stacks with another, where it goes in the belt,
