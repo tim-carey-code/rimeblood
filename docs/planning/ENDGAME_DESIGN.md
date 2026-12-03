@@ -23,11 +23,11 @@ can come up with something better than thousands of hours of Baal runs and terro
 - **Length (revised, owner 2026-12-02: "it should be a grind but not the extreme that D2 is"):** the target is
   **about 100–110 h from 62 to 99 at your pace for varied play (about 155 h first time)**, and about 155 h at your pace
   for someone who farms one thing all the way. Feats and Embers still cut about a third off the bare curve; the length
-  comes from the curve, which is the XP thread's X2 (§10, E3: about ×1.09 a level with monsters reaching 99).
+  comes from the curve, which is the XP thread's X2 (§10, E3: about ×1.09 a level with monsters topping out at 92).
   Diablo II is thousands of hours for most players.
-- **Monsters reach 99 at depth 12, and the pinnacle is 100 (revised, owner 2026-12-03: "the ceiling should be a bit
-  higher"; E8).** Like Last Epoch, the deepest content matches the cap, so every level pays full XP and the grind
-  comes from the curve and the depth climb, not from a penalty. Researched in §6.
+- **Monsters top out at 92 at depth 12, and the pinnacle is 100 (owner, 2026-12-03, E8).** Full XP all the way to 97;
+  only the last level, 98 to 99, takes the gap penalty (a kill gives 85%), so 99 is earned without Diablo II's trap.
+  Researched in §6.
 - **Other things the cap of 99 breaks today** (§6), all E1 work: items stop at ilvl 83, and the pinnacle sits at
   level 72.
 
@@ -77,7 +77,7 @@ can come up with something better than thousands of hours of Baal runs and terro
 bottom. Levels come almost entirely from caves. Like Diablo III's rifts, Path of Exile's maps and Last Epoch's
 Monoliths.
 
-- **How it would work:** extend depth so monster level reaches 99 by depth 12; more modifiers per Core with
+- **How it would work:** extend depth so monster level reaches 92 by depth 12; more modifiers per Core with
   depth; depth bosses (story rigs, Kept) every few depths; the Hearth-Pot upgrades Cores (3 at depth *d* → 1 at *d*+1).
 - **Good:** all new content, on Chapter III's vein generator (C8), so it obeys "new tier, new content"; a clear goal
   (depth); cheap to extend; matches the story (digging toward the shard).
@@ -174,17 +174,17 @@ generator as the Barrows and Chapter III's veins. At the end a chest gives about
 or one shallower), so the Bore roughly pays for itself; the Whiteout, Watches and Pot recipes give the surplus that
 lets you climb. No level gate: any Core opens, but deep monsters are hard.
 
-**Monster level** = 66 + 2.75 × depth, rounded: 69 at depth 1, 99 at depth 12 (E8); the pinnacle is 100.
+**Monster level** = 66 + 2.2 × depth, rounded: 68 at depth 1, 92 at depth 12 (E8); the pinnacle is 100.
 
 **Four strata of three depths**, each with its own room set, look and story (the names and beats are DRAFT for the
 Narrative Lead and World & Level Designer; you write the words):
 
 | Depths | Stratum (working name) | Monster level | What it is | Boss | Modifiers per Core |
 |---|---|---|---|---|---|
-| 1–3 | **The Drill Galleries** | 69–74 | Timber-propped tunnels, rails and dead lanterns; the drill crews, Leeched at their posts | Depth 3: a Kept story boss | 0–1 |
-| 4–6 | **The Sealed Ice** | 77–83 | The council's ice: chambers cut to hide the shard, crates of coal-tally and orders frozen into the walls. **Beat 1 at depth 4**: the first crew's foreman and the council's orders | Depth 6: a Kept story boss | 1–2 |
-| 7–9 | **The Wet Dark** | 85–91 | The shard's heat melts the ice: water, steam, bad footing, a new "Meltwater" modifier. **Beat 2 at depth 8**: Saltwick dug for money, not to mend the sun | Depth 9: a Kept story boss | 2–3 |
-| 10–12 | **The Shard's Hollow** | 94–99 | Red-gold light through the ice; things grown fat on the shard's heat | **Depth 12: the pinnacle (beat 3), level 100** | 3–4 |
+| 1–3 | **The Drill Galleries** | 68–73 | Timber-propped tunnels, rails and dead lanterns; the drill crews, Leeched at their posts | Depth 3: a Kept story boss | 0–1 |
+| 4–6 | **The Sealed Ice** | 75–79 | The council's ice: chambers cut to hide the shard, crates of coal-tally and orders frozen into the walls. **Beat 1 at depth 4**: the first crew's foreman and the council's orders | Depth 6: a Kept story boss | 1–2 |
+| 7–9 | **The Wet Dark** | 81–86 | The shard's heat melts the ice: water, steam, bad footing, a new "Meltwater" modifier. **Beat 2 at depth 8**: Saltwick dug for money, not to mend the sun | Depth 9: a Kept story boss | 2–3 |
+| 10–12 | **The Shard's Hollow** | 88–92 | Red-gold light through the ice; things grown fat on the shard's heat | **Depth 12: the pinnacle (beat 3), level 100** | 3–4 |
 
 **What each depth gives:** the first clear of each depth is a Feat (12), each depth boss a Feat, the pinnacle a big
 one; deeper caves drop more Cores, more Cinders (the endgame's ×2) and higher ilvl; the boss rooms have the signature
@@ -206,7 +206,7 @@ pinnacle, and climb the last levels. More content past this is a future topic (�
 | Story after the dawn | The dig | The Watch for a town that blames you | Both |
 | Levels 70–99 feel | Points only | Points only | Points plus a Mark every 5 |
 | Build cost (E1 + E2) | Smallest | Small–medium | Medium–large |
-| Varied player to 99 (your pace, target E3) | The curve, about 170 h | The curve, about 170 h | **About 110–115 h** (first time about 170 h) |
+| Varied player to 99 (your pace, target E3) | The curve, about 178 h | The curve, about 178 h | **About 115–120 h** (first time about 180 h) |
 
 ## 5. Targeted farming
 
@@ -261,8 +261,8 @@ Both threads flag these; none is decided here.
 
 | Problem | Why it matters | Proposed fix (owner and Systems pass) |
 |---|---|---|
-| **Monster levels stop at 80** (caves 69–80, the Whiteout up to 72) | XP is full only up to 5 levels below you, then −15% a level, down to 5%. A level-90 hero in a depth-12 cave (80) gets 5%. That is Diablo II's "only Baal pays" trap, rebuilt | **Monsters reach 99 (owner, E8, revised 2026-12-03):** caves at 66 + 2.75 × depth (69 to 99), the pinnacle at 100; the Whiteout after the dawn at the hero's level + 2, up to 99; Watches at the hero's level. Every level pays full XP in the deep Bore. (The first answer, monsters stopping at 90, made 96–99 slow: level 98 → 99 about 21 h of plain killing. The owner asked for a higher ceiling) |
-| **Items stop at ilvl 83** and affixes at about 60 | Levels 85–99 can't find anything better | Extend ilvl to 100 (the pinnacle's; Frozen +3 capped there) for the deep Bore and the pinnacle, with a top affix rank or two and the last Rimeforged bases (an item-tier decision, not just a number) |
+| **Monster levels stop at 80** (caves 69–80, the Whiteout up to 72) | XP is full only up to 5 levels below you, then −15% a level, down to 5%. A level-90 hero in a depth-12 cave (80) gets 5%. That is Diablo II's "only Baal pays" trap, rebuilt | **Monsters top out at 92, the pinnacle at 100 (owner, E8, 2026-12-03):** caves at 66 + 2.2 × depth (68 to 92); the Whiteout after the dawn at the hero's level + 2, up to 92; Watches at the hero's level, up to 92. Full XP to hero level 97; at 98 a kill gives 85%. On a ×1.09 curve that adds about 7 h of plain killing in all (178 h against 171 h with monsters at 99), all of it on the last level: 98 → 99 takes about 19 h of plain killing at your pace instead of 15. (Earlier answers: 90, then "a bit higher") |
+| **Items stop at ilvl 83** and affixes at about 60 | Levels 85–99 can't find anything better | Extend ilvl to 92 in the deep Bore and 100 from the pinnacle (Frozen +3, capped at 100) for the deep Bore and the pinnacle, with a top affix rank or two and the last Rimeforged bases (an item-tier decision, not just a number) |
 | **The pinnacle is level 72** | It would be done long before the cap | At the bottom of depth 12, level 100 (first reached around hero level 90–95); repeatable for its signature drops |
 | **Trash life at 99 is about 1.6M** on today's curve (XP thread) | Fights get spongy | A Systems pass on monster life and damage 62–100, with the bench's time-to-kill bands |
 | **The XP penalty per level gap** | If any activity lags the hero by more than 5 levels, it falls off a cliff | Keep the rule, but make sure every activity tracks the hero (above), so no one is forced into one spot |
@@ -280,13 +280,13 @@ Both threads flag these; none is decided here.
   bonuses ([DiabloBytes, levelling](https://diablobytes.com/diablo-iv/guides/leveling-guide/),
   [d4guides, the Pit](https://d4guides.gg/en/guides/endgame/the-pit-in-diablo-4-unlock-torment-tiers-and-rewards),
   [Maxroll, difficulty](https://maxroll.gg/d4/resources/difficulty-overview)).
-- **For Rimeblood:** Path of Exile 2's way is the Diablo II trap the owner wants gone; Diablo IV's needs an endless
-  difficulty ladder, which breaks "no endless harder replays". Last Epoch's fits: the top of the Bore matches the cap
-  (99, the pinnacle 100), and the grind lives in the curve and the depth climb.
+- **For Rimeblood (owner's pick, 2026-12-03):** between Last Epoch and Path of Exile 2. Monsters top out at 92, seven
+  under the cap, so only the last level feels the gap penalty (85% a kill) and the pinnacle at 100 stands above
+  everything. Diablo IV's endless ladder would break "no endless harder replays".
 
 ## 7. The bands from 62 to 99 (goals, not gates)
 
-Hours are plain killing at your pace on a ×1.09 curve with monsters reaching 99 (the E3 target; first time about one
+Hours are plain killing at your pace on a ×1.09 curve with monsters topping out at 92 (the E3 target; first time about one
 and a half times longer), before Feats and Embers take about a third off for varied play. Illustrative until X2 is set.
 
 | Levels | Plain-killing hours (your pace) | What you are chasing | Marks |
@@ -294,7 +294,7 @@ and a half times longer), before Feats and Embers take about a third off for var
 | 62–70 | about 7 h | The first Watches; depths 1–3 and the first rare Cinders; the Rekindling Mark | 65, 70 |
 | 70–80 | about 20 h | Depths 4–6 and the first beat of the shard's story; Kept depth bosses; Smithed gear; the Storm Horn | 75, 80 |
 | 80–90 | about 47 h | Depths 7–9 and the second beat; towns kept to full | 85, 90 |
-| 90–99 | about 96 h (the last level about 15 h) | Depths 10–12; the pinnacle (first kill is the endgame's story end); Dawn; the last Forgings; every Feat | 95, 99 |
+| 90–99 | about 103 h (the last level about 19 h) | Depths 10–12; the pinnacle (first kill is the endgame's story end); Dawn; the last Forgings; every Feat | 95, 99 |
 
 ## 8. How we'll know it isn't a grind (tests and playtests)
 
@@ -330,12 +330,12 @@ asked to explain; E8 monsters stop at about 90.
 |---|---|---|---|
 | **E1** | Take Direction C, the Cold Ledger, as the endgame's shape? | **Yes.** A and B each leave one best farm | **Yes** ("I like it"); asked for more on the 12 depths: §4.1 |
 | **E2** | The anti-Baal rule: mixed play must level at least as fast as the best single farm, checked on the bench? | **Yes** | **Yes** |
-| **E3** | How long to 99? Feats and Embers take about a third off the bare curve for varied play; the curve sets the length | **About 110–115 h at your pace for varied play** (about 170 h first time; about 170 h for one-thing farming): the XP thread's curve at about ×1.09 a level with monsters reaching 99. Shorter: ×1.08 (about 90 h). Longer: ×1.10 (about 145 h) | **Longer than 65 h**: "a grind but not the extreme that D2 is". The number is set in the XP thread's X2 |
+| **E3** | How long to 99? Feats and Embers take about a third off the bare curve for varied play; the curve sets the length | **About 115–120 h at your pace for varied play** (about 180 h first time; about 178 h for one-thing farming): the XP thread's curve at about ×1.09 a level with monsters topping out at 92. Shorter: ×1.085 (about 105 h) or ×1.08 (about 93 h) | **Longer than 65 h**: "a grind but not the extreme that D2 is". The number is set in the XP thread's X2 |
 | **E4** | Cold Marks: a three-way passive choice every five levels from 65, and at 99? | **Yes**, behind a cut line | **Yes, if it looks right**: the art team designs the look first |
 | **E5** | Old zones: at most one of a night's three Watches, and the Whiteout, as optional? | **Yes** | **Yes** |
 | **E6** | Boss signature drops with a bad-luck counter (§5)? | **Yes**: 1% a kill, +0.05% per dry kill, sure by kill 150 (average about 41, 9 in 10 by 78) | **Accepted for now (2026-12-03)** as a placeholder: "I won't really know until I play it myself and a few friends." Tune after the owner's and friends' playtests |
 | **E7** | Catch-up for a second hero? | Was yes | **No**: removed |
-| **E8** | Where do monster levels stop? | **99 at depth 12, the pinnacle 100** (Last Epoch's model, §6): caves 66 + 2.75 × depth, ilvl to 100 | First "about 90" (2026-12-02), then "a bit higher" after research (2026-12-03); 99 awaits a yes |
+| **E8** | Where do monster levels stop? | 92 at depth 12, the pinnacle 100 | **Monsters top out at about 92, the pinnacle at 100** (2026-12-03, after "about 90" and then "a bit higher"). Caves 66 + 2.2 × depth; ilvl 92 in the Bore, 100 from the pinnacle |
 
 When you sign off, the cap moves from 70 to 99 in `OWNER_BRIEF.md` together with the XP thread's X2.
 
