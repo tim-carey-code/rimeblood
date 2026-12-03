@@ -205,7 +205,7 @@ func _materials() -> void:
 	var w1 := Loot.cinder_weights(1).map(func(e: Array) -> String: return e[0])
 	var w3 := Loot.cinder_weights(3).map(func(e: Array) -> String: return e[0])
 	var w4 := Loot.cinder_weights(4).map(func(e: Array) -> String: return e[0])
-	check(w1 == ["soot", "peat"] and w3 == ["soot", "peat", "tallow", "flint"] and w4.has("wick"), "Cinder n drops only at ilvl >= its required level - 2 (ilvl 1: %s; 3: %s)" % [str(w1), str(w3)])
+	check(w1 == ["soot", "peat", "tallow"] and w3 == ["soot", "peat", "tallow", "flint"] and w4.has("wick"), "Cinder n drops only at ilvl >= its required level - 2 (ilvl 1: %s; 3: %s)" % [str(w1), str(w3)])
 	var g := Loot.roll_gem(5, rng(1))
 	check(g.kind == "gem" and g.id.ends_with("_rough"), "gems at ilvl < 12 are Rough")
 	var r := rng(2)
@@ -227,7 +227,7 @@ func _forging() -> void:
 	var m := lancet.mods()
 	check(int(m.warmth_per_kill) == 5 and int(m.cast_speed) == 10 and is_equal_approx(float(m.damage_pct), 6.0 + roll),
 		"Banked Fire keeps each Cinder's own bonus (+6% damage, +2 Warmth a kill) plus its own (+3, +10% cast speed)")
-	check(lancet.req_level() == 4, "Banked Fire requires level 4")
+	check(lancet.req_level() == 3, "Banked Fire requires level 3 (owner 2026-12-02: wearable when the hero comes home from the road)")
 	var wrong := Item.make_equip("gutting_lancet", "plain", 1, 2)
 	Forging.insert(wrong, Item.make("cinder", "soot"), r)
 	check(Forging.insert(wrong, Item.make("cinder", "tallow"), r) == "" and wrong.forging == "", "the wrong order (Soot then Tallow) makes no Forging")
@@ -384,8 +384,8 @@ func _gear() -> void:
 	check(is_equal_approx(lo, 1.16) and is_equal_approx(hi, 1.24), "Banked Fire's range on a Gutting Lancet: +16-24% to Blood spells")
 	var ratio := (1.0 + st.spell_gear("blood")) / 1.05
 	check(ratio > 1.13 and ratio < 1.16, "Leech Bolt's sheet damage rises about 15%% from a plain lancet to Banked Fire (x%.3f)" % ratio)
-	st.level = 3
-	check(st.can_equip(bf, "main_hand") == "level", "Banked Fire needs level 4 (Tallow is a level-4 Cinder)")
+	st.level = 2
+	check(st.can_equip(bf, "main_hand") == "level", "Banked Fire needs level 3 (Tallow is a level-3 Cinder)")
 	st.level = 4
 	var hood := Item.make_equip("wool_hood", "plain", 1)
 	var d0 := st.defence()

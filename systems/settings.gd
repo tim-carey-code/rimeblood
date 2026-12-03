@@ -369,7 +369,7 @@ const REBINDABLE: Array[Dictionary] = [
 	{"action": "skill_1"}, {"action": "skill_2"}, {"action": "skill_3"}, {"action": "skill_4"}, {"action": "skill_5"},
 	{"action": "dodge"}, {"action": "drink"}, {"action": "lock"}, {"action": "interact", "pad": false},
 	{"action": "stand_still", "pad": false}, {"action": "zoom_toggle"}, {"action": "town_portal"}, {"action": "loot_next", "kbm": false},
-	{"action": "map"}, {"action": "inventory", "pad": false}, {"action": "character", "pad": false}, {"action": "skills_menu", "pad": false},
+	{"action": "map"}, {"action": "inventory", "pad": false}, {"action": "character", "pad": false}, {"action": "skills_menu", "pad": false}, {"action": "journal", "pad": false},
 	{"action": "toggle_labels", "pad": false}, {"action": "show_labels", "pad": false}, {"action": "cycle_filter", "pad": false},
 ]
 

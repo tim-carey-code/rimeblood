@@ -5,8 +5,9 @@ extends Control
 ## stick, with repeat), jumping between the doll, the backpack and the side panel at their edges; A picks up,
 ## places, equips, sockets, buys or sells; X is the quick move (equip, unequip, stash, sell, buy); Y stokes the
 ## Hearth-Pot or drinks a potion; B puts a held item back (then closes); LT / RT switch the side panel. With a
-## held item, X drops it on the ground; R3 (pressed twice: the first asks) drops the held or focused item at the hero's
-## feet (M4a owner playtest). The mouse does the same: hover moves the cursor, left click = A, right
+## held item, X drops it on the ground; holding X drops the held or focused item at the hero's feet (M4a owner
+## playtest; G twice on the keyboard). R3 sorts the backpack or the stash tab (owner 2026-12-03, Diablo IV's). The mouse
+## does the same: hover moves the cursor, left click = A, right
 ## click = X, a click outside the panel with a held item drops it. Everything is drawn here in one Control; the
 ## logic is public so tests can drive it through the real input actions.
 
@@ -49,7 +50,7 @@ var sides: Array[String] = ["pot"]
 var cursor := {"area": "pack", "key": Vector2i.ZERO}
 var held: Item
 var held_from := {}
-var drop_armed: Item                ## R3 pressed once on this item: a second R3 drops it
+var drop_armed: Item                ## G pressed once on this item: a second G drops it
 var _drop_armed_t := 0.0
 var last_message := ""
 var active := false                 ## the menu shows this tab
@@ -78,6 +79,11 @@ var _ring_choice := ""                  ## "ring_l" / "ring_r" chosen with RS; f
 const SCROLL_SPEED := 700.0             ## px a second while RS is held over the card
 const MAT_COLS := 8                 ## the material tab: one slot per material, 8 a row (M4a)
 var _mat_grid := InventoryGrid.new(MAT_COLS, 3)   ## empty: the cursor walks it; the counts live in the shared stash
+## Owner 2026-12-03: Diablo IV's sort, on R3 (O, or the Sort chip). R3 used to drop; on a pad the drop is now a hold of
+## X for DROP_HOLD seconds (a tap of X is still the quick move, done on release). -1 while X is not held.
+const SORT_SIDES := ["stash", "shared_1", "shared_2", "shared_3"]
+const DROP_HOLD := 0.6
+var _quick_t := -1.0
 var _armed := false                 ## A / X / Y act only after being released once since opening (the A that
                                     ## opened the smith or the stash must not also pick something up)
 
@@ -163,6 +169,10 @@ func _build_nodes() -> void:
 				_nodes.append({"area": area, "key": Vector2i(x, y), "rect": cell_rect(area, Vector2i(x, y))})
 	if side == "pot":
 		_nodes.append({"area": "stoke", "key": "stoke", "rect": stoke_rect()})
+		if recipes_open:
+			for e: Dictionary in book_layout():
+				if e.kind == "group":
+					_nodes.append({"area": "group", "key": e.group, "rect": e.rect})
 
 static func doll_rect(slot: String) -> Rect2:
 	var d: Array = DOLL[slot]
@@ -218,6 +228,7 @@ func rect_of(c: Dictionary) -> Rect2:
 	match c.area:
 		"doll": return doll_rect(c.key)
 		"stoke": return stoke_rect()
+		"group": return group_rect(c.key)
 	var g := grid(c.area)
 	var it := g.item_at(c.key) if g else null
 	return item_rect(c.area, it) if it else cell_rect(c.area, c.key)
@@ -226,6 +237,7 @@ func cursor_rect() -> Rect2:
 	match cursor.area:
 		"doll": return doll_rect(cursor.key)
 		"stoke": return stoke_rect()
+		"group": return group_rect(cursor.key)
 	var g := grid(cursor.area)
 	var it := g.item_at(cursor.key) if g else null
 	return item_rect(cursor.area, it) if it else cell_rect(cursor.area, cursor.key)
@@ -234,7 +246,7 @@ func cursor_rect() -> Rect2:
 func cursor_item() -> Item:
 	match cursor.area:
 		"doll": return state().equipment.get(cursor.key, null)
-		"stoke": return null
+		"stoke", "group": return null
 	if cursor.area == "side" and side == "materials":
 		var k := material_key(cursor.key)
 		var sh := shared()
@@ -267,9 +279,11 @@ func open(panel := "pot") -> void:
 	_build_nodes()
 	# Focus memory: back where the cursor was when the menu closed (a side panel's own last cell if it was on one).
 	var last := _last_cursor
-	if last.area == "side" or last.area == "stoke":
+	if last.area == "side" or last.area == "stoke" or last.area == "group":
 		last = _memory.get(side, {"area": "side", "key": Vector2i.ZERO})
 	_restore(last)
+	if side == "pot" and world:
+		world.quest_event("open_panel", ["pot"])     # M4f: The Quay Pot's "open the pot"
 	queue_redraw()
 
 ## Puts a held item back and leaves the shop. Called when the menu closes.
@@ -292,8 +306,10 @@ func cycle_side(step: int) -> void:
 	if in_vendor():
 		_vendor_last = side
 	_build_nodes()
-	if cursor.area == "side" or cursor.area == "stoke":
+	if cursor.area == "side" or cursor.area == "stoke" or cursor.area == "group":
 		_restore(_memory.get(side, {"area": "side", "key": Vector2i.ZERO}))
+	if side == "pot" and world:
+		world.quest_event("open_panel", ["pot"])
 	queue_redraw()
 
 func panel_trigger(step: int) -> void:
@@ -341,13 +357,14 @@ func _restore(c: Dictionary) -> void:
 	match c.get("area", ""):
 		"doll": ok = DOLL.has(c.key)
 		"stoke": ok = side == "pot"
+		"group": ok = side == "pot" and recipes_open and recipe_groups().has(str(c.key))
 		"pack", "side":
 			var g := grid(c.area)
 			var k: Variant = c.key
 			ok = g != null and k is Vector2i and k.x >= 0 and k.y >= 0 and k.x < g.width and k.y < g.height
 	if ok:
 		cursor = {"area": c.area, "key": c.key}
-	elif c.get("area", "") == "side" or c.get("area", "") == "stoke":
+	elif c.get("area", "") in ["side", "stoke", "group"]:
 		cursor = {"area": "side", "key": Vector2i.ZERO}
 	else:
 		cursor = {"area": "pack", "key": Vector2i.ZERO}
@@ -359,6 +376,7 @@ func _restore(c: Dictionary) -> void:
 func _process(delta: float) -> void:
 	if not active or not is_visible_in_tree():
 		_repeat_action = ""
+		_quick_t = -1.0
 		return
 	if _msg_t > 0.0:
 		_msg_t -= delta
@@ -396,9 +414,7 @@ func _process(delta: float) -> void:
 	if Input.is_action_just_pressed("inv_select"):
 		_mouse_mode = false
 		select()
-	if Input.is_action_just_pressed("inv_quick"):
-		_mouse_mode = false
-		quick()
+	_quick_input(delta)
 	if Input.is_action_just_pressed("inv_use"):
 		use_action()
 	if Input.is_action_just_pressed("inv_drop"):
@@ -406,6 +422,8 @@ func _process(delta: float) -> void:
 		drop_action()
 	if side == "pot" and Input.is_action_just_pressed("inv_recipes"):
 		toggle_recipes()
+	if Input.is_action_just_pressed("inv_sort"):
+		sort_grid()
 	if Input.is_action_just_pressed("inv_prev_panel"):
 		panel_trigger(-1)
 	if Input.is_action_just_pressed("inv_next_panel"):
@@ -431,10 +449,22 @@ func _gui_input(event: InputEvent) -> void:
 		if event.button_index == MOUSE_BUTTON_LEFT and card_click(event.position):
 			accept_event()
 			return
+		if event.button_index == MOUSE_BUTTON_LEFT:
+			for area: String in sort_chips():
+				if sort_chip_rect(area).has_point(event.position):
+					sort_grid(area)
+					accept_event()
+					return
 		if event.button_index == MOUSE_BUTTON_LEFT and side == "pot" and recipes_header_rect().has_point(event.position):
 			toggle_recipes()
 			accept_event()
 			return
+		if event.button_index == MOUSE_BUTTON_LEFT and side == "pot" and recipes_open:
+			for g in recipe_groups():
+				if group_rect(g).has_point(event.position):
+					toggle_group(g)
+					accept_event()
+					return
 		var n := node_at(event.position)
 		if n.is_empty():
 			var tab := side_tab_at(event.position)
@@ -453,6 +483,99 @@ func _gui_input(event: InputEvent) -> void:
 		accept_event()
 	elif event.is_action("ui_left") or event.is_action("ui_right") or event.is_action("ui_up") or event.is_action("ui_down") or event.is_action("ui_accept"):
 		accept_event()   # keep focus here: the cursor, not Godot's focus, moves
+
+## X: a tap is the quick move (on release), a hold of DROP_HOLD drops the held or focused item at the hero's feet (no
+## question: the hold is the confirmation). With nothing to drop a hold is just a slow tap.
+func _quick_input(delta: float) -> void:
+	if Input.is_action_just_pressed("inv_quick"):
+		_mouse_mode = false
+		_quick_t = 0.0
+	if _quick_t < 0.0:
+		return
+	if Input.is_action_pressed("inv_quick"):
+		_quick_t += delta
+		if _quick_t >= DROP_HOLD and hold_drop_target():
+			_quick_t = -1.0
+			drop_now(hold_drop_target())
+	else:
+		_quick_t = -1.0
+		quick()
+
+## The grids a sort can tidy: the backpack and the stash tabs (personal and shared). Not the Hearth-Pot (its 3 x 4 is a
+## recipe's ingredients), the shop or buyback (the vendor's), or the material tab (fixed slots).
+func sortable(area: String) -> bool:
+	return area == "pack" or (area == "side" and SORT_SIDES.has(side) and grid("side") != null)
+
+## The grid Back / O sorts: the stash tab when the cursor is on it, else the backpack (Diablo IV's).
+func sort_area() -> String:
+	return "side" if cursor.area == "side" and sortable("side") else "pack"
+
+## Sorts a grid (default: sort_area()): part stacks merge, then everything packs tight from the top left, grouped by kind
+## and type, best rarity first, larger items first (InventoryGrid.arrange). Equipped gear never moves. Refused while an
+## item is held, so nothing can be lost between grids.
+func sort_grid(area := "") -> bool:
+	if area == "":
+		area = sort_area()
+	if not sortable(area):
+		return false
+	if held:
+		say("msg_sort_held")
+		return false
+	var g := grid(area)
+	if not g.arrange():
+		say("msg_sort_failed")
+		return false
+	drop_armed = null
+	sound("ui_place")
+	state().changed.emit()
+	if area == "side" and side.begins_with("shared_") and shared():
+		shared().changed.emit()
+	queue_redraw()
+	return true
+
+## The Sort chip for the mouse: in the backpack's header, and under a stash tab's grid.
+func sort_chip_rect(area: String) -> Rect2:
+	var w := maxf(110.0, UiSkin.text_width(GameData.text("inv_sort"), 17) + 28.0)
+	if area == "pack":
+		var info_x := PACK_RECT.end.x - 20.0 - UiSkin.text_width(_pack_info(), 17)
+		return Rect2(Vector2(info_x - 16.0 - w - (_glyph_room() if _pad() else 0.0), PACK_RECT.position.y + 6.0), Vector2(w + (_glyph_room() if _pad() else 0.0), 30.0))
+	var g := grid("side")
+	if g == null:
+		return Rect2()
+	var bottom := cell_rect("side", Vector2i(0, g.height - 1)).end.y
+	return Rect2(Vector2(SIDE_RECT.end.x - 20.0 - w - (_glyph_room() if _pad() else 0.0), bottom + 14.0), Vector2(w + (_glyph_room() if _pad() else 0.0), 34.0))
+
+func _pad() -> bool:
+	return world != null and world.player.device == Player.Device.PAD
+
+func _glyph_room() -> float:
+	return UiSkin.glyph_width(Bindings.label("inv_sort", true), 24.0) + 8.0
+
+func _pack_info() -> String:
+	var st := state()
+	var free := st.backpack.width * st.backpack.height
+	for e: Dictionary in st.backpack.entries():
+		free -= (e.item as Item).size().x * (e.item as Item).size().y
+	return GameData.text("inv_pack_info") % [st.gold, free]
+
+## The Sort chips shown now: the backpack's always, a stash tab's while one is open.
+func sort_chips() -> Array[String]:
+	var out: Array[String] = ["pack"]
+	if sortable("side"):
+		out.append("side")
+	return out
+
+func _draw_sort_chip(area: String) -> void:
+	var r := sort_chip_rect(area)
+	var lit := sort_area() == area
+	UiSkin.draw_chip(self, r, "", lit, 17)
+	var x := r.position.x + 12.0
+	if _pad():
+		if lit:
+			x += UiSkin.draw_glyph(self, Vector2(x - 4.0, r.position.y + (r.size.y - 24.0) * 0.5), Bindings.label("inv_sort", true), 24.0) + 4.0
+		else:
+			x += _glyph_room()
+	_text(Vector2(x + 4.0, r.get_center().y + 6.0), GameData.text("inv_sort"), UiSkin.HEAD if lit else UiSkin.DIM, 17)
 
 ## A click outside the panel (on the menu's shade).
 func outside_click() -> void:
@@ -600,6 +723,7 @@ func select() -> void:
 			return
 	match cursor.area:
 		"stoke": stoke()
+		"group": toggle_group(str(cursor.key))
 		"doll": _select_doll(cursor.key)
 		_: _select_grid(cursor.area, cursor.key)
 	queue_redraw()
@@ -690,6 +814,9 @@ func _insert(host: Item) -> void:
 			state().forgings_known.append(r)
 		say("msg_forged", [GameData.text("forging_" + r)])
 	state().gear_changed()
+	if r != "" and world:
+		world.quest_event("forge", [r])
+		_build_nodes()
 
 ## A on the material tab: put the held material in its slot, or take one out (Tinder: a stack of up to 20).
 func _select_material(cell: Vector2i) -> void:
@@ -722,6 +849,8 @@ func quick() -> void:
 		return
 	var st := state()
 	match cursor.area:
+		"group":
+			toggle_group(str(cursor.key))      # Decided Q7: X folds a recipe group
 		"doll":
 			var eq: Item = st.equipment.get(cursor.key, null)
 			if eq and st.backpack.find_space(eq).x >= 0:
@@ -849,6 +978,9 @@ func stoke() -> void:
 		say("msg_stoked", [", ".join(outs)])
 		sound("ui_stoke")
 		state().changed.emit()
+		_build_nodes()
+		if world:
+			world.quest_event("stoke", [r])
 
 func buy(it: Item) -> void:
 	if it == null or strip() == null:
@@ -858,6 +990,8 @@ func buy(it: Item) -> void:
 		"":
 			say("msg_bought", [it.display_name()])
 			sound("ui_gold")
+			if world:
+				world.quest_event("buy", QuestBook.item_tags(it))
 		"no_gold": say("msg_no_gold")
 		"no_room": say("msg_no_room")
 	_build_nodes()
@@ -885,9 +1019,10 @@ func sell_held() -> void:
 	say("msg_sold", [price])
 	sound("ui_gold")
 
-## R3: drop the held item, or the one under the cursor (backpack, paper doll, stash tabs; not the shop's stock or the
-## material tab), at the hero's feet. The first press asks ("R3 again: drop ..."), the second within DROP_CONFIRM_S on
-## the same item drops it; moving the cursor or anything else cancels. Returns true if it dropped.
+## G: drop the held item, or the one under the cursor (backpack, paper doll, stash tabs; not the shop's stock or the
+## material tab), at the hero's feet. The first press asks ("G again: drop ..."), the second within DROP_CONFIRM_S on
+## the same item drops it; moving the cursor or anything else cancels. Returns true if it dropped. (On a pad: hold X,
+## _quick_input.)
 const DROP_CONFIRM_S := 3.0
 
 func drop_action() -> bool:
@@ -898,9 +1033,15 @@ func drop_action() -> bool:
 	if drop_armed != it:
 		drop_armed = it
 		_drop_armed_t = DROP_CONFIRM_S
-		say("msg_drop_confirm", [Bindings.label("inv_drop", world.player.device == Player.Device.PAD), it.display_name()])
+		say("msg_drop_confirm", [Bindings.label("inv_drop", false), it.display_name()])
 		return false
+	return drop_now(it)
+
+## Drops `it` (held, or the item under the cursor) at the hero's feet at once.
+func drop_now(it: Item) -> bool:
 	drop_armed = null
+	if it == null:
+		return false
 	if it != held:
 		if cursor.area == "doll":
 			state().unequip(cursor.key)
@@ -912,8 +1053,17 @@ func drop_action() -> bool:
 	drop_held()
 	return true
 
+## What a hold of X drops: the held item, or the one under the cursor, but never worn gear on the paper doll (owner
+## 2026-12-03, PR 42 review: a hold drops with no question, so gear you wear must be taken off first). Null for none.
+func hold_drop_target() -> Item:
+	if held:
+		return held
+	if cursor.area == "doll":
+		return null
+	return droppable_at_cursor()
+
 func droppable_at_cursor() -> Item:
-	if cursor.area == "stoke" or (cursor.area == "side" and (in_vendor() or side == "materials")):
+	if cursor.area == "stoke" or cursor.area == "group" or (cursor.area == "side" and (in_vendor() or side == "materials")):
 		return null
 	return cursor_item()
 
@@ -998,13 +1148,12 @@ func _draw() -> void:
 	if sides.has("shop") and world.player.device == Player.Device.PAD:
 		hx += UiSkin.draw_glyph(self, PACK_RECT.position + Vector2(20, 7), Bindings.label("inv_prev_panel", true), 28.0) + 10.0
 	UiSkin.draw_header(self, PACK_RECT.position + Vector2(hx, 28), GameData.text("panel_backpack"), 22)
-	var free := st.backpack.width * st.backpack.height
-	for e: Dictionary in st.backpack.entries():
-		free -= (e.item as Item).size().x * (e.item as Item).size().y
-	var info := GameData.text("inv_pack_info") % [st.gold, free]
+	var info := _pack_info()
 	_text(Vector2(PACK_RECT.end.x - 20 - UiSkin.text_width(info, 17), PACK_RECT.position.y + 27), info, UiSkin.DIM, 17)
 	_draw_grid("pack")
 	_draw_side()
+	for area: String in sort_chips():
+		_draw_sort_chip(area)
 	_draw_status(st)
 	# The cursor and the held item.
 	var other := other_cursor()
@@ -1012,6 +1161,10 @@ func _draw() -> void:
 		UiSkin.draw_focus(self, rect_of(other), true)
 	var cr := cursor_rect()
 	UiSkin.draw_focus(self, cr)
+	if _quick_t > 0.12 and hold_drop_target():
+		# Holding X to drop: a bar fills under the item (it drops when full).
+		var f := clampf(_quick_t / DROP_HOLD, 0.0, 1.0)
+		draw_rect(Rect2(cr.position + Vector2(4, cr.size.y - 7), Vector2((cr.size.x - 8) * f, 4)), UiSkin.FOCUS)
 	if held:
 		var c := cs(cursor.area) if cursor.area == "side" else C
 		var hr := Rect2(cr.position + Vector2(12, 12), Vector2(held.size()) * c)
@@ -1118,10 +1271,12 @@ func _draw_side() -> void:
 			UiSkin.draw_glyph(self, sr.position + Vector2(10, (sr.size.y - 30) * 0.5), Bindings.label("inv_use", true), 30.0)
 		_draw_pot_panel()
 
-## S7 (§5.7), owner 2026-12-01: the recipe book beside the pot grid (read-only, not a cursor stop). Its header names how
-## many recipes are found and folds the list open and shut (View / Back, R or a click). Open, it lists the found recipes
-## and Forgings (the one the contents match is lit) and how many are still to find. Under it the "Stoke gives" line:
-## the result for deterministic recipes only (Kindle Up, Brighten), "a random roll" for Thaw.
+## S7 (§5.7), owner 2026-12-01: the recipe book beside the pot grid. Its header names how many recipes are found and
+## folds the whole book open and shut (View / Back, R or a click). M4f (QUESTS_PLAN §6, Decided Q7): open, it lists two
+## groups from data/items/recipes.json, the Hearth-Pot's recipes and the Forgings, each under a header that folds with X or
+## A on it, or a click (folds are saved with the hero, CharacterState.ui_folds); the recipe the contents match is lit; then
+## how many are still to find. Under it the "Stoke gives" line: the result for a known deterministic recipe (Kindle Up,
+## Brighten), "a random roll" for Thaw, and "Stoke to find out" for a mix that makes a recipe not found yet.
 func _draw_pot_panel() -> void:
 	var rx := SIDE_ORIGIN.x + CharacterState.POT.x * C + 28
 	var ry := SIDE_ORIGIN.y + 18
@@ -1132,35 +1287,81 @@ func _draw_pot_panel() -> void:
 	UiSkin.draw_header(self, Vector2(rx, ry), ("▾ " if recipes_open else "▸ ") + head, 20)
 	var hint := GameData.text("pot_recipes_hide" if recipes_open else "pot_recipes_show") % Bindings.label("inv_recipes", pad)
 	draw_string(_font(), Vector2(rx, ry + 30), hint, HORIZONTAL_ALIGNMENT_LEFT, w, UiSkin.fs(14), UiSkin.DIM)
-	ry += 42
 	var pv := pot_preview()
-	var shown: Array = rows if recipes_open else []
-	if recipes_open and rows.is_empty():
-		shown = [["", GameData.text("pot_recipes_none"), true]]
-	var left := recipes_to_find()
-	if recipes_open and left > 0:
-		shown = shown + [["", GameData.text("pot_recipes_more") % left, true]]
-	for row: Array in shown:
-		var para := TextParagraph.new()
-		para.width = w - 14
-		para.add_string(row[1], _font(), UiSkin.fs(15))
-		var h := para.get_size().y
-		var box := Rect2(rx - 6, ry, w + 6, h + 10)
-		var lit: bool = row[0] != "" and row[0] == pv.recipe
-		if lit:
-			draw_style_box(UiSkin.box("panel_inset"), box)
-			draw_rect(Rect2(box.position, Vector2(4, box.size.y)), UiSkin.FOCUS)
-			draw_rect(box, Color(UiSkin.FOCUS, 0.7), false, 1.5)
-		var col := UiSkin.HEAD if lit else (UiSkin.DIM if row[2] else UiSkin.TEXT)
-		para.draw(get_canvas_item(), Vector2(rx + 4, ry + 5), col)
-		ry += h + 14
-	var y := maxf(stoke_rect().end.y, ry) + 14.0
+	var end_y := ry + 42
+	if recipes_open:
+		for e: Dictionary in book_layout():
+			var r: Rect2 = e.rect
+			end_y = r.end.y + 6
+			match str(e.kind):
+				"group":
+					var folded := group_folded(str(e.group))
+					var on: bool = cursor.area == "group" and str(cursor.key) == str(e.group)
+					draw_style_box(UiSkin.box("panel_inset"), r)
+					if on:
+						draw_rect(r, UiSkin.FOCUS, false, 2.0)
+					var gt := ("▸ " if folded else "▾ ") + GameData.text("recipe_group_" + str(e.group)) % int(e.count)
+					draw_string(_font(), r.position + Vector2(10, 24), gt, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 20, UiSkin.fs(16), UiSkin.HEAD)
+				"row":
+					var row: Array = e.row
+					var lit: bool = row[0] != "" and row[0] == pv.recipe
+					if lit:
+						draw_style_box(UiSkin.box("panel_inset"), r)
+						draw_rect(Rect2(r.position, Vector2(4, r.size.y)), UiSkin.FOCUS)
+						draw_rect(r, Color(UiSkin.FOCUS, 0.7), false, 1.5)
+					var col := UiSkin.HEAD if lit else (UiSkin.DIM if row[2] else UiSkin.TEXT)
+					(e.para as TextParagraph).draw(get_canvas_item(), r.position + Vector2(10, 5), col)
+	var y := maxf(stoke_rect().end.y, end_y) + 14.0
 	var line := TextParagraph.new()
 	line.width = SIDE_RECT.size.x - 64
 	line.add_string(pv.text, _font(), UiSkin.fs(18))
 	var lb := Rect2(SIDE_ORIGIN.x, y, SIDE_RECT.size.x - 40, line.get_size().y + 20)
 	draw_style_box(UiSkin.box("panel_inset"), lb)
 	line.draw(get_canvas_item(), lb.position + Vector2(12, 10), UiSkin.HEAD if pv.recipe != "" else UiSkin.DIM)
+
+## The open book laid out: [{kind: "group", group, count, rect} or {kind: "row", group, row, para, rect}], top to bottom.
+## A folded group keeps its header; "none yet" and "N more to find" are rows of no group.
+func book_layout() -> Array:
+	var rx := SIDE_ORIGIN.x + CharacterState.POT.x * C + 28
+	var w := SIDE_RECT.end.x - 20 - rx
+	var ry := SIDE_ORIGIN.y + 18 + 42
+	var out: Array = []
+	var all := recipe_rows()
+	var extra: Array = []
+	if all.is_empty():
+		extra.append(["", GameData.text("pot_recipes_none"), true, ""])
+	var left := recipes_to_find()
+	if left > 0:
+		extra.append(["", GameData.text("pot_recipes_more") % left, true, ""])
+	for g in recipe_groups():
+		var rows := recipe_rows(g)
+		var hr := Rect2(rx - 6, ry, w + 6, 34)
+		out.append({"kind": "group", "group": g, "count": rows.size(), "rect": hr})
+		ry += 40
+		if group_folded(g):
+			continue
+		for row: Array in rows:
+			ry = _book_row(out, row, g, rx, ry, w)
+	for row: Array in extra:
+		ry = _book_row(out, row, "", rx, ry, w)
+	return out
+
+func _book_row(out: Array, row: Array, g: String, rx: float, ry: float, w: float) -> float:
+	var para := TextParagraph.new()
+	para.width = w - 14
+	para.add_string(row[1], _font(), UiSkin.fs(15))
+	var h := para.get_size().y
+	out.append({"kind": "row", "group": g, "row": row, "para": para, "rect": Rect2(rx - 6, ry, w + 6, h + 10)})
+	return ry + h + 14
+
+## A recipe group's header as laid out (an empty rect when the book is folded).
+func group_rect(g: String) -> Rect2:
+	if not recipes_open:
+		return Rect2()
+	for e: Dictionary in book_layout():
+		if e.kind == "group" and e.group == g:
+			return e.rect
+	return Rect2()
 
 ## The recipe book's header (a click folds the list open or shut).
 func recipes_header_rect() -> Rect2:
@@ -1170,34 +1371,87 @@ func recipes_header_rect() -> Rect2:
 func toggle_recipes() -> void:
 	recipes_open = not recipes_open
 	sound("ui_select")
+	_build_nodes()
+	if cursor.area == "group" and not recipes_open:
+		cursor = {"area": "stoke", "key": "stoke"}
+		_remember()
 	queue_redraw()
 
-## The found recipes and Forgings: [recipe id ("" for a Forging row), text, dim?]. Pierce and Recast (later) are not
-## listed (owner 2026-12-01: only what has been found).
-func recipe_rows() -> Array:
+## M4f: data/items/recipes.json (each Hearth-Pot recipe's name key, group and order; the groups' order).
+static var _recipe_db := {}
+
+static func recipe_db() -> Dictionary:
+	if _recipe_db.is_empty():
+		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/items/recipes.json"))
+		_recipe_db = d if d is Dictionary else {"groups": [], "recipes": {}}
+	return _recipe_db
+
+static func recipe_groups() -> Array[String]:
+	var out: Array[String] = []
+	for g: Variant in recipe_db().get("groups", []):
+		out.append(str(g))
+	return out
+
+func group_folded(g: String) -> bool:
+	return state().ui_folds.has(g)
+
+## Folds or opens one recipe group (X or A on its header, or a click). Saved with the hero.
+func toggle_group(g: String) -> void:
+	if not recipe_groups().has(g):
+		return
+	if state().ui_folds.has(g):
+		state().ui_folds.erase(g)
+	else:
+		state().ui_folds.append(g)
+	sound("ui_select")
+	_build_nodes()
+	queue_redraw()
+
+## The found recipes and Forgings: [recipe id ("" for a Forging row), text, dim?, group], the Hearth-Pot's in the data's
+## order, then the Forgings in the order found. `group` "" lists every group. Pierce and Recast (later) are not listed
+## (owner 2026-12-01: only what has been found).
+func recipe_rows(group := "") -> Array:
+	return recipe_rows_for(state(), group)
+
+## recipe_rows for any hero (the Journal's Recipes page shares it).
+static func recipe_rows_for(st: CharacterState, group := "") -> Array:
 	var rows: Array = []
-	for r: String in HearthPot.RECIPES:
-		if state().recipes_known.has(r):
-			rows.append([r, GameData.text("recipe_" + r), false])
-	for f: String in state().forgings_known:
-		var fd: Dictionary = GameData.items().forgings[f]
-		var order: Array[String] = []
-		for c: String in fd.order:
-			order.append(GameData.text("cinder_" + c))
-		rows.append(["", GameData.text("recipe_forging") % [GameData.text("forging_" + f), " → ".join(order)], false])
+	var recs: Dictionary = recipe_db().get("recipes", {})
+	if group == "" or group == "hearth_pot":
+		var ids: Array = recs.keys()
+		ids.sort_custom(func(a: String, b: String) -> bool: return int(recs[a].get("order", 0)) < int(recs[b].get("order", 0)))
+		for r: String in ids:
+			if st.recipes_known.has(r) and str(recs[r].get("group", "hearth_pot")) == "hearth_pot":
+				rows.append([r, GameData.text(str(recs[r].get("name", "recipe_" + r))), false, "hearth_pot"])
+	if group == "" or group == "forgings":
+		for f: String in st.forgings_known:
+			var fd: Dictionary = GameData.items().forgings[f]
+			var order: Array[String] = []
+			for c: String in fd.order:
+				order.append(GameData.text("cinder_" + c))
+			rows.append(["", GameData.text("recipe_forging") % [GameData.text("forging_" + f), " → ".join(order)], false, "forgings"])
 	return rows
 
-## Recipes and Forgings in the game not found yet.
+## Recipes and Forgings in the game not found yet (story recipes, quest_only, are never counted).
 func recipes_to_find() -> int:
-	var known := state().forgings_known.size()
-	for r: String in HearthPot.RECIPES:
-		if state().recipes_known.has(r):
+	return recipes_to_find_for(state())
+
+static func recipes_to_find_for(st: CharacterState) -> int:
+	var known := st.forgings_known.size()
+	var total := 0
+	var recs: Dictionary = recipe_db().get("recipes", {})
+	for r: String in recs:
+		if recs[r].get("quest_only", false):
+			continue
+		total += 1
+		if st.recipes_known.has(r):
 			known += 1
-	return HearthPot.RECIPES.size() + (GameData.items().forgings as Dictionary).size() - known
+	return total + (GameData.items().forgings as Dictionary).size() - known
 
 ## What Stoke would do with the pot as it is: {"recipe": the matched recipe id or "", "text": the line to show}. Pure:
 ## HearthPot.match_recipe only names a result for the deterministic recipes; Thaw's is rolled on Stoke, so it says
-## "a random roll" and reveals nothing (D12).
+## "a random roll" and reveals nothing (D12). M4f (QUESTS_PLAN §6 rule 3): a mix that makes a recipe the hero has not
+## found says "Stoke to find out" and lights nothing.
 func pot_preview() -> Dictionary:
 	var contents := state().pot.items()
 	if contents.is_empty():
@@ -1206,6 +1460,8 @@ func pot_preview() -> Dictionary:
 	if m.is_empty():
 		var why := HearthPot.thaw_problem(contents)
 		return {"recipe": "", "text": GameData.text("msg_thaw_" + why) if why != "" else GameData.text("pot_gives_none")}
+	if not state().recipes_known.has(str(m.recipe)):
+		return {"recipe": "", "text": GameData.text("pot_gives_unknown")}
 	if str(m.recipe) == "thaw":
 		return {"recipe": "thaw", "text": GameData.text("pot_gives") % GameData.text("pot_gives_random")}
 	return {"recipe": str(m.recipe), "text": GameData.text("pot_gives") % (m.out as Item).display_name()}
@@ -1453,16 +1709,19 @@ func hints() -> Array:
 		else:
 			h.append(["inv_select", t.call("hint_place"), "LMB"])
 		h.append(["inv_quick", t.call("hint_drop"), "RMB"])
-		h.append(["inv_drop", t.call("hint_drop_feet")])
+		h.append(_drop_hint())
 	else:
 		match cursor.area:
 			"stoke":
 				h.append(["inv_select", t.call("hint_stoke"), "LMB"])
+			"group":
+				h.append(["inv_quick", t.call("hint_group_open" if group_folded(str(cursor.key)) else "hint_group_fold"), "Click"])
 			"doll":
 				if it:
 					h.append(["inv_select", t.call("hint_take_off"), "LMB"])
 					h.append(["inv_quick", t.call("hint_to_backpack"), "RMB"])
-					h.append(["inv_drop", t.call("hint_drop_feet")])
+					if not _pad():
+						h.append(_drop_hint())   # G twice still drops worn gear; a hold of X does not (owner 2026-12-03)
 			"pack", "side":
 				if it:
 					if cursor.area == "side" and side == "buyback":
@@ -1477,7 +1736,7 @@ func hints() -> Array:
 					if it.kind == "potion" and not (cursor.area == "side" and in_vendor()):
 						h.append(["inv_use", t.call("hint_drink")])
 					if droppable_at_cursor():
-						h.append(["inv_drop", t.call("hint_drop_feet")])
+						h.append(_drop_hint())
 	if compare and not held and cursor.area == "pack" and it and it.is_equipment():
 		h[0] = ["inv_select", GameData.text("hint_equip_to") % GameData.text("slot_" + compare_slot(it)), "LMB"]
 		if h.size() > 1 and str(h[1][0]) == "inv_quick":
@@ -1495,6 +1754,12 @@ func hints() -> Array:
 	elif sides.size() > 1:
 		h.append([["inv_prev_panel", "inv_next_panel"], t.call("hint_side_panel")])
 	return h.slice(0, 6)
+
+## The drop's hint: hold X on a pad, G on the keyboard.
+func _drop_hint() -> Array:
+	if _pad():
+		return ["inv_quick", GameData.text("hint_drop_feet_hold"), "Click outside"]
+	return ["inv_drop", GameData.text("hint_drop_feet"), "Click outside"]
 
 ## What X does to the item under the cursor ("" for nothing).
 func _quick_hint(it: Item) -> String:
@@ -1525,6 +1790,7 @@ func global_hints() -> Array:
 		g.append(["menu_compare", GameData.text("hint_compare"), "Click the chip"])
 	if card and card.max_scroll() > 0.0:
 		g.append([["menu_scroll_up", "menu_scroll_down"], GameData.text("hint_scroll"), "Wheel"])
+	g.append(["inv_sort", GameData.text("hint_sort"), "Click Sort"])
 	return g
 
 

@@ -345,7 +345,7 @@ opens the same dialog.
 - **Grid:** each tree is a column with six rows, one per gate (1, 6, 12, 18, 24, 30, *Plan* §5), two node positions
   per row. All 30 skills of the class fit: Vein and Clot have 10 each, Thrall Choir 10. Nodes are 180 × 72.
 - **The 10 first-playable skills** (*Plan* §5) sit in rows 1 and 6; rows 12–30 hold the other 20 as **locked "later"
-  nodes**: the name, the gate, a lock glyph and "Arrives in a later milestone" in detail (*Shipped* `desc_later`).
+  nodes**: the name, the gate, a lock glyph and "Not built yet (dev build)..." in detail (*Shipped* `desc_later`).
   When skills arrive they turn into normal nodes with no layout change.
 - **Node:** skill name, rank "3 / 20", a small diamond per prerequisite met; the slot glyph if it is slotted. States
   by shape as well as tone: **placed** (solid border), **available** (dashed border), **locked by gate** (lock

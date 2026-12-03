@@ -8,6 +8,8 @@
 #   tools/play.sh road             # M4a: the road out (Saltwick Hold, Drift Road, Blackpine Wood) in its own save slot
 #                                  #   (user://saves/m4a/; your M1-M3 hero is not touched). `tools/play.sh road -- fresh`
 #                                  #   starts that slot over with a new hero.
+#   tools/play.sh quests           # M4f: Act 1's quests from a new hero in Saltwick, in its own save slot (user://saves/m4f/);
+#                                  #   `tools/play.sh quests -- fresh` starts that slot over.
 #   tools/play.sh world            # M4a with your main save (migrated to the new format: it wakes in Saltwick Hold)
 #   tools/play.sh mill             # M4b: the whole road to Frostgate Mill and the Sledge-Hound in its own save slot
 #                                  #   (user://saves/m4b/; your other heroes are not touched). `tools/play.sh mill -- fresh`
@@ -33,6 +35,9 @@
 #   tools/play.sh creature         # C0: the M1 strip with the Hollowed in Tim's Meshy body (hollow_rigged.glb, cleaned to
 #                                  #   6,000 triangles, Meshy's own rig and clips); never saved. Any start takes the same swap:
 #                                  #   `tools/play.sh road -- swap=hollowed:hollowed_meshy` (docs/C0_RESULTS.md)
+#   tools/play.sh timed            # the timed run for the XP curve: the whole road in its own save slot (user://saves/timed/;
+#                                  #   no other hero is touched). `tools/play.sh timed -- fresh` starts that slot over. The play
+#                                  #   clock's log is written beside it (character_play_log.txt)
 # Extra arguments go to Godot, e.g. `tools/play.sh -- save=off` to play without touching your save.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -45,7 +50,15 @@ case "${1:-}" in
 		extra=(save_path=user://saves/m4a/character.json)
 		if [ "${1:-}" = "--" ]; then shift; extra+=("$@"); fi
 		set -- -- "${extra[@]}" ;;
+	quests) scene=(res://scenes/main/world.tscn); shift
+		extra=(save_path=user://saves/m4f/character.json)
+		if [ "${1:-}" = "--" ]; then shift; extra+=("$@"); fi
+		set -- -- "${extra[@]}" ;;
 	world) scene=(res://scenes/main/world.tscn); shift ;;
+	timed) scene=(res://scenes/main/world.tscn); shift
+		extra=(save_path=user://saves/timed/character.json)
+		if [ "${1:-}" = "--" ]; then shift; extra+=("$@"); fi
+		set -- -- "${extra[@]}" ;;
 	mill) scene=(res://scenes/main/world.tscn); shift
 		extra=(save_path=user://saves/m4b/character.json)
 		if [ "${1:-}" = "--" ]; then shift; extra+=("$@"); fi

@@ -77,7 +77,8 @@
 		"affixes_built": ["swift", "shattering", "iceskin", "heatless"]
 	},
 	"events": {
-		"keep_the_cairn_lit": {"zone": "drift_road", "hold": 60.0, "radius": 10.0, "waves": [0.0, 15.0, 30.0, 45.0], "wave_size": 5, "family": "hollowed", "reward_tc": "cellar", "reward_picks": 2, "xp": 260},
-		"free_the_frozen": {"zone": "blackpine", "villagers": 3, "thaw_time": 2.0, "refreeze_every": 9.0, "refreeze_tell": 1.0, "callers": 3, "reward_tc": "cellar", "reward_picks": 2, "xp": 520}
+		"_comment": "M4f (QUESTS_PLAN N6): quest XP is carved out of the events line, so 200 XP moved to The Kept Dead (data/quests/act_1.json): the cairn 260 -> 160, the frozen 520 -> 420 (Act 1's sum on a full clear is unchanged).",
+		"keep_the_cairn_lit": {"zone": "drift_road", "hold": 60.0, "radius": 10.0, "waves": [0.0, 15.0, 30.0, 45.0], "wave_size": 5, "family": "hollowed", "reward_tc": "cellar", "reward_picks": 2, "xp": 160},
+		"free_the_frozen": {"zone": "blackpine", "villagers": 3, "thaw_time": 2.0, "refreeze_every": 9.0, "refreeze_tell": 1.0, "callers": 3, "reward_tc": "cellar", "reward_picks": 2, "xp": 420}
 	}
 }

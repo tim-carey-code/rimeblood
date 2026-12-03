@@ -5,7 +5,8 @@ extends RefCounted
 ## (data/items/filters.json), and the world (data/world/zones.json, M4a). IDs are snake_case; shown names live only
 ## in strings/.
 
-const STRINGS_PATHS := ["res://strings/en.json", "res://strings/items_en.json", "res://strings/world_en.json", "res://strings/ui_en.json", "res://strings/options_en.json"]
+const STRINGS_PATHS := ["res://strings/en.json", "res://strings/items_en.json", "res://strings/world_en.json", "res://strings/ui_en.json",
+		"res://strings/quests_en.json", "res://strings/talk_en.json", "res://strings/options_en.json"]
 const SKILLS_PATH := "res://data/skills/leechwright.json"
 const ITEMS_PATH := "res://data/items/items.json"
 const FILTERS_PATH := "res://data/items/filters.json"

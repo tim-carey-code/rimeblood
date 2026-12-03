@@ -198,6 +198,8 @@ func _process(delta: float) -> void:
 	_dodge_label.text = "%s (%s) %s%s" % [GameData.text("skill_dodge"), Bindings.label("dodge", pad), "● ".repeat(p.dodge_charges), "○ ".repeat(Tuning.dodge_charges - p.dodge_charges)]
 	info_text.text = "Gold %d   Thralls %d   Kills to next potion %d" % [st.gold, world.crowd.allies.size(),
 			Tuning.refill_every_kills - st.kills % Tuning.refill_every_kills]
+	if world.ticks_play_clock():
+		info_text.text += "   " + GameData.text("hud_play_time") % PlayLog.clock_text(st.play.play_s)
 	var pts := ""
 	if st.stat_points > 0 or st.skill_points > 0:
 		pts = "Points to place: %d stat, %d skill (Start / C / K)" % [st.stat_points, st.skill_points]

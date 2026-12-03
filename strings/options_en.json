@@ -164,5 +164,6 @@
 	"setd_audio_output_device": "The speakers or headphones the game plays on. System default follows whatever your system is set to. If the chosen device is unplugged, the game plays on the system default until it is back.",
 	"set_audio_input_device": "Input device",
 	"setd_audio_input_device": "The microphone the game would listen to. Nothing in the game uses a microphone yet; this is here for when something does.",
-	"setv_default_device": "System default"
+	"setv_default_device": "System default",
+	"action_journal": "Journal"
 }
