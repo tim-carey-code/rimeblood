@@ -26,6 +26,7 @@ and each test has a watchdog.
 ## Test scenes
 Each runs headless (`godot --headless --audio-driver Dummy --fixed-fps 60 --path . res://tools/tests/<name>.tscn`):
 - `tools/tests/test_movement.tscn`: input map (the Diablo IV layout, R3 lock, B cancels, no WASD), stick movement, click-and-hold movement, right-stick and mouse facing, click-to-move round a wall, the close view (V / L3: eases in, hero centred, menus own the button, the wheel)
+- `tools/tests/test_click_move.tscn`: holding the left button to walk, with real mouse events in the world: a cursor held 1-5 m ahead walks on at full speed with no stops, the dead zone round the hero, letting go stops, a quick click walks to the point, a held walk crosses every open zone edge both ways with no step back
 - `tools/tests/test_navmesh.tscn`: no navmesh islands on or inside obstacles, every polygon reachable, spawns reachable, clicks on obstacles stop on the near side
 - `tools/tests/test_enemies.tscn`: enemies spawn on the navmesh, reach the player, the area burst removes them
 - `tools/tests/test_crowd_modes.tscn`: every crowd preset switches at run time and does what it claims

@@ -28,6 +28,13 @@ var player_turn_speed := 14.0      ## rad/s
 var npc_model_scale := 2.1         ## the stand-in townsfolk (Kenney mini, 0.78 m) at 1.63 m, a head under the hero (ART_DIRECTION "Scale")
 var stick_deadzone := 0.2
 var click_arrive_distance := 0.35  ## m: click-move stops this close to the clicked point
+# Holding the left button (Player._tick_hold). Distances are the cursor's offset from the camera's focus on the
+# ground, so the camera's follow lag never makes a near cursor look reached.
+var hold_deadzone := 0.6           ## m: a held cursor this near the hero stops the walk (he only turns)
+var hold_resume := 0.9             ## m: a stopped held walk starts again past this (no flicker on the dead zone's rim)
+var hold_lookahead := 3.0          ## m: a held cursor nearer than this still walks the hero this far ahead
+var hold_repath := 0.0             ## s between held-walk path asks (0: every tick; a query is about 16 us)
+var click_tap_time := 0.2          ## s: a press released sooner is a click (walk to the point); longer is a hold (stop on release)
 var crowd_wade_slow := 0.7         ## speed factor while pushing through 3+ enemies (the crowd never fully blocks)
 
 # --- Player combat feel (placeholders; the plan gives rates, not root times) ---
