@@ -2,6 +2,71 @@
 
 Each milestone ends with something for the owner to run. Newest first.
 
+## Timed run for the XP curve (about 60-75 minutes)
+
+Measures the real time the XP curve check ([planning/XP_CURVE_CHECK.md](planning/XP_CURVE_CHECK.md)) is built on. The
+game keeps a play clock: "Play 0:12:34" at the end of the HUD's top line and "Play time" on the character sheet. It
+counts real time, hit-stop included, and keeps counting with the Inventory, Character or Skills tab open (shown apart as
+menu time, since gear and points are part of play). It stops only on the **Options** tab (the pause menu) and while the
+game is shut.
+
+1. `tools/play.sh timed -- fresh`: a new hero in the timed run's own save slot (`user://saves/timed/`), so your road,
+   mill and Barrows heroes are not touched. Play Saltwick to Skarrow the way you would normally play: side paths, cellars
+   and caches as you like. Don't farm the Whiteout, so the run matches the plan's. To carry on after quitting, run
+   `tools/play.sh timed` without `fresh`.
+2. If you step away, open the Options tab first, so the clock stops.
+3. Kill Skarrow (or stop wherever you get to), then quit from the menu.
+4. Send back `~/.local/share/godot/app_userdata/Rimeblood/saves/timed/character_play_log.txt` (paste it, or just say it's
+   done: the file is on your PC). It has the total time and the menu share, each level's time and minutes, every zone's
+   first visit, the hound and Skarrow, your deaths, kills and the time per zone.
+5. In a line or two: did any level feel slow, and where?
+
+## M4f: Act 1's quests and the talk panel (about 60-90 minutes)
+
+People speak now, and Act 1 is told through seven quests: The Quay Pot, The Relief Sledge, What the Ice Keeps, Tallow,
+Then Soot, The Sledge Going North, The Kept Dead and Skarrow's Table (The Drag Marks comes with Weeping Falls, C1). **Every
+line is a placeholder** drafted from the story bible's voice guide and shows a red DRAFT tag: the words are yours to
+rewrite (`strings/talk_en.json`). No voices are recorded yet, so the panel is silent. Results: `docs/M4F_RESULTS.md`.
+
+```
+tools/play.sh quests -- fresh   # its own slot (saves/m4f/); plain `tools/play.sh quests` carries on
+```
+
+1. **A new hero, the road first.** There is no start chest now: Tova has an ember rune over her head (a placeholder
+   until the Art Director's), and the corner map marks her with it. Talk to her (A, F or a click). Her conversation
+   plays first, page by page (A or a click turns the page, B closes); then her greeting over Talk, her service and
+   Leave. The tracker under the corner map says what to do next, and fades after 10 seconds (the map button brings it
+   back). The Relief Sledge: the wrecked sledges on Drift Road (their coals: 4 Soot and a Tallow), the Whale Strand
+   waystone, home (a town portal is quickest, but the waystone or the road count too), and Tova. Her last words start
+   The Sledge Going North: once the lancet is done, the tracker and the map's rune lead up the road to the mill.
+2. **The Quay Pot, then the lancet.** Brannoc has the rune now: he adds 3 Rough Amber and teaches the pot. Open it,
+   stoke 3 Soot, then 3 Rough Amber, and show him; the step news shows on the menu's line, over the pot. Before you
+   stoke Kindle Up the "Stoke gives" line says "Stoke to find out". Open the recipe book (View / Back or R): two groups,
+   Hearth-Pot and Forgings; X on a group's header (or a click) folds it. Straight after, Brannoc gives his 2-socket
+   lancet: socket Tallow, then the last Soot (Banked Fire needs level 3). Try the wrong order first (Soot, then
+   Tallow): the tracker says to pay Brannoc. Talk to him, choose **Pull coals** (d-pad and A, or a click), pick the
+   lancet (24 gold, a placeholder): both coals come back to the pack and the sockets are empty, so Tallow then Soot still
+   makes Banked Fire. B or Escape goes back to his menu.
+3. **The Journal** (J, or Start then RB to its tab). Quests: the running ones, each with the steps you have reached;
+   A on one tracks it (the tracker and the map marker follow; A again stops). "Done" unfolds the finished ones. LT / RT
+   (or a click) turns to Recipes and Lore. When a step is in another zone, the map's rune sits on the edge or stair that
+   leads there ("the way on").
+4. **Play on** to Skarrow, following the tracker and the map's rune: Old Hessa's What the Ice Keeps (her rune is up
+   once you are back from the road; any Frozen block you find counts), the mill and Edda, the Barrows' third floor and
+   the Kept Thane, the Gnawing Hall and back to Tova.
+
+Your main save (`tools/play.sh world`) moves to save version 7: its quests are worked out from what you have done (the
+hound, the relight, Skarrow), and you get the quest points those quests give (2 stat points once the hound is dead, 1
+skill point once Skarrow is) but not their items, gold or XP.
+
+Questions:
+- Does each quest teach what it says, in the order you meet it? Does any step feel like busywork?
+- Is the talk panel easy to read and to get out of, on the pad and with the mouse? Do the D2-style choices (Talk, the
+  service, Leave) feel right, or should the service open straight after a quest conversation?
+- The lines: rewrite any you like (or tell me which to keep), and I will mark them final.
+- The Journal and the map's rune: is the way on clear enough, or do you want a marker on the compass or the screen edge
+  too? Is the rune readable over a person's head?
+
 ## The Meshy hero: your whole Leechwright (about 5 minutes)
 
 `tools/play.sh gear`: the fire square with a fresh, never-saved hero, your Meshy model at 2.25 m, and the M3 gear in his
@@ -397,12 +462,13 @@ Saltwick Hold; after that it loads him where he last touched a waypoint. To star
 | In the menu: choose, travel, close | d-pad or stick, A, B | arrows and Enter, or click a row; Esc or click outside |
 | Full map | **View** (Back): a tap opens and closes it; the corner map shows "Back: map" | **Tab** |
 | Close the map | View or B | Tab, Esc or a click |
-| Drop an item at your feet (inventory) | **R3 twice** on the held or focused item (the first press asks) | click outside the panel with it held, or G twice |
+| Drop an item at your feet (inventory) | **hold X** on the held or focused item, never on worn gear (a bar fills; since 2026-12-03, R3 sorts) | click outside the panel with it held, or G twice |
 | Item labels on / off | Options tab (View is now the map) | L |
 | Go down a cellar / climb out | A at the door / at the stair | F, or click |
 | Start an event | A at the cairn / at the frozen villagers' clearing | F, or click |
 | Stash tabs (at the stash) | LT / RT | click the tab names |
 | Material tab: put in / take out | A on a held item / A on a slot; X takes one to the backpack | click; right click |
+| Sort the backpack or a stash tab (2026-12-03) | **R3** sorts the grid the cursor is on (the backpack otherwise) | **O**, or the Sort chip |
 
 ### Try these
 
@@ -660,7 +726,7 @@ Everything from M1a stays. New:
 | Quick move: equip or take off, to and from the stash or the Hearth-Pot, sell at Brannoc, buy from him | X | Right click |
 | Stoke the Hearth-Pot, or drink a potion under the cursor | Y | The Stoke button / right click on a potion |
 | Put a held item back (then close) | B | Esc |
-| Drop an item at your feet | **R3 twice** on the held or focused item (the first press asks; M4a), or X while holding it | Click outside the panel with it held, or G twice |
+| Drop an item at your feet | **hold X** on the held or focused item, never on worn gear (2026-12-03; was R3 twice), or X while holding it | Click outside the panel with it held, or G twice |
 | Side panel (Hearth-Pot / stash / Brannoc) | LT / RT | Click its name |
 
 ### Try these (the seven M1b checks)

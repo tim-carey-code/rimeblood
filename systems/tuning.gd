@@ -79,6 +79,10 @@ var death_xp_loss_by_chapter := [0.0, 0.04, 0.08]
 var respawn_delay := 2.0
 var start_gold := 0                ## M1b: gold drops now (M1a gave a new hero 200, having no drops); saves keep theirs
 
+# --- Brannoc pulls coals (owner 2026-12-03: a small fee to take Cinders and gems back out of a socket; placeholders) ---
+var unsocket_fee_base := 20        ## gold, whatever the item
+var unsocket_fee_per_ilvl := 4     ## more gold per item level (the 2-socket lancet, ilvl 1: 24 gold; ilvl 30: 140)
+
 # --- The Leech Bolt feel pass (2026-11-28). Visual and sound only: no rule reads these. F9 / Options. ---
 var combat_feel := true            ## the whole pass: sounds, trail, light, hand start, flash, recoil, flinch, splash, wisp
 var bolt_speed_feel := 33.0        ## m/s Leech Bolt flies at with the feel on (off: projectile_speed, M1a's 26)
@@ -158,6 +162,8 @@ var npc_rim := 0.3                 ## the townsfolk's cold rim, as the props'
 var text_size := 1.0                  ## UI overhaul S10: menu text at 1.0 / 1.25 / 1.5 of the 1080p sizes (Options; session only for now)
 var rarity_letters := true            ## S10 (D6): the rarity letter in an item tile's corner (Options)
 var glyph_set := "xbox"               ## S10: button glyphs "xbox" or "playstation" (Options; keyboard keys follow the last device)
+var cursor_size := 1.0                ## the mouse cursor's size, times its 1080p size (Options > Interface; owner 2026-12-03)
+var cursor_color := "ember"            ## M+KB pass (owner 2026-12-03): the game cursor's colour, GameCursor.ORDER (Options)
 var compare_start_off := false        ## UI overhaul D2: the inventory's compare toggle is remembered; on = always start off (Options)
 var ai_icons := true                  ## inventory icons: the AI set (true) or M3's pipeline renders (false); Options
 var hero_cloth_ai := true             ## the AI wool as a low-contrast detail on the mantle

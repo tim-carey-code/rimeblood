@@ -1,0 +1,9 @@
+{
+	"_comment": "M4f (QUESTS_PLAN §6, Q-2): the recipe book's rows. Each Hearth-Pot recipe's id, shown name key, group and order; the matcher stays code (systems/items/hearth_pot.gd). Groups fold by X or a click on their header (Decided Q7) and are listed in 'groups' order; Forgings come from items.json 'forgings' and join the 'forgings' group. quest_only: a story recipe that never discovers by stoking, only by its quest step (the finale's sun_mend, Act 10; none yet). Pierce and Recast are later (N5: Acts 2 and 3).",
+	"groups": ["hearth_pot", "forgings"],
+	"recipes": {
+		"kindle_up": {"name": "recipe_kindle_up", "group": "hearth_pot", "order": 1},
+		"brighten": {"name": "recipe_brighten", "group": "hearth_pot", "order": 2},
+		"thaw": {"name": "recipe_thaw", "group": "hearth_pot", "order": 3}
+	}
+}

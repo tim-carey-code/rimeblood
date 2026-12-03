@@ -4,6 +4,10 @@
 no code, data or save changes come with this doc.
 
 **Status.**
+- **M4f built** (2026-12-02, `docs/M4F_RESULTS.md`): slices Q-1 to Q-5 (the quest book and save v7, the recipe groups,
+  the talk panel with its voice slot and the tracker, Act 1's Q1-Q7 with DRAFT lines, the Journal tab), the map
+  markers and the ember rune over a giver (a code-drawn placeholder until the Art Director's). Not built yet: Q-6 the
+  side quests and Tim's lines.
 - **Off hold** (owner, 2026-12-02: "Pr13 as well needs to be addressed now that the story bible is locked"). It was on
   hold until the story bible was done ("I really think the story bible needs to be fleshed out and planned deeply before
   any more quests and game content acts, etc are planned").

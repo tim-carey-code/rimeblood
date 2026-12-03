@@ -39,6 +39,7 @@ var shop_open := false
 var _pending := {}                    ## a clicked target to walk to: {"kind", "pos", "entry"}
 var _loot_choice := {}                ## the drop D-right chose among several in reach (A takes it), or {}
 var _clock := 0.0
+var hero_is_new := false             ## M4f: this run started a new hero (not loaded from a save)
 var _hollowed: EnemyDef = preload("res://data/enemies/hollowed.tres")   ## C0: `-- swap=hollowed:...` swaps it in _ready
 var _hound: EnemyDef = preload("res://data/enemies/frostjaw_hound.tres")
 
@@ -62,11 +63,13 @@ func _ready() -> void:
 	brannoc = get_node_or_null("Brannoc")
 	_dress_start_square()
 	var loaded := false
+	hero_is_new = true
 	if save_enabled and load_on_start:
 		var err := player.state.load_from(save_path)
 		loaded = err == ""
 		if not loaded and err != "no save":
 			push_warning("Strip: save not loaded (%s); starting a new hero" % err)
+	hero_is_new = not loaded
 	if not loaded:
 		player.state.reset_new(Tuning.start_gold)
 	on_state_loaded()
@@ -106,6 +109,7 @@ func _dress_start_square() -> void:
 		if n and n.get_node_or_null("Sign") == null:
 			var l := Label3D.new()
 			l.name = "Sign"
+			l.layers = SIGN_LAYER
 			l.text = GameData.text(pair[1])
 			l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 			l.fixed_size = true
@@ -285,15 +289,7 @@ func interact_point(p: Vector3) -> bool:
 
 ## A left click on an item (or its label), the chest, the stash or Brannoc: walk there and use it.
 func click_interact(screen_pos: Vector2, ground_point: Vector3) -> bool:
-	var e := ground.at_screen(rig.camera, screen_pos, ground_point)
-	var what := {}
-	if not e.is_empty():
-		what = {"kind": "item", "pos": e.pos, "entry": e, "reach": ITEM_REACH}
-	else:
-		for pl: Dictionary in _places():
-			if pl.kind != "fire" and _flat_dist(ground_point, pl.pos) <= 1.3:
-				what = pl
-				break
+	var what := click_target(screen_pos, ground_point)
 	if what.is_empty():
 		return false
 	if _flat_dist(player.global_position, what.pos) <= float(what.get("reach", NPC_REACH)):
@@ -302,6 +298,22 @@ func click_interact(screen_pos: Vector2, ground_point: Vector3) -> bool:
 		_pending = what
 		player.move_to(NavigationServer3D.map_get_closest_point(get_world_3d().navigation_map, what.pos))
 	return true
+
+## What a left click there would walk to and use (an item or its label, the chest, the stash, Brannoc), or {}.
+func click_target(screen_pos: Vector2, ground_point: Vector3) -> Dictionary:
+	var e := ground.at_screen(rig.camera, screen_pos, ground_point)
+	if not e.is_empty():
+		return {"kind": "item", "pos": e.pos, "entry": e, "reach": ITEM_REACH}
+	for pl: Dictionary in _places():
+		if pl.kind != "fire" and _flat_dist(ground_point, pl.pos) <= 1.3:
+			return pl
+	return {}
+
+## The game cursor's "use" look: what click_target finds, or the fire.
+func hover_target(screen_pos: Vector2, ground_point: Vector3) -> Dictionary:
+	if interact_point(ground_point):
+		return {"kind": "fire"}
+	return click_target(screen_pos, ground_point)
 
 ## What a full backpack says when an item will not go in (the Overworld adds the town portal).
 func no_room_text() -> String:
@@ -332,6 +344,7 @@ func pick_up(e: Dictionary) -> bool:
 	st.changed.emit()
 	ground.remove_entry(e)
 	ui_sound("ui_pickup")
+	quest_event("pickup", QuestBook.item_tags(it))
 	return true
 
 ## The start chest (M1b seeding): opens once per save, 1 Tallow, 4 Soot and 3 Rough Amber on the ground.

@@ -4,7 +4,7 @@ extends RefCounted
 ## (1) the base is Plain or Fine (never Worn, Magic, Rare, Set, Unique, Smithed or Frozen); (2) the type
 ## matches; (3) the socket count matches exactly; (4) the sockets started empty; (5) the Cinders went in, in
 ## order. Its bonus ranges roll once when it forms. A wrong order or base gives only the Cinders' own bonuses.
-## Cinders cannot be removed in the first playable.
+## Cinders do not come out by themselves: Brannoc pulls them for a fee (systems/items/smith.gd, owner 2026-12-03).
 
 static func db() -> Dictionary:
 	return GameData.items()

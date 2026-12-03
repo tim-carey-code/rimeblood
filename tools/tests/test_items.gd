@@ -1,7 +1,7 @@
 extends "res://tools/tests/test_base.gd"
 ## M1b unit tests (GAME_PLAN.md §6): every step of the drop roll, sockets and the Forging matcher, the
 ## Hearth-Pot's Kindle Up and Brighten, the grid, the loot filter's presets, the smith's prices, gear numbers
-## (Leech Bolt's gear bracket 1.05 -> 1.20), equipping rules, saves with items (round trip and the version 1
+## (Leech Bolt's gear bracket 1.05 -> 1.20), Brannoc pulling coals (Smith), equipping rules, saves with items (round trip and the version 1
 ## fixture's migration) and the drop sounds being distinct. Pure: no scene. Run:
 ##   godot --headless --audio-driver Dummy --fixed-fps 60 --path . res://tools/tests/test_items.tscn
 
@@ -22,6 +22,7 @@ func run() -> void:
 	_step7_affixes_sockets()
 	_materials()
 	_forging()
+	_smith()
 	_pot()
 	_grid()
 	_filter()
@@ -205,7 +206,7 @@ func _materials() -> void:
 	var w1 := Loot.cinder_weights(1).map(func(e: Array) -> String: return e[0])
 	var w3 := Loot.cinder_weights(3).map(func(e: Array) -> String: return e[0])
 	var w4 := Loot.cinder_weights(4).map(func(e: Array) -> String: return e[0])
-	check(w1 == ["soot", "peat"] and w3 == ["soot", "peat", "tallow", "flint"] and w4.has("wick"), "Cinder n drops only at ilvl >= its required level - 2 (ilvl 1: %s; 3: %s)" % [str(w1), str(w3)])
+	check(w1 == ["soot", "peat", "tallow"] and w3 == ["soot", "peat", "tallow", "flint"] and w4.has("wick"), "Cinder n drops only at ilvl >= its required level - 2 (ilvl 1: %s; 3: %s)" % [str(w1), str(w3)])
 	var g := Loot.roll_gem(5, rng(1))
 	check(g.kind == "gem" and g.id.ends_with("_rough"), "gems at ilvl < 12 are Rough")
 	var r := rng(2)
@@ -227,7 +228,7 @@ func _forging() -> void:
 	var m := lancet.mods()
 	check(int(m.warmth_per_kill) == 5 and int(m.cast_speed) == 10 and is_equal_approx(float(m.damage_pct), 6.0 + roll),
 		"Banked Fire keeps each Cinder's own bonus (+6% damage, +2 Warmth a kill) plus its own (+3, +10% cast speed)")
-	check(lancet.req_level() == 4, "Banked Fire requires level 4")
+	check(lancet.req_level() == 3, "Banked Fire requires level 3 (owner 2026-12-02: wearable when the hero comes home from the road)")
 	var wrong := Item.make_equip("gutting_lancet", "plain", 1, 2)
 	Forging.insert(wrong, Item.make("cinder", "soot"), r)
 	check(Forging.insert(wrong, Item.make("cinder", "tallow"), r) == "" and wrong.forging == "", "the wrong order (Soot then Tallow) makes no Forging")
@@ -253,6 +254,56 @@ func _forging() -> void:
 	var amber := Item.make_equip("wool_hood", "plain", 1, 1)
 	Forging.insert(amber, Item.make("gem", "amber_rough"), r)
 	check(int(amber.mods().get("fire_resist", 0)) == 8, "a Rough Amber in a helm gives +8% fire resistance")
+
+## Brannoc pulls coals (owner 2026-12-03): a small fee by item level, the coals back whole in the backpack, the sockets
+## empty again so the right order still forms the Forging, and nothing changes on a refusal.
+func _smith() -> void:
+	var r := rng(5)
+	var st := CharacterState.new()
+	st.gold = 1000
+	var lancet := st.new_item(Item.make_equip("gutting_lancet", "plain", 1, 2))
+	st.backpack.add(lancet)
+	check(not Smith.forging_blocked(st, "banked_fire") and Smith.items_with_coals(st).is_empty(), "an empty lancet: nothing to pull, nothing blocked")
+	var soot := st.new_item(Item.make("cinder", "soot"))
+	var tallow := st.new_item(Item.make("cinder", "tallow"))
+	Forging.insert(lancet, soot, r)
+	check(Smith.forging_blocked(st, "banked_fire"), "Soot first in a 2-socket lancet: Banked Fire is blocked (the tracker points to Brannoc)")
+	Forging.insert(lancet, tallow, r)
+	check(lancet.forging == "" and Smith.items_with_coals(st) == [lancet], "Soot then Tallow: no Forging, and the lancet is on Brannoc's list")
+	var fee := Smith.fee(lancet)
+	check(fee == Tuning.unsocket_fee_base + Tuning.unsocket_fee_per_ilvl and fee < 50, "the fee is small: %d gold for an item level 1 lancet" % fee)
+	check(Smith.fee(Item.make_equip("gutting_lancet", "plain", 30, 2)) > fee, "and a little more for a higher item level")
+	st.gold = fee - 1
+	check(Smith.pull(st, lancet) == "no_gold" and lancet.socketed.size() == 2 and st.gold == fee - 1, "short of the fee: he pulls nothing")
+	st.gold = 1000
+	var full := InventoryGrid.new(1, 1)
+	var keep := st.backpack
+	st.backpack = full
+	full.add(st.new_item(Item.make("potion", "blood_small")))
+	check(Smith.pull(st, lancet) == "no_room" and lancet.socketed.size() == 2 and st.gold == 1000 and full.count() == 1,
+		"no room for the coals: he pulls nothing and takes nothing")
+	st.backpack = keep
+	check(Smith.pull(st, lancet) == "" and st.gold == 1000 - fee and lancet.socketed.is_empty() and lancet.empty_sockets() == 2,
+		"he pulls both coals for the fee; the lancet keeps its 2 sockets, empty")
+	check(st.backpack.has(soot) and st.backpack.has(tallow) and soot.id == "soot" and tallow.id == "tallow", "the Soot and the Tallow are back in the backpack, whole")
+	check(not Smith.forging_blocked(st, "banked_fire") and Smith.pull(st, lancet) == "empty", "nothing blocked now; an empty item is refused")
+	st.backpack.remove(tallow)
+	st.backpack.remove(soot)
+	check(Forging.insert(lancet, tallow, r) == "" and Forging.insert(lancet, soot, r) == "banked_fire", "set again, Tallow then Soot: Banked Fire forms")
+	check(Smith.pull(st, lancet) == "" and lancet.forging == "" and lancet.forging_roll.is_empty() and lancet.colour_id() != "forging",
+		"pulling a formed Forging's coals breaks it (its roll goes; set again, it rolls afresh)")
+	var magic := st.new_item(Item.make_equip("gutting_lancet", "magic", 1, 2))
+	Forging.insert(magic, st.new_item(Item.make("cinder", "soot")), r)
+	st.backpack.add(magic)
+	check(not Smith.forging_blocked(st, "banked_fire"), "a Magic lancet never forms a Forging, so it never blocks one")
+	var worn := st.new_item(Item.make_equip("wool_hood", "plain", 1, 1))
+	st.equipment["helm"] = worn
+	Forging.insert(worn, st.new_item(Item.make("gem", "amber_rough")), r)
+	st.gear_changed()
+	var listed := Smith.items_with_coals(st)
+	check(listed.size() == 2 and listed[0] == worn and listed[1] == magic, "worn gear is listed first, then the backpack; gems count too")
+	check(Smith.pull(st, worn) == "" and worn.socketed.is_empty() and st.backpack.items().any(func(it: Item) -> bool: return it.id == "amber_rough"),
+		"a worn item's gem comes out to the backpack")
 
 func _pot() -> void:
 	var pot := InventoryGrid.new(3, 4)
@@ -384,8 +435,8 @@ func _gear() -> void:
 	check(is_equal_approx(lo, 1.16) and is_equal_approx(hi, 1.24), "Banked Fire's range on a Gutting Lancet: +16-24% to Blood spells")
 	var ratio := (1.0 + st.spell_gear("blood")) / 1.05
 	check(ratio > 1.13 and ratio < 1.16, "Leech Bolt's sheet damage rises about 15%% from a plain lancet to Banked Fire (x%.3f)" % ratio)
-	st.level = 3
-	check(st.can_equip(bf, "main_hand") == "level", "Banked Fire needs level 4 (Tallow is a level-4 Cinder)")
+	st.level = 2
+	check(st.can_equip(bf, "main_hand") == "level", "Banked Fire needs level 3 (Tallow is a level-3 Cinder)")
 	st.level = 4
 	var hood := Item.make_equip("wool_hood", "plain", 1)
 	var d0 := st.defence()
