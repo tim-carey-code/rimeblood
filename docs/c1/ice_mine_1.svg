@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="688" height="282" viewBox="0 0 688 282">
+<rect width="688" height="282" fill="#0f141c"/>
+<polygon points="292.0,88.0 283.0,88.0 283.0,118.0 286.3,118.0 298.0,129.7 298.0,133.0 316.0,133.0 316.0,126.0 368.0,126.0 368.0,150.0 316.0,150.0 316.0,143.0 298.0,143.0 298.0,146.3 286.3,158.0 269.7,158.0 258.0,146.3 258.0,143.0 238.0,143.0 238.0,158.0 219.0,158.0 219.0,182.0 238.0,182.0 238.0,222.0 190.0,222.0 190.0,207.0 176.0,207.0 176.0,214.0 124.0,214.0 124.0,207.0 100.0,207.0 100.0,216.0 72.0,216.0 72.0,188.0 81.0,188.0 81.0,150.0 60.0,150.0 60.0,126.0 112.0,126.0 112.0,133.0 126.0,133.0 126.0,118.0 174.0,118.0 174.0,158.0 126.0,158.0 126.0,143.0 112.0,143.0 112.0,150.0 91.0,150.0 91.0,188.0 100.0,188.0 100.0,197.0 124.0,197.0 124.0,190.0 176.0,190.0 176.0,197.0 190.0,197.0 190.0,182.0 209.0,182.0 209.0,158.0 190.0,158.0 190.0,118.0 209.0,118.0 209.0,86.0 188.0,86.0 188.0,62.0 240.0,62.0 240.0,86.0 219.0,86.0 219.0,118.0 238.0,118.0 238.0,133.0 258.0,133.0 258.0,129.7 269.7,118.0 273.0,118.0 273.0,88.0 264.0,88.0 264.0,60.0 292.0,60.0" fill="#8a93a0" fill-opacity="0.85" stroke="#ffffff" stroke-width="1"/>
+<polyline points="86.0,202.0 150.0,202.0 214.0,202.0 214.0,138.0 278.0,138.0 278.0,74.0" fill="none" stroke="#ff9d5c" stroke-width="2.4" stroke-linejoin="round"/>
+<circle cx="138.0" cy="128.0" r="2.0" fill="#4a4f57"/>
+<circle cx="162.0" cy="128.0" r="2.0" fill="#4a4f57"/>
+<circle cx="138.0" cy="148.0" r="2.0" fill="#4a4f57"/>
+<circle cx="162.0" cy="148.0" r="2.0" fill="#4a4f57"/>
+<circle cx="202.0" cy="192.0" r="2.0" fill="#4a4f57"/>
+<circle cx="226.0" cy="192.0" r="2.0" fill="#4a4f57"/>
+<circle cx="202.0" cy="212.0" r="2.0" fill="#4a4f57"/>
+<circle cx="226.0" cy="212.0" r="2.0" fill="#4a4f57"/>
+<circle cx="202.0" cy="128.0" r="2.0" fill="#4a4f57"/>
+<circle cx="226.0" cy="128.0" r="2.0" fill="#4a4f57"/>
+<circle cx="202.0" cy="148.0" r="2.0" fill="#4a4f57"/>
+<circle cx="226.0" cy="148.0" r="2.0" fill="#4a4f57"/>
+<circle cx="136.0" cy="196.0" r="2.4" fill="#4a4f57"/>
+<circle cx="164.0" cy="196.0" r="2.4" fill="#4a4f57"/>
+<circle cx="136.0" cy="208.0" r="2.4" fill="#4a4f57"/>
+<circle cx="164.0" cy="208.0" r="2.4" fill="#4a4f57"/>
+<circle cx="72.0" cy="132.0" r="2.4" fill="#4a4f57"/>
+<circle cx="100.0" cy="132.0" r="2.4" fill="#4a4f57"/>
+<circle cx="72.0" cy="144.0" r="2.4" fill="#4a4f57"/>
+<circle cx="100.0" cy="144.0" r="2.4" fill="#4a4f57"/>
+<circle cx="271.0" cy="131.0" r="0.6" fill="#4a4f57"/>
+<circle cx="285.0" cy="131.0" r="0.6" fill="#4a4f57"/>
+<circle cx="271.0" cy="145.0" r="0.6" fill="#4a4f57"/>
+<circle cx="285.0" cy="145.0" r="0.6" fill="#4a4f57"/>
+<circle cx="200.0" cy="68.0" r="2.4" fill="#4a4f57"/>
+<circle cx="228.0" cy="68.0" r="2.4" fill="#4a4f57"/>
+<circle cx="200.0" cy="80.0" r="2.4" fill="#4a4f57"/>
+<circle cx="228.0" cy="80.0" r="2.4" fill="#4a4f57"/>
+<circle cx="328.0" cy="132.0" r="2.4" fill="#4a4f57"/>
+<circle cx="356.0" cy="132.0" r="2.4" fill="#4a4f57"/>
+<circle cx="328.0" cy="144.0" r="2.4" fill="#4a4f57"/>
+<circle cx="356.0" cy="144.0" r="2.4" fill="#4a4f57"/>
+<circle cx="144.0" cy="202.0" r="4.7" fill="#d24b4b" fill-opacity="0.8"/>
+<circle cx="80.0" cy="138.0" r="9.2" fill="#d24b4b" fill-opacity="0.8"/>
+<circle cx="144.0" cy="138.0" r="3.6" fill="#d24b4b" fill-opacity="0.8"/>
+<circle cx="208.0" cy="202.0" r="4.7" fill="#d24b4b" fill-opacity="0.8"/>
+<circle cx="208.0" cy="138.0" r="9.6" fill="#d24b4b" fill-opacity="0.8"/>
+<circle cx="272.0" cy="138.0" r="3.3" fill="#d24b4b" fill-opacity="0.8"/>
+<polygon points="214.0,136.0 222.0,144.0 214.0,152.0 206.0,144.0" fill="#e3b341" stroke="#ffffff"/>
+<text x="440" y="24" font-family="DejaVu Sans" font-size="12" fill="#e8ecf2">ice_mine_1 (built)</text>
+<text x="440" y="42" font-family="DejaVu Sans" font-size="12" fill="#e8ecf2">main road 160 m</text>
+<text x="440" y="60" font-family="DejaVu Sans" font-size="12" fill="#e8ecf2">side paths 0 m</text>
+<text x="440" y="78" font-family="DejaVu Sans" font-size="12" fill="#e8ecf2">walk 3946 m2, 0 island(s)</text>
+<text x="440" y="96" font-family="DejaVu Sans" font-size="12" fill="#e8ecf2">7 packs, 80 trash</text>
+<text x="440" y="114" font-family="DejaVu Sans" font-size="12" fill="#e8ecf2">grey: walkable; green: island</text>
+<text x="440" y="132" font-family="DejaVu Sans" font-size="12" fill="#e8ecf2">blue: drop (sea ice below)</text>
+<text x="440" y="150" font-family="DejaVu Sans" font-size="12" fill="#e8ecf2">orange: main road; pale: side paths</text>
+<text x="440" y="168" font-family="DejaVu Sans" font-size="12" fill="#e8ecf2">red: trash packs; blue/gold: elites</text>
+<text x="440" y="186" font-family="DejaVu Sans" font-size="12" fill="#e8ecf2">brown: cellar doors; yellow: event</text>
+<text x="440" y="204" font-family="DejaVu Sans" font-size="12" fill="#e8ecf2">pale blue: waypoint; magenta: edges</text>
+<text x="440" y="222" font-family="DejaVu Sans" font-size="12" fill="#e8ecf2">dark green dots: road pines</text>
+<text x="440" y="240" font-family="DejaVu Sans" font-size="12" fill="#e8ecf2">2 px = 1 m; -z (north) up</text>
+</svg>

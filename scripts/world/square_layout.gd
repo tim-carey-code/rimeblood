@@ -57,13 +57,13 @@ const PROPS := [
 	["nature/log_stack", -7.2, 6.2, 0.0, 3.2, Vector3(1.5, 1.2, 2.3)],
 	["nature/log_stack", 6.8, 6.4, 90.0, 3.2, Vector3(2.3, 1.2, 1.5)],
 	["town/wheel", -10.0, -0.4, 0.0, 2.6, Vector3.ZERO],
-	["nature/rock_tallA", 6.2, -24.0, 20.0, 3.0, Vector3.ZERO],
-	["nature/rock_tallB", 6.8, -35.0, 70.0, 3.4, Vector3.ZERO],
-	["nature/rock_tallC", 6.0, -46.0, 140.0, 3.0, Vector3.ZERO],
-	["nature/rock_largeA", 5.6, -58.0, 10.0, 4.0, Vector3.ZERO],
-	["nature/rock_tallA", 7.0, -63.0, 200.0, 4.2, Vector3.ZERO],
-	["nature/rock_largeB", 12.0, 8.0, 40.0, 3.6, Vector3.ZERO],
-	["nature/stone_tallA", -1.2, -34.0, 0.0, 1.6, Vector3(1.0, 1.4, 1.0)],
+	["ai/rock_tall_a", 6.2, -24.0, 20.0, 3.0, Vector3.ZERO],
+	["ai/rock_tall_b", 6.8, -35.0, 70.0, 3.4, Vector3.ZERO],
+	["ai/rock_tall_c", 6.0, -46.0, 140.0, 3.0, Vector3.ZERO],
+	["ai/rock_large_a", 5.6, -58.0, 10.0, 4.0, Vector3.ZERO],
+	["ai/rock_tall_a", 7.0, -63.0, 200.0, 4.2, Vector3.ZERO],
+	["ai/rock_large_b", 12.0, 8.0, 40.0, 3.6, Vector3.ZERO],
+	["ai/standing_stone_b", -1.2, -34.0, 0.0, 0.8, Vector3(1.0, 1.4, 1.0)],   # the owner's carved boulder (batch 1), 1.4 m wide
 ]
 
 ## Packs of the Leeched on the road (20 in all): [name, x, z, count, level, radius].

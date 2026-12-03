@@ -66,12 +66,21 @@ Each runs headless (`godot --headless --audio-driver Dummy --fixed-fps 60 --path
 - `tools/tests/test_slush_gorge.tscn`: Red Slush and Gorge (§5, gate 6): data, tree, the pool's slow, burn, stacking and
   end, the feast (claims, the eating clip, heal, +damage, called off when the corpse or Thrall goes), both from a button
 - `tools/tests/test_paths.tscn` (M4b): the Drain, Wall and Choir paths at level 10 against §5's table and the bench rule
+- `tools/tests/test_falls_road.tscn` (C1 S1): the Falls Road: levels 11-12, 200 trash, 4 champion packs and Old Windlass
+  at the Haul Camp, the gorge drop, every door, place and cache on the ground, the Mill Head gate one line in both zones,
+  shut (its bar holds the hero, the zone never loads, no fade) until quest 8 is active, then open and walked through;
+  everything reachable from the gate; packs at 11-12; the Cutters' Yard waypoint found
 - `tools/tests/test_mill.tscn` (M4b): Frostgate Mill: the pass, reachability, 60 trash, the relight, the quest point, Edda
 - `tools/tests/test_hound_fight.tscn` (M4b): the level 8 reference bot beats the Sledge-Hound, every move, bands, tells
 - `tools/tests/test_hound_faint.tscn` (M4b): the hero dies in each of the hound's moves; it resets, the save is valid
 - `tools/tests/test_barrows.tscn` (M4c): the generator (a pure function of its seed, 40 more seeds), every room, stair,
   waypoint and pack of each floor reachable on its baked navmesh, §7's density and levels, the sealed Barrow Door, the
   stairs down to the Gnawing Hall and back, the floor waypoints and a reload there, the `barrows`, `skarrow_fight` and `slush_gorge` starts
+- `tools/tests/test_ice_mine.tscn` (C1): the mine's room set over 80 seeds (pure, one polygon, the store at the stair,
+  the end prefab deepest), the furniture clear of walls and passages, both fixed floors as built, every room, stair,
+  waypoint, chest and pack reachable, 80 trash and the named unique a floor (Splitmaul halfway down floor 1, Mother
+  Seamfast at the Red Seam), level 12, the stairs (and the Falls Road's Mine Door once that zone exists), floor 2's
+  waypoint and a reload there, the mine's look, the `ice_mine` start
 - `tools/tests/test_barrow_kin.tscn` (M4c): the two families' data against §7, the shield's block by the shot's direction
   (front only; ground skills never), the Rimelice swarm check, both fight in the Crowd's loop
 - `tools/tests/test_skarrow_fight.tscn` (M4c, about 30 s): the level 10 Drain reference bot beats Skarrow; every move and
@@ -124,7 +133,7 @@ Each runs headless (`godot --headless --audio-driver Dummy --fixed-fps 60 --path
   it lives but not elsewhere in its zone, and in the practice starts; its sound slots)
 - `tools/tests/test_options.tscn` (Options and the Settings autoload): the store (defaults, the file, never the owner's
   in a test), Video values on the renderer (frame caps, FSR and render scale, AA, shadows, brightness), the audio buses,
-  mute in the background, text and HUD size, the page on a pad and with the mouse, the keep-or-go-back box, key and pad
+  mute in the background, text and HUD size, the page on a pad and with the mouse, window values staged until Apply (one keep box, the Apply / Discard box on leaving), key and pad
   rebinding (swap, cancel, reset), and the menu at 3440 x 1440.
 - `tools/tests/test_auto_equip.tscn` (auto-equip on pickup, owner 2026-12-03): `CharacterState.auto_equip_slot` (empty
   slots only, first empty ring slot, level, no two-hander clash, never a swap), the pickup in the world and its "Equipped:"
@@ -146,6 +155,12 @@ Each runs headless (`godot --headless --audio-driver Dummy --fixed-fps 60 --path
   line, every conversation and line, all lines DRAFT), each event kind, the rules (a later step completes the ones before
   it, a talk is never skipped and counts only when current, flags caught up, once per character), what quests give and
   pay (a full backpack spills), the points and the XP carved from the events line, Brannoc giving the lancet, save v7's round trip
+- `tools/tests/test_drag_marks.tscn` (C1 S3): quest 8, The Drag Marks, and Act 1's act card: the data (locked title,
+  steps and markers, DRAFT talk, reward: 150 XP, act 2, the card), running as soon as Skarrow's Table is done (the Mill
+  Head gate opens on it), the talk never skipped, the hero's step line, the act only moving on, town talk keeping Act 1's
+  lines in act 2, the save; in the world Tova's rune and give, the marker, "near" steps found by a Places marker's kind or
+  name and an edge marker's id, the card (paused, buttons held, A and a click turn the line, B skips, nothing under it
+  acts, marked seen) and the Journal's Cards page (A replays it over the Journal; B ends it, the menu stays)
 - `tools/tests/test_saves_v7.tscn` (M4f): save version 7: the v6 fixtures (`save_v6_*.json`, one per Shipped flag case)
   infer Act 1's progress and pay only points; the old chest marks its kit (the wreck's coals, Brannoc's amber) given; the world loads a migrated hero
   with his tracker and saves v7
@@ -221,13 +236,15 @@ arguments; `tools/capture/capture_m2.tscn` takes the M2 owner's five screenshots
 `tools/capture/capture_zoom.tscn` the close view (normal, halfway and close, in Saltwick and on Drift Road; 1920x1080),
 `tools/capture/capture_m4a.tscn` M4a's (each zone, the edge, the waypoint menu, the stash, the map, a cellar),
 `tools/capture/capture_m4c.tscn` M4c's (the Barrow Door, each floor, the hall, each of Skarrow's tells, a burning corpse),
+`tools/capture/capture_ice_mine.tscn` C1's Ice Mine (floor 1's stair, a cutting, Splitmaul, a hall, floor 2's waypoint, the Red Seam; `--fixed-fps 60`),
 `tools/capture/capture_ui.tscn` the UI overhaul's menu screens (run it at 1920x1080), `tools/capture/capture_notice_dot.tscn`
 the notice dot (the pulsing ember on tabs with unspent points: stills, look variants, one pulse's frames; 1920x1080), `tools/capture/capture_m3.tscn` M3's
 (the hero at night bare and in gear, the inventory's icons, a frame per hound clip; `shots=face` the mask up close,
 two frames half a breath apart), `tools/capture/capture_m4f.tscn` M4f's (the ember rune over Brannoc, both maps' quest
-marker, the Journal's pages and 150% text), `tools/capture/capture_town.tscn` M4e's
-town dressing (the Meshy props in Saltwick, on Drift Road and in the mill, cold and relit; `shots=` to pick, `probe` lists
-what stands between the camera and the hero), `tools/capture/capture_scale.tscn` the scale pass (the hero beside the
+marker, the Journal's pages and 150% text), `tools/capture/capture_falls_road.tscn` C1's Falls Road (the Mill Head gate
+shut and open, each part of the road, the full map; 1920x1080, `--fixed-fps 60`), `tools/capture/capture_town.tscn` M4e's
+town dressing (the Meshy props in Saltwick, on Drift Road and in the mill, cold and relit; `b1_*` the TRELLIS stones and rocks of prop plan batch 1; `shots=` to pick, `probe` lists
+what stands between the camera and the hero), `tools/capture/capture_snow.tscn` the snow pass (the same five spots: Saltwick, Drift Road, its close view, Blackpine and its Whiteout; `shots=`, `hide=drift,near,flakes` to look at one part alone; `--fixed-fps 60`), `tools/capture/capture_scale.tscn` the scale pass (the hero beside the
 townsfolk and among the common monsters; ART_DIRECTION "Scale"). Software rendering is fine for
 looking, useless for GPU numbers. Pass `out=` under `~/.cache/rimeblood-agents/scratch/`; the UI pass's shots and slot
 templates (`capture_ui.gd`, `tools/export_ui_slots.gd`) go under `~/.local/share/rimeblood-agents/ui-overhaul/`.
@@ -235,4 +252,4 @@ templates (`capture_ui.gd`, `tools/export_ui_slots.gd`) go under `~/.local/share
 ## Practice starts (`tools/play.sh`)
 `tools/play.sh` is the owner's launcher: it opens a window, so agents never run it. Its header lists each start (the
 strip, `square`, `gear`, `hound`, `road`, `quests` (M4f, its own slot), `world`, `mill`, `hound_fight`, `barrows`, `skarrow_fight`, `slush_gorge`, `whiteout`,
-`ui`, `autoequip`, `creature`); `test_barrows`, `test_whiteout`, `test_ui_check`, `test_auto_equip` and `test_creature` (its swap) cover the starts headless.
+`ui`, `autoequip`, `creature`, `ice_mine`, `falls_road` (C1: a level 11 hero after Skarrow by the mill's fire, the Mill Head gate open)); `test_ice_mine`, `test_barrows`, `test_whiteout`, `test_ui_check`, `test_auto_equip`, `test_falls_road` (the falls_road start) and `test_creature` (its swap) cover the starts headless.

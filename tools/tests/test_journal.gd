@@ -184,6 +184,8 @@ func run() -> void:
 	await frames(2)
 	check(j.page == "lore" and j.entries()[0].text == GameData.text("journal_no_lore"), "a click on Lore: nothing found yet (Tim's lines come with the side quests)")
 	j.jump_zone(1)
+	check(j.page == "cards" and j.entries()[0].text == GameData.text("journal_no_cards"), "RT: Cards (C1), none seen yet")
+	j.jump_zone(1)
 	check(j.page == "quests", "RT wraps back to Quests")
 	await key_action("journal")
 	check(not w.menu.is_open(), "J again closes it")

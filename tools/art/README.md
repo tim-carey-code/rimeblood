@@ -18,7 +18,7 @@ tools/art/test_pipeline.sh         # the pipeline script test: rebuild into scra
 | Item icons | `render_icons.py` | `gear.json` (`icons`) | `assets/art/icons/<base id>.png` |
 | Skarrow Hollowbelly (M4c) | `build_skarrow.py` | `skarrow.json`, `bonemaps/mixamo_to_ubc.json` | `assets/art/skarrow/skarrow.glb` |
 | The ward banner prop (M4a) | `build_banner.py` | (none; the cloth texture is the AI canvas in `assets/art/ai/`, laid on by the game) | `assets/art/props/ward_banner.glb` |
-| The owner's Meshy props (M4e): import, scale, pivot, decimate, K1 palette slots, graded texture | `build_ai_props.py` | `ai_props.json` | `assets/art/props/ai/<id>.glb` (textured; Godot extracts `<id>_albedo.png`), `manifest.json` |
+| The owner's AI props, Meshy (M4e) and TRELLIS (prop plan batch 1, stone and rock): import, drop TRELLIS's loose fragments, scale, pivot, decimate, K1 palette slots, graded texture (the rocks and cliff block share one atlas, the standing stones another) | `build_ai_props.py` | `ai_props.json` | `assets/art/props/ai/<id>.glb` (textured; Godot extracts `<id>_albedo.png`), `manifest.json` |
 | C0's Meshy creatures: drop strays, decimate with the skin, one base-colour slot, clips renamed, trimmed, kept in place | `build_creature.py` | `creatures.json` | `assets/art/creatures/<id>.glb` (Godot extracts `<id>_albedo.png`), `manifest.json` |
 | All of it, plus the manifest | `build.py` (`build.sh`) | | `assets/art/manifest.json` |
 | Evidence renders (not shipped) | `render_views.py`, `render_hound.py`, `render_creature.py` (a creature's clips) | | wherever you point them |
@@ -37,6 +37,7 @@ never from the repo. Rows with checksums are in [assets/CREDITS.md](../../assets
 | `quaternius_ual/extracted/` | Quaternius Universal Animation Library (Standard) | https://quaternius.itch.io/universal-animation-library |
 | `quaternius_ultimate_animated_animals/extracted/` | Quaternius Ultimate Animated Animals | https://quaternius.com (Google Drive link) |
 | `meshy/` | The owner's Meshy originals (image-to-3D, paid plan; never modified, checked by sha256) | copied from the owner's own files (`assets/AI_ASSETS.md`) |
+| `trellis/batch1/<id>/` | TRELLIS image-to-3D outputs (`trellis_local.glb`, MIT licence, run locally on the owner's PC with `~/.local/share/rimeblood-agents/trellis/trellis.sh`; checked by sha256) beside the owner's ChatGPT image (`source.png`) and the run's `stats.json` | made on the owner's PC 2026-12-03 (`assets/AI_ASSETS.md`) |
 
 ## Conventions the game relies on
 

@@ -3,7 +3,7 @@ extends Node
 ## owner's desktop, with the hero `tools/play.sh ui` starts (a never-saved level 11 hero in Saltwick Hold with the check
 ## kit): the inventory with compare off and on (Banked Fire against the worn Steaming lancet), a ring compare, the staff
 ## compare (the vessel's lines lost), the Balefire lancet's card and a greyscale copy, empty slots beside filled ones, Brannoc's shop, the stash (personal
-## and material tabs), the Hearth-Pot with 3 Smoor, the backpack before and after the sort button, and the character, skills and options tabs. Silent; the owner's save is
+## and material tabs), draughts' cards (draught_*), the Hearth-Pot with 3 Smoor, the backpack before and after the sort button, and the character, skills and options tabs. Silent; the owner's save is
 ## never touched. Run at 1920 x 1080 under Xvfb with software Vulkan, frames outside the repo:
 ##   env -u WAYLAND_DISPLAY VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json \
 ##     xvfb-run -a -s "-screen 0 1920x1080x24" godot --display-driver x11 --audio-driver Dummy --resolution 1920x1080 \
@@ -107,6 +107,16 @@ func _ready() -> void:
 	await _wait(10)
 	await _shot("inventory_socketed")
 	await _shot("inventory_greyscale", true)
+	# Owner playtest 2026-12-03: a draught's card says what it does (numbers from Tuning) and has no compare chip.
+	for pid: String in ["fireside_plain", "blood_small", "warmth_small"]:
+		var d := st.new_item(Item.make("potion", pid))
+		if st.backpack.add(d):
+			view.set_compare(pid == "warmth_small")   # the last one with compare on: still no chip
+			view.set_cursor("pack", st.backpack.pos_of(d))
+			await _wait(10)
+			await _shot("draught_" + pid)
+			st.backpack.remove(d)
+	view.set_compare(false)
 	menu.close()
 	await _wait(5)
 	# S5: Brannoc's stock in column A (RT), the backpack's remembered cell as a dim outline.

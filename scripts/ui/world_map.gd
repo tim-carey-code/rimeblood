@@ -233,7 +233,8 @@ func _process(delta: float) -> void:
 		_dirty.clear()
 	# View (Back) on a gamepad or Tab opens and closes it; B or Escape closes it. Not over another screen.
 	var other := (world.menu and world.menu.is_open()) or (world.waypoint_menu and world.waypoint_menu.is_open) \
-		or (world is Overworld and (world as Overworld).talk != null and (world as Overworld).talk.is_open)
+		or (world is Overworld and (world as Overworld).talk != null and (world as Overworld).talk.is_open) \
+		or (world is Overworld and (world as Overworld).card != null and (world as Overworld).card.is_open)
 	if Input.is_action_just_pressed("map") and (full or not other):
 		set_full(not full)
 	elif full and Input.is_action_just_pressed("ui_cancel"):
@@ -305,11 +306,12 @@ func _icons(c: Control, z: Zone, centre: Vector2, scale_f: float, clip: Rect2, b
 		var p := to_screen(e.global_position, centre, scale_f, clip)
 		if not clip.has_point(p) or not shows(z.zone_id, e.global_position):
 			continue
-		c.draw_circle(p, r, Color(0.9, 0.9, 0.95) if str(e.get_meta("closed")) == "" else Color(0.45, 0.3, 0.3))
+		var shut := str(e.get_meta("closed")) != "" or (world != null and world.has_method("edge_passable") and not world.edge_passable(e))
+		c.draw_circle(p, r, Color(0.9, 0.9, 0.95) if not shut else Color(0.45, 0.3, 0.3))
 		if big:
 			var to := str(e.get_meta("to"))
 			var label := GameData.text(str(GameData.zone(to).get("name", "zone_" + to)))
-			if str(e.get_meta("closed")) != "":
+			if shut:
 				label += " " + GameData.text("map_closed")
 			c.draw_string(font, p + Vector2(14, 6), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(0.95, 0.95, 1.0))
 	quest_mark(c, centre, scale_f, clip, big)

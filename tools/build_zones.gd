@@ -132,6 +132,13 @@ func _build_zone(zid: String, z: Dictionary, lay: ZoneLayout) -> void:
 	for c: Node in cuts:
 		region.remove_child(c)
 		c.free()
+	# C1: an edge that opens with a quest (the Mill Head gate) has a bar across its line, after the bake (the navmesh runs
+	# on through it, as an open edge's): Zone.set_edge_open lifts it with the cap.
+	for e: Dictionary in lay.edges:
+		if str(e.get("opens", "")) != "":
+			var bside := Vector2(-(e.out as Vector2).y, (e.out as Vector2).x)
+			var bar := _wall(region, "Bar_" + e.id, (e.at as Vector2) - bside * (float(e.half) + 3.0), (e.at as Vector2) + bside * (float(e.half) + 3.0))
+			bar.set_meta("edge", e.id)
 	var baked := region.navigation_mesh.get_polygon_count()
 	region.navigation_mesh = _keep_reachable(region.navigation_mesh, Vector3(lay.hero_start.x, 0.0, lay.hero_start.y))
 	var polys := region.navigation_mesh.get_polygon_count()
@@ -154,6 +161,8 @@ func _build_zone(zid: String, z: Dictionary, lay: ZoneLayout) -> void:
 		for k: String in ["to", "out", "half", "kind"]:
 			m.set_meta(k, e[k])
 		m.set_meta("closed", e.get("closed", ""))
+		if str(e.get("opens", "")) != "":
+			m.set_meta("opens", str(e.opens))
 		edges_node.add_child(m)
 		if e.get("closed", "") == "":
 			# Three short links straight over the line (centre and either side), from this zone's mesh to the
@@ -254,9 +263,23 @@ func _solid_dressing(region: Node, lay: ZoneLayout) -> void:
 		# M4e: the waypoint's carved stone is the ward stone (a Meshy prop; zone_dressing.gd _waypoint).
 		var ward: Dictionary = AI_PROPS.collider({"id": "ward_stone", "at": lay.waypoint})
 		_post(region, "WardStone", lay.waypoint, float(ward.get("radius", 0.7)), float(ward.get("height", 1.2)))
-		for k in 5:
-			var a := TAU * k / 5.0
-			_post(region, "WardRing%d" % k, lay.waypoint + Vector2(cos(a), sin(a)) * 1.9, 0.45, 1.2)
+		for k in AI_PROPS.WARD_RING.size():
+			# The ring's standing stones (the owner's TRELLIS stones): each one's manifest collider; the Kenney stone's
+			# post if its glb is missing.
+			var r: Dictionary = AI_PROPS.ward_ring(k)
+			var c: Dictionary = AI_PROPS.collider({"id": r.id, "at": lay.waypoint + (r.at as Vector2), "rot": r.rot})
+			if c.is_empty():
+				_post(region, "WardRing%d" % k, lay.waypoint + (r.at as Vector2).normalized() * 1.9, 0.45, 1.2)
+			elif c.shape == "box":
+				var b := _block(region, "WardRing%d" % k, c.centre, c.size, null)
+				b.rotation.y = float(c.rot)
+			else:
+				_post(region, "WardRing%d" % k, lay.waypoint + (r.at as Vector2), float(c.radius), float(c.height))
+	# Keep the Cairn Lit's cairn (prop plan batch 1, the owner's TRELLIS cairn, waist-high): solid, its manifest collider.
+	if str(lay.event.get("id", "")) == "keep_the_cairn_lit":
+		var cc: Dictionary = AI_PROPS.collider({"id": "event_cairn", "at": lay.event.at})
+		if not cc.is_empty():
+			_post(region, "EventCairn", lay.event.at, float(cc.radius), float(cc.height))
 	for c: Dictionary in lay.cellar_doors:
 		var outv: Vector2 = c.out
 		var at: Vector2 = (c.at as Vector2) + outv * 2.6

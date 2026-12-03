@@ -259,7 +259,8 @@ Pierce adds 1 socket). Thaw and Recast say "a random roll". M5's Rekindling Mark
 - **What is compared:** the held item if there is one, else the item under the cursor, **when it is equippable**
   and not on the doll. With the cursor on a doll slot and an item held, the held item is compared with that slot.
 - **When compare is on and the focused item isn't equippable** (a Cinder, a potion, Tinder, a Frozen block), column C
-  shows the normal detail card with the chip "Compare: nothing to compare" (no empty panel).
+  shows the normal detail card and no compare chip at all (owner playtest 2026-12-03: "nothing to compare" on a
+  draught read as noise; the chip still says it for an item on the doll).
 - **When it is off**, column C shows the plain detail card and the chip "L3 Compare". **No arrows or badges on
   tiles** (non-goal).
 - **Rings:** the comparison target is **one** ring. Default: the empty ring slot if there is one, else the left.

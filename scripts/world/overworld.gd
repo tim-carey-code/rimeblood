@@ -28,12 +28,13 @@ extends Strip
 ## `-- fresh` starts it over; the M1-M3 hero is not touched), `tools/play.sh world` (the owner's main save, migrated to
 ## v3) or `-- new` (a new hero, never saved).
 
+const AI_PROPS := preload("res://scripts/world/ai_props.gd")
 const NPC_SHADER := preload("res://systems/look/prop.gdshader")
 const PRELOAD_M := 70.0               ## start loading the next zone this far before its edge
 const UNLOAD_M := 90.0                ## free a zone once you are this far back from the edge it shares (beyond PRELOAD_M)
 const SPAWN_M := 55.0                 ## packs spawn within this distance
 const DESPAWN_M := 95.0               ## sleeping packs beyond this are put away (their dead are remembered)
-const WAYPOINT_TOUCH := 3.2               ## m; 2.6 until the waypoint's stones became solid (2026-11-30): the ring's outside is ~2.85
+const WAYPOINT_TOUCH := 3.5               ## m; 2.6 until the waypoint's stones became solid (2026-11-30), 3.2 until the owner's larger TRELLIS stones (2026-12-03): the ring's outside is ~2.6, the farthest standing spot ~3.4
 const DRESS_BUDGET_US := 4000         ## dressing a loading zone: at most about 4 ms a frame
 const FADE_TIME := 0.25
 const AUTOSAVE_S := 30.0
@@ -57,7 +58,9 @@ var gambler := Gambler.new()
 var npcs := {}                        ## kind -> Node3D (Brannoc, Tova, Hessa)
 var talk: TalkPanel                   ## M4f: people speak (the talk panel); its service opens their shop
 var tracker: QuestTracker             ## M4f: the tracked quest's step, under the corner map
-var quest_log: Array[String] = []     ## M4f: quest changes as they happened, "start:id", "step:id:n", "done:id" (tests, the bot)
+var card: ActCard                     ## C1: the act card (a quest reward's "card"; the Journal's Cards page replays it)
+var _card_waiting := ""               ## C1: an act card earned while another screen was open, shown once it closes
+var quest_log: Array[String] = []     ## M4f: quest changes as they happened, "start:id", "step:id:n", "line:id:line", "done:id" (tests, the bot)
 var _quest_place_t := 0.0
 const QUEST_NEAR_M := 6.0             ## a quest place (Drift Road's wrecked sledges) counts within this
 var new_hero := false                 ## `-- new`: a fresh hero, never saved
@@ -109,6 +112,10 @@ func _ready() -> void:
 			slush_gorge = true
 		elif a == "barrows_start":
 			barrows_start = true
+		elif a == "ice_mine":
+			ice_mine_practice = true
+		elif a == "falls_road":
+			falls_practice = true
 		elif a == "whiteout":
 			whiteout_practice = true
 		elif a == "ui_check":
@@ -121,7 +128,7 @@ func _ready() -> void:
 			_wo_arg_left = float(a.trim_prefix("whiteout_left="))
 		elif a.begins_with("whiteout_speed="):
 			whiteout_speed = maxf(0.0, float(a.trim_prefix("whiteout_speed=")))
-	if hound_fight or skarrow_fight or slush_gorge or whiteout_practice or ui_check or auto_equip_check:
+	if hound_fight or skarrow_fight or slush_gorge or whiteout_practice or ui_check or auto_equip_check or ice_mine_practice or falls_practice:
 		new_hero = true                                  # `tools/play.sh hound_fight` / `skarrow_fight`: a practice hero, never saved
 	if fresh and (save_path.begins_with("user://saves/m4a/") or save_path.begins_with("user://saves/m4b/") or save_path.begins_with("user://saves/m4c/") or save_path.begins_with("user://saves/m4f/") or save_path.begins_with("user://saves/timed/")):
 		CharacterState.delete_save(save_path)          # `tools/play.sh road -- fresh`: start the M4a slot over
@@ -144,8 +151,12 @@ func _ready() -> void:
 		start = "gnawing_hall"
 	if slush_gorge:
 		start = "barrows_1"
+	if ice_mine_practice:
+		start = "ice_mine_1"
 	if whiteout_practice:
 		start = WhiteoutClock.zone_id()
+	if falls_practice:
+		start = "frostgate_mill"
 	# M4c `tools/play.sh barrows`: the M4c slot's first start is a level 8 hero at the mill with the hound slain.
 	var barrows_new := barrows_start and not (save_enabled and load_on_start and FileAccess.file_exists(save_path))
 	if barrows_new:
@@ -174,8 +185,12 @@ func _ready() -> void:
 		_setup_skarrow_fight()
 	if slush_gorge:
 		_setup_slush_gorge()
+	if ice_mine_practice:
+		_setup_ice_mine()
 	if barrows_new:
 		_setup_barrows_start()
+	if falls_practice:
+		_setup_falls_practice()
 	if whiteout_practice:
 		_setup_whiteout_practice()
 	if ui_check:
@@ -183,6 +198,8 @@ func _ready() -> void:
 	if auto_equip_check:
 		setup_auto_equip_check()
 	_start_quests()
+	if falls_practice:
+		_open_falls_gate()
 	if _wo_arg_phase != "" or _wo_arg_left > 0.0:
 		var wc := player.state.whiteout
 		wc.set_phase(_wo_arg_phase if _wo_arg_phase != "" else wc.phase, _wo_arg_left)
@@ -203,6 +220,8 @@ var hound_fight := false              ## M4b `tools/play.sh hound_fight`: practi
 var skarrow_fight := false            ## M4c `tools/play.sh skarrow_fight`: practise Skarrow (a level 10 hero in the Gnawing Hall, unsaved)
 var slush_gorge := false              ## `tools/play.sh slush_gorge`: try Red Slush and Gorge (a level 9 hero on Barrows floor 1, unsaved)
 var barrows_start := false            ## M4c `tools/play.sh barrows`: a new M4c slot starts at the mill, the hound slain
+var ice_mine_practice := false        ## C1 `tools/play.sh ice_mine`: a level 12 hero at the top of the Ice Mine (unsaved)
+var falls_practice := false           ## C1 `tools/play.sh falls_road`: a level 11 hero after Skarrow by the mill's fire, the Mill Head gate open, unsaved
 var portal: TownPortal                ## the town portal (owner 2026-11-30)
 var auto_equip_check := false         ## `tools/play.sh autoequip`: a level 2 hero by Brannoc with gear on the ground (unsaved)
 var ui_check := false                 ## UI overhaul `tools/play.sh ui`: a level 11 hero by Brannoc and the stash with a kit for
@@ -224,6 +243,10 @@ func _make_ui() -> void:
 	talk.world = self
 	talk.conversation_finished.connect(_on_talk_finished)
 	add_child(talk)
+	card = ActCard.new()
+	card.name = "ActCard"
+	card.world = self
+	add_child(card)
 	if with_ui:
 		tracker = QuestTracker.new()
 		tracker.name = "QuestTracker"
@@ -368,10 +391,18 @@ func in_town_at(z: Zone, at: Vector3) -> bool:
 		return yard != null and _xz(at).distance_to(_xz(yard.global_position)) <= 35.0
 	return true
 
+## Whether the hero may cross edge `e` now: not a later stage's closed hook, and (C1) a quest-gated edge only once its
+## quest is active or done (the Mill Head gate opens with quest 8, the_drag_marks: C1-3).
+func edge_passable(e: Marker3D) -> bool:
+	if str(e.get_meta("closed", "")) != "":
+		return false
+	var q := str(e.get_meta("opens", ""))
+	return q == "" or (player != null and player.state != null and (QuestBook.is_active(player.state, q) or QuestBook.is_done(player.state, q)))
+
 ## The neighbours of the start zone, in at once when the hero starts next to an edge (never in normal play).
 func _open_neighbours_now() -> void:
 	for e in current.edge_markers():
-		if str(e.get_meta("closed")) != "":
+		if not edge_passable(e):
 			continue
 		var d := -current.layout.past_edge(current.layout.edge(e.name), _xz(player.global_position))
 		if d < PRELOAD_M:
@@ -454,12 +485,15 @@ func warm_layouts() -> void:
 	for zid: String in GameData.world().zones:
 		if str(GameData.zone(zid).get("kind", "")) in ["town", "outdoor", "stronghold"]:
 			Zone.layout_for(zid).warm()
+	# The AI props (Meshy and TRELLIS, assets/art/props/ai/) load once here and stay loaded: the rocks and the waypoint's
+	# standing stones are in every outdoor zone, and loading them in a dressing step cost 30-40 ms at the bridge.
+	AI_PROPS.warm()
 
 ## Opens the edges between a zone that is in and every loaded neighbour.
 func _join(z: Zone) -> void:
 	for e in z.edge_markers():
 		var other: Zone = zones.get(str(e.get_meta("to")))
-		if other and other.dressed and str(e.get_meta("closed")) == "":
+		if other and other.dressed and edge_passable(e):
 			z.set_edge_open(e.name, true)
 			other.set_edge_open(e.name, true)
 
@@ -482,7 +516,9 @@ func _tick_edges() -> void:
 	# Load ahead, fade if the hero is at an edge that is not ready, free what is far behind.
 	var waiting := false
 	for e in current.edge_markers():
-		if str(e.get_meta("closed")) != "":
+		if not edge_passable(e):
+			if str(e.get_meta("opens", "")) != "" and str(e.get_meta("closed", "")) == "":
+				_note_shut_gate(-current.layout.past_edge(current.layout.edge(e.name), hero))
 			continue
 		var to := str(e.get_meta("to"))
 		var before := -current.layout.past_edge(current.layout.edge(e.name), hero)
@@ -504,6 +540,17 @@ func _tick_edges() -> void:
 		var e := current.layout.edge(_edge_between(current.zone_id, id))
 		if e.is_empty() or -current.layout.past_edge(e, hero) > UNLOAD_M:
 			_free_zone(id)
+
+var _shut_msg_t := 99.0               ## C1: seconds since the shut gate's message was last shown (once every 6 s at most)
+
+## C1: at a quest-gated edge that is still shut (the Mill Head gate before quest 8), the hero walks into its bar and is
+## told why, now and then.
+func _note_shut_gate(before: float) -> void:
+	_shut_msg_t += get_process_delta_time()
+	if before < 3.0 and _shut_msg_t > 6.0:
+		_shut_msg_t = 0.0
+		if hud:
+			hud.show_message(GameData.text("msg_mill_head_shut"), 3.0)
 
 func _edge_between(a: String, b: String) -> String:
 	var z: Zone = zones.get(a)
@@ -844,6 +891,11 @@ func use_stair(m: Marker3D) -> bool:
 		if hud:
 			hud.show_message(GameData.text("msg_barrow_sealed"), 3.0)
 		return false
+	if GameData.zone(str(m.get_meta("to"))).is_empty():
+		# C1: a way to a zone not built yet (the Ice Mine's stair up before the Falls Road lands) stays shut.
+		if hud:
+			hud.show_message(GameData.text("msg_way_blocked"), 3.0)
+		return false
 	return await take_stair(str(m.get_meta("to")), str(m.get_meta("arrive", "Start")))
 
 ## Down (or up) a stair: a fade, every other zone freed, `to` in, the hero at its `arrive` place. Corpses stay behind.
@@ -969,10 +1021,44 @@ func open_cache(m: Marker3D) -> void:
 	mem.caches[cid] = true
 	ui_sound("ui_chest_open")
 	var lvl := current.monster_level(current.layout.progress(Vector2(m.global_position.x, m.global_position.z)))
-	var drops := Loot.roll_source("cache", lvl, "normal", player.state.mod("magic_find"), loot_rng, frozen_chance("normal"))
+	lvl = int(m.get_meta("level", lvl))
+	var drops := []
+	for k in int(m.get_meta("picks", 1)):
+		drops.append_array(Loot.roll_source(str(m.get_meta("tc", "cache")), lvl, "normal", player.state.mod("magic_find"), loot_rng, frozen_chance("normal")))
 	scatter(drops, m.global_position + Vector3(0, 0, 1.2))
+	if m.get_meta("event_chest", false):
+		m.queue_free()                       # an event's chest is spent once opened; the event gives a new one
 	if hud:
 		hud.show_message(GameData.text("msg_cache"))
+
+## C1: an event's reward chest (its row's `reward_chest`): a chest that appears at the event point once the event is
+## done and rolls `picks` drops of `tc` at `level` when opened (open_cache). Spent when opened.
+func place_event_chest(z: Zone, at: Vector3, event_id: String, tc: String, picks: int, level: int) -> Marker3D:
+	var p := crowd.ground(NavigationServer3D.map_get_closest_point(get_world_3d().navigation_map, at + Vector3(0, 0, 2.0)))
+	var cid := "event_" + event_id
+	var old := z.place("Cache_" + cid)
+	if old:
+		old.free()
+	if memory.has(z.zone_id) and (memory[z.zone_id] as Dictionary).has("caches"):
+		(memory[z.zone_id].caches as Dictionary).erase(cid)
+	var m := Marker3D.new()
+	m.name = "Cache_" + cid
+	for k: String in ["kind", "cache", "tc", "picks", "level", "event_chest"]:
+		m.set_meta(k, {"kind": "cache", "cache": cid, "tc": tc, "picks": picks, "level": level, "event_chest": true}[k])
+	z.get_node("Places").add_child(m)
+	m.global_position = p
+	var chest := MeshInstance3D.new()
+	chest.name = "Chest"
+	var bm := BoxMesh.new()
+	bm.size = Vector3(1.1, 0.7, 0.75)
+	chest.mesh = bm
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.36, 0.25, 0.15)
+	chest.material_override = mat
+	chest.position = Vector3(0, 0.35, 0)
+	chest.rotation.y = 0.4
+	m.add_child(chest)
+	return m
 
 ## The cellar's chest: once per area reset, the "cellar" treasure class at the cellar's monster level.
 func open_cellar_chest() -> void:
@@ -1123,8 +1209,8 @@ func _places() -> Array:
 				continue
 		elif kind == "boss":
 			continue
-		elif kind in ["barrow_door", "stair_up", "stair_down", "hall_door"]:
-			reach = 3.2                   # M4c: the Barrows' doors and stairs
+		elif kind in ["barrow_door", "stair_up", "stair_down", "hall_door", "mine_door"]:
+			reach = 3.2                   # M4c: the Barrows' doors and stairs; C1: the Ice Mine's adit
 		elif (kind == "stash" or kind == "edda") and current.is_stronghold() and not mill_relit():
 			continue
 		elif m.name.begins_with("Door_"):
@@ -1147,6 +1233,8 @@ func _places() -> Array:
 		if kind == "" or kind == "start":
 			continue
 		var p := {"kind": kind, "pos": m.global_position, "reach": reach, "marker": m}
+		if m.has_meta("to") and GameData.zone(str(m.get_meta("to"))).is_empty():
+			p["hint"] = GameData.text("msg_way_blocked")   # C1: a way to a zone not built yet says so before it is used
 		out.append(p)
 	return out
 
@@ -1161,7 +1249,7 @@ func use(what: Dictionary) -> bool:
 		"cache": open_cache(what.marker as Marker3D)
 		"brannoc", "tova", "hessa", "edda": talk_to(str(what.kind))
 		"relight": relight_mill()
-		"barrow_door", "stair_up", "stair_down", "hall_door": use_stair(what.marker as Marker3D)
+		"barrow_door", "stair_up", "stair_down", "hall_door", "mine_door": use_stair(what.marker as Marker3D)
 		"waypoint":
 			touch_waypoint(current.zone_id)
 			if waypoint_menu:
@@ -1209,7 +1297,7 @@ const HINTS := {"fire": "msg_rest_hint", "chest": "hint_chest", "stash": "hint_s
 	"item": "hint_pickup", "tova": "hint_tova", "hessa": "hint_hessa", "waypoint": "hint_waypoint",
 	"cellar_door": "hint_cellar", "cellar_exit": "hint_cellar_exit", "cellar_chest": "hint_chest", "cache": "hint_chest", "event": "hint_event",
 	"relight": "hint_relight", "edda": "hint_edda", "barrow_door": "hint_barrow_door", "stair_up": "hint_stair_up",
-	"stair_down": "hint_stair_down", "hall_door": "hint_hall_door", "portal": "hint_portal", "portal_town": "hint_portal_town"}
+	"stair_down": "hint_stair_down", "hall_door": "hint_hall_door", "mine_door": "hint_mine_door", "portal": "hint_portal", "portal_town": "hint_portal_town"}
 
 func _hint_for(kind: String) -> String:
 	return GameData.text(HINTS.get(kind, "hint_pickup"))
@@ -1503,6 +1591,35 @@ func _setup_slush_gorge() -> void:
 	st.gear_changed()
 	player.refill()
 
+## C1 `tools/play.sh ice_mine`: walk the Ice Mine (C1_LAYOUTS.md §4). A new level 12 hero (stat points placed the
+## reference way, Skarrow slain) at the top of floor 1 by the adit's stair, geared as the Skarrow practice hero, with every
+## Act 1 waypoint found, the mine's floor 2 included (the waypoint menu takes you to the Red Seam's floor). Nothing is
+## saved.
+func _setup_ice_mine() -> void:
+	var st := player.state
+	st.add_xp(Rules.xp_for_level(12) - st.xp)
+	st.stats["vitality"] = int(Rules.BASE_STATS.vitality) + 3 * 11
+	st.stats["spirit"] = int(Rules.BASE_STATS.spirit) + 2 * 11
+	st.stat_points = 0
+	for q: String in ["sledge_hound_slain", "frostgate_relit", "skarrow_slain"]:
+		st.quests[q] = true
+	st.ranks = {"open_vein": 4, "heartburst": 3, "red_mist": 1, "leech_bolt": 1, "raise_thrall": 2, "red_thaw": 1}
+	st.skill_points = 0
+	st.slots = ["basic_attack", "leech_bolt", "open_vein", "heartburst", "raise_thrall", "red_thaw"]
+	for id: String in WaypointMenu.ORDER:
+		if GameData.zone(id).has("waypoint"):
+			st.find_waypoint(id)
+	st.location = "ice_mine_1"
+	var lancet := Item.make_equip("gutting_lancet", "magic", 12, 2)
+	lancet.affixes = [{"id": "steaming", "rank": 0, "value": 5}]
+	lancet.socketed.append(st.new_item(Item.make("cinder", "flint")))
+	lancet.socketed.append(st.new_item(Item.make("cinder", "char")))
+	st.equipment["main_hand"] = st.new_item(lancet)
+	st.equipment["belt"] = st.new_item(Item.make_equip("rope_belt", "plain", 12))
+	st.belt = ["blood", "blood", "warmth", "warmth", "blood", "blood", "warmth", "warmth"]
+	st.gear_changed()
+	player.refill()
+
 ## `tools/play.sh barrows` the first time (or with `-- fresh`): a level 8 hero just after the hound (slain, the mill
 ## relit, its quest point), stat points placed the reference way, skill points to place, every waypoint to the mill
 ## found, standing by the mill's fire with the Barrow Door behind it. Saved in the M4c slot from then on.
@@ -1521,6 +1638,50 @@ func _setup_barrows_start() -> void:
 	st.belt = ["blood", "blood", "warmth", "warmth"]
 	st.gear_changed()
 	player.refill()
+
+# --- C1: the Falls Road ---------------------------------------------------------------------------------------------
+
+const FALLS_QUEST := "the_drag_marks"  ## quest 8 (C1-3: the Mill Head gate opens with it)
+
+## `tools/play.sh falls_road`: a new level 11 hero just after Skarrow (Act 1's other quests done, the hound slain, the mill
+## relit, Skarrow slain), stat points placed the reference way and skills slotted, every Act 1 waypoint found, by the
+## mill's fire with the Mill Head gate behind it. Nothing is saved.
+func _setup_falls_practice() -> void:
+	var st := player.state
+	st.add_xp(Rules.xp_for_level(11) - st.xp)
+	st.stats["vitality"] = int(Rules.BASE_STATS.vitality) + 3 * 10
+	st.stats["spirit"] = int(Rules.BASE_STATS.spirit) + 2 * 10
+	st.stat_points = 0
+	for flag: String in ["sledge_hound_slain", "frostgate_relit", "skarrow_slain"]:
+		st.quests[flag] = true
+	for qid in QuestBook.ids():
+		if qid != FALLS_QUEST:
+			st.quests[qid] = true
+	st.ranks = {"open_vein": 4, "heartburst": 2, "red_mist": 1, "leech_bolt": 1, "raise_thrall": 2, "red_thaw": 1}
+	st.skill_points = 0
+	st.slots = ["basic_attack", "leech_bolt", "open_vein", "heartburst", "raise_thrall", "red_thaw"]
+	for id: String in ["saltwick", "drift_road", "blackpine", "frostgate_mill", "barrows_1", "barrows_3", "gnawing_hall"]:
+		st.find_waypoint(id)
+	st.location = "frostgate_mill"
+	var lancet := Item.make_equip("gutting_lancet", "magic", 11, 2)
+	lancet.affixes = [{"id": "steaming", "rank": 0, "value": 5}]
+	st.equipment["main_hand"] = st.new_item(lancet)
+	st.equipment["belt"] = st.new_item(Item.make_equip("rope_belt", "plain", 11))
+	st.belt = ["blood", "blood", "warmth", "warmth", "blood", "blood", "warmth", "warmth"]
+	st.gear_changed()
+	player.refill()
+
+## The gate open: quest 8 active (it starts by itself once Skarrow's quest is done). Before quest 8's data is in the act
+## file, QuestBook would drop a hand-set step at its next event and the gate would shut behind the hero (review of PR
+## #59), so the practice start marks it done instead.
+func _open_falls_gate() -> void:
+	var st := player.state
+	if QuestBook.is_done(st, FALLS_QUEST) or QuestBook.is_active(st, FALLS_QUEST):
+		return
+	if QuestBook.quest(FALLS_QUEST).is_empty():
+		st.quests[FALLS_QUEST] = true
+	else:
+		st.quest_steps[FALLS_QUEST] = {"step": 1}
 
 # --- M4d: the Whiteout ---------------------------------------------------------------------------------------------
 
@@ -1740,6 +1901,11 @@ func _start_quests() -> void:
 	if hero_is_new:
 		st.chest_opened = true
 	_apply_quest_changes(QuestBook.refresh(st))
+	# A card earned but never shown (the game quit before it could, the hero dead on that tick) plays on the next start.
+	for qid in QuestBook.done_ids(st):
+		var cid := str(QuestBook.quest(qid).get("reward", {}).get("card", ""))
+		if cid != "" and not st.cards_seen.has(cid):
+			_card_waiting = cid
 	if current:
 		quest_event("reach", [current.zone_id])
 	_update_npc_marks()
@@ -1775,6 +1941,10 @@ func _apply_quest_changes(changes: Array) -> void:
 				# now, so an event that completes several steps says one line.
 				if QuestBook.step_index(player.state, qid) == int(c.step):
 					_say_quest(GameData.text("msg_quest_step") % [title, step_line(qid)])
+			"line":
+				var ln := str(c.line)
+				quest_log.append("line:%s:%s" % [qid, ln])
+				_say_quest(GameData.text("msg_quest_line") % [talk.speaker_name(ln) if talk else ln, GameData.text(ln)])
 			"give":
 				var names: Array[String] = []
 				for it: Item in c.items:
@@ -1794,6 +1964,8 @@ func _apply_quest_changes(changes: Array) -> void:
 					player.refill()
 					player.leveled.emit(player.state.level)
 				ui_sound("fire_relit")
+				if str((c.reward as Dictionary).get("card", "")) != "":
+					_card_waiting = str(c.reward.card)
 	if not changes.is_empty():
 		_update_npc_marks()
 		if tracker:
@@ -1823,6 +1995,8 @@ func _tick_quest_places(delta: float) -> void:
 		hud.show_message(_quest_msgs.pop_front(), 3.5)
 	if current == null or player == null or not ready_done or not player.alive:
 		return
+	if _card_waiting != "" and not screen_open():
+		show_card(_card_waiting)
 	_quest_place_t -= delta
 	if _quest_place_t > 0.0:
 		return
@@ -1830,12 +2004,51 @@ func _tick_quest_places(delta: float) -> void:
 	if not QuestBook.wants(player.state, "near"):
 		return
 	var at := Vector2(player.global_position.x, player.global_position.z)
-	for o: Dictionary in current.layout.obstacles:
-		if str(o.get("model", "")) == "sledge":
-			var p := current.to_global(Vector3((o.at as Vector2).x, 0.0, (o.at as Vector2).y))
+	for tag in near_targets():
+		for p in _near_points(tag):
 			if at.distance_to(Vector2(p.x, p.z)) <= QUEST_NEAR_M:
-				quest_event("near", ["sledge"])
+				quest_event("near", [tag])
 				return
+
+## The things the running quests' current "near" steps wait on ("sledge", C1's "windlass" and "mirewold_edge").
+func near_targets() -> Array[String]:
+	var out: Array[String] = []
+	for qid in QuestBook.active(player.state):
+		var s := QuestBook.current_step(player.state, qid)
+		if QuestBook._kinds(s).has("near") and not out.has(str(s.get("target", ""))):
+			out.append(str(s.get("target", "")))
+	return out
+
+## Where a near target is in this zone: every obstacle of that model (Drift Road's sledges), the Places markers with that
+## name or kind (the Windlass Head), and the edge marker with that id (the Mirewold edge).
+func _near_points(tag: String) -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for o: Dictionary in current.layout.obstacles:
+		if str(o.get("model", "")) == tag:
+			out.append(current.to_global(Vector3((o.at as Vector2).x, 0.0, (o.at as Vector2).y)))
+	for m in current.places():
+		if m.name == tag or str(m.get_meta("kind", "")) == tag:
+			out.append(m.global_position)
+	for e in current.edge_markers():
+		if e.name == tag:
+			out.append(e.global_position)
+	return out
+
+## True while a screen holds the buttons (the menu, the talk panel, the waystones, an act card, the full map).
+func screen_open() -> bool:
+	return (menu != null and menu.is_open()) or (talk != null and talk.is_open) \
+		or (waypoint_menu != null and waypoint_menu.is_open) or (card != null and card.is_open) \
+		or (world_map != null and world_map.full)
+
+## C1: shows an act card (a quest's reward, or the Journal's replay) and marks it seen (the Cards page lists it).
+func show_card(id: String) -> bool:
+	_card_waiting = ""
+	if card == null or not card.show_card(id):
+		return false
+	if not player.state.cards_seen.has(id):
+		player.state.cards_seen.append(id)
+		save_game()
+	return true
 
 ## A or a click on a town person: the talk panel (their quest conversation first, then talk, their service, leave).
 func talk_to(kind: String) -> void:
@@ -1963,6 +2176,9 @@ func _marker_point(w: Dictionary) -> Vector3:
 		for m in current.places():
 			if m.name == str(w.place) or str(m.get_meta("kind", "")) == str(w.place):
 				return m.global_position
+		for e in current.edge_markers():
+			if e.name == str(w.place):
+				return e.global_position       # C1: a gate the step goes through (the Mill Head gate), or an edge it reaches
 	elif w.has("obstacle"):
 		var best := Vector3.INF
 		for o: Dictionary in current.layout.obstacles:
