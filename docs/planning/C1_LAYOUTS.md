@@ -219,8 +219,7 @@ trash that rolls item level 12 (the top of Act 1's band). The rates are Tim's. F
 | Waypoints: two new (the Cutters' Yard, Ice Mine floor 2) | the waypoint menu's list | `test_world` |
 
 **Saves.** New zones only add rows; a save from before C1 sees the gate shut until its quest 8 is active (a hero past
-Skarrow gets quest 8 on load, and the gate opens). The world-tier retirement and its migration are the Engine's (brief
-§4.6), sequenced after #22's save v7.
+Skarrow gets quest 8 on load, and the gate opens). The world tiers are already retired (PR #40), so the new zones carry one level band each.
 
 ---
 
@@ -237,7 +236,7 @@ On `Rules` today (`xp_to_next(L) = 60 L²`; a monster gives (5 + 3 × level) × 
 | The Ice Mine, both floors (mixed families; Rimelice give 0.25×) | ~5,000–5,500 | ~38,500 | about 13 |
 
 Act 2 starts at 12, so a hero who walks the main road arrives a little under the band, as Diablo II's road-only players
-do (rule 10). The XP curve change in #23 moves these; the Systems Designer reruns this table on the bench when it lands.
+do (rule 10). #23's curve work left `xp_to_next` unchanged below 40, so this table stands; the Systems Designer reruns it on the bench in S6.
 
 ---
 

@@ -12,8 +12,8 @@ done** (PIPELINE §1): everything plays with real numbers and placeholder text; 
 
 **Sources.** [CONTENT_ROADMAP.md](../CONTENT_ROADMAP.md) §4–§7, [QUESTS_PLAN.md](../QUESTS_PLAN.md) §4.1, §7, §8,
 [STORY_BIBLE.md](../../story/STORY_BIBLE.md) §3, §7–§8, §11–§13, [GAME_PLAN.md](../../GAME_PLAN.md) §2, §6, §7, §8,
-[PIPELINE.md](../../studio/PIPELINE.md), [OWNER_BRIEF.md](../OWNER_BRIEF.md), the studio status (`docs/studio/STATUS.md`,
-PR #35), and #22's quest data (`data/quests/act_1.json` on its branch).
+[PIPELINE.md](../../studio/PIPELINE.md), [OWNER_BRIEF.md](../OWNER_BRIEF.md), the studio status ([STATUS.md](../../studio/STATUS.md)),
+and Act 1's quest data (`data/quests/act_1.json`, from #22).
 
 **Labels.** **Bible**, **Shipped**, **Decided** (an owner decision, dated), **PROPOSED** (my call, with a reason),
 **Estimate**, **DRAFT** (words for Tim to rewrite), **Working name**.
@@ -24,8 +24,8 @@ PR #35), and #22's quest data (`data/quests/act_1.json` on its branch).
 
 C1 finishes Act 1: **the Falls Road** (with **Weeping Falls** as its landmark) and **the Ice Mine**, **quest 8, The Drag
 Marks**, **the act card**, **barks** for the Leeched, the event templates and one new event, signature drops for Act 1's
-named uniques, the plan's missing uniques and two sets, the Whiteout over Chapter I, and the old world-tier replay
-retired.
+named uniques, the plan's missing uniques and two sets, and the Whiteout over Chapter I. (The old world-tier replay is
+already retired, PR #40.)
 
 **Look at the two maps** ([Falls Road](../c1-maps/falls_road.png), [Ice Mine](../c1-maps/ice_mine.png)), then answer
 six calls (§2). "All as recommended" works. The first two unblock building; the rest can wait a week.
@@ -42,19 +42,19 @@ one feel playtest of about 1.5 hours at the end.
 |---|---|---|---|---|
 | 1 | **The Falls Road** (levels 11–12): layout, the Mill Head gate, the Mirewold edge (closed), the Undercliff cellar, the waypoint | World & Level Designer | C1-1, C1-3, C1-4 | §5 zone; a cellar |
 | 2 | **The Ice Mine** (2 floors, level 12): the room set, two fixed floors, a waypoint on floor 2 | World & Level Designer; Engine for the generator | C1-2, C1-5, item 9 | §5 "a generated dungeon" |
-| 3 | **Quest 8, The Drag Marks**, and **the act card** (with the Journal's Cards page) | Game Director, then Gameplay Engineer | #22 merged | §6 quest |
-| 4 | **One Act 1 side quest** for the Ice Mine (title working, N7) | Narrative Lead, then Gameplay | #22 merged | §6 quest |
+| 3 | **Quest 8, The Drag Marks**, and **the act card** (with the Journal's Cards page) | Game Director, then Gameplay Engineer | — (#22 is merged) | §6 quest |
+| 4 | **One Act 1 side quest** for the Ice Mine (title working, N7) | Narrative Lead, then Gameplay | — (#22 is merged) | §6 quest |
 | 5 | **Barks** for the Leeched | Game Director, then Gameplay | — | §6 (data on code) |
 | 6 | **Event templates** (defend, rescue, break, hunt) and **the Lowering** | Game Director, then Gameplay | — | §6 event |
 | 7 | **Two champion affixes**, Kin-Called and Rime-Trail (GAME_PLAN §7's, unbuilt) | Systems, then Gameplay | — | §6 |
 | 8 | **Loot:** the plan's 7 missing first-playable uniques and its 2 sets as data; **signature drops** for Act 1's named uniques; the 3 new named unique monsters | Systems & Balance Designer; Narrative names | C1-6; rates from Tim | §6 unique, named unique |
 | 9 | **The Barrows generator's room set as a parameter** (still pure, the Barrows byte-identical) | Engine & Performance Engineer | — | — |
-| 10 | **The Whiteout over Chapter I** (the storm rotates over Chapter I's outdoor zones) | Game Director, then Gameplay | item 11 | — |
-| 11 | **Retire the world-tier replay** (D3): monster levels from the zone's act and band only; the tier line off the character sheet; a save migration and fixture | Engine & Performance Engineer | #22's save v7, then #23 | — |
+| 10 | **The Whiteout over Chapter I** (the storm rotates over Chapter I's outdoor zones) | Game Director, then Gameplay | — (item 11 is Shipped) | — |
+| 11 | ~~Retire the world-tier replay~~ **Shipped** (PR #40, 2026-12-02): one level band per zone; the chapter sets the Whiteout cap (`chapter_caps`) | — | — | — |
 | 12 | Tests, the road bot's route, PLAYTEST steps, `C1_RESULTS.md`, the review gates, Tim's feel playtest | QA Lead, Producer | all | §1 grey-box done |
 
 **Not in C1:** new monster families (the Mirewold's crews are C2's), new bosses, any art or Meshy spend (A1), voice
-recordings (D8: after the words are final), Act 2's zones, Pierce and Recast (N5: Acts 2 and 3), the XP curve (#23),
+recordings (D8: after the words are final), Act 2's zones, Pierce and Recast (N5: Acts 2 and 3), the XP curve (#23, merged),
 the endgame (#25). The Frostjaw wolf body and the Leeched's Meshy body are art-track work that can land during C1 but
 are not part of it.
 
@@ -87,14 +87,13 @@ Each slice ends with its tests green, a push and the review gate on its PR. **No
 | **S0 groundwork** | Item 9 (room-set parameter); item 6 (the templates, with the two shipped events moved onto them at today's numbers); item 7 (two affixes); item 5 (barks, with DRAFT lines); item 8's data drafts (uniques and sets as rows, no rates) | **Now** | M |
 | **S1 the Falls Road** | Item 1 with the Lowering, Old Windlass and the Undercliff; the height spike first (C1-4) | After C1-1 (and C1-3, C1-4) | M |
 | **S2 the Ice Mine** | Item 2: the room set as data, the two floors, `test_ice_mine`, Splitmaul and Mother Seamfast | After C1-2, C1-5 and S0's parameter | S–M |
-| **S3 the story** | Items 3 and 4: quest 8, the act card, the Cards page, the side quest | After #22 merges | S–M |
-| **S4 the world** | Item 11, then item 10 | After #22, then #23's save change | M |
+| **S3 the story** | Items 3 and 4: quest 8, the act card, the Cards page, the side quest | **Now** (#22 is merged) | S–M |
+| **S4 the world** | Item 10 (item 11 is Shipped) | **Now** | S |
 | **S5 the drops** | Item 8's signature drops wired | After C1-6 and Tim's rates | S |
 | **S6 sign-off** | Item 12: the full review gates, PLAYTEST steps, the results doc, the road bot over all of Act 1, Tim's playtest | Last | S, plus Tim's ~1.5 h |
 
 S0, S1 and S2 can run in parallel threads (different files: the generator, the layouts, `zone_events.gd`). S3 and S4
-both touch the save and follow #22; S4 also follows #23, so the save versions land in order (v7 from #22, #23's change,
-then the retirement's).
+can start now: #22 (quests, save v7), #23 (the XP curve) and #40 (the world tiers retired) are all merged.
 
 ---
 
@@ -109,7 +108,7 @@ unique, 1 cellar and one event over about 520 m (5–8 minutes); the Ice Mine is
 
 ### 4.2 Quest 8, The Drag Marks, and the act card
 
-**Quest 8** (title LOCKED, Bible round 3; steps from QUESTS_PLAN §4.1, PROPOSED in #22's data format):
+**Quest 8** (title LOCKED, Bible round 3; steps from QUESTS_PLAN §4.1, PROPOSED in `act_1.json`'s format):
 
 | Step | On | Where (map marker) | Notes |
 |---|---|---|---|
@@ -118,14 +117,14 @@ unique, 1 cellar and one event over about 520 m (5–8 minutes); the Ice Mine is
 | `falls` | near the windlass (`windlass`) | the Falls Road, Windlass Head | "Follow the drag marks to Weeping Falls." A short hero line on arrival (DRAFT) |
 | `edge` | near `mirewold_edge` | the Falls Road, the Mirewold edge | "Reach the Mirewold edge." Completes the quest; the act card plays |
 
-- **Reward (PROPOSED):** 150 XP, carved from the events line like #22's (N6: quest XP at most 3% of the act's: 693 for
+- **Reward (PROPOSED):** 150 XP, carved from the events line like M4f's (N6: quest XP at most 3% of the act's: 693 for
   Act 1, 200 already used), taken from the Lowering's line; the save's `act` becomes 2 (chapter stays 1), which opens
   Act 2's file in C2 and moves the town's per-act talk on. No points: Act 1's are spent (Decided Q6, N2).
 - **Talk (DRAFT, Owner writes):** Tova's give (she has the names from the relief sledge and nobody to bring home; the
   marks go north past the mill), a hero line at the falls, and nothing at the edge but the card. About 8 lines.
 - **The act card** (Bible §11; QUESTS_PLAN §7): a still picture and a few lines **in an unnamed Saltwick voice telling
   its own version**, shading the truth (it talks round things: "the witch", "the trade"; never "we sold"). Shown when
-  quest 8 completes; skippable; replayable from the Journal's **Cards** page (the page #22 left for C1). **Picture:**
+  quest 8 completes; skippable; replayable from the Journal's **Cards** page (the page M4f left for C1). **Picture:**
   the Art Director's, made in A1; until then a capture from the Windlass Head (the falls going down into the fog, the
   wound's glow on the skyline). **Lines: Tim writes them**; the Narrative Lead drafts beats only, marked DRAFT.
 
@@ -194,9 +193,8 @@ then round), so it is a pure function of the storm count. The map shows where it
 own families. Towns, strongholds, cellars and dungeons are never in it. "When the White Comes" (QUESTS_PLAN §5.1) works
 in whichever zone the storm is.
 
-**The world tier (item 11, Engine):** as the roadmap §2 says: monster levels from the zone's act and band only
-(`zones.json`'s per-tier level rows collapse to one), `Tuning.world_tier` gone, the Whiteout's tier caps become chapter
-caps, the character sheet's tier line removed, a save migration and fixture. After #22's v7 and #23's save change.
+**The world tier (item 11): Shipped** (PR #40): one level band per zone, and the Whiteout's cap comes from the
+chapter (`chapter_caps` in `zones.json`), so the rotation above only adds the zone order.
 
 ### 4.7 Barks
 
@@ -217,9 +215,8 @@ threats):
 ## 5. Tests and checks
 
 New: `test_ice_mine` (40+ seeds, as `test_barrows`), an event-template test (the four templates, the Lowering end to
-end), the barks test (one on screen, the cooldown, silent in town and at bosses), a quest 8 test on #22's `QuestBook`
-(the gate opens, the steps, the card, the save's `act`), the affixes' tests, the Whiteout rotation test, the
-world-tier migration fixture. Extended: `test_world` (new zones, waypoints, stairs), `test_edge` (the two new edges),
+end), the barks test (one on screen, the cooldown, silent in town and at bosses), a quest 8 test on `QuestBook`
+(the gate opens, the steps, the card, the save's `act`), the affixes' tests and the Whiteout rotation test. Extended: `test_world` (new zones, waypoints, stairs), `test_edge` (the two new edges),
 `test_solids`, `test_corners`, `test_navmesh`, `test_layout_paths`, `test_loot_stats`, `test_items`, `test_saves_v6`
 (the mill's layout changes), the road bot's routes, `test_barrows` (byte-identical after the parameter). Engine:
 `tools/bench/run_m4a_bench.sh --headless --quick` on the Falls Road. Every new test is listed in the `test-and-bench`
@@ -236,7 +233,7 @@ one at the Ice Mine) are written, and Tim has played from Skarrow to the Mirewol
 | Risk | Guard |
 |---|---|
 | Real height on the Descent fights the ground, splats, navmesh or camera | C1-4: a spike first, a flat fallback with drops |
-| Save versions collide (#22 v7, #23, the retirement) | S4 waits for both, in that order (status §3) |
+| Quest 8's `act` field and the new zones change the save | One save change in S3, with a fixture (#22's v7 is the base) |
 | Barks become noise | One on screen, a cooldown, Tim's check |
 | Nine signature drops dilute the chase | Rates are Tim's; the table can drop the shipped six to plain uniques |
 | The Falls Road runs long at 520 m | The main road alone is 5–5.5 minutes; the bench and the road bot measure it |
