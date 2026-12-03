@@ -230,7 +230,9 @@ pinnacle, and climb the last levels. More content past this is a future topic (�
   A depth-boss kill is a 6–10 minute cave, so a typical signature item is about 5–7 hours of Bore play and the
   unluckiest player's is about 15–25 hours: a real chase, never D2's "never". The counter comes into `loot.gd` as an
   argument, so the roll stays a pure function of its seed and inputs. Numbers are the Systems pass's to tune; the
-  shape (low start, slow rise, a hard ceiling) is the decision.
+  shape (low start, slow rise, a hard ceiling) is the decision. **Owner, 2026-12-03: accepted for now; tune after he and a few friends
+  playtest.** The kills are of the same boss: four endgame bosses (depths 3, 6, 9 and the pinnacle), 2–3 signature
+  items each, so about ten chases; each kill is a full cave run with its own rooms and modifiers, not a summon-and-kill.
 - **What other games do (researched 2026-12-03; sources below, and aggregator figures disagree, so treat them as
   approximate):** Diablo IV's Mythic uniques drop at roughly 1.5–2% a boss kill with no pity or guarantee; its
   safety net is salvaging duplicates into Resplendent Sparks and crafting one (a few Sparks for the one you want).
@@ -331,7 +333,7 @@ asked to explain; E8 monsters stop at about 90.
 | **E3** | How long to 99? Feats and Embers take about a third off the bare curve for varied play; the curve sets the length | **About 110–115 h at your pace for varied play** (about 170 h first time; about 170 h for one-thing farming): the XP thread's curve at about ×1.09 a level with monsters reaching 99. Shorter: ×1.08 (about 90 h). Longer: ×1.10 (about 145 h) | **Longer than 65 h**: "a grind but not the extreme that D2 is". The number is set in the XP thread's X2 |
 | **E4** | Cold Marks: a three-way passive choice every five levels from 65, and at 99? | **Yes**, behind a cut line | **Yes, if it looks right**: the art team designs the look first |
 | **E5** | Old zones: at most one of a night's three Watches, and the Whiteout, as optional? | **Yes** | **Yes** |
-| **E6** | Boss signature drops with a bad-luck counter (§5)? | **Yes**: 1% a kill, +0.05% per dry kill, sure by kill 150 (average about 41, 9 in 10 by 78) | **Yes in principle, higher ceiling than about 30 kills** (2026-12-03); curve as proposed awaits a yes |
+| **E6** | Boss signature drops with a bad-luck counter (§5)? | **Yes**: 1% a kill, +0.05% per dry kill, sure by kill 150 (average about 41, 9 in 10 by 78) | **Accepted for now (2026-12-03)** as a placeholder: "I won't really know until I play it myself and a few friends." Tune after the owner's and friends' playtests |
 | **E7** | Catch-up for a second hero? | Was yes | **No**: removed |
 | **E8** | Where do monster levels stop? | **99 at depth 12, the pinnacle 100** (Last Epoch's model, §6): caves 66 + 2.75 × depth, ilvl to 100 | First "about 90" (2026-12-02), then "a bit higher" after research (2026-12-03); 99 awaits a yes |
 
