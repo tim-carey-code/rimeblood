@@ -2,7 +2,7 @@ class_name GameCursor
 extends RefCounted
 ## The game's own mouse cursor (owner 2026-12-03: "it uses the computer's mouse cursor, that's gotta go"), drawn in
 ## code like the other UI placeholders until the Art Director's PNGs: a slim ice-shard pointer with a dark iron rim and
-## a coal at its tip, in four states, each one of Godot's cursor shapes so Controls and the world pick them the normal way:
+## a coal at its tip, in four states (art slots in assets/ui/ replace each look when present: ART below), each one of Godot's cursor shapes so Controls and the world pick them the normal way:
 ##   ARROW          the pointer (menus, open ground: a click walks)
 ##   POINTING_HAND  something to use under it: an item, a person, a chest, a door, the fire (the pointer and a rune spark)
 ##   CROSS          an enemy under it: a click attacks (four shards closing on a coal; hotspot in the middle)
@@ -36,7 +36,9 @@ static func apply(window_height := 0) -> void:
 		return
 	var c: Color = COLORS.get(key, COLORS.ember)
 	for shape: int in [Input.CURSOR_ARROW, Input.CURSOR_POINTING_HAND, Input.CURSOR_CROSS, Input.CURSOR_DRAG]:
-		var img := image(shape, px, c)
+		var img := from_art(shape, px, c)
+		if img == null:
+			img = image(shape, px, c)
 		var hot := Vector2(px * 0.5, px * 0.5) if shape == Input.CURSOR_CROSS else Vector2(1, 1)
 		Input.set_custom_mouse_cursor(ImageTexture.create_from_image(img), shape as Input.CursorShape, hot)
 	size_applied = px
@@ -49,6 +51,36 @@ static func size_for(h: int) -> int:
 ## The next colour in the Options button's cycle.
 static func next_color(current: String) -> String:
 	return ORDER[wrapi(ORDER.find(current) + 1, 0, ORDER.size())]
+
+# --- Art slots (owner 2026-12-03: the cursors come from ChatGPT, brief in the project's prompts/cursor-designs.md) -----
+
+## The PNG slot for each look: a neutral grey body with a near-black outline on transparency, square, any size. When a
+## slot's file exists it replaces the code-drawn look; the game scales it and tints the greys with the colour option.
+const ART := {
+	Input.CURSOR_ARROW: "res://assets/ui/cursor_pointer.png", Input.CURSOR_POINTING_HAND: "res://assets/ui/cursor_use.png",
+	Input.CURSOR_CROSS: "res://assets/ui/cursor_attack.png", Input.CURSOR_DRAG: "res://assets/ui/cursor_hold.png",
+}
+
+## The look from its art slot at `px`, tinted by `c` (greys multiply the colour; the dark outline stays dark), or null.
+static func from_art(shape: int, px: int, c: Color) -> Image:
+	var path: String = ART.get(shape, "")
+	if path == "" or not ResourceLoader.exists(path):
+		return null
+	var tex := load(path) as Texture2D
+	if tex == null:
+		return null
+	var img := tex.get_image()
+	if img.is_compressed():
+		img.decompress()
+	img.convert(Image.FORMAT_RGBA8)
+	img.resize(px, px, Image.INTERPOLATE_LANCZOS)
+	var tint := c.lightened(0.15)
+	for y in px:
+		for x in px:
+			var p := img.get_pixel(x, y)
+			var v := p.get_luminance()
+			img.set_pixel(x, y, Color(tint.r * v, tint.g * v, tint.b * v, p.a))
+	return img
 
 # --- Drawing (signed distance to simple shapes, antialiased; done once per apply) ----------------------------------
 

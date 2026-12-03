@@ -28,3 +28,9 @@ Delete a PNG to get its code placeholder back.
 
 Fonts: `font_header.ttf` (or `.otf`) replaces the system serif used for headers and tab names; it must be free for
 commercial use, with its licence beside it and a CREDITS row.
+
+## Cursors (M+KB pass, 2026-12-03)
+`cursor_pointer.png`, `cursor_use.png`, `cursor_attack.png`, `cursor_hold.png`: square, neutral grey body, near-black
+outline, transparent background. When present they replace the code-drawn looks in `scripts/ui/game_cursor.gd`, which
+scales them (32 to 64 px) and tints the greys with the cursor colour option. Hotspot: the top-left tip, the centre for
+attack. Brief and ChatGPT prompts: the project files' `prompts/cursor-designs.md`.
