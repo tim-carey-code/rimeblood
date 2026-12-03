@@ -209,7 +209,7 @@ ring to compare), and the mouse (click, right click, wheel).
 - Shields keep **block** (10% base on a Hide Shield, cap 50%) against attacks and projectiles, not ground effects.
 - The formula and block numbers are test values.
 
-**Level cap 70 for now (Decided, OB 2026-11-28).** **Experience.** XP from level L to L+1 = 60 × L², × (1 + 0.2 × (L − 40)) from level 40. Monster XP = (5 + 3 × monster level) × family multiplier (champion ×3, unique ×6, Sledge-Hound ×25, Skarrow ×65). Full XP from any monster above you or up to 5 levels below; then −15% per level, down to 5%.
+**Level cap 70 for now (Decided, OB 2026-11-28).** **Experience.** XP from level L to L+1 = 60 × L² up to level 11; from 12 it is K × (5 + 3 × L), K being the kills of your own level a level takes: 210 + 4 × (L − 12) in Chapter I, 360 + 10 × (L − 40) in Chapter II, 480 + 12 × (L − 52) in Chapter III, and 700 × 1.09^(L − 62) after the dawn (owner, 2026-12-03: X1 and X2 of [planning/XP_CURVE_CHECK.md](planning/XP_CURVE_CHECK.md); the story to 62 is about 18–27 h). Monster XP = (5 + 3 × monster level) × family multiplier (champion ×3, unique ×6, Sledge-Hound ×25, Skarrow ×65). Full XP from any monster above you or up to 5 levels below; then −15% per level, down to 5%.
 
 **Time to level** ("killing" = 30 kills a minute at your own level; "play" adds walking, town and bosses):
 
@@ -221,7 +221,7 @@ ring to compare), and the mouse (click, right click, wheel).
 | 62 (end of the story) | 12.9 million in all | 47.0 h | Set on the bench (D2) |
 | 70 | 25.5 million in all; last level 1.94 million | 82 h | ≈ 140–180 h |
 
-Play-time factor: the first playable has about 25 minutes of killing in a 60–75 minute run (×2.5); later farming is leaner (×1.7–2.2). **Open (Systems & Balance Designer, D2's bench check):** on this curve Chapters II–III are about 39 h of killing (40 to 62), so roughly 65–85 h of play, far more than the roadmap's first estimate; quest and story XP, or a gentler curve from 40, would shorten it. A curve change goes to the owner. **Checked 2026-12-02:** [planning/XP_CURVE_CHECK.md](planning/XP_CURVE_CHECK.md) (the drag starts at Act 2; options X1–X4, the endgame to 99, wait on the owner).
+Play-time factor: the first playable has about 25 minutes of killing in a 60–75 minute run (×2.5); later farming is leaner (×1.7–2.2). **Open (Systems & Balance Designer, D2's bench check):** on this curve Chapters II–III are about 39 h of killing (40 to 62), so roughly 65–85 h of play, far more than the roadmap's first estimate; quest and story XP, or a gentler curve from 40, would shorten it. A curve change goes to the owner. **Checked 2026-12-02:** [planning/XP_CURVE_CHECK.md](planning/XP_CURVE_CHECK.md) (the drag starts at Act 2). **Decided 2026-12-03:** X1 yes (the curve above), X2 9% a level after 62 with monsters topping out at 92, X3 yes (a 20–30 h story set by the acts' content), X4 no (death keeps its 4% / 8% share of the next level, uncapped). The hours above are for the old curve.
 
 **Death (Decided, OB 2026-11-28; numbers are test values).** Lose 10% of carried gold; in Chapters II and III and the endgame also 4% (Chapter II) or 8% (Chapter III and after; the chapter of the zone you die in, PROPOSED) of the XP for your next level (never a level). Respawn at the last fire with your gear (no corpse run). A boss resets.
 
