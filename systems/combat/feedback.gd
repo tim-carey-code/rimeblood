@@ -43,6 +43,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	for i in NUMBER_POOL:
 		var l := Label3D.new()
+		l.layers = GameWorld.SIGN_LAYER   # hidden while the menu is open
 		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		l.no_depth_test = true
 		l.fixed_size = true

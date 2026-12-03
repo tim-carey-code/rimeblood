@@ -28,6 +28,7 @@ func run() -> void:
 	await _s9_skills()
 	await _s10_options()
 	await _buyback_cleared_on_reload()
+	await _kbm_pass()
 	CharacterState.delete_save(UI_SAVE)
 
 # --- S1: the frame shell ------------------------------------------------------------------------------
@@ -84,8 +85,21 @@ func _s1_frame() -> void:
 		InputMap.action_add_event("inv_quick", e)
 	hero.device = Player.Device.KBM
 	await frames(3)
-	check(menu.hint_bar.shown.has("Enter / LMB %s" % GameData.text("hint_pick_up")) and menu.hint_bar.shown.has("Escape %s" % GameData.text("hint_close")),
-		"on keyboard and mouse the hints show keys and clicks (%s)" % str(menu.hint_bar.shown))
+	check(menu.hint_bar.shown.has("LMB %s" % GameData.text("hint_pick_up")) and menu.hint_bar.shown.has("Esc %s" % GameData.text("hint_close")),
+		"on keyboard and mouse the hints show the click for cursor actions and keys for the rest (%s)" % str(menu.hint_bar.shown))
+	# M+KB pass (owner 2026-12-03): Esc is both Back and Close on the keyboard, so the bar shows it once.
+	var escs := menu.hint_bar.shown.filter(func(e: String) -> bool: return e.begins_with("Esc "))
+	check(escs.size() == 1 and not menu.hint_bar.shown.has("Esc %s" % GameData.text("hint_back")),
+		"one Esc entry on keyboard and mouse, Close while nothing is in hand (%s)" % str(escs))
+	check(Bindings.label("inv_use", false) == "F" and Bindings.label("menu_ring_left", false) == "[",
+		"Stoke / drink is F on the keyboard (not Delete) and keys show short names ([, not BracketLeft)")
+	view.set_cursor("pack", Vector2i(0, 0))
+	view.select()
+	await frames(3)
+	check(view.held != null and menu.hint_bar.shown.has("Esc %s" % GameData.text("hint_back")) and menu.hint_bar.shown.has("RMB %s" % GameData.text("hint_put_back")),
+		"with an item in hand Esc says Back and a right click puts it back (%s)" % str(menu.hint_bar.shown))
+	view.cancel()
+	await frames(2)
 	hero.device = Player.Device.PAD
 	# Messages: the strip above the hint bar for 2.5 s.
 	menu.show_message("test message")
@@ -902,3 +916,75 @@ func _mouse_at(c: Control, local: Vector2, button := MOUSE_BUTTON_NONE) -> void:
 			Input.parse_input_event(b)
 			await frames(1)
 	await frames(1)
+
+# --- The M+KB pass (owner 2026-12-03) ---------------------------------------------------------------------------------
+
+func _mouse_button(c: Control, local: Vector2, pressed: bool, button := MOUSE_BUTTON_LEFT) -> void:
+	var gp := c.get_global_transform_with_canvas() * local
+	var m := InputEventMouseMotion.new()
+	m.position = gp
+	m.global_position = gp
+	Input.parse_input_event(m)
+	await frames(1)
+	var b := InputEventMouseButton.new()
+	b.button_index = button
+	b.pressed = pressed
+	b.position = gp
+	b.global_position = gp
+	Input.parse_input_event(b)
+	await frames(2)
+
+func _kbm_pass() -> void:
+	var menu := strip.menu
+	var st := hero.state
+	if menu.is_open():
+		menu.close()
+	await frames(2)
+	hero.device = Player.Device.KBM
+	check(strip.hud.visible and (strip.rig.camera.cull_mask & GameWorld.SIGN_LAYER) != 0, "(setup) the HUD and world signs show in play")
+	menu.open_inventory("pot")
+	await frames(3)
+	check(not strip.hud.visible and (strip.rig.camera.cull_mask & GameWorld.SIGN_LAYER) == 0,
+		"M+KB: the open menu hides the HUD (its skill bar peeked under the hint bar) and the world's floating text")
+	st.backpack.clear()
+	var lancet := st.new_item(Item.make_equip("gutting_lancet", "plain", 1, 2))
+	st.backpack.place(lancet, Vector2i(0, 0))
+	await frames(2)
+	var cell := func(c: Vector2i) -> Vector2: return InventoryView.PACK_ORIGIN + (Vector2(c) + Vector2(0.5, 0.5)) * InventoryView.C
+	# Drag and drop: press on the lancet, let go three cells to the right.
+	await _mouse_button(view, cell.call(Vector2i(0, 0)), true)
+	check(view.held == lancet, "M+KB: a press on an item picks it up")
+	await _mouse_button(view, cell.call(Vector2i(3, 0)), false)
+	check(view.held == null and st.backpack.pos_of(lancet) == Vector2i(3, 0), "M+KB: letting go over another cell drops it there (drag and drop; at %s)" % str(st.backpack.pos_of(lancet)))
+	# Click, move, click still works (a release where it was picked up keeps it in hand).
+	await _mouse_at(view, cell.call(Vector2i(3, 0)), MOUSE_BUTTON_LEFT)
+	check(view.held == lancet, "M+KB: a click still picks up and keeps the item in hand")
+	# A click on a panel with nothing under it never throws the item down; a right click puts it back.
+	await _mouse_at(view, InventoryView.CARD_RECT.get_center(), MOUSE_BUTTON_LEFT)
+	check(view.held == lancet, "M+KB: a click on the card panel with an item in hand does not drop it")
+	await _mouse_at(view, cell.call(Vector2i(6, 2)), MOUSE_BUTTON_RIGHT)
+	check(view.held == null and st.backpack.pos_of(lancet) == Vector2i(3, 0) and strip.ground.count() == 0,
+		"M+KB: a right click with an item in hand puts it back where it came from (not on the ground)")
+	# The hint bar on keyboard and mouse: the pot's Stoke on F, no key-plus-click pairs, the recipe line only once.
+	view.set_cursor("pack", Vector2i(9, 3))
+	await frames(3)
+	var shown := menu.hint_bar.shown
+	check(shown.has("F %s" % GameData.text("hint_stoke")) and shown.has("R %s" % GameData.text("hint_recipes"))
+		and not shown.any(func(e: String) -> bool: return e.contains(" / LMB") or e.contains("Click ") or e.contains("Delete")),
+		"M+KB: hints read F Stoke, R Recipes, and never pair a key with a click (%s)" % str(shown))
+	menu.close()
+	await frames(2)
+	check(strip.hud.visible and (strip.rig.camera.cull_mask & GameWorld.SIGN_LAYER) != 0, "M+KB: closing the menu brings the HUD and the signs back")
+	# The game cursor: four looks drawn in code, each with something in it, sized to the window.
+	var ok := true
+	for shape: int in [Input.CURSOR_ARROW, Input.CURSOR_POINTING_HAND, Input.CURSOR_CROSS, Input.CURSOR_DRAG]:
+		var img := GameCursor.image(shape, 32, GameCursor.COLORS.ember)
+		ok = ok and img.get_width() == 32 and not img.is_invisible()
+	check(ok and GameCursor.size_for(1080) == 32 and GameCursor.size_for(1440) == 43 and GameCursor.size_for(2160) == 64,
+		"M+KB: the game cursor's four looks draw, 32 px at 1080p up to 64 px at 4K")
+	menu.set_cursor_color("frost")
+	check(Tuning.cursor_color == "frost" and menu.cursor_button.text.contains(GameData.text("opt_cursor_color_frost")), "M+KB: Options sets the cursor colour")
+	menu.set_cursor_color("ember")
+	strip.update_cursor()
+	check(strip.cursor_shape == Input.CURSOR_ARROW, "M+KB: over open ground the world cursor is the pointer")
+	hero.device = Player.Device.PAD

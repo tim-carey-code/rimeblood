@@ -102,8 +102,7 @@ func drop(it: Item, gold: int, pos: Vector3, with_sound := true, by_hand := fals
 	l.position = Vector3(0, LABEL_HEIGHT, 0)
 	l.render_priority = 2
 	l.text = label_text(it, gold)
-	if night:
-		l.layers = SCREEN_LABEL_LAYER
+	l.layers = SCREEN_LABEL_LAYER if night else GameWorld.SIGN_LAYER
 	n.add_child(l)
 	e.node = n
 	e.label = l

@@ -138,6 +138,7 @@ var pine_rim := 0.35
 var text_size := 1.0                  ## UI overhaul S10: menu text at 1.0 / 1.25 / 1.5 of the 1080p sizes (Options; session only for now)
 var rarity_letters := true            ## S10 (D6): the rarity letter in an item tile's corner (Options)
 var glyph_set := "xbox"               ## S10: button glyphs "xbox" or "playstation" (Options; keyboard keys follow the last device)
+var cursor_color := "ember"            ## M+KB pass (owner 2026-12-03): the game cursor's colour, GameCursor.ORDER (Options)
 var compare_start_off := false        ## UI overhaul D2: the inventory's compare toggle is remembered; on = always start off (Options)
 var ai_icons := true                  ## inventory icons: the AI set (true) or M3's pipeline renders (false); Options
 var hero_cloth_ai := true             ## the AI wool as a low-contrast detail on the mantle

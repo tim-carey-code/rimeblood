@@ -19,6 +19,7 @@
 	"hint_drink": "Drink",
 	"hint_stoke": "Stoke",
 	"hint_drop": "Drop",
+	"hint_put_back": "Put back",
 	"hint_drop_feet": "Drop at your feet",
 	"hint_socket": "Socket",
 	"hint_side_panel": "Side panel",
@@ -86,6 +87,8 @@
 	"pot_recipes_count": "Recipes found: %d",
 	"pot_recipes_show": "%s: show",
 	"pot_recipes_hide": "%s: fold",
+	"pot_recipes_show_click": "Click to show",
+	"pot_recipes_hide_click": "Click to fold",
 	"pot_recipes_none": "None yet. Put three alike in the pot: \"Stoke gives\" below says what they would make.",
 	"pot_recipes_more": "%d more to find",
 	"hint_recipes": "Recipes",
@@ -166,5 +169,10 @@
 	"opt_rarity_letters": "Rarity letters on items",
 	"opt_glyphs": "Button glyphs: %s",
 	"opt_glyphs_xbox": "Xbox",
-	"opt_glyphs_playstation": "PlayStation"
+	"opt_glyphs_playstation": "PlayStation",
+	"opt_cursor_color": "Cursor colour: %s",
+	"opt_cursor_color_ember": "Ember",
+	"opt_cursor_color_frost": "Frost",
+	"opt_cursor_color_bone": "Bone",
+	"opt_cursor_color_white": "White"
 }

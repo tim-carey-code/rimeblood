@@ -914,6 +914,7 @@ func _make_npcs(z: Zone) -> void:
 			(ap[0] as AnimationPlayer).play("idle")
 		var l := Label3D.new()
 		l.name = "Sign"
+		l.layers = SIGN_LAYER
 		l.text = GameData.text("npc_" + kind)
 		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		l.fixed_size = true
@@ -1036,15 +1037,7 @@ func use(what: Dictionary) -> bool:
 	return true
 
 func click_interact(screen_pos: Vector2, ground_point: Vector3) -> bool:
-	var e := ground.at_screen(rig.camera, screen_pos, ground_point)
-	var what := {}
-	if not e.is_empty():
-		what = {"kind": "item", "pos": e.pos, "entry": e, "reach": ITEM_REACH}
-	else:
-		for pl: Dictionary in _places():
-			if _flat_dist(ground_point, pl.pos) <= 1.6:
-				what = pl
-				break
+	var what := click_target(screen_pos, ground_point)
 	if what.is_empty():
 		return false
 	if _flat_dist(player.global_position, what.pos) <= float(what.get("reach", NPC_REACH)):
@@ -1054,8 +1047,25 @@ func click_interact(screen_pos: Vector2, ground_point: Vector3) -> bool:
 		player.move_to(NavigationServer3D.map_get_closest_point(get_world_3d().navigation_map, what.pos))
 	return true
 
+func click_target(screen_pos: Vector2, ground_point: Vector3) -> Dictionary:
+	if current == null:
+		return {}
+	var e := ground.at_screen(rig.camera, screen_pos, ground_point)
+	if not e.is_empty():
+		return {"kind": "item", "pos": e.pos, "entry": e, "reach": ITEM_REACH}
+	for pl: Dictionary in _places():
+		if _flat_dist(ground_point, pl.pos) <= 1.6:
+			return pl
+	return {}
+
 func interact_point(_p: Vector3) -> bool:
 	return false
+
+func _menu_overlays() -> Array:
+	var out := super._menu_overlays()
+	if world_map:
+		out.append(world_map)
+	return out
 
 const HINTS := {"fire": "msg_rest_hint", "chest": "hint_chest", "stash": "hint_stash", "brannoc": "hint_brannoc",
 	"item": "hint_pickup", "tova": "hint_tova", "hessa": "hint_hessa", "waypoint": "hint_waypoint",

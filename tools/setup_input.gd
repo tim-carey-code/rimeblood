@@ -101,7 +101,9 @@ func _actions() -> Dictionary:
 		"inv_right": [_pad_button(JOY_BUTTON_DPAD_RIGHT), _axis(JOY_AXIS_LEFT_X, 1.0), _key(KEY_RIGHT)],
 		"inv_select": [_pad_button(JOY_BUTTON_A), _key(KEY_ENTER)],
 		"inv_quick": [_pad_button(JOY_BUTTON_X), _key(KEY_BACKSPACE)],
-		"inv_use": [_pad_button(JOY_BUTTON_Y), _key(KEY_DELETE)],
+		# Y / F: stoke the Hearth-Pot or drink (M+KB pass, owner 2026-12-03: Delete read as "destroy"; F is the use key in
+		# play too, and menus own the buttons while open).
+		"inv_use": [_pad_button(JOY_BUTTON_Y), _key(KEY_F)],
 		# M4a owner playtest: drop the held or focused item at the hero's feet. R3 (the lock in play; menus own the
 		# buttons while open), pressed twice to confirm so it is never done by accident. The mouse drops by a click
 		# outside the panel with an item held; G does the same as R3 on the keyboard.

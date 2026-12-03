@@ -25,6 +25,7 @@ var offence_scroll := 0.0
 var _offence_h := 0.0
 var _hold_t := 0.0
 var _hold_count := 0
+var _hold_key: Variant = null              ## the row the hold started on (the mouse may wander off it)
 var _hold_paused := false
 var placed_by_hold := 0
 var respec_bottom := 0.0                  ## where the Respec text ended (tests: it stays in its box)                   ## points the last hold placed (tests)
@@ -95,6 +96,7 @@ func scroll_by(dy: float) -> void:
 
 func select() -> void:
 	_hold_t = HOLD_DELAY
+	_hold_key = cursor.get("key")
 	_hold_count = 0
 	_hold_paused = false
 	placed_by_hold = 0
@@ -113,7 +115,9 @@ func _place() -> bool:
 
 ## Hold A: after 0.4 s a point every 0.12 s, pausing at every 5 until A is pressed again; stops at 0 points.
 func tick(delta: float) -> void:
-	if cursor.get("zone") != "attr" or not Input.is_action_pressed("inv_select") or _hold_paused:
+	# M+KB pass (owner 2026-12-03): holding the left button on a + repeats too, while the pointer stays on that row.
+	var down := Input.is_action_pressed("inv_select") or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+	if cursor.get("zone") != "attr" or cursor.get("key") != _hold_key or not down or _hold_paused:
 		return
 	_hold_t -= delta
 	if _hold_t > 0.0:
@@ -128,7 +132,7 @@ func hints() -> Array:
 	var h: Array = []
 	if cursor.get("zone") == "attr" and state().stat_points > 0:
 		h.append(["inv_select", GameData.text("hint_add_point"), "LMB"])
-		h.append(["inv_select", GameData.text("hint_hold_points")])
+		h.append(["inv_select", GameData.text("hint_hold_points"), "LMB"])
 	h.append([["inv_prev_panel", "inv_next_panel"], GameData.text("hint_columns")])
 	if max_offence_scroll() > 0.0:
 		h.append([["menu_scroll_up", "menu_scroll_down"], GameData.text("hint_scroll"), "Wheel"])

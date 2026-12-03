@@ -32,6 +32,13 @@ var loot_rng := RandomNumberGenerator.new()
 var loot_rolls := 0                 ## kills that rolled the drop table (tests, bench)
 var _faded: Array[GeometryInstance3D] = []
 var _occluder_t := 0.0
+## The render layer of the world's floating text (signs over people and places, item labels without the night look,
+## damage numbers). The menu takes it off the camera while it is open, so no world text shows through the gaps between
+## its panels (owner playtest 2026-12-03, M+KB pass: "Tova t..." under the inventory).
+const SIGN_LAYER := 1 << 18
+var _hidden_by_menu: Array = []
+var cursor_shape := Input.CURSOR_ARROW  ## the world's cursor now (tests)
+var _cursor_t := 0.0     ## [node, was visible] the open menu hid
 
 func _ready() -> void:
 	player = $Player
@@ -96,6 +103,35 @@ func _ready() -> void:
 		add_child(look)
 		look.setup(self)
 	set_atmosphere(atmosphere)
+
+## The menu opened or closed: while it is open the HUD (its skill bar peeked under the hint bar), the corner map and
+## every piece of floating world text are hidden; closing puts back exactly what was showing.
+func set_menu_open(open: bool) -> void:
+	if rig and rig.camera:
+		if open:
+			rig.camera.cull_mask &= ~SIGN_LAYER
+		else:
+			rig.camera.cull_mask |= SIGN_LAYER
+	if open:
+		if not _hidden_by_menu.is_empty():
+			return
+		for n: Node in _menu_overlays():
+			_hidden_by_menu.append([n, n.visible])
+			n.visible = false
+	else:
+		for pair: Array in _hidden_by_menu:
+			if is_instance_valid(pair[0]):
+				pair[0].visible = pair[1]
+		_hidden_by_menu.clear()
+
+## What the open menu hides (CanvasLayers and Controls drawn over the world). The Overworld adds its corner map.
+func _menu_overlays() -> Array:
+	var out: Array = []
+	if hud:
+		out.append(hud)
+	if look and look.labels and look.labels.get_parent() is CanvasLayer:
+		out.append(look.labels.get_parent())
+	return out
 
 ## A scene's chance to build what the look reads (the square's dressing). Overridden.
 func _before_look() -> void:
@@ -350,6 +386,32 @@ func _process(delta: float) -> void:
 	if Tuning.occluder_fade and _occluder_t <= 0.0:
 		_occluder_t = 0.1
 		_update_occluders()
+	_cursor_t -= delta
+	if with_ui and _cursor_t <= 0.0:
+		_cursor_t = 0.05
+		update_cursor()
+
+## M+KB pass (owner 2026-12-03): the game cursor (GameCursor) says what a left click will do in the world: attack (an
+## enemy under it), use (an item, a person, a place: hover_target), or walk. Only on keyboard and mouse, in play.
+func update_cursor() -> void:
+	if GameCursor.size_applied == 0 or GameCursor.size_applied != GameCursor.size_for(get_window().size.y):
+		GameCursor.apply(get_window().size.y)
+	var shape := Input.CURSOR_ARROW
+	if player and rig and player.alive and not player.input_locked and player.device == Player.Device.KBM:
+		var sp := get_viewport().get_mouse_position()
+		var p := player.screen_to_ground(sp)
+		if p != Vector3.INF:
+			if player.enemy_near_point(p, 1.2):
+				shape = Input.CURSOR_CROSS
+			elif not hover_target(sp, p).is_empty():
+				shape = Input.CURSOR_POINTING_HAND
+	if shape != cursor_shape:
+		cursor_shape = shape
+		Input.set_default_cursor_shape(shape)
+
+## What a left click at this screen point (and its ground point) would use, or {} (Strip and Overworld fill it in).
+func hover_target(_screen_pos: Vector2, _ground_point: Vector3) -> Dictionary:
+	return {}
 
 ## Level blocks between the camera and the hero turn see-through, so the camera never hides the hero.
 func _update_occluders() -> void:

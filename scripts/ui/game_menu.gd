@@ -177,6 +177,7 @@ func show_message(t: String) -> void:
 var text_size_button: Button
 var letters_button: CheckButton
 var glyphs_button: Button
+var cursor_button: Button
 const TEXT_SIZES: Array[float] = [1.0, 1.25, 1.5]
 
 func _build_accessibility() -> void:
@@ -198,6 +199,12 @@ func _build_accessibility() -> void:
 		Tuning.rarity_letters = on
 		apply_options())
 	_opt_box.add_child(letters_button)
+	cursor_button = Button.new()
+	cursor_button.name = "CursorColor"
+	cursor_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	cursor_button.pressed.connect(func() -> void:
+		set_cursor_color(GameCursor.next_color(Tuning.cursor_color)))
+	_opt_box.add_child(cursor_button)
 	glyphs_button = Button.new()
 	glyphs_button.name = "Glyphs"
 	glyphs_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -212,6 +219,13 @@ func _build_accessibility() -> void:
 func set_text_size(k: float) -> void:
 	Tuning.text_size = k
 	apply_options()
+
+## M+KB pass (owner 2026-12-03): the game cursor's colour. The Options menu's Interface row sets Tuning.cursor_color and
+## calls GameCursor.apply() the same way.
+func set_cursor_color(c: String) -> void:
+	Tuning.cursor_color = c
+	GameCursor.apply()
+	_sync_accessibility()
 
 func set_glyph_set(g: String) -> void:
 	Tuning.glyph_set = g
@@ -232,6 +246,7 @@ func _sync_accessibility() -> void:
 	text_size_button.text = GameData.text("opt_text_size") % int(round(Tuning.text_size * 100.0))
 	letters_button.set_pressed_no_signal(Tuning.rarity_letters)
 	glyphs_button.text = GameData.text("opt_glyphs") % GameData.text("opt_glyphs_" + Tuning.glyph_set)
+	cursor_button.text = GameData.text("opt_cursor_color") % GameData.text("opt_cursor_color_" + Tuning.cursor_color)
 
 func _build_options() -> void:
 	_build_accessibility()
@@ -303,6 +318,7 @@ func open(tab := TAB_INVENTORY) -> void:
 	visible = true
 	if world:
 		world.player.input_locked = true
+		world.set_menu_open(true)
 	if tab == TAB_INVENTORY and not inventory.active:
 		inventory.open("pot")
 	tabs.current_tab = tab
@@ -326,6 +342,7 @@ func close() -> void:
 	visible = false
 	get_tree().paused = false
 	if world:
+		world.set_menu_open(false)
 		world.player.input_locked = false
 		world.player.skills.block_held()
 		world.save_game()
@@ -432,6 +449,7 @@ func _process(delta: float) -> void:
 	if _msg_t > 0.0:
 		_msg_t -= delta
 		_msg.visible = _msg_t > 0.0
+	_shade.mouse_default_cursor_shape = inventory.mouse_default_cursor_shape if tabs.current_tab == TAB_INVENTORY else Control.CURSOR_ARROW
 	refresh_frame()
 
 func use_pad() -> bool:
@@ -452,14 +470,26 @@ func refresh_frame() -> void:
 		TAB_INVENTORY: ctx = inventory.hints()
 		TAB_CHARACTER: ctx = character.hints()
 		TAB_SKILLS: ctx = skills.hints()
-		TAB_OPTIONS: ctx = [["ui_accept", GameData.text("hint_toggle")]]
+		TAB_OPTIONS: ctx = [["ui_accept", GameData.text("hint_toggle"), "LMB"]]
 	var glob: Array = []
 	if tabs.current_tab == TAB_INVENTORY:
 		glob = inventory.global_hints()
+	var pad := use_pad()
 	glob.append([["menu_prev_tab", "menu_next_tab"], GameData.text("hint_tabs")])
-	glob.append(["ui_cancel", GameData.text("hint_back")])
-	glob.append(["pause", GameData.text("hint_close")])
-	hint_bar.set_hints(ctx, glob, use_pad())
+	if not pad and Bindings.label("ui_cancel", false) == Bindings.label("pause", false):
+		# M+KB pass (owner 2026-12-03, "Escape Back, Escape Close"): one key does both, so one entry, saying what it
+		# will do now: Back while there is something to back out of (a held item, the skill prompt or list), else Close.
+		glob.append(["ui_cancel", GameData.text("hint_back" if has_back() else "hint_close")])
+	else:
+		glob.append(["ui_cancel", GameData.text("hint_back")])
+		glob.append(["pause", GameData.text("hint_close")])
+	hint_bar.set_hints(ctx, glob, pad)
+
+## True while B / Escape would back out of something before it closes the menu (see _unhandled_input).
+func has_back() -> bool:
+	if tabs.current_tab == TAB_INVENTORY and inventory.active and inventory.held != null:
+		return true
+	return tabs.current_tab == TAB_SKILLS and skills.modal()
 
 # --- Skill slots --------------------------------------------------------------------------------
 
