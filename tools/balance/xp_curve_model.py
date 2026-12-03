@@ -8,7 +8,7 @@ curve and for each option. Run: python3 tools/balance/xp_curve_model.py
 
 FIRST_TIMER = 11.5   # own-level kill-equivalents per minute of play: the plan's 60-75 min run to about level 10.5
 OWNER_PACE = 17.3    # the same from the owner's 45 min run to level 10-11 (2026-12-01)
-ENDGAME_GROWTH = 1.08   # Option A after the dawn: each level takes this much longer than the last (cap 99; X2)
+ENDGAME_GROWTH = 1.09   # Option A after the dawn: each level takes this much longer than the last (cap 99; X2)
 ACT_CLEAR = 1150     # one act cleared once: about 1,000 trash plus elites, in own-level kill-equivalents
 ACTS = [(1, 1, 12), (2, 12, 22), (3, 22, 32), (4, 32, 40), (5, 40, 44), (6, 44, 48), (7, 48, 52),
         (8, 52, 56), (9, 56, 59), (10, 59, 62), ("E", 62, 70), ("E+", 70, 99)]
