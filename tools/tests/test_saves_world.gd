@@ -50,12 +50,13 @@ func _fixtures() -> void:
 	check(v3.load_from("res://tools/tests/fixtures/save_v3.json") == "" and v3.location == "blackpine" and v3.waypoints.size() == 3 and (v3.explored.drift_road as PackedByteArray).size() == 5,
 		"the v3 fixture loads: Blackpine Wood, 3 waypoints, explored map bits")
 	# M4b: version 4 adds the quests (the Sledge-Hound slain, Frostgate Mill relit); a v3 hero has done none.
-	check(v3.quests.is_empty() and v3.to_dict().save_version == CharacterState.SAVE_VERSION, "v3 -> v4 -> v5: no quests done, saved as the current version")
+	check(not v3.quests.has("sledge_hound_slain") and not v3.quests.has("frostgate_relit") and v3.to_dict().save_version == CharacterState.SAVE_VERSION, "v3 -> v4 -> v5: no quests done, saved as the current version")
 	var v4 := CharacterState.new()
 	check(v4.load_from("res://tools/tests/fixtures/save_v4.json") == "" and v4.location == "frostgate_mill" and v4.waypoints.has("frostgate_mill")
 		and v4.quests.get("frostgate_relit", false) and v4.quests.get("sledge_hound_slain", false) and v4.level == 8 and v4.rank("open_vein") == 3,
 		"the v4 fixture (M4b) loads: wakes at Frostgate Mill, its waypoint found, the hound slain and the fire relit, level 8")
-	check(JSON.stringify(v4.to_dict().quests) == JSON.stringify({"sledge_hound_slain": true, "frostgate_relit": true}) or v4.to_dict().quests.size() == 2, "the quests round-trip")
+	var q4: Dictionary = v4.to_dict().quests
+	check(q4.get("sledge_hound_slain", false) and q4.get("frostgate_relit", false) and q4.get("the_sledge_going_north", false), "the quests round-trip (with M4f's inferred Act 1 quests)")
 	var raw := JSON.parse_string(FileAccess.get_file_as_string("res://tools/tests/fixtures/save_v3.json")) as Dictionary
 	check(JSON.stringify(v3.to_dict()["explored"]) == JSON.stringify(raw.explored),
 		"the explored map round-trips through the file")

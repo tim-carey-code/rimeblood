@@ -13,7 +13,8 @@ first with keyboard and mouse. Read `docs/planning/OWNER_BRIEF.md` (owner decisi
 
 Milestones so far, each with a results doc (`docs/M*_RESULTS.md`): M0 the engine spike (passed on the owner's RTX 2070,
 `docs/M0_RESULTS.md`), M1a combat feel, M1b the loot loop, M2 the look test, M3 the art route, M4a the road out, M4b the
-kit and the Mill, M4c the Barrows and Skarrow, M4d Frozen loot and the Whiteout; C0 the creature spike (`docs/C0_RESULTS.md`: a Meshy creature end to end, the far tier baked at import). What to run as a player:
+kit and the Mill, M4c the Barrows and Skarrow, M4d Frozen loot and the Whiteout, M4f quests, the talk panel and the Journal (Act 1's
+quests 1-7, save v7); C0 the creature spike (`docs/C0_RESULTS.md`: a Meshy creature end to end, the far tier baked at import). What to run as a player:
 `docs/PLAYTEST.md`.
 
 Story: the owner's signed-off spine, `docs/story/STORY_SPINE.md` (2026-12-02), and the story bible built on it in
@@ -35,8 +36,10 @@ hearth-witch who banked the sun is **the Widow of Varrow** (never "Mother Rime")
   the game or in the new screen.
 - Numbers and text have one home each: placeholder numbers in the `Tuning` autoload (`systems/tuning.gd`), the plan's
   formulas in `Rules` (`systems/rules.gd`, pure, unit-tested), skill numbers in `data/skills/leechwright.json`, enemy
-  families as data (`data/enemies/*.tres`, class `EnemyDef`), items as data (`data/items/`), every shown name in
-  `strings/*.json` (IDs are snake_case).
+  families as data (`data/enemies/*.tres`, class `EnemyDef`), items as data (`data/items/`), quests as data
+  (`data/quests/act_<n>.json`, read by the pure `QuestBook`), every shown name in `strings/*.json` (IDs are snake_case).
+- Dialogue lines (`strings/talk_en.json`) are DRAFT placeholders until Tim writes them; a line he signs off goes into
+  `data/quests/talk.json` "final". Never present an agent's line as final.
 - Enemies and Thralls have no per-node `_process`: the `Crowd` (`systems/crowd/crowd.gd`) ticks them in one loop (the
   LOD, the VAT far tier and the bench depend on it).
 - The combat feel (`systems/combat/combat_feel.gd`) is visual and sound only, pooled, behind one switch
