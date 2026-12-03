@@ -73,6 +73,8 @@ func _actions() -> Dictionary:
 		"inventory": [_key(KEY_I)],
 		"character": [_key(KEY_C)],
 		"skills_menu": [_key(KEY_K)],
+		# M4f: J the Journal (quests, recipes, lore); on a gamepad, Start then LB / RB to its tab.
+		"journal": [_key(KEY_J)],
 		# Item labels: L toggles them (on a gamepad: the Options tab; View / Back is the map since the M4a owner
 		# playtest); holding Alt shows them while they are off. Z cycles the loot-filter preset (on a gamepad: Options tab).
 		"toggle_labels": [_key(KEY_L)],
@@ -101,14 +103,19 @@ func _actions() -> Dictionary:
 		"inv_right": [_pad_button(JOY_BUTTON_DPAD_RIGHT), _axis(JOY_AXIS_LEFT_X, 1.0), _key(KEY_RIGHT)],
 		"inv_select": [_pad_button(JOY_BUTTON_A), _key(KEY_ENTER)],
 		"inv_quick": [_pad_button(JOY_BUTTON_X), _key(KEY_BACKSPACE)],
-		"inv_use": [_pad_button(JOY_BUTTON_Y), _key(KEY_DELETE)],
-		# M4a owner playtest: drop the held or focused item at the hero's feet. R3 (the lock in play; menus own the
-		# buttons while open), pressed twice to confirm so it is never done by accident. The mouse drops by a click
-		# outside the panel with an item held; G does the same as R3 on the keyboard.
-		"inv_drop": [_pad_button(JOY_BUTTON_RIGHT_STICK), _key(KEY_G)],
+		# Y / F: stoke the Hearth-Pot or drink (M+KB pass, owner 2026-12-03: Delete read as "destroy"; F is the use key in
+		# play too, and menus own the buttons while open).
+		"inv_use": [_pad_button(JOY_BUTTON_Y), _key(KEY_F)],
+		# M4a owner playtest: drop the held or focused item at the hero's feet. On a pad (owner 2026-12-03, R3 went to
+		# the sort) hold X for InventoryView.DROP_HOLD: a tap of X is still the quick move (InventoryView._quick_input).
+		# G on the keyboard, pressed twice to confirm; the mouse drops by a click outside the panel with an item held.
+		"inv_drop": [_key(KEY_G)],
 		# Owner 2026-12-01: the Hearth-Pot's found recipes fold open and shut: View / Back (the map only outside menus), R
 		# on the keyboard, or a click on the list's header.
 		"inv_recipes": [_pad_button(JOY_BUTTON_BACK), _key(KEY_R)],
+		# Owner 2026-12-03: Diablo IV's sort, on R3 (the lock in play; menus own the buttons while open): it sorts the
+		# backpack, or the stash tab the cursor is on. O on the keyboard (no WASD), or the Sort chip with the mouse.
+		"inv_sort": [_pad_button(JOY_BUTTON_RIGHT_STICK), _key(KEY_O)],
 		# UI overhaul S3: the right stick (up / down) scrolls the detail card; PageUp / PageDown and the mouse wheel too.
 		"menu_scroll_up": [_axis(JOY_AXIS_RIGHT_Y, -1.0), _key(KEY_PAGEUP)],
 		"menu_scroll_down": [_axis(JOY_AXIS_RIGHT_Y, 1.0), _key(KEY_PAGEDOWN)],

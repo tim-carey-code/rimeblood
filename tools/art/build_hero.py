@@ -380,6 +380,9 @@ def ground_speeds(clips, hip_scale):
 
 
 def build(out_dir):
+    if CFG.get("body") == "meshy":           # the owner's Meshy hero (2026-12-02): tools/art/build_hero_meshy.py
+        import build_hero_meshy
+        return build_hero_meshy.build(out_dir)
     A.reset()
     body_objs = A.import_any(A.source_path(CFG["body_source"]))
     arm = A.armature_of(body_objs)

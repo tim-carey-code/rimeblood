@@ -221,7 +221,7 @@ ring to compare), and the mouse (click, right click, wheel).
 | 62 (end of the story) | 12.9 million in all | 47.0 h | Set on the bench (D2) |
 | 70 | 25.5 million in all; last level 1.94 million | 82 h | ≈ 140–180 h |
 
-Play-time factor: the first playable has about 25 minutes of killing in a 60–75 minute run (×2.5); later farming is leaner (×1.7–2.2). **Open (Systems & Balance Designer, D2's bench check):** on this curve Chapters II–III are about 39 h of killing (40 to 62), so roughly 65–85 h of play, far more than the roadmap's first estimate; quest and story XP, or a gentler curve from 40, would shorten it. A curve change goes to the owner.
+Play-time factor: the first playable has about 25 minutes of killing in a 60–75 minute run (×2.5); later farming is leaner (×1.7–2.2). **Open (Systems & Balance Designer, D2's bench check):** on this curve Chapters II–III are about 39 h of killing (40 to 62), so roughly 65–85 h of play, far more than the roadmap's first estimate; quest and story XP, or a gentler curve from 40, would shorten it. A curve change goes to the owner. **Checked 2026-12-02:** [planning/XP_CURVE_CHECK.md](planning/XP_CURVE_CHECK.md) (the drag starts at Act 2; options X1–X4, the endgame to 99, wait on the owner).
 
 **Death (Decided, OB 2026-11-28; numbers are test values).** Lose 10% of carried gold; in Chapters II and III and the endgame also 4% (Chapter II) or 8% (Chapter III and after; the chapter of the zone you die in, PROPOSED) of the XP for your next level (never a level). Respawn at the last fire with your gear (no corpse run). A boss resets.
 
@@ -504,7 +504,7 @@ The weights sum to 4,463. Balefire is 1 in 33, but only at ilvl 10 or more: the 
 
 A Forging forms when all five hold: (1) the base is **Plain or Fine** (never Worn, Magic, Rare, Set, Unique, Smithed or Frozen); (2) the **type** matches; (3) the **socket count matches exactly**; (4) the sockets start **empty**; (5) the Cinders go in **in order**.
 
-It keeps the base's damage or defence (with any Fine bonus), each Cinder's own bonus and the Forging bonus, whose ranges roll once when it forms (PROPOSED: a better roll is worth rebuilding for). A wrong order or base gives only the Cinders' bonuses. Cinders can't be removed in the first playable.
+It keeps the base's damage or defence (with any Fine bonus), each Cinder's own bonus and the Forging bonus, whose ranges roll once when it forms (PROPOSED: a better roll is worth rebuilding for). A wrong order or base gives only the Cinders' bonuses. Cinders don't come out by themselves: Brannoc the smith pulls every Cinder and gem from an item for a small fee and hands them back whole, emptying its sockets (owner 2026-12-03; a formed Forging breaks and rolls afresh when set again).
 
 | Forging | Base, sockets | Order | Req. | Forging bonus (plus each Cinder's own) |
 |---|---|---|---|---|
@@ -663,7 +663,7 @@ One list for all vendors; never saved (a quit and reload clears it).
 
 | Family | Role, pack | Life × T | Hit (% R), every | Speed (m/s) | XP × | Pressure | Rig and clips |
 |---|---|---|---|---|---|---|---|
-| **The Leeched** | Melee trash, 6–10 | 1.0 | 5%, 1.8 s | 3.5; lunge 8 | 1.0 | Surrounds you; lunges at anyone standing still | Humanoid: walk, lunge, swipe, hit, death, crouch-eat |
+| **The Leeched** | Melee trash, 6–10 | 1.0 | 5%, 1.8 s | 1.6; lurch 3 | 1.0 | Shambles like a zombie (owner 2026-12-02): sees 9 m, stands 0.5–1.5 s once woken, then surrounds you; lurches at anyone standing still | Humanoid: walk, lunge, swipe, hit, death, crouch-eat |
 | **Frostjaw Hounds** | Flankers, 4–6 | 0.7 | 3.5%, 1.0 s | 7.0 | 0.9 | Bites from behind; punishes long channels | **Quadruped**; a CC0 source must pass the M1a gate |
 | **Rime-Callers** | Casters, 1–2 per pack | 0.8 | 7% shard (1.0 s tell), 2.5 s | 3.0 | 1.3 | Hangs back and shields allies with ice | Humanoid plus cast clips |
 | **Barrow-Kin** | Armoured dead, 3–5 (Barrows) | 1.6 | 7%, 2.2 s | 3.0 | 1.5 | Shields block 50% of projectile damage from the front; flank them, or use ground skills | Humanoid with shield |

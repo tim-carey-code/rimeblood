@@ -19,6 +19,13 @@ const MOUSE := {
 	MOUSE_BUTTON_WHEEL_UP: "Wheel up", MOUSE_BUTTON_WHEEL_DOWN: "Wheel down",
 }
 
+## Short keycap names for keys whose engine name is long or unclear (M+KB pass, owner 2026-12-03).
+const KEY_NAMES := {
+	"Escape": "Esc", "BracketLeft": "[", "BracketRight": "]", "PageUp": "PgUp", "PageDown": "PgDn", "Delete": "Del",
+	"Comma": ",", "Period": ".", "Slash": "/", "Semicolon": ";", "Apostrophe": "'", "QuoteLeft": "`", "Minus": "-", "Equal": "=",
+	"BackSlash": "\\", "Backslash": "\\",
+}
+
 ## The first binding of `action` for a gamepad (pad = true) or for keyboard and mouse; "" if none.
 static func label(action: String, pad: bool) -> String:
 	var l := _label(action, pad)
@@ -42,5 +49,6 @@ static func _label(action: String, pad: bool) -> String:
 			return MOUSE.get((e as InputEventMouseButton).button_index, "Mouse %d" % (e as InputEventMouseButton).button_index)
 		if not pad and e is InputEventKey:
 			var k := e as InputEventKey
-			return OS.get_keycode_string(k.physical_keycode if k.physical_keycode != KEY_NONE else k.keycode)
+			var n := OS.get_keycode_string(k.physical_keycode if k.physical_keycode != KEY_NONE else k.keycode)
+			return KEY_NAMES.get(n, n)
 	return ""

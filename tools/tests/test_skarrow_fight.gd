@@ -22,6 +22,21 @@ const BANDS := {"swipe": [0.18], "two_fist_slam": [0.30], "ice_hurl": [0.18], "b
 func _init() -> void:
 	watchdog_s = 580.0
 
+## The seed of the fight's dice (the hero's damage rolls, the loot, the shield's block): fixed, so a run can be replayed.
+## `-- seed=N` replays seed N; `-- seed=random` rolls one (the sweep in the test-and-bench skill). Skarrow's own dice
+## and the Crowd's are seeded by the game.
+const SEED := 20261202
+
+static func fight_seed() -> int:
+	var s := SEED
+	for a in OS.get_cmdline_user_args():
+		if a == "seed=random":
+			s = randi()
+		elif a.begins_with("seed="):
+			s = int(a.substr(5))
+	print("SEED %d (replay: -- seed=%d)" % [s, s])
+	return s
+
 ## The level 10 reference hero (§4.1: 3 Vitality and 2 Spirit a level; §5's Drain path; §4.2's reference gear bracket).
 static func reference_hero(st: CharacterState) -> void:
 	st.add_xp(Rules.xp_for_level(10) - st.xp)
@@ -58,6 +73,10 @@ func run() -> void:
 	var w := await make_world()
 	w.loot_enabled = true
 	var hero := w.player
+	var fseed := fight_seed()
+	seed(fseed)
+	hero.skills.rng.seed = fseed
+	w.loot_rng.seed = fseed
 	reference_hero(hero.state)
 	hero.refill()
 	await to_hall(self, w)
@@ -140,6 +159,10 @@ func run() -> void:
 		var threat := _threat(w, brain, hero)
 		if hero.held:
 			pass
+		elif brain.move == "grab" and taken.get(brain.log.size(), false) is String:
+			# Taking the grab on purpose: stand still in front of him until his hands close (a step aside, after an
+			# add or out of the cone, and the grab misses: the hold is then never seen).
+			hero.path = PackedVector3Array()
 		elif threat != Vector3.INF:
 			if sk.channel != "":
 				sk.end_channel("bot")
@@ -164,9 +187,19 @@ func run() -> void:
 			var d := _flat(foe.global_position - hero.global_position).length() - foe.radius()
 			var adds := brain.summoned.filter(func(e) -> bool: return is_instance_valid(e) and (e as Enemy).alive and (e as Enemy).global_position.distance_to(hero.global_position) < 5.5)
 			var near_corpse := w.crowd.corpses.nearest(hero.global_position, 9.0) >= 0
-			if adds.size() >= 2 and hero.warmth >= 18.0 and sk.cooldown_left("heartburst") <= 0.0 and not hero.is_busy():
+			if adds.size() >= 2 and hero.warmth >= 18.0 and sk.cooldown_left("heartburst") <= 0.0 and (not hero.is_busy() or sk.channel != ""):
+				# The channel counts as busy: break it to burst (until 2026-12-02 the burst waited for the channel to run
+				# dry, and with no Warmth left the Leeched chopped at him; 6 runs in 40 failed, 5 of them dead).
 				sk.end_channel("bot")
 				sk.cast("heartburst")
+			elif adds.size() >= 2 and hero.warmth < 18.0 and brain.move != "feast":
+				# Too little Warmth to burst the pack: Leech Bolts (each hit gives Warmth) until there is, rather than an
+				# Open Vein that runs dry on one of them while the rest chop at him.
+				if sk.channel != "":
+					sk.end_channel("bot")
+				sk.hold_channel = false
+				if not hero.is_busy():
+					sk.cast("leech_bolt")
 			elif near_corpse and brain.phase >= 2 and sk.minion_count("raise_thrall") < sk.minion_limit("raise_thrall") and hero.warmth >= 14.0 \
 					and sk.cooldown_left("raise_thrall") <= 0.0 and not hero.is_busy() and brain.move != "feast":
 				sk.end_channel("bot")
@@ -178,6 +211,14 @@ func run() -> void:
 				sk.hold_channel = false
 				if hero.path.is_empty():
 					hero.move_to(_toward(w, foe.global_position, hero.global_position, (want if foe == boss else 2.0) + foe.radius()))
+			elif foe == boss and brain.phase >= 2 and brain.call_t < 6.0 and hero.warmth < 40.0 and brain.move != "feast":
+				# The next Hollow Call is near: bank Warmth for two Heartbursts with Leech Bolts (each hit gives Warmth)
+				# rather than spend it on the channel.
+				if sk.channel != "":
+					sk.end_channel("bot")
+				sk.hold_channel = false
+				if not hero.is_busy():
+					sk.cast("leech_bolt")
 			elif sk.channel == "" and hero.warmth >= 8.0 and not hero.is_busy():
 				hero.path = PackedVector3Array()
 				sk.hold_channel = true

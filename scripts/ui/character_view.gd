@@ -1,7 +1,7 @@
 class_name CharacterView
 extends CursorView
 ## The Character tab (UI_OVERHAUL_SPEC §5.3 and §8, slice S8), in the order the player decides with it: the header (class,
-## level, XP, tier, unspent points), 1 Survival (Life, Warmth, Defence and what it stops, block, the four resistances as
+## level, XP, unspent points), 1 Survival (Life, Warmth, Defence and what it stops, block, the four resistances as
 ## bars with the 75% cap tick) in the biggest type, 2 Offence (one row per learned skill, the slotted ones first in slot
 ## order with their button, then the rest; then cast speed, run speed, life on hit, magic find, dim), 3 Attributes (base
 ## and gear, what a point gives, the + while points are unspent) and 4 Respec (where it is done; M5 adds Marks).
@@ -25,6 +25,7 @@ var offence_scroll := 0.0
 var _offence_h := 0.0
 var _hold_t := 0.0
 var _hold_count := 0
+var _hold_key: Variant = null              ## the row the hold started on (the mouse may wander off it)
 var _hold_paused := false
 var placed_by_hold := 0
 var respec_bottom := 0.0                  ## where the Respec text ended (tests: it stays in its box)                   ## points the last hold placed (tests)
@@ -95,6 +96,7 @@ func scroll_by(dy: float) -> void:
 
 func select() -> void:
 	_hold_t = HOLD_DELAY
+	_hold_key = cursor.get("key")
 	_hold_count = 0
 	_hold_paused = false
 	placed_by_hold = 0
@@ -113,7 +115,9 @@ func _place() -> bool:
 
 ## Hold A: after 0.4 s a point every 0.12 s, pausing at every 5 until A is pressed again; stops at 0 points.
 func tick(delta: float) -> void:
-	if cursor.get("zone") != "attr" or not Input.is_action_pressed("inv_select") or _hold_paused:
+	# M+KB pass (owner 2026-12-03): holding the left button on a + repeats too, while the pointer stays on that row.
+	var down := Input.is_action_pressed("inv_select") or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+	if cursor.get("zone") != "attr" or cursor.get("key") != _hold_key or not down or _hold_paused:
 		return
 	_hold_t -= delta
 	if _hold_t > 0.0:
@@ -128,7 +132,7 @@ func hints() -> Array:
 	var h: Array = []
 	if cursor.get("zone") == "attr" and state().stat_points > 0:
 		h.append(["inv_select", GameData.text("hint_add_point"), "LMB"])
-		h.append(["inv_select", GameData.text("hint_hold_points")])
+		h.append(["inv_select", GameData.text("hint_hold_points"), "LMB"])
 	h.append([["inv_prev_panel", "inv_next_panel"], GameData.text("hint_columns")])
 	if max_offence_scroll() > 0.0:
 		h.append([["menu_scroll_up", "menu_scroll_down"], GameData.text("hint_scroll"), "Wheel"])
@@ -166,9 +170,8 @@ func _draw_header(st: CharacterState) -> void:
 	draw_rect(Rect2(bar.position, Vector2(bar.size.x * clampf(float(have) / maxf(1.0, need), 0.0, 1.0), bar.size.y)), UiSkin.COLD.darkened(0.2))
 	draw_rect(bar, UiSkin.IRON, false, 1.0)
 	_t(Vector2(bx, 76), GameData.text("char_xp") % [have, need], UiSkin.DIM, 16)
-	var tier := GameData.text("char_tier") % (Tuning.world_tier + 1)
-	var tw := UiSkin.text_width(tier, UiSkin.fs(18)) + 40
-	UiSkin.draw_chip(self, Rect2(1240, 22, tw, 44), tier, false, UiSkin.fs(18))
+	if world.ticks_play_clock():
+		_t(Vector2(1240, 52), GameData.text("char_play_time") % PlayLog.clock_text(st.play.play_s), UiSkin.DIM, 18)
 	var pts := GameData.text("char_unspent") % st.stat_points
 	var px := HEADER.end.x - 40 - UiSkin.text_width(pts, UiSkin.fs(20)) - 34
 	if st.stat_points > 0:
@@ -276,6 +279,10 @@ static func skill_line(id: String, p: Player) -> String:
 			return GameData.text("char_line_shell") % int(p.skills.clot_shell_absorb())
 		"red_thaw":
 			return GameData.text("char_line_thaw") % int(round(100.0 * p.skills.red_thaw_share()))
+		"red_slush":
+			return GameData.text("char_line_slush") % [p.skills.red_slush_dps(), int(round(100.0 * p.skills.red_slush_slow())), p.skills.red_slush_time()]
+		"gorge":
+			return GameData.text("char_line_gorge") % int(round(100.0 * p.skills.gorge_bonus()))
 		"raise_thrall", "raise_wailer":
 			return GameData.text("char_line_minions") % [p.skills.minion_count(id), p.skills.minion_limit(id)]
 	var s := GameData.skill(id)

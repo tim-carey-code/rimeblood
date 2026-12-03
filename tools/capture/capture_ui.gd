@@ -3,18 +3,20 @@ extends Node
 ## owner's desktop, with the hero `tools/play.sh ui` starts (a never-saved level 11 hero in Saltwick Hold with the check
 ## kit): the inventory with compare off and on (Banked Fire against the worn Steaming lancet), a ring compare, the staff
 ## compare (the vessel's lines lost), the Balefire lancet's card and a greyscale copy, empty slots beside filled ones, Brannoc's shop, the stash (personal
-## and material tabs), the Hearth-Pot with 3 Smoor, and the character, skills and options tabs. Silent; the owner's save is
+## and material tabs), the Hearth-Pot with 3 Smoor, the backpack before and after the sort button, and the character, skills and options tabs. Silent; the owner's save is
 ## never touched. Run at 1920 x 1080 under Xvfb with software Vulkan, frames outside the repo:
 ##   env -u WAYLAND_DISPLAY VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json \
 ##     xvfb-run -a -s "-screen 0 1920x1080x24" godot --display-driver x11 --audio-driver Dummy --resolution 1920x1080 \
 ##     --path . res://tools/capture/capture_ui.tscn -- out=$HOME/.local/share/rimeblood-agents/ui-overhaul/build-shots
 ## `shots=a,b` picks shots by name; `prefix=` prefixes the file names; `window=1280x720` renders at another window size
-## (run xvfb and --resolution at that size too).
+## (run xvfb and --resolution at that size too). `device=kbm` shows the screens as on keyboard and mouse (the hint bar's
+## keys and clicks, the mouse-only hints); the default is the gamepad.
 
 var out_dir := ""
 var prefix := ""
 var only: Array[String] = []
 var world: Overworld
+var kbm := false
 
 func _ready() -> void:
 	# A controller on this PC must not steer the capture: every pad binding moves to a device id no pad has (the hints
@@ -32,6 +34,8 @@ func _ready() -> void:
 			out_dir = a.trim_prefix("out=")
 		elif a.begins_with("prefix="):
 			prefix = a.trim_prefix("prefix=")
+		elif a == "device=kbm":
+			kbm = true
 		elif a.begins_with("shots="):
 			for s in a.trim_prefix("shots=").split(","):
 				only.append(s)
@@ -60,7 +64,7 @@ func _ready() -> void:
 	var hero := world.player
 	var st := hero.state
 	hero.god = true
-	hero.device = Player.Device.PAD
+	hero.device = Player.Device.KBM if kbm else Player.Device.PAD
 	var menu := world.menu
 	var view := menu.inventory
 	var at := func(id: String, q := "") -> Vector2i:
@@ -146,6 +150,26 @@ func _ready() -> void:
 	view.set_cursor("side", Vector2i(0, 0))
 	await _wait(10)
 	await _shot("hearth_pot")
+	# Owner 2026-12-03: the sort button. The backpack scattered (seeded), then View / Back sorts it.
+	var mess := RandomNumberGenerator.new()
+	mess.seed = 3
+	var loose := st.backpack.items()
+	st.backpack.clear()
+	for it: Item in loose:
+		var spot := Vector2i(-1, -1)
+		for k in 200:
+			var p := Vector2i(mess.randi_range(0, st.backpack.width - it.size().x), mess.randi_range(0, st.backpack.height - it.size().y))
+			if st.backpack.can_place(it, p):
+				spot = p
+				break
+		if spot.x < 0 or not st.backpack.place(it, spot):
+			st.backpack.add(it)
+	view.set_cursor("pack", Vector2i(0, 0))
+	await _wait(10)
+	await _shot("sort_before")
+	view.sort_grid("pack")
+	await _wait(10)
+	await _shot("sort_after")
 	# Owner playtest: empty slots (name, faint outline) against filled ones (icon, rarity border, no name).
 	var keep := {}
 	for sl: String in ["helm", "body", "off_hand", "gloves", "ring_l"]:

@@ -113,7 +113,7 @@ func _data() -> void:
 		for id: String in tab.skills:
 			if GameData.skill(id).get("in_m1a", false) and GameData.skill_name(id) != "skill_" + id and GameData.text("desc_" + id) != "desc_" + id:
 				built.append(id)
-	check(built.size() == 10 and TEN.all(func(x: String) -> bool: return built.has(x)), "all ten first-playable skills are built, named and described (%d)" % built.size())
+	check(built.size() >= 10 and TEN.all(func(x: String) -> bool: return built.has(x)), "all ten first-playable skills are built, named and described (%d built; Red Slush and Gorge in test_slush_gorge)" % built.size())
 
 ## Gates (§5: tiers 1 and 6, one point in each need): a level 1 hero can learn every gate-1 skill; the gate-6 three wait for
 ## level 6 and their need; at level 6 every one of the ten can be learned and goes on a slot.
@@ -278,7 +278,7 @@ func _spine_wall(strip: Strip) -> void:
 	var life0 := e.health
 	var crossed := false
 	var hero_side := signf((Vector2(hero.global_position.x, hero.global_position.z) - Vector2(mid.x, mid.z)).dot(Vector2(mid.x - hero.global_position.x, mid.z - hero.global_position.z).normalized()))
-	for i in 150:
+	for i in 300:          # the Leeched shamble at 1.6 m/s: 5 m to the wall takes about 3 s
 		await frames(1)
 		var p := Vector2(e.global_position.x, e.global_position.z)
 		var axis := Vector2(mid.x - hero.global_position.x, mid.z - hero.global_position.z).normalized()

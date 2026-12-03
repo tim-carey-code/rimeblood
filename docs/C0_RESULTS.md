@@ -124,6 +124,11 @@ game camera at night and are dropped.
   the roadmap needs.
 - **Your call when the new families come**: Meshy's `run` as the Hollowed's walk (fast and frantic) or its slower
   `walk` or `shamble`.
+  **Decided (owner, 2026-12-02):** the Leeched shamble like Diablo II's zombies: 1.6 m/s, sight 9 m, 0.5-1.5 s to react
+  once woken, a 3 m/s lurch instead of the 8 m/s lunge (`tools/tests/test_leeched.tscn`). The Meshy body walks on
+  `shamble` (3.07x, feet matched). **The Meshy body is the Leeched's default** (owner's call, same day):
+  `data/enemies/hollowed.tres` wears it, `hollowed_meshy` stays as the identical `swap=` family. The night look's eyes,
+  a texture cell on the KayKit minion, are a baked mask on it (`tools/bake_eye_mask.gd`, `EnemyDef.eye_mask`).
 
 ## Owner playtest fix (2026-12-02)
 

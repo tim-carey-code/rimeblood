@@ -28,6 +28,13 @@ var _thrall_def: EnemyDef = preload("res://data/enemies/thrall.tres")
 var _wailer_def: EnemyDef = preload("res://data/enemies/wailer.tres")   ## M4b: Raise Wailer (the Rime-Caller's rig, tinted red)
 # M4b: Spine Wall's walls standing ({body, left, tick_acc, a, b, half_t, cast, rank}); tests read them.
 var walls: Array[Dictionary] = []
+# Red Slush's pools standing ({node, mat, at, left, time}); tests read them. All pools burn on one 0.5 s clock.
+var pools: Array[Dictionary] = []
+var slush_ticks := 0                  ## enemy ticks Red Slush dealt (tests)
+var _slush_acc := 0.0
+# Gorge's feasts under way ({thrall, corpse (id), pos, t, eating}); tests read them.
+var feasts: Array[Dictionary] = []
+var feasts_eaten := 0                 ## corpses eaten (tests)
 var last_hits := 0                    ## enemies the last area skill hit (Heartburst, Red Thaw; tests)
 var wall_hits := 0                    ## Spine Wall ticks that landed (tests)
 # Open Vein (M2): a channel. It runs while its button is held (or hold_channel, for tests and captures).
@@ -94,6 +101,8 @@ func slot_skill(action: String) -> String:
 func tick(delta: float) -> void:
 	_time += delta
 	_tick_walls(delta)
+	_tick_pools(delta)
+	_tick_feasts(delta)
 	if channel != "":
 		_tick_channel(delta)
 		return
@@ -122,7 +131,8 @@ func tick(delta: float) -> void:
 			_buffer_id = ""
 		return
 	var id := _buffer_id
-	var target := _buffer_target
+	# The buffered target may have died and been freed while the skill waited (a cooldown or the walk to it).
+	var target: Enemy = _buffer_target if is_instance_valid(_buffer_target) else null
 	if id == "basic_attack" and _approach and is_instance_valid(_approach) and _approach.alive:
 		if _reach_to(_approach) > Tuning.basic_attack_range:
 			return   # still walking to it (approach_move)
@@ -185,6 +195,8 @@ func cast(id: String, target: Enemy = null) -> bool:
 		"spine_wall": ok = _spine_wall()
 		"red_thaw": ok = _red_thaw()
 		"raise_wailer": ok = _raise_minion("raise_wailer", _wailer_def)
+		"red_slush": ok = _red_slush()
+		"gorge": ok = _gorge()
 	if ok:
 		var rate := float(GameData.basic_attack().rate) if id == "basic_attack" else float(GameData.skill(id).get("rate", 2.0)) * (1.0 + hero.state.cast_speed())
 		_ready_at[id] = _time + 1.0 / rate
@@ -556,6 +568,8 @@ func _corpse_near(aim_point: Vector3) -> int:
 	var best := -1
 	var best_d := INF
 	for i in corpses.records.size():
+		if corpses.records[i].get("claimed", false):
+			continue                  # a Thrall is walking to it to eat it (Gorge)
 		var p: Vector3 = corpses.records[i].pos
 		if _flat_dist(p, hero.global_position) > Tuning.raise_radius:
 			continue
@@ -854,6 +868,258 @@ func _red_thaw() -> bool:
 	return true
 
 var last_thaw_damage := 0.0           ## the last Red Thaw's damage before gear (tests)
+
+## Where a ground skill lands (Spine Wall's rule): the target's feet within range, else the cursor within range, else
+## `place` m ahead along the aim. Snapped to the navmesh; Vector3.INF when that is more than 2 m off it.
+func _ground_point(range_m: float, place: float) -> Array:
+	var a := aim(range_m)
+	var dir: Vector3 = a[0]
+	var at: Vector3 = hero.global_position + dir * place
+	if a[1] and is_instance_valid(a[1]) and _flat_dist((a[1] as Enemy).global_position, hero.global_position) <= range_m:
+		at = (a[1] as Enemy).global_position
+	elif hero.uses_cursor() and hero.cursor_point() != Vector3.INF and a[1] == null:
+		var c := hero.cursor_point()
+		if _flat_dist(c, hero.global_position) <= range_m:
+			at = c
+	var on := NavigationServer3D.map_get_closest_point(hero.get_world_3d().navigation_map, at)
+	if Vector2(on.x - at.x, on.z - at.z).length() > 2.0:
+		return [Vector3.INF, dir]
+	return [Vector3(on.x, hero.global_position.y, on.z), dir]
+
+# --- Red Slush (gate 6, Clot) ---------------------------------------------------------------------------
+
+## Red Slush (§5): a 4 m pool for 6 s (+0.2 s a placed Spine Wall point) where the aim lands (a ground skill, like Spine
+## Wall). Hostiles in it are slowed 35% (+1% a rank, up to 55%) and take 4 Blood a second (+15% a rank, then gear),
+## dealt every 0.5 s. Pools do not stack: a body in two takes one pool's burn and slow. The hero's own hits, so his
+## minions join the fight on whatever stands in it.
+static func slush_slow_at(r: int) -> float:
+	var s := GameData.skill("red_slush")
+	return minf(float(s.slow) + float(s.slow_per_rank) * maxi(0, r - 1), float(s.slow_max))
+
+func red_slush_slow() -> float:
+	return slush_slow_at(rank("red_slush"))
+
+func red_slush_dps() -> float:
+	var s := GameData.skill("red_slush")
+	return Rules.spell_hit(float(s.dps), float(s.per_rank), rank("red_slush"), hero.state.synergy("red_slush"), hero.state.spell_gear("blood"))
+
+func red_slush_time() -> float:
+	var s := GameData.skill("red_slush")
+	var t := float(s.time)
+	var syn: Dictionary = s.get("time_synergy", {})
+	for src: String in syn:
+		t += float(syn[src]) * int(hero.state.ranks.get(src, 0))
+	return t
+
+func _red_slush() -> bool:
+	var s := GameData.skill("red_slush")
+	var g := _ground_point(float(s.range), float(s.place))
+	var at: Vector3 = g[0]
+	if at == Vector3.INF:
+		last_fail = "ground"
+		return false
+	if not hero.spend_warmth(cost("red_slush")):
+		last_fail = "warmth"
+		return false
+	hero.face_toward(g[1])
+	hero.begin_cast(Tuning.cast_root_time * 1.2)
+	_pose("red_slush", 1.2)
+	_sfx("red_slush", 0.06)
+	var radius := float(s.radius)
+	var t := red_slush_time()
+	var node := _slush_mesh(radius)
+	hero.get_parent().add_child(node)
+	node.global_position = hero.crowd.ground(at) + Vector3.UP * 0.04 if hero.crowd else at + Vector3.UP * 0.04
+	if hero.feedback:
+		hero.feedback.ring(at, radius, 0.3, Color(0.7, 0.04, 0.06, 0.6))
+		hero.feedback.blood(at, 1.6)
+	if pools.is_empty():
+		_slush_acc = float(s.tick)       # the first burn lands at once: 12 burns in 6 s, 4 a second
+	pools.append({"node": node, "mat": node.material_override, "at": at, "left": t, "time": t})
+	return true
+
+const SLUSH_SHADER := preload("res://systems/look/slush.gdshader")
+const SLUSH_FADE := 0.35                ## s: the pool's look fades in and out (its rules hold the whole time)
+
+func _slush_mesh(radius: float) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.name = "RedSlush%d" % _cast_id
+	var q := PlaneMesh.new()
+	q.size = Vector2(radius, radius) * 2.15
+	mi.mesh = q
+	var m := ShaderMaterial.new()
+	m.shader = SLUSH_SHADER
+	m.set_shader_parameter("seed", float(_cast_id % 97) * 1.37)
+	m.set_shader_parameter("life", 0.0)
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
+
+func _tick_pools(delta: float) -> void:
+	if pools.is_empty():
+		_slush_acc = 0.0
+		return
+	var s := GameData.skill("red_slush")
+	var radius := float(s.radius)
+	var tick := float(s.tick)
+	for i in range(pools.size() - 1, -1, -1):
+		var p: Dictionary = pools[i]
+		p.left = float(p.left) - delta
+		var node: MeshInstance3D = p.node
+		if float(p.left) <= 0.0 or not is_instance_valid(node):
+			if is_instance_valid(node):
+				node.queue_free()
+			pools.remove_at(i)
+			continue
+		var life := minf(1.0, minf((float(p.time) - float(p.left)) / SLUSH_FADE, float(p.left) / SLUSH_FADE))
+		(p.mat as ShaderMaterial).set_shader_parameter("life", life)
+	if pools.is_empty() or hero.crowd == null:
+		return
+	_slush_acc += delta
+	var burn := _slush_acc >= tick
+	if burn:
+		_slush_acc -= tick
+	var slow := red_slush_slow()
+	var linger := float(s.get("slow_linger", 0.6))
+	var dmg := red_slush_dps() * tick
+	var inside: Array[Enemy] = []
+	for e: Enemy in hero.crowd.enemies:
+		var ep := e.global_position
+		for p: Dictionary in pools:
+			var c: Vector3 = p.at
+			if Vector2(ep.x - c.x, ep.z - c.z).length() - e.radius() * 0.5 <= radius:
+				inside.append(e)
+				break
+	for e: Enemy in inside:
+		e.apply_slow(slow, linger)        # every frame in it: the slow holds while it stands there, and lingers briefly
+		if burn and e.alive:
+			slush_ticks += 1
+			_deal(e, dmg, -1, "blood")
+
+func clear_pools() -> void:
+	for p: Dictionary in pools:
+		if is_instance_valid(p.node):
+			(p.node as Node).queue_free()
+	pools.clear()
+	_slush_acc = 0.0
+
+# --- Gorge (gate 6, Thrall Choir) -----------------------------------------------------------------------
+
+## Gorge (§5): each Thrall eats a corpse: heals 50% of its life and gains +20% damage (+2% a rank) for 8 s; the corpse is
+## used up. Each Thrall (not the Wailers) takes the nearest free corpse within 10 m of the hero, walks to it (its fight
+## waits), crouches over it for 1.2 s and is fed. A Thrall that cannot reach its corpse in 4 s, or whose corpse is gone
+## (burnt, raised, eaten by Skarrow), gives up and the corpse is left. Costs 6 Warmth only when at least one Thrall eats.
+static func gorge_bonus_at(r: int) -> float:
+	var s := GameData.skill("gorge")
+	return float(s.damage_bonus) + float(s.bonus_per_rank) * maxi(0, r - 1)
+
+func gorge_bonus() -> float:
+	return gorge_bonus_at(rank("gorge"))
+
+func _gorge() -> bool:
+	var s := GameData.skill("gorge")
+	var crowd := hero.crowd
+	if crowd == null or crowd.corpses == null:
+		return false
+	var eaters: Array[Enemy] = []
+	for a: Enemy in crowd.allies:
+		if a.def.id == _thrall_def.id and a.alive and a.state != Enemy.State.RISING and a.feed_at == Vector3.INF:
+			eaters.append(a)
+	if eaters.is_empty():
+		last_fail = "thralls"
+		hero.message.emit(GameData.text("msg_no_thralls"))
+		return false
+	# Each Thrall, nearest pair first, takes the nearest free corpse within reach of the hero.
+	var reach := float(s.reach)
+	var free: Array[int] = []
+	var recs := crowd.corpses.records
+	for i in recs.size():
+		if not recs[i].get("claimed", false) and _flat_dist(recs[i].pos, hero.global_position) <= reach:
+			free.append(i)
+	var pairs: Array = []
+	while not eaters.is_empty() and not free.is_empty():
+		var best_d := INF
+		var bi := -1
+		var bj := -1
+		for i in eaters.size():
+			for j in free.size():
+				var d := _flat_dist(eaters[i].global_position, recs[free[j]].pos)
+				if d < best_d:
+					best_d = d
+					bi = i
+					bj = j
+		pairs.append([eaters[bi], free[bj]])
+		eaters.remove_at(bi)
+		free.remove_at(bj)
+	if pairs.is_empty():
+		last_fail = "corpse"
+		hero.message.emit(GameData.text("msg_no_feast"))
+		return false
+	if not hero.spend_warmth(cost("gorge")):
+		last_fail = "warmth"
+		return false
+	hero.begin_cast(Tuning.cast_root_time)
+	_pose("gorge", 1.6)
+	_sfx("gorge", 0.06)
+	for pr: Array in pairs:
+		var t: Enemy = pr[0]
+		var rec: Dictionary = recs[int(pr[1])]
+		rec["claimed"] = true
+		t.feed_at = rec.pos
+		t.foe = null
+		if hero.feedback:
+			hero.feedback.ring(rec.pos, 0.8, 0.25, Color(0.75, 0.05, 0.07, 0.6))
+		feasts.append({"thrall": t, "corpse": int(rec.id), "pos": rec.pos, "t": 0.0, "eating": false})
+	last_hits = pairs.size()
+	return true
+
+func _tick_feasts(delta: float) -> void:
+	if feasts.is_empty():
+		return
+	var s := GameData.skill("gorge")
+	var corpses := hero.crowd.corpses if hero.crowd else null
+	for i in range(feasts.size() - 1, -1, -1):
+		var f: Dictionary = feasts[i]
+		var t: Enemy = f.thrall if is_instance_valid(f.thrall) else null
+		var idx := corpses.index_of(int(f.corpse)) if corpses else -1
+		if t == null or not t.alive or idx < 0:
+			_end_feast(f, t, idx)
+			feasts.remove_at(i)
+			continue
+		f.t = float(f.t) + delta
+		if not f.eating:
+			if t.at_feed():
+				f.eating = true
+				f.t = 0.0
+				t.start_eating()
+			elif float(f.t) > float(s.walk_limit):
+				_end_feast(f, t, idx)        # could not reach it: leave the corpse
+				feasts.remove_at(i)
+			continue
+		if float(f.t) >= float(s.eat_time):
+			corpses.take(idx)
+			feasts_eaten += 1
+			t.health = minf(t.max_health, t.health + t.max_health * float(s.heal_share))
+			t.set_fed(gorge_bonus(), float(s.time))
+			t.stop_feeding()
+			if hero.feedback:
+				hero.feedback.blood(f.pos, 1.4)
+				hero.feedback.burst(t.global_position)
+			feasts.remove_at(i)
+
+## A feast that ends uneaten: the Thrall goes back to the fight and the corpse (if it is still there) is free again.
+func _end_feast(f: Dictionary, t: Enemy, idx: int) -> void:
+	if t != null:
+		t.stop_feeding()
+	if idx >= 0:
+		hero.crowd.corpses.records[idx].erase("claimed")
+
+func clear_feasts() -> void:
+	for f: Dictionary in feasts:
+		var t: Enemy = f.thrall if is_instance_valid(f.thrall) else null
+		var idx := hero.crowd.corpses.index_of(int(f.corpse)) if hero.crowd and hero.crowd.corpses else -1
+		_end_feast(f, t, idx)
+	feasts.clear()
 
 func _shoot_pose(dir: Vector3) -> void:
 	hero.face_toward(dir)
