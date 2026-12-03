@@ -277,3 +277,9 @@ var rime_trail_every := 0.4        ## placeholder: s between a Rime-Trail elite'
 var rime_trail_life := 4.0         ## placeholder: s a patch lasts
 var rime_trail_radius := 1.3       ## placeholder: m
 var rime_trail_slow := 0.3         ## placeholder: share of the hero's speed lost in a patch
+
+# --- C1: barks (systems/crowd/barks.gd; C1_BRIEF §4.7). ---
+var bark_radius := 16.0            ## m: a speaker this near the hero
+var bark_show_s := 2.0             ## s a bark stays over the speaker's head
+var bark_family_cd := 12.0         ## s between barks per family
+var bark_chance := 0.25            ## placeholder: chance per half-second look that someone near speaks (once the cooldown allows)
