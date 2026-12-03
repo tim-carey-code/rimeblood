@@ -190,3 +190,12 @@ Tim: "yes to both" to the two new sign-offs in `docs/studio/PIPELINE.md` §2 (PR
 1. A feel playtest at the end of each act's grey box (its C milestone), before its art starts.
 2. Tim sees the concept or source images before anything goes into Meshy.
 The rest of §2's table restates sign-offs already decided (STUDIO.md approval rules, D4, D6, D8).
+
+## Decisions on 2026-12-03 (Act 2 bosses and the Frostjaw wolf)
+Tim: "Approve as drafted" to PR #36:
+1. The move lists in `docs/planning/briefs/ACT2_BOSSES.md`: Old Peatcrown (his armour regrows in red water) and the
+   Long Drover (each tied rope shields him; cut the ropes). Numbers stay PROPOSED until the bench and Tim's sign-off.
+2. B1: villagers still roped when the Drover reaches the north gate are lost; the fight never fails, only the count
+   saved changes. B2: Peatcrown sits on the last floor of the bog barrow. B3: the Drover's dogs are the Frostjaw Hounds.
+3. The Frostjaw wolf brief (`docs/art/frostjaw_hound/README.md`): local TRELLIS, fitted onto the Quaternius Wolf
+   skeleton, Rigify only for missing clips; 6,000 triangles, 1024 px. Tim still approves the source image first.
