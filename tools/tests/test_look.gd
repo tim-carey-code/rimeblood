@@ -197,9 +197,10 @@ func run() -> void:
 	check(Tuning.whiteout_outline_range == 12.0 and look.outline_material.get_shader_parameter("width") != null
 		and look.outline_material.shader.code.contains("fog_disabled"), "outlines: 12 m, drawn without fog")
 	# The menu's switch (the pad's way to it) does the same.
-	var toggle := sq.menu.find_child("WhiteoutToggle", true, false) as CheckButton
-	check(toggle != null and toggle.button_pressed, "Options has the Whiteout switch, and it shows on")
-	toggle.button_pressed = false
+	var ov := sq.menu.options
+	var wrow: Dictionary = ov.rows_for("gameplay").filter(func(r: Dictionary) -> bool: return r.id == "gameplay/whiteout").front() if not ov.rows_for("gameplay").filter(func(r: Dictionary) -> bool: return r.id == "gameplay/whiteout").is_empty() else {}
+	check(not wrow.is_empty() and ov.value(wrow) == true, "Options has the Whiteout switch, and it shows on")
+	ov.set_value(wrow, false)
 	await frames(10)
 	var back := whiteout_state()
 	check(not Tuning.whiteout and look.outlined == 0 and not NightLook.has_outline(near_e), "the switch (or F10) turns it off: no outlines")
@@ -209,7 +210,7 @@ func run() -> void:
 			same = false
 			print("  whiteout left %s at %s (was %s)" % [k, str(back[k]), str(night[k])])
 	check(same, "and every value it changed is back to the night's")
-	toggle.button_pressed = true
+	ov.set_value(wrow, true)
 	await frames(5)
 	check(Tuning.whiteout and look.outlined >= 1, "the switch turns it on too")
 	await press("debug_whiteout")
