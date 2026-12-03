@@ -91,6 +91,9 @@ func rows_for(p: String) -> Array:
 			out.append(_head("set_h_volume"))
 			for k: String in ["master", "music", "sfx", "voice", "ambience"]:
 				out.append(_slider("audio/" + k, 0.0, 100.0, 5.0))
+			out.append(_head("set_h_devices"))
+			out.append(_choice("audio/output_device", _devices(AudioServer.get_output_device_list(), "output_device")))
+			out.append(_choice("audio/input_device", _devices(AudioServer.get_input_device_list(), "input_device")))
 			out.append(_head("set_h_audio_other"))
 			out.append(_toggle("audio/mute_unfocused"))
 		"interface":
@@ -125,6 +128,18 @@ func rows_for(p: String) -> Array:
 			out.append(_head("set_h_bindings"))
 			for r: Dictionary in Settings.REBINDABLE:
 				out.append({"id": "bind:" + str(r.action), "kind": "bind", "action": r.action, "kbm": r.get("kbm", true), "pad": r.get("pad", true)})
+	return out
+
+## The system's devices with "Default" first, and the saved one even while it is unplugged (it shows, and plays on
+## Default until it is back).
+func _devices(list: PackedStringArray, key: String) -> Array:
+	var out: Array = ["Default"]
+	for d in list:
+		if d != "Default" and not d in out:
+			out.append(d)
+	var saved := str(Settings.get_value("audio", key))
+	if not saved in out:
+		out.append(saved)
 	return out
 
 func build_rows() -> void:
@@ -324,6 +339,8 @@ func value_text(r: Dictionary, v: Variant) -> String:
 			return "%d%%" % int(round(float(v) * 100.0))
 		"gameplay/filter":
 			return GameData.text("filter_" + str(v))
+		"audio/output_device", "audio/input_device":
+			return GameData.text("setv_default_device") if str(v) == "Default" else str(v)
 		"gameplay/crowd":
 			return world.crowd.describe()
 	if typeof(v) in [TYPE_INT, TYPE_FLOAT]:

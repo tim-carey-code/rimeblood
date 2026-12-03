@@ -158,5 +158,11 @@
 	"action_show_labels": "Show item labels (hold)",
 	"action_cycle_filter": "Next loot filter",
 	"setd_listening_kbm": "Press the new key or mouse button for %s. A key another action uses moves to that action. Escape cancels.",
-	"setd_listening_pad": "Press the new controller button or trigger for %s. A button another action uses moves to that action. Start cancels."
+	"setd_listening_pad": "Press the new controller button or trigger for %s. A button another action uses moves to that action. Start cancels.",
+	"set_h_devices": "Devices",
+	"set_audio_output_device": "Output device",
+	"setd_audio_output_device": "The speakers or headphones the game plays on. System default follows whatever your system is set to. If the chosen device is unplugged, the game plays on the system default until it is back.",
+	"set_audio_input_device": "Input device",
+	"setd_audio_input_device": "The microphone the game would listen to. Nothing in the game uses a microphone yet; this is here for when something does.",
+	"setv_default_device": "System default"
 }

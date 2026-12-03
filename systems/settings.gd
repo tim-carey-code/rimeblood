@@ -52,6 +52,7 @@ const DEFAULTS := {
 	},
 	"audio": {
 		"master": 100, "music": 80, "sfx": 100, "voice": 100, "ambience": 90, "mute_unfocused": false,
+		"output_device": "Default", "input_device": "Default",
 	},
 	"interface": {
 		"text_size": 1.0, "hud_scale": 1.0, "glyph_set": "xbox", "rarity_letters": true, "damage_numbers": true,
@@ -316,7 +317,19 @@ static func ensure_buses() -> void:
 			AudioServer.set_bus_name(i, b)
 			AudioServer.set_bus_send(i, "Master")
 
+## The sound card to play on and the microphone to record from, by the names the system gives them ("Default" = the
+## system's choice, and it follows the system when that changes). A saved device that is gone falls back to Default.
+func _apply_device(key: String) -> void:
+	var want := str(values.audio[key])
+	if key == "output_device":
+		AudioServer.output_device = want if want in AudioServer.get_output_device_list() else "Default"
+	else:
+		AudioServer.input_device = want if want in AudioServer.get_input_device_list() else "Default"
+
 func _apply_audio(key: String) -> void:
+	if key in ["output_device", "input_device"]:
+		_apply_device(key)
+		return
 	if key == "mute_unfocused":
 		_apply_mute()
 		return
