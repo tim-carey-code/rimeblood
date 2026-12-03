@@ -52,12 +52,7 @@ const TEMPLATES := ["defend", "rescue", "break", "hunt"]
 const BANNER_S := 3.5                 ## the start and end banners stay this long
 const RESULT_S := 6.0                 ## the tracker shows the result this long after the end
 const NEAR_M := 22.0                  ## within this of the start the tracker shows the event's card (how to begin)
-const USE_REACH := 2.6                ## m: a rescue target or a downed ally can be used from this close
-const CHANNEL_STEP := 0.45            ## m the hero may drift before a channel stops
-const CHANNEL_DRAIN := 0.2            ## share of a full thaw lost each second while nobody works it
-const RAISE_TIME := 2.0               ## s: help a downed ally up
-const RAISE_SHARE := 0.5              ## of its life
-const LEAVE_S := 10.0                 ## an ally walking off is gone after this long (or when it arrives)
+## The use reach, channels, helping up and walking off: placeholder numbers in Tuning (event_*).
 
 var world: Overworld
 var state := {}                       ## zone id -> "idle", "running", "done", "failed"
@@ -140,12 +135,23 @@ func start_point(zone_id: String) -> Vector3:
 	var z: Zone = world.zones.get(zone_id)
 	if z == null:
 		return Vector3.INF
+	# Asked several times a frame (the tracker, the hints, the cursor): worked out once per loaded zone.
+	if z.has_meta("event_start"):
+		return z.get_meta("event_start")
 	var s: Variant = z.layout.event.get("start", null)
 	if s is Vector2:
 		var p := Vector3((s as Vector2).x, 0.0, (s as Vector2).y)
-		return world.crowd.ground(NavigationServer3D.map_get_closest_point(world.get_world_3d().navigation_map, p))
+		var q := NavigationServer3D.map_get_closest_point(world.get_world_3d().navigation_map, p)
+		if q == Vector3.ZERO:
+			return world.crowd.ground(p)     # the navmesh not in yet: do not keep this answer
+		var at := world.crowd.ground(q)
+		z.set_meta("event_start", at)
+		return at
 	var m := z.place("Event")
-	return m.global_position if m else Vector3.INF
+	if m == null:
+		return Vector3.INF
+	z.set_meta("event_start", m.global_position)
+	return m.global_position
 
 func start(zone_id: String) -> bool:
 	if not can_start(zone_id):
@@ -450,7 +456,7 @@ func _tick_rescue(delta: float, c: Dictionary, z: Zone) -> void:
 	_tick_channel(delta, thaw)
 	for i in _sealed.size():
 		if _sealed[i] and not (int(_channel.get("i", -1)) == i and str(_channel.get("kind", "")) == "thaw"):
-			_progress[i] = maxf(0.0, _progress[i] - thaw * CHANNEL_DRAIN * delta)
+			_progress[i] = maxf(0.0, _progress[i] - thaw * Tuning.event_channel_drain * delta)
 	# The Rime-Callers' re-seal: a beam from a caller to a freed one (or to ice being thawed) for undo_tell s.
 	if _reseal.is_empty():
 		_undo_t -= delta
@@ -487,7 +493,7 @@ func _tick_channel(delta: float, thaw: float) -> void:
 		return
 	var hero := world.player
 	var i := int(_channel.i)
-	var ok: bool = hero.alive and Overworld._flat_dist(hero.global_position, _channel.from) <= CHANNEL_STEP \
+	var ok: bool = hero.alive and Overworld._flat_dist(hero.global_position, _channel.from) <= Tuning.event_channel_step \
 		and hero.dodges == int(_channel.dodges) and hero.casts == int(_channel.casts)
 	if _channel.kind == "thaw":
 		ok = ok and i < _sealed.size() and _sealed[i]
@@ -502,9 +508,9 @@ func _tick_channel(delta: float, thaw: float) -> void:
 		if _progress[i] >= thaw:
 			_channel = {}
 			_free(i)
-	elif float(_channel.t) >= RAISE_TIME:
+	elif float(_channel.t) >= Tuning.event_raise_time:
 		_channel = {}
-		(_allies[i] as Enemy).raise(RAISE_SHARE)
+		(_allies[i] as Enemy).raise(Tuning.event_raise_share)
 
 ## What the hero is working on now: {i, kind, share (0..1)} or {}.
 func channel() -> Dictionary:
@@ -514,7 +520,7 @@ func channel() -> Dictionary:
 	if _channel.kind == "thaw":
 		share = _progress[int(_channel.i)] / maxf(0.01, float(cfg(running).thaw_time))
 	else:
-		share = float(_channel.t) / RAISE_TIME
+		share = float(_channel.t) / Tuning.event_raise_time
 	return {"i": int(_channel.i), "kind": _channel.kind, "share": clampf(share, 0.0, 1.0)}
 
 func _free(i: int) -> void:
@@ -720,17 +726,31 @@ func _restore_figures(z: Zone) -> void:
 		fig.visible = true
 		_ice(fig, true, false)
 
+## A zone dressed again (it was unloaded and comes back) while its event is done this area reset: show it as it was
+## left. A rescue's freed are gone (or stand free, for "stay"); a break's targets stay down.
+func on_zone_dressed(z: Zone) -> void:
+	if z == null or z.dressing == null or status(z.zone_id) != "done":
+		return
+	match template(z.zone_id):
+		"rescue":
+			var stay := str(cfg(z.zone_id).get("freed", "stay")) == "stay"
+			for fig in z.dressing.event_nodes:
+				_ice(fig, false, false)
+				fig.visible = stay
+		"break":
+			_show_props(z, false)
+
 func _leave_point() -> Vector3:
 	var z: Zone = world.zones.get(running)
 	return z.start_point() if z else _event_point()
 
-## Event allies walking off: gone when they arrive, or after LEAVE_S.
+## Event allies walking off: gone when they arrive, or after Tuning.event_leave_s.
 func _tick_leaving(delta: float) -> void:
 	for k in range(_leaving.size() - 1, -1, -1):
 		var l: Dictionary = _leaving[k]
 		var a: Variant = l.ally
 		l.t = float(l.t) + delta
-		if not is_instance_valid(a) or Overworld._flat_dist((a as Enemy).global_position, (a as Enemy).leave_to) < 1.5 or float(l.t) >= LEAVE_S:
+		if not is_instance_valid(a) or Overworld._flat_dist((a as Enemy).global_position, (a as Enemy).leave_to) < 1.5 or float(l.t) >= Tuning.event_leave_s:
 			if is_instance_valid(a):
 				world.crowd.remove_ally(a)
 			_leaving.remove_at(k)
@@ -780,7 +800,7 @@ func usables(zone_id: String) -> Array:
 	if can_start(zone_id) and start_mode(zone_id) == "use":
 		var p := start_point(zone_id)
 		if p != Vector3.INF:
-			out.append({"kind": "event", "pos": p, "reach": 3.4, "pick_h": 0.8,
+			out.append({"kind": "event", "pos": p, "reach": Tuning.event_start_reach, "pick_h": 0.8,
 				"hint": "{use} " + GameData.text("hint_event_begin") % title(zone_id)})
 	if running != zone_id or template(zone_id) != "rescue":
 		return out
@@ -790,10 +810,10 @@ func usables(zone_id: String) -> Array:
 		if p == Vector3.INF:
 			continue
 		if _sealed[i]:
-			out.append({"kind": "event_use", "i": i, "use": "thaw", "pos": p, "reach": USE_REACH, "pick_h": 1.3,
+			out.append({"kind": "event_use", "i": i, "use": "thaw", "pos": p, "reach": Tuning.event_use_reach, "pick_h": 1.3,
 				"hint": "{use} " + GameData.text(str(c.get("thaw_hint", "hint_event_thaw")))})
 		elif _allies[i] is Enemy and is_instance_valid(_allies[i]) and (_allies[i] as Enemy).downed:
-			out.append({"kind": "event_use", "i": i, "use": "raise", "pos": p, "reach": USE_REACH, "pick_h": 0.6,
+			out.append({"kind": "event_use", "i": i, "use": "raise", "pos": p, "reach": Tuning.event_use_reach, "pick_h": 0.6,
 				"hint": "{use} " + GameData.text("hint_event_raise")})
 	return out
 
@@ -807,6 +827,8 @@ func use_target(what: Dictionary) -> bool:
 	var kind := "thaw" if str(what.get("use", "thaw")) == "thaw" else "raise"
 	if kind == "thaw" and not _sealed[i]:
 		return false
+	if int(_channel.get("i", -1)) == i and str(_channel.get("kind", "")) == kind:
+		return true                       # already at it: a second press keeps the channel going
 	var hero := world.player
 	hero.path = PackedVector3Array()
 	var to := target_pos(i) - hero.global_position
@@ -1058,6 +1080,8 @@ func _end(success: bool) -> void:
 	if world.hud:
 		world.hud.show_message((GameData.text("event_done") % title(zid)) if success else (GameData.text("event_failed") % title(zid)), 3.0)
 	_cleanup(success)
+	if not success:
+		_clear_bodies(zid)
 	_stop()
 	finished.emit(id, success)
 
@@ -1083,6 +1107,7 @@ func _cleanup(success: bool) -> void:
 			for a in allies():
 				if success:
 					a.downed = false
+					a.health = a.max_health       # walking off: never downed again on the way
 					a.leave_to = _leave_point()
 					a.foe = null
 					if a.anim_player.has_animation(&"emote-yes"):
@@ -1097,6 +1122,13 @@ func _cleanup(success: bool) -> void:
 				if is_instance_valid(_leader) and _leader.alive:
 					world.crowd.remove_enemy(_leader)
 				_leader = null
+
+## A failed run's own bodies (callers, escort, waves, a leader's minions) leave with it, so a retry starts clean and
+## their deaths never count toward the next run's bonus.
+func _clear_bodies(zid: String) -> void:
+	for e in world.crowd.enemies.duplicate():
+		if is_instance_valid(e) and e.alive and str(e.get_meta("event", "")) == zid:
+			world.crowd.remove_enemy(e)
 
 func _stop() -> void:
 	if _light and is_instance_valid(_light):

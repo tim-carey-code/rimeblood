@@ -155,19 +155,15 @@ func _first_run(w: Overworld) -> void:
 	w.use(u)
 	for i in 160:
 		await frames(1)
+		if i == 60:
+			w.use(u)                      # a second press keeps the channel going (it does not start it again)
 		if not cut.downed:
 			break
-	check(not cut.downed and absf(cut.health - cut.max_health * ZoneEvents.RAISE_SHARE) < 1.0, "a 2 s channel helps it up with half its life")
+	check(not cut.downed and absf(cut.health - cut.max_health * Tuning.event_raise_share) < 1.0, "a 2 s channel helps it up with half its life (a second press does not restart it)")
 	# Free the other two (the second push comes at two), then all three down: the event fails.
 	for k in [0, 2]:
 		var f: Node3D = figs[k]
-		w.put_hero(f.global_position + Vector3(1.4, 0, 0))
-		await frames(2)
-		w.use(w.nearest_use(w.player))
-		for i in 220:
-			await frames(1)
-			if not w.events.sealed(k):
-				break
+		await _thaw(w, f, k)
 		if k == 0:
 			await frames(2)
 			check(_event_hostiles(w).filter(func(e: Enemy) -> bool: return e.def.id == &"hollowed").size() >= 4, "two free: the second push of Leeched comes")
@@ -190,11 +186,13 @@ func _first_run(w: Overworld) -> void:
 
 func _second_run(w: Overworld) -> void:
 	var z := w.current
-	var figs := z.dressing.event_nodes
+	var figs: Array[Node3D] = z.dressing.event_nodes
 	w.put_hero(w.events.start_point(ZID))
 	await frames(2)
 	var starts := w.events.usables(ZID).filter(func(u: Dictionary) -> bool: return u.kind == "event")
 	check(starts.size() == 1, "after a fail the start stone is a thing to use again")
+	if starts.is_empty():
+		return
 	w.use(starts[0])
 	await frames(2)
 	check(w.events.running == ZID and w.events.bonus_state(ZID) == "open", "it starts again, the bonus open")
@@ -202,13 +200,7 @@ func _second_run(w: Overworld) -> void:
 	var callers := _event_hostiles(w).filter(func(e: Enemy) -> bool: return e.def.id == &"rime_caller")
 	_clear(w, callers)
 	var f0: Node3D = figs[0]
-	w.put_hero(f0.global_position + Vector3(1.4, 0, 0))
-	await frames(2)
-	w.use(w.nearest_use(w.player))
-	for i in 220:
-		await frames(1)
-		if not w.events.sealed(0):
-			break
+	await _thaw(w, f0, 0)
 	check(w.events.freed_count() == 1, "the first cutter is thawed")
 	w.events._undo_t = 0.0
 	await frames(2)
@@ -226,13 +218,7 @@ func _second_run(w: Overworld) -> void:
 	_clear(w)
 	for k in [1, 2]:
 		var f: Node3D = figs[k]
-		w.put_hero(f.global_position + Vector3(1.4, 0, 0))
-		await frames(2)
-		w.use(w.nearest_use(w.player))
-		for i in 220:
-			await frames(1)
-			if not w.events.sealed(k):
-				break
+		await _thaw(w, f, k)
 		_clear(w, [w.events.leader()] if w.events.leader() else [])
 	await frames(2)
 	var lead := w.events.leader()
@@ -252,14 +238,40 @@ func _second_run(w: Overworld) -> void:
 		"it dies: the event is done with the bonus, a chest of 3 + 2 picks at the start stone (%s)" % str(w.events.last))
 	check(str(w.events.banner.get("kind", "")) == "bonus" and str(w.event_tracker.shown.get("state", "")) == "done", "a bonus banner; the tracker shows it done")
 	check(w.events.leaving_count() == 3 and w.crowd.thrall_count() == 0, "the three cutters cheer and walk off")
-	for i in int((ZoneEvents.LEAVE_S + 1.0) * 60):
+	for i in int((Tuning.event_leave_s + 1.0) * 60):
 		await frames(1)
 		if w.events.leaving_count() == 0:
 			break
 	check(w.events.leaving_count() == 0 and w.crowd.allies.filter(func(a: Enemy) -> bool: return a.guest != "").is_empty(), "then they are gone")
 	check(w.events.usables(ZID).is_empty(), "a done event offers nothing more to use")
+	# Down the stair and back before opening the chest: the chest is still there, and the cutters are not back in the ice.
+	await w.use_stair(w.current.place("Stair Down"))
+	await w.use_stair(w.current.place("Stair Up"))
+	z = w.current
+	figs = z.dressing.event_nodes
+	var back := z.place("Cache_event_the_sealed_cutters")
+	var gone := true
+	for f in figs:
+		gone = gone and not f.visible
+	check(z.zone_id == ZID and back != null and int(back.get_meta("picks", 0)) == 5 and bool(back.get_meta("bonus", false)) and gone,
+		"down the stair and back: the unopened bonus chest still waits, and the cutters stay gone from the ice")
+	check(w.events.usables(ZID).is_empty() and w.events.status(ZID) == "done", "and the event stays done")
+	w.open_cache(back)
+	check(not w.memory[ZID].has("event_chest"), "opened, the chest is spent")
 
-# --- Helpers --------------------------------------------------------------------------------------------
+# --- Helpers -----------------------------------------------------------------------------------------
+
+## Thaws target k (figure f): stands beside it and uses it, again if a shove from the fight stopped the channel.
+func _thaw(w: Overworld, f: Node3D, k: int) -> void:
+	w.put_hero(f.global_position + Vector3(1.4, 0, 0))
+	await frames(2)
+	for i in 400:
+		if not w.events.sealed(k) or w.events.running == "":
+			return
+		if w.events.channel().is_empty():
+			w.put_hero(f.global_position + Vector3(1.4, 0, 0))
+			w.use(w.nearest_use(w.player))
+		await frames(1)
 
 func _event_hostiles(w: Overworld) -> Array:
 	return w.crowd.enemies.filter(func(e: Enemy) -> bool: return e.alive and str(e.get_meta("event", "")) == ZID)

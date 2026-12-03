@@ -305,3 +305,14 @@ var bark_radius := 16.0            ## m: a speaker this near the hero
 var bark_show_s := 2.0             ## s a bark stays over the speaker's head
 var bark_family_cd := 12.0         ## s between barks per family
 var bark_chance := 0.25            ## placeholder: chance per half-second look that someone near speaks (once the cooldown allows)
+
+# --- World events (owner-approved plan 2026-12-03, docs/planning/WORLD_EVENTS_PLAN.md; scripts/world/zone_events.gd). ---
+var event_use_reach := 2.6         ## placeholder: m from a sealed target or a downed ally to use it
+var event_start_reach := 3.4       ## placeholder: m from the start stone to use it
+var event_channel_step := 0.45     ## placeholder: m the hero may drift before a channel stops
+var event_channel_drain := 0.2     ## placeholder: share of a full thaw lost each second while nobody works it
+var event_raise_time := 2.0        ## placeholder: s to help a downed event ally up
+var event_raise_share := 0.5       ## placeholder: share of its life a helped-up ally gets back
+var event_leave_s := 10.0          ## placeholder: s before an event ally walking off is gone (if it has not arrived)
+var event_ally_sight := 10.0       ## placeholder: m an event ally looks for a foe round itself
+var event_pick_px := 56.0          ## placeholder: px at 1080p from a thing to use's middle that a click still picks it

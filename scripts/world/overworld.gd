@@ -307,6 +307,12 @@ func _after_dressed(z: Zone) -> void:
 		z.dressing.set_waypoint_lit(player != null and player.state.waypoints.has(z.zone_id))
 		if z.is_stronghold():
 			z.dressing.set_fire_lit(mill_relit())
+	# World events: a done event's place as it was left (the freed gone, broken targets down), and its unopened chest.
+	if events:
+		events.on_zone_dressed(z)
+	var ec: Dictionary = memory.get(z.zone_id, {}).get("event_chest", {})
+	if not ec.is_empty() and z.place("Cache_event_" + str(ec.id)) == null:
+		_event_chest_at(z, ec.pos, str(ec.id), str(ec.tc), int(ec.picks), int(ec.level), bool(ec.bonus))
 	zone_loaded.emit(z.zone_id)
 
 func _free_zone(id: String) -> void:
@@ -1023,6 +1029,7 @@ func open_cache(m: Marker3D) -> void:
 	scatter(drops, m.global_position + Vector3(0, 0, 1.2))
 	if m.get_meta("event_chest", false):
 		m.queue_free()                       # an event's chest is spent once opened; the event gives a new one
+		mem.erase("event_chest")
 	if hud:
 		hud.show_message(GameData.text("msg_cache"))
 
@@ -1032,6 +1039,11 @@ func open_cache(m: Marker3D) -> void:
 ## tier shows before it is opened; both have a lid.
 func place_event_chest(z: Zone, at: Vector3, event_id: String, tc: String, picks: int, level: int, bonus := false) -> Marker3D:
 	var p := crowd.ground(NavigationServer3D.map_get_closest_point(get_world_3d().navigation_map, at + Vector3(0, 0, 2.0)))
+	return _event_chest_at(z, p, event_id, tc, picks, level, bonus)
+
+## The event chest's node at `p`. The zone's memory keeps it until it is opened (or the area resets), so leaving the
+## zone before opening it never loses it: _after_dressed puts it back.
+func _event_chest_at(z: Zone, p: Vector3, event_id: String, tc: String, picks: int, level: int, bonus: bool) -> Marker3D:
 	var cid := "event_" + event_id
 	var old := z.place("Cache_" + cid)
 	if old:
@@ -1091,6 +1103,8 @@ func place_event_chest(z: Zone, at: Vector3, event_id: String, tc: String, picks
 		glow.position = Vector3(0, 1.2, 0)
 		m.add_child(glow)
 	m.set_meta("bonus", bonus)
+	if memory.has(z.zone_id):
+		memory[z.zone_id]["event_chest"] = {"pos": p, "id": event_id, "tc": tc, "picks": picks, "level": level, "bonus": bonus}
 	return m
 
 ## The cellar's chest: once per area reset, the "cellar" treasure class at the cellar's monster level.
@@ -1233,8 +1247,9 @@ func _places() -> Array:
 		elif m.name == "Exit":
 			kind = "cellar_exit"
 			reach = 3.0
-		elif m.name == "Event":
-			continue                      # World events: the start stone comes from ZoneEvents.usables() below
+		elif m.name == "Event" or kind == "windlass":
+			continue                      # World events: the start stone comes from ZoneEvents.usables() below; the
+			                              # Lowering's windlass is only a spot (quest 8), not a thing to use
 		elif kind == "fire":
 			reach = FIRE_REACH
 		elif kind == "chest" and player.state.chest_opened:
@@ -1304,8 +1319,7 @@ func click_target(screen_pos: Vector2, ground_point: Vector3) -> Dictionary:
 ## World events (2026-12-03, Tim's playtest: "clicking the ice was buggy"): a thing to use that stands up off the ground
 ## (a sealed cutter, a downed ally, the start stone; places with `pick_h`) is picked by where it shows on screen, not by
 ## the ground under the cursor: the ray from the camera over a tall block of ice lands on the ground behind it. The one
-## whose middle (pick_h up) is nearest the cursor, within PICK_PX (scaled with the window), wins.
-const PICK_PX := 56.0
+## whose middle (pick_h up) is nearest the cursor, within Tuning.event_pick_px (scaled with the window), wins.
 
 func pick_on_screen(screen_pos: Vector2) -> Dictionary:
 	if rig == null or rig.camera == null:
@@ -1313,7 +1327,7 @@ func pick_on_screen(screen_pos: Vector2) -> Dictionary:
 	var cam := rig.camera
 	var scale_f := get_viewport().get_visible_rect().size.y / 1080.0
 	var best := {}
-	var best_d := PICK_PX * maxf(0.5, scale_f)
+	var best_d := Tuning.event_pick_px * maxf(0.5, scale_f)
 	for pl: Dictionary in _places():
 		if not pl.has("pick_h"):
 			continue

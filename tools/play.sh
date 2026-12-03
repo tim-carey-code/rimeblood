@@ -98,6 +98,8 @@ case "${1:-}" in
 		set -- -- "${extra[@]}" ;;
 	ice_mine) scene=(res://scenes/main/world.tscn); shift
 		extra=(ice_mine save=off)
+		if [ "${1:-}" = "--" ]; then shift; extra+=("$@"); fi
+		set -- -- "${extra[@]}" ;;
 	falls_road) scene=(res://scenes/main/world.tscn); shift
 		extra=(falls_road save=off)
 		if [ "${1:-}" = "--" ]; then shift; extra+=("$@"); fi

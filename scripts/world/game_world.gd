@@ -431,10 +431,11 @@ func update_cursor() -> void:
 		var sp := get_viewport().get_mouse_position()
 		var p := player.screen_to_ground(sp)
 		if p != Vector3.INF:
-			if player.enemy_near_point(p, 1.2):
-				shape = Input.CURSOR_CROSS
-			elif not hover_target(sp, p).is_empty():
+			# The click's own order (Player._on_left_click): a thing to use first, then an enemy, then walking.
+			if not hover_target(sp, p).is_empty():
 				shape = Input.CURSOR_POINTING_HAND
+			elif player.enemy_near_point(p, 1.2):
+				shape = Input.CURSOR_CROSS
 	if shape != cursor_shape:
 		cursor_shape = shape
 		Input.set_default_cursor_shape(shape)

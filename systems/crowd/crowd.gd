@@ -389,7 +389,7 @@ func pick_foe_for_hostile(e: Enemy) -> Node3D:
 	var best: Node3D = player
 	var best_d := p.distance_squared_to(player.global_position) * 0.6
 	for a in allies:
-		if a.state == Enemy.State.RISING or a.downed or a.guest == "flee":
+		if a.state == Enemy.State.RISING or a.downed or a.guest == "flee" or (a.guest != "" and a.leave_to != Vector3.INF):
 			continue
 		var d := p.distance_squared_to(a.global_position)
 		if d < 25.0 and d < best_d:
@@ -430,7 +430,7 @@ func pick_foe_for_ally(a: Enemy) -> Node3D:
 ## circle (plus 4 m); else what the Thralls would pick, if that is inside the circle too; else none.
 func pick_foe_for_guest(a: Enemy) -> Node3D:
 	var best: Enemy = null
-	var best_d := 100.0
+	var best_d := Tuning.event_ally_sight * Tuning.event_ally_sight
 	var lim2 := (a.guard_r + 4.0) * (a.guard_r + 4.0)
 	for e in enemies:
 		if not e.alive or e.def.inert:

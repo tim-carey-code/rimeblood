@@ -268,11 +268,13 @@ func _frozen(w: Overworld) -> void:
 		var v: Node3D = z.dressing.event_nodes[k]
 		w.put_hero(v.global_position + Vector3(1.2, 0, 0))
 		await frames(2)
-		w.use(w.nearest_use(w.player))
-		for i in 160:
-			await frames(1)
-			if w.events.running == "" or w.events.freed_count() > k:
+		for i in 400:
+			if w.events.running == "" or not w.events.sealed(k):
 				break
+			if w.events.channel().is_empty():      # a shove from the fight can stop the channel: use it again
+				w.put_hero(v.global_position + Vector3(1.2, 0, 0))
+				w.use(w.nearest_use(w.player))
+			await frames(1)
 	check(w.events.status("blackpine") == "done" and z.place("Cache_event_free_the_frozen") != null and not w.events.last.get("bonus", true),
-		"with all three free, the event is done: a chest (no bonus: one was re-sealed) (%s, freed %d, %s)" % [w.events.status("blackpine"), w.events.freed_count(), str(w.events.last)])
+		"with all three free, the event is done: a chest (no bonus: one was re-sealed) (%s, freed %d)" % [w.events.status("blackpine"), w.events.freed_count()])
 	w.player.god = false
