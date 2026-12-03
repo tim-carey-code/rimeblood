@@ -33,6 +33,17 @@ const SHOTS := [
 	["mill_hearth_lit", "frostgate_mill", Vector2(-95.0, -1080.0), "", "lit"],
 	["mill_braziers_lit", "frostgate_mill", Vector2(-84.0, -1072.0), "", "lit"],
 	["mill_hearth_close", "frostgate_mill", Vector2(-95.0, -1080.0), "close", "lit"],
+	# Prop plan batch 1 (2026-12-03, the owner's TRELLIS stones and rocks; `shots=b1_*`). A name in place of the spot is
+	# found in the zone's layout (_spot).
+	["b1_drift_waypoint", "drift_road", Vector2(12.0, -226.0), ""],
+	["b1_drift_waypoint_close", "drift_road", Vector2(12.0, -226.0), "close"],
+	["b1_saltwick_waypoint", "saltwick", Vector2(20.0, 1.0), ""],
+	["b1_drift_road_rocks", "drift_road", "rocks", ""],
+	["b1_drift_road_boulder", "drift_road", "boulder", ""],
+	["b1_saltwick_cliff_lip", "saltwick", "lip", "wide"],
+	["b1_drift_island", "drift_road", "island", "wide"],
+	["b1_drift_cairn", "drift_road", Vector2(-43.0, -315.0), ""],
+	["b1_drift_cairn_close", "drift_road", Vector2(-43.0, -315.0), "close"],
 ]
 
 var out_dir := ""
@@ -82,7 +93,7 @@ func _ready() -> void:
 			_: Tuning.camera_distance = 16.0
 		w.rig.apply_tuning()
 		var map := w.get_world_3d().navigation_map
-		var at: Vector2 = s[2]
+		var at: Vector2 = s[2] if s[2] is Vector2 else _spot(str(s[2]))
 		var up := w.rig.ground_forward()
 		var back := 2.5 if s[3] == "close" else 4.5
 		var stand := Vector3(at.x, 0, at.y) - up * back
@@ -96,6 +107,39 @@ func _ready() -> void:
 			_probe(w.player.global_position)
 		await _shot(str(s[0]))
 	get_tree().quit()
+
+## A batch-1 subject found in the current zone's layout: "rocks" the shoulder rocks thickest within 30 m of the waypoint,
+## "boulder" the first road rock obstacle, "lip" the middle of Saltwick's cliff lip, "island" the first island's centre.
+func _spot(what: String) -> Vector2:
+	var zl := w.current.layout
+	match what:
+		"rocks":
+			var best := Vector2.ZERO
+			var most := -1
+			var all := zl.rocks()
+			for r: Array in all:
+				var p := Vector2(r[0], r[1])
+				if p.distance_to(zl.waypoint) > 60.0:
+					continue
+				var n := all.filter(func(q: Array) -> bool: return p.distance_to(Vector2(q[0], q[1])) < 8.0).size()
+				if n > most:
+					most = n
+					best = p
+			return best
+		"boulder":
+			for o: Dictionary in zl.obstacles:
+				if str(o.model).to_lower().replace("_", "").ends_with("rocklargea"):
+					return o.at
+		"lip":
+			var c := (zl.get_script() as Script).get_script_constant_map()
+			var i := (int(c.EDGE_FROM) + int(c.EDGE_TO)) / 2
+			return ((c.SHELF[i] as Vector2) + (c.SHELF[i + 1] as Vector2)) * 0.5
+		"island":
+			var box := Rect2((zl.islands[0] as PackedVector2Array)[0], Vector2.ZERO)
+			for v: Vector2 in zl.islands[0]:
+				box = box.expand(v)
+			return box.get_center()
+	return Vector2.ZERO
 
 func _settle(frames: int) -> void:
 	for i in frames:

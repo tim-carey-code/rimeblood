@@ -62,6 +62,15 @@ The licensing rules (CC0, CREDITS rows, the AI log) are in `AGENTS.md`; this is 
   K1 palette-slot glbs, textured by default (the graded base colour embedded; Godot extracts `<id>_albedo.png`), and
   their own `manifest.json`. The world sets them down through `scripts/world/ai_props.gd` (a layout's `ai_props`; the
   builder makes each one's collider from its manifest row, the dressing draws its glb): see the `world-and-bosses` skill.
+- The owner's TRELLIS props (prop plan batch 1, 2026-12-03: three standing stones, five rocks, the cliff block, the
+  event cairn): TRELLIS image-to-3D (MIT licence) run locally from his ChatGPT images
+  (`~/.local/share/rimeblood-agents/trellis/trellis.sh IMAGE OUT_DIR`, about 80 s, 16 GB RAM cap), cleaned by the same
+  `build_ai_props.py` (`"tool": "trellis"`, sources in `RIMEBLOOD_DOWNLOADS/trellis/batch1/<id>/`, `"drop_loose"` drops
+  stray fragments). Rocks and the cliff block share one 1024 x 512 atlas (`ai_props.json` "atlases"), the standing
+  stones another, so a merged cell of them draws one surface per slot. The dressing names them `ai/<id>` wherever a
+  Kenney model went (`SquareDressing.kit`, `AI_KIT` maps each to the Kenney model it replaces, the fallback if its glb is
+  missing); each is sized to that Kenney model at scale 1. The waypoint ring is `AIProps.WARD_RING` (the builder takes
+  the ring's colliders from the manifest).
 - Meshy creatures (C0, `docs/C0_RESULTS.md`): the owner's rigged and animated Meshy .glb, cleaned by
   `tools/art/build_creature.py` (data: `tools/art/creatures.json`) into `assets/art/creatures/` with Meshy's own rig
   and clips; review frames with `tools/art/render_creature.py`. Budget: a trash monster 6,000 triangles and a 1024 px

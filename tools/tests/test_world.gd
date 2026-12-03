@@ -72,6 +72,12 @@ func _reach(w: Overworld, z: Zone) -> void:
 			target += Vector3(0, 0, 2.2)
 		elif m.name == "Waypoint":   # its carved stone and ring stones are solid: the gap where you touch it
 			target = waypoint_spot(target)
+		elif m.name == "Event" and z.find_child("EventCairn", true, false):
+			# The cairn is solid (prop plan batch 1): the nearest walkable spot, well inside the event's 3.4 m reach.
+			var q := NavigationServer3D.map_get_closest_point(w.get_world_3d().navigation_map, target)
+			if Vector2(q.x - target.x, q.z - target.z).length() > 2.0:
+				bad.append("Event (nearest ground %.1f m)" % Vector2(q.x - target.x, q.z - target.z).length())
+			target = q
 		if not reachable(w, from, target):
 			bad.append(m.name)
 	for e in z.edge_markers():

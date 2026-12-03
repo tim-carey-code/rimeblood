@@ -8,6 +8,12 @@ extends RefCounted
 const DIR := "res://assets/art/props/ai/"
 const MANIFEST := DIR + "manifest.json"
 
+## The waypoint's ring of five standing stones (prop plan batch 1, 2026-12-03: the owner's three TRELLIS stones, varied
+## round the ring), from +x round towards +z; each faces out, its carving towards whoever comes to the waypoint. One home
+## for the dressing (the stones) and the builder (their colliders, from the manifest).
+const WARD_RING := ["standing_stone_a", "standing_stone_c", "standing_stone_b", "standing_stone_a", "standing_stone_c"]
+const WARD_RING_R := 1.9              ## m from the ward stone's centre (the waypoint is touched from outside the ring)
+
 static var _rows: Dictionary = {}
 static var _scenes: Dictionary = {}
 
@@ -19,19 +25,40 @@ static func row(id: String) -> Dictionary:
 			_rows = parsed
 	return _rows.get(id, {})
 
-## The prop's glb, set up as it stands in the world: its base centre at `at` (y 0), turned `rot` radians about y.
-## Its meshes cast shadows like the kit's props. Null if the glb is missing.
-static func instance(id: String, at: Vector2, rot: float, scale_f := 1.0) -> Node3D:
-	var path := DIR + id + ".glb"
+## The prop's glb (loaded once and kept for the game's life: a zone's dressing step must not pay for loading it and its
+## texture again each time a zone loads), or null if it is missing.
+static func scene(id: String) -> PackedScene:
 	if not _scenes.has(id):
+		var path := DIR + id + ".glb"
 		if not ResourceLoader.exists(path):
 			return null
 		_scenes[id] = load(path)
-	var n: Node3D = (_scenes[id] as PackedScene).instantiate()
+	return _scenes[id]
+
+## Loads every prop in the manifest up front (Overworld at start, with the layouts), so no zone's dressing step does.
+static func warm() -> void:
+	if _rows.is_empty():
+		row("")
+	for id: String in _rows:
+		scene(id)
+
+## The prop's glb, set up as it stands in the world: its base centre at `at` (y 0), turned `rot` radians about y.
+## Its meshes cast shadows like the kit's props. Null if the glb is missing.
+static func instance(id: String, at: Vector2, rot: float, scale_f := 1.0) -> Node3D:
+	var ps := scene(id)
+	if ps == null:
+		return null
+	var n: Node3D = ps.instantiate()
+	n.set_meta("ai_id", id)
 	n.position = Vector3(at.x, 0.0, at.y)
 	n.rotation.y = rot
 	n.scale = Vector3.ONE * scale_f
 	return n
+
+## Ring stone k: {id, at (from the waypoint), rot}.
+static func ward_ring(k: int) -> Dictionary:
+	var a := TAU * k / WARD_RING.size()
+	return {"id": WARD_RING[k], "at": Vector2(cos(a), sin(a)) * WARD_RING_R, "rot": atan2(cos(a), sin(a))}
 
 ## The collider as the builder makes it: {shape: "box", centre: Vector3 (world), size: Vector3, rot} or
 ## {shape: "cylinder", centre, radius, height}. {} when the prop has no manifest row.

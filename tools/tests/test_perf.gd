@@ -84,13 +84,13 @@ func _check_dressing(w: Overworld, id: String) -> void:
 func _check_cpu_mesh(w: Overworld) -> void:
 	var d := (w.zones["blackpine"] as Zone).dressing
 	var kit_meshes := 0
-	for m: String in ZoneDressing.PINE_MODELS + ZoneDressing.ROCK_MODELS + ["nature/cliff_block_rock"]:
+	for m: String in ZoneDressing.PINE_MODELS + ZoneDressing.ROCK_MODELS + ["ai/cliff_block"]:
 		kit_meshes += d.kit(m).size()
 	check(d._cpu.size() > 0 and d._cpu.size() <= kit_meshes + 16,
 			"blackpine: merged from %d CPU copies of kit meshes (one per mesh, not one per pine; %d pines)" % [d._cpu.size(), d.trees_placed])
 	var differ := 0
 	var n := 0
-	for model: String in ["nature/tree_pineTallA", "nature/rock_largeA", "nature/cliff_block_rock"]:
+	for model: String in ["nature/tree_pineTallA", "ai/rock_large_a", "ai/cliff_block"]:
 		for part: Array in d.kit(model):
 			var mesh: Mesh = part[0]
 			for si in mesh.get_surface_count():

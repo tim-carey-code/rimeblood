@@ -7,7 +7,10 @@ extends "res://tools/tests/test_base_m4a.gd"
 ## tools/art/build_ai_props.py) loads, stays inside its triangle budget, matches its manifest and has its AI_ASSETS row;
 ## M4e town dressing: every one of them is set down somewhere (the layouts' ai_props, the great hearth at the mill's fire,
 ## the ward stone at each waypoint), each placed one has its collider in its zone scene, and Saltwick draws its props in
-## their textured look with the stash chest on the stash's spot, which the hero still reaches.
+## their textured look with the stash chest on the stash's spot, which the hero still reaches. Prop plan batch 1
+## (2026-12-03): the owner's 10 TRELLIS stones and rocks are in the same manifest (each in its own budget; the rocks and
+## the cliff block share one atlas, the standing stones another), and the dressing draws them in place of the Kenney
+## ones: the waypoint ring's standing stones, the rocks (one surface per slot in a merged cell), the cliff block, the cairn.
 ## Run:
 ##   godot --headless --audio-driver Dummy --fixed-fps 60 --path . res://tools/tests/test_ai_assets.tscn
 
@@ -64,9 +67,11 @@ func _meshy_props() -> void:
 	var man: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/art/props/ai/manifest.json"))
 	var log_text := FileAccess.get_file_as_string("res://assets/AI_ASSETS.md")
 	var credits := FileAccess.get_file_as_string("res://assets/CREDITS.md")
-	check(man != null and man.size() == 8, "the 8 Meshy props are in their manifest")
+	check(man != null and man.size() == 18, "the 8 Meshy and 10 TRELLIS props are in their manifest")
 	for id: String in man:
 		var e: Dictionary = man[id]
+		var tool := str(e.get("tool", "meshy"))
+		var px := int(e.texture.px) if not e.texture.has("atlas") else int(e.texture.atlas_px[0])
 		var scene: PackedScene = load("res://assets/art/props/ai/%s.glb" % id)
 		var tex: Texture2D = load("res://assets/art/props/ai/%s" % str(e.texture.file))
 		var tris := 0
@@ -80,18 +85,19 @@ func _meshy_props() -> void:
 					tris += idx.size() / 3 if idx.size() > 0 else (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3
 				top = maxf(top, mi.get_aabb().end.y)
 			n.free()
-		var budget := 15000 if e.kind == "landmark" else 5000
-		check(scene != null and tris == int(e.tris) and tris < budget and absf(top - float(e.size_m[1])) < 0.02,
-			"Meshy prop %s loads: %d triangles (manifest %d, %s budget %d), %.2f m tall" % [id, tris, int(e.tris), e.kind, budget, top])
+		var budget := int(e.budget)
+		check(scene != null and tris == int(e.tris) and tris <= budget and absf(top - float(e.size_m[1])) < 0.02,
+			"%s prop %s loads: %d triangles (manifest %d, budget %d), %.2f m tall" % [tool.capitalize(), id, tris, int(e.tris), budget, top])
 		var textured := scene != null
 		if scene:
 			var n2 := scene.instantiate()
 			for mi: MeshInstance3D in n2.find_children("*", "MeshInstance3D", true, false):
 				for k in mi.mesh.get_surface_count():
 					var sm := mi.mesh.surface_get_material(k) as BaseMaterial3D
-					textured = textured and sm != null and sm.albedo_texture != null and sm.albedo_texture.get_width() == int(e.texture.px)
+					textured = textured and sm != null and sm.albedo_texture != null and sm.albedo_texture.get_width() == px
 			n2.free()
-		check(textured and tex != null and tex.get_width() <= 1024, "it is textured by default: every slot carries its graded texture (%d px)" % int(e.texture.px))
+		check(textured and tex != null and tex.get_width() <= 1024, "it is textured by default: every slot carries its graded texture (%d px%s)" % [
+			px, (", atlas " + str(e.texture.atlas)) if e.texture.has("atlas") else ""])
 		# Owner playtest 2026-12-03: in the world each one wears the kit's night shader over its own texture (plain lit
 		# materials went black at night), lifted by its slot's gain and shared between instances.
 		var night_ok := scene != null
@@ -199,6 +205,34 @@ func _banner(w: Overworld) -> void:
 
 const AI_PROPS := preload("res://scripts/world/ai_props.gd")
 
+## Prop plan batch 1: the dressing draws the TRELLIS stones and rocks from their glbs (no Kenney stand-in), shared per atlas.
+func _batch1(d: ZoneDressing, used: Dictionary) -> void:
+	var ring: Array = d.waypoint_fire.get_children().filter(func(n: Node) -> bool: return str(n.name).begins_with("Ring"))
+	var kinds := {}
+	for n: Node in ring:
+		kinds[str(n.name).get_slice("standing_stone_", 1).left(1)] = true
+	check(ring.size() == 5 and kinds.size() == 3, "Saltwick's waypoint ring is five of the owner's three standing stones (%d: %s)" % [ring.size(), ", ".join(kinds.keys())])
+	var from_glb := true
+	var mats := {}
+	for id: String in ["standing_stone_a", "standing_stone_b", "standing_stone_c", "rock_large_a", "rock_large_b", "rock_tall_a",
+			"rock_tall_b", "rock_tall_c", "cliff_block", "event_cairn"]:
+		from_glb = from_glb and ZoneDressing.has_ai(id)
+		for part: Array in d.kit("ai/" + id):
+			var mesh: Mesh = part[0]
+			for k in mesh.get_surface_count():
+				var m := mesh.surface_get_material(k) as ShaderMaterial
+				from_glb = from_glb and m != null and bool(m.get_shader_parameter("use_texture"))
+				if id.begins_with("rock") or id == "cliff_block":
+					mats[m] = true
+		used[id] = true
+	check(from_glb, "the 10 TRELLIS props draw from their glbs in the night look (not the Kenney stand-ins)")
+	check(mats.size() <= 2, "the rocks and the cliff block share their atlas: %d materials for all six (one per slot)" % mats.size())
+	var lip := d.get_node_or_null("CliffLip")
+	check(lip != null and lip.get_children().any(func(n: Node) -> bool: return str(n.name).begins_with("rock_")),
+		"Saltwick's cliff lip is the owner's rocks")
+	var cairn := load("res://scripts/world/zones/drift_road_layout.gd").new() as ZoneLayout
+	check(str(cairn.event.get("id", "")) == "keep_the_cairn_lit" and ZoneDressing.has_ai("event_cairn"), "Drift Road's Keep the Cairn Lit has the owner's cairn")
+
 func _placed(w: Overworld) -> void:
 	var man: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/art/props/ai/manifest.json"))
 	var used := {"great_hearth": true, "ward_stone": true}     # the mill's great fire and every waypoint (zone_dressing.gd)
@@ -215,8 +249,9 @@ func _placed(w: Overworld) -> void:
 				print("Meshy prop %s in %s: manifest %s, collider node %s" % [ap.id, zid, man.has(ap.id), body != null])
 		scene.free()
 	check(cols_ok, "every Meshy prop a layout sets down has its manifest row and its collider in the zone scene")
-	check(man.keys().all(func(id: String) -> bool: return used.has(id)), "all 8 Meshy props stand somewhere in the world (%s)" % ", ".join(used.keys()))
 	var d: ZoneDressing = w.current.dressing
+	_batch1(d, used)
+	check(man.keys().all(func(id: String) -> bool: return used.has(id)), "all 18 AI props stand somewhere in the world (%s)" % ", ".join(used.keys()))
 	var chest: Node3D = null
 	var textured := d.ai_nodes.size() == w.current.layout.ai_props.size()
 	for n in d.ai_nodes:
