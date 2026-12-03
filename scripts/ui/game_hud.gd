@@ -37,12 +37,24 @@ var _overlay_t := 0.0
 func bind(w: GameWorld) -> void:
 	world = w
 
+var root: Control
+var ui_scale := 1.0      ## Options > Interface > HUD size (Settings "interface/hud_scale")
+
 func _ready() -> void:
 	layer = 5
-	var root := Control.new()
+	root = Control.new()
+	root.name = "Root"
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
+	get_viewport().size_changed.connect(_fit_scale)
+	var settings := get_node_or_null("/root/Settings")
+	if settings:
+		settings.changed.connect(func(section: String, key: String) -> void:
+			if section == "interface" and key == "hud_scale":
+				set_ui_scale(float(settings.get_value("interface", "hud_scale"))))
+		ui_scale = float(settings.get_value("interface", "hud_scale"))
+	_fit_scale.call_deferred()
 	# Life (bottom left) and Warmth (bottom right).
 	life_bar = _bar(root, RED, Vector2(24, -84), Vector2(360, 30), Control.PRESET_BOTTOM_LEFT)
 	life_text = _label(life_bar, "", 18, Vector2(10, 2))
@@ -278,5 +290,20 @@ func _update_lock_marker(target: Enemy) -> void:
 	var screen := camera.unproject_position(at)
 	if not get_viewport().get_visible_rect().grow(-16.0).has_point(screen):
 		return
-	lock_marker.position = screen - Vector2(lock_marker.size.x * 0.5, lock_marker.size.y)
+	lock_marker.position = screen / ui_scale - Vector2(lock_marker.size.x * 0.5, lock_marker.size.y)
 	lock_marker.show()
+
+## The HUD's size: the layer scales by `s` and its root covers the visible rect at that scale, so every anchored part
+## (the bars at the bottom corners, the skill bar in the middle) keeps its place and only grows or shrinks.
+func set_ui_scale(s: float) -> void:
+	ui_scale = clampf(s, 0.5, 2.0)
+	_fit_scale()
+
+func _fit_scale() -> void:
+	if root == null:
+		return
+	scale = Vector2(ui_scale, ui_scale)
+	var vis := get_viewport().get_visible_rect().size
+	root.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	root.position = Vector2.ZERO
+	root.size = vis / ui_scale

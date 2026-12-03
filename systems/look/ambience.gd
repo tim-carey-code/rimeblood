@@ -14,10 +14,12 @@ func setup(fire: Node3D) -> void:
 	sounds = AudioServer.get_driver_name() != "Dummy"
 	wind_player = AudioStreamPlayer.new()
 	wind_player.name = "Wind"
+	wind_player.bus = "Ambience"           # Options: the Ambience volume (systems/settings.gd)
 	add_child(wind_player)
 	if fire:
 		fire_player = AudioStreamPlayer3D.new()
 		fire_player.name = "FireCrackle"
+		fire_player.bus = "Ambience"
 		fire_player.unit_size = 4.0
 		fire_player.max_distance = 30.0
 		fire.add_child(fire_player)

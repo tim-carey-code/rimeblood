@@ -113,6 +113,10 @@ Each runs headless (`godot --headless --audio-driver Dummy --fixed-fps 60 --path
   save and reload with it open, back to the exact spot with A, both close, a new one replaces the old, letting go /
   the left stick / a hit cancel, a cellar and its way back down, refused in town, inside a boss's room (its leash) while
   it lives but not elsewhere in its zone, and in the practice starts; its sound slots)
+- `tools/tests/test_options.tscn` (Options and the Settings autoload): the store (defaults, the file, never the owner's
+  in a test), Video values on the renderer (frame caps, FSR and render scale, AA, shadows, brightness), the audio buses,
+  mute in the background, text and HUD size, the page on a pad and with the mouse, the keep-or-go-back box, key and pad
+  rebinding (swap, cancel, reset), and the menu at 3440 x 1440.
 - `tools/tests/test_ui_check.tscn` (UI overhaul): `tools/play.sh ui`'s start: a new, never-saved level 11 hero between
   the stash and Brannoc with points unspent and the kit for every menu pad check; S6 the stash in the frame on the pad (the six
   tabs' order and fit, X to the open tab, material counts and the stored line); S7 the Hearth-Pot panel (the five

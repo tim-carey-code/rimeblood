@@ -295,13 +295,14 @@ func _switch() -> void:
 	check(feel.wisps_spawned == w0 and feel.casts_flashed == flashes0 and feel.flinches == fl0 and feel.sfx_log.is_empty() and feel.visible_effects() == 0,
 		"off: no wisp, flash, flinch, splash or sound (%d log entries before)" % log0)
 	check(hero._model.position.length() < 0.001 and e.model.position.length() < 0.001, "off: no recoil, no flinch offset")
-	check(strip.menu._feel_button != null, "the switch is listed in Options")
+	check(not strip.menu.options.rows_for("gameplay").filter(func(r: Dictionary) -> bool: return r.id == "gameplay/combat_feel").is_empty(), "the switch is listed in Options")
 	await key("toggle_feel")
 	check(Tuning.combat_feel, "F9 again turns it back on")
 	strip.menu.open(GameMenu.TAB_OPTIONS)
-	strip.menu._feel_button.button_pressed = false
+	strip.menu.options.set_page("gameplay")
+	strip.menu.options.set_value(strip.menu.options.row("gameplay/combat_feel"), false)
 	check(not Tuning.combat_feel, "the Options switch turns it off too")
-	strip.menu._feel_button.button_pressed = true
+	strip.menu.options.set_value(strip.menu.options.row("gameplay/combat_feel"), true)
 	strip.menu.close()
 	check(Tuning.combat_feel, "and on")
 	strip.crowd.clear_hostiles()

@@ -695,10 +695,12 @@ func _s10_options() -> void:
 	await pad("Start")
 	await pad("LB")
 	check(menu.tabs.current_tab == GameMenu.TAB_OPTIONS, "(setup) LB to Options")
-	menu.text_size_button.grab_focus()
+	var ov := menu.options
+	ov.set_page("interface")
+	ov.set_cursor("rows", "interface/text_size")
 	await pad("A", 2)
-	check(is_equal_approx(Tuning.text_size, 1.5) and is_equal_approx(UiSkin.text_scale, 1.5) and menu.text_size_button.text.contains("150"),
-		"A on Text size steps 100 -> 125 -> 150%% (%s)" % menu.text_size_button.text)
+	check(is_equal_approx(Tuning.text_size, 1.5) and is_equal_approx(UiSkin.text_scale, 1.5) and ov.value_text(ov.row("interface/text_size"), Settings.get_value("interface", "text_size")) == "150%",
+		"A on Text size steps 100 -> 125 -> 150%% (%s)" % str(Settings.get_value("interface", "text_size")))
 	check(UiSkin.theme().default_font_size == 27, "body text is 27 px at 150%% (%d)" % UiSkin.theme().default_font_size)
 	# S10.1: at 150% the compare table scrolls with RS and nothing overlaps.
 	st.backpack.clear()
@@ -750,7 +752,8 @@ func _s10_options() -> void:
 	menu.set_glyph_set("xbox")
 	# Rarity letters off.
 	await pad("LB")
-	menu.letters_button.grab_focus()
+	menu.options.set_page("interface")
+	menu.options.set_cursor("rows", "interface/rarity_letters")
 	await pad("A")
 	check(not Tuning.rarity_letters and not ItemMarks.letters, "A on Rarity letters turns the corner letters off")
 	await pad("A")

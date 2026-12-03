@@ -15,6 +15,9 @@ detail.
   ```
   godot --headless --audio-driver Dummy --path . -s res://tools/setup_input.gd
   ```
+- Rebinding (Options > Controls): `Settings.REBINDABLE` lists the actions; a rebind replaces one side (keyboard and
+  mouse, or pad) of an action on the InputMap, starting from project.godot's events, and swaps with any action that had
+  the button. Saved in `user://settings.cfg` [controls] bindings as `key:`, `mouse:`, `joyb:`, `joya:` ids.
 - The HUD shows bindings through `Bindings.label()` (`systems/bindings.gd`), so a rebind screen only has to edit the
   InputMap.
 - To test pad input, send real joypad events on the tests' private device (the `test-and-bench` skill, "Test rules").
@@ -28,4 +31,8 @@ detail.
   - `DollFigure` (the Leechwright rendered behind the paper doll), `ItemCard` (the detail card), `ItemMarks` (rarity
     patterns and letters, socket pips), `CompareTable` (the compare view's rows and totals).
   - `CharacterView` (S8) and `SkillsView` (S9; its layout `data/skills/leechwright_tree.json`).
+  - `OptionsView` (the Options tab: pages Video / Audio / Interface / Gameplay / Controls built from `rows_for()`; LT / RT
+    pages, left / right values, Y resets; the keep-or-go-back box after a window change). A new setting: a default in
+    `Settings.DEFAULTS` (and its apply code), a row in `rows_for()`, strings `set_<page>_<key>` and `setd_...` in
+    `strings/options_en.json`. Pictures: `tools/capture/capture_options.tscn` (any window size, e.g. 3440x1440).
   - `scripts/ui/world_map.gd` (corner and full map) and `scripts/ui/waypoint_menu.gd` (M4a).
