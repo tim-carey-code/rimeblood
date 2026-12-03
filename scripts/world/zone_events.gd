@@ -142,8 +142,8 @@ func start_point(zone_id: String) -> Vector3:
 	if s is Vector2:
 		var p := Vector3((s as Vector2).x, 0.0, (s as Vector2).y)
 		var q := NavigationServer3D.map_get_closest_point(world.get_world_3d().navigation_map, p)
-		if q == Vector3.ZERO:
-			return world.crowd.ground(p)     # the navmesh not in yet: do not keep this answer
+		if Vector2(q.x - p.x, q.z - p.z).length() > 3.0:
+			return world.crowd.ground(p)     # this zone's navmesh is not in yet (or the answer lies in another zone): do not keep it
 		var at := world.crowd.ground(q)
 		z.set_meta("event_start", at)
 		return at
