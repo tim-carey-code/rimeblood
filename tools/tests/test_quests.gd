@@ -244,6 +244,17 @@ func _rules() -> void:
 	check(QuestBook.tracked(st_b) == "the_sledge_going_north", "the tracker leads with the road north while a Frozen block is still to find")
 	st_b.quest_steps = {"what_the_ice_keeps": {"step": 1}}
 	check(QuestBook.tracked(st_b) == "what_the_ice_keeps", "with nothing else running, it shows the block")
+	# Review 2026-12-03: a saved step past the quest's end (an older build's save) goes to the last step; a quest the act
+	# no longer has is dropped.
+	var st_s := fresh()
+	for q: String in ["the_relief_sledge", "the_quay_pot"]:
+		st_s.quests[q] = true
+	st_s.quest_steps = {"tallow_then_soot": {"step": 3}, "no_such_quest": {"step": 0}}
+	QuestBook.refresh(st_s)
+	check(QuestBook.step_index(st_s, "tallow_then_soot") == 2 and not st_s.quest_steps.has("no_such_quest"),
+		"an old save's step past the end goes to the last step (Show Brannoc); an unknown quest is dropped")
+	QuestBook.handle(st_s, "talk", ["brannoc"])
+	check(QuestBook.is_done(st_s, "tallow_then_soot"), "and the quest can still finish")
 	# The save keeps the steps.
 	var st4 := fresh()
 	QuestBook.handle(st4, "talk", ["tova"])

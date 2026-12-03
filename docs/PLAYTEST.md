@@ -10,7 +10,7 @@ line is a placeholder** drafted from the story bible's voice guide and shows a r
 rewrite (`strings/talk_en.json`). No voices are recorded yet, so the panel is silent. Results: `docs/M4F_RESULTS.md`.
 
 ```
-tools/play.sh road -- fresh
+tools/play.sh quests -- fresh   # its own slot (saves/m4f/); plain `tools/play.sh quests` carries on
 ```
 
 1. **A new hero, the road first.** There is no start chest now: Tova has an ember rune over her head (a placeholder

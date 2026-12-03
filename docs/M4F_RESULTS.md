@@ -170,6 +170,12 @@ and `test_saves_v7` check the rune instead of the old ◆. Shots: `tools/capture
   `quest_<id>_<step>@waystone` line, which the tracker and the step news show while the hero stands within 12 m of a
   waystone he has found, out of town (`Overworld.step_line`). The Relief Sledge's way home: "use the waystone" there,
   "a found waystone or a town portal takes you" elsewhere.
+- **Independent review fixes (2026-12-03).** The talk panel owns its buttons: Escape or Start closes it and opens nothing,
+  and J, I, C, K and View open nothing over it (`GameMenu._talking`, the map's guard; `test_talk`). A saved step past a
+  quest's end (Tallow, Then Soot lost a step and What the Ice Keeps gained two under save v7) goes to the last step,
+  and a quest the act no longer has is dropped (`QuestBook._check_saved_steps`). Arriving at a waystone by travel
+  counts as touching it. The playtest has its own slot, `tools/play.sh quests` (`user://saves/m4f/`), so it never
+  shares `road`'s with PR 23's timed run. Not changed: the socket order is already in Brannoc's line and the tracker.
 - **What the Ice Keeps: Hessa in person** (owner, 2026-12-02; was a message on reaching Blackpine). It runs once The
   Relief Sledge is done (or on a first block or Blackpine), opens with her talk and ends by showing her the thawed item.
   A block already in the pack counts when she asks. Finding the block is a `background` step: the tracker leads with

@@ -218,5 +218,5 @@ templates (`capture_ui.gd`, `tools/export_ui_slots.gd`) go under `~/.local/share
 
 ## Practice starts (`tools/play.sh`)
 `tools/play.sh` is the owner's launcher: it opens a window, so agents never run it. Its header lists each start (the
-strip, `square`, `gear`, `hound`, `road`, `world`, `mill`, `hound_fight`, `barrows`, `skarrow_fight`, `slush_gorge`, `whiteout`,
+strip, `square`, `gear`, `hound`, `road`, `quests` (M4f, its own slot), `world`, `mill`, `hound_fight`, `barrows`, `skarrow_fight`, `slush_gorge`, `whiteout`,
 `ui`, `creature`); `test_barrows`, `test_whiteout`, `test_ui_check` and `test_creature` (its swap) cover the starts headless.

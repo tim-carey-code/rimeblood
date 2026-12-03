@@ -8,6 +8,8 @@
 #   tools/play.sh road             # M4a: the road out (Saltwick Hold, Drift Road, Blackpine Wood) in its own save slot
 #                                  #   (user://saves/m4a/; your M1-M3 hero is not touched). `tools/play.sh road -- fresh`
 #                                  #   starts that slot over with a new hero.
+#   tools/play.sh quests           # M4f: Act 1's quests from a new hero in Saltwick, in its own save slot (user://saves/m4f/);
+#                                  #   `tools/play.sh quests -- fresh` starts that slot over.
 #   tools/play.sh world            # M4a with your main save (migrated to the new format: it wakes in Saltwick Hold)
 #   tools/play.sh mill             # M4b: the whole road to Frostgate Mill and the Sledge-Hound in its own save slot
 #                                  #   (user://saves/m4b/; your other heroes are not touched). `tools/play.sh mill -- fresh`
@@ -43,6 +45,10 @@ case "${1:-}" in
 	hound) scene=(res://scenes/viewer/hound_viewer.tscn); shift ;;
 	road) scene=(res://scenes/main/world.tscn); shift
 		extra=(save_path=user://saves/m4a/character.json)
+		if [ "${1:-}" = "--" ]; then shift; extra+=("$@"); fi
+		set -- -- "${extra[@]}" ;;
+	quests) scene=(res://scenes/main/world.tscn); shift
+		extra=(save_path=user://saves/m4f/character.json)
 		if [ "${1:-}" = "--" ]; then shift; extra+=("$@"); fi
 		set -- -- "${extra[@]}" ;;
 	world) scene=(res://scenes/main/world.tscn); shift ;;

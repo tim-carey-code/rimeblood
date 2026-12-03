@@ -232,7 +232,8 @@ func _process(delta: float) -> void:
 				(_tex[zid] as ImageTexture).update(_img[zid])
 		_dirty.clear()
 	# View (Back) on a gamepad or Tab opens and closes it; B or Escape closes it. Not over another screen.
-	var other := (world.menu and world.menu.is_open()) or (world.waypoint_menu and world.waypoint_menu.is_open)
+	var other := (world.menu and world.menu.is_open()) or (world.waypoint_menu and world.waypoint_menu.is_open) \
+		or (world is Overworld and (world as Overworld).talk != null and (world as Overworld).talk.is_open)
 	if Input.is_action_just_pressed("map") and (full or not other):
 		set_full(not full)
 	elif full and Input.is_action_just_pressed("ui_cancel"):

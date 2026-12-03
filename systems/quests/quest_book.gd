@@ -226,6 +226,7 @@ static func wants(st: CharacterState, kind: String) -> bool:
 ## on, pays rewards, and repeats until nothing more changes (a quest done can start the next).
 static func handle(st: CharacterState, kind: String, tags: Array) -> Array:
 	var changes := []
+	_check_saved_steps(st)
 	_start_quests(st, kind, tags, changes)
 	for qid in active(st):
 		_advance(st, qid, kind, tags, changes)
@@ -243,6 +244,7 @@ static func refresh(st: CharacterState) -> Array:
 	return changes
 
 static func _settle(st: CharacterState, changes: Array) -> void:
+	_check_saved_steps(st)
 	for guard in 32:
 		var before := changes.size()
 		_start_quests(st, "", [], changes)
@@ -250,6 +252,17 @@ static func _settle(st: CharacterState, changes: Array) -> void:
 			_catch_up(st, qid, changes)
 		if changes.size() == before:
 			return
+
+## A saved step that no longer fits the quest's data (review 2026-12-03: Tallow, Then Soot lost a step, What the Ice Keeps
+## gained two, under the same save version): a quest the act no longer has is dropped; an index past the end goes to the
+## last step, so the quest can still finish.
+static func _check_saved_steps(st: CharacterState) -> void:
+	for qid: String in st.quest_steps.keys():
+		var n := steps(qid).size()
+		if not defs().has(qid) or n == 0:
+			st.quest_steps.erase(qid)
+		elif int((st.quest_steps[qid] as Dictionary).get("step", 0)) >= n:
+			st.quest_steps[qid] = {"step": n - 1}
 
 static func _kinds(step: Dictionary) -> Array:
 	var on: Variant = step.get("on", "")

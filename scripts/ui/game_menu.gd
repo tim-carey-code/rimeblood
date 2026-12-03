@@ -411,6 +411,8 @@ func _on_shade_input(event: InputEvent) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible:
+		if _talking():
+			return                       # the talk panel owns the buttons: Escape / B closes it, nothing opens over it
 		var tab := -1
 		if event.is_action_pressed("pause") or event.is_action_pressed("inventory"):
 			tab = TAB_INVENTORY
@@ -574,3 +576,8 @@ func _refresh() -> void:
 		_whiteout_button.set_pressed_no_signal(Tuning.whiteout)
 	_filter_button.text = "%s: %s" % [GameData.text("opt_filter"), GameData.text("filter_" + st.filter)]
 	_labels_button.text = "%s: %s" % [GameData.text("opt_labels"), "on" if st.labels else "off"]
+
+## True while a town person's talk panel is open (M4f): the menu neither opens over it nor takes its Escape.
+func _talking() -> bool:
+	var ow := world as Overworld
+	return ow != null and ow.talk != null and ow.talk.is_open

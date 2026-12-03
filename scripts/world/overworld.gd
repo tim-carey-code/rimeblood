@@ -119,7 +119,7 @@ func _ready() -> void:
 			whiteout_speed = maxf(0.0, float(a.trim_prefix("whiteout_speed=")))
 	if hound_fight or skarrow_fight or slush_gorge or whiteout_practice or ui_check:
 		new_hero = true                                  # `tools/play.sh hound_fight` / `skarrow_fight`: a practice hero, never saved
-	if fresh and (save_path.begins_with("user://saves/m4a/") or save_path.begins_with("user://saves/m4b/") or save_path.begins_with("user://saves/m4c/")):
+	if fresh and (save_path.begins_with("user://saves/m4a/") or save_path.begins_with("user://saves/m4b/") or save_path.begins_with("user://saves/m4c/") or save_path.begins_with("user://saves/m4f/")):
 		CharacterState.delete_save(save_path)          # `tools/play.sh road -- fresh`: start the M4a slot over
 		SharedStash.delete_save(SharedStash.path_for(save_path))
 	if new_hero:
@@ -762,6 +762,8 @@ func travel_to(id: String) -> bool:
 	_open_neighbours_now()
 	if z.is_town():
 		quest_event("home", ["town"])   # a waypoint home counts as a way back (The Relief Sledge), like a portal
+	if QuestBook.wants(player.state, "waypoint"):
+		quest_event("waypoint", [id])   # arriving at the stone a step waits on counts as touching it (review 2026-12-03)
 	save_game()
 	await _fade_to(0.0)
 	_busy = false

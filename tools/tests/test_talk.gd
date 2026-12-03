@@ -10,7 +10,7 @@ extends "res://tools/tests/test_base_m4a.gd"
 ##   godot --headless --audio-driver Dummy --fixed-fps 60 --path . res://tools/tests/test_talk.tscn
 
 const DEVICE := 7
-const BUTTONS := {"A": JOY_BUTTON_A, "B": JOY_BUTTON_B, "down": JOY_BUTTON_DPAD_DOWN, "up": JOY_BUTTON_DPAD_UP}
+const BUTTONS := {"A": JOY_BUTTON_A, "B": JOY_BUTTON_B, "Start": JOY_BUTTON_START, "down": JOY_BUTTON_DPAD_DOWN, "up": JOY_BUTTON_DPAD_UP}
 
 var w: Overworld
 
@@ -36,6 +36,15 @@ func button(name: String, pressed: bool) -> void:
 	b.device = DEVICE
 	Input.parse_input_event(b)
 	await frames(2)
+
+func key(keycode: int) -> void:
+	for down: bool in [true, false]:
+		var k := InputEventKey.new()
+		k.keycode = keycode
+		k.physical_keycode = keycode
+		k.pressed = down
+		Input.parse_input_event(k)
+		await frames(2)
 
 func pad(name: String) -> void:
 	await button(name, true)
@@ -117,6 +126,26 @@ func run() -> void:
 	await button("B", false)
 	await frames(3)
 	check(not w.player.input_locked and w.player.dodge_charges == charges, "let go, the hero has the buttons back, and he did not dodge")
+	# --- Review 2026-12-03: Escape and Start close the panel and open nothing; J, I, C, K and View open nothing over it ---
+	for keycode: int in [KEY_J, KEY_I, KEY_C, KEY_K, KEY_TAB]:
+		w.use(w.nearest_use(w.player))
+		await frames(2)
+		await key(keycode)
+		check(tp.is_open and not w.menu.is_open() and not w.world_map.full, "a menu key (%s) opens nothing over the talk panel" % OS.get_keycode_string(keycode))
+		tp.close()
+		await frames(6)
+	w.use(w.nearest_use(w.player))
+	await frames(2)
+	await key(KEY_ESCAPE)
+	check(not tp.is_open and not w.menu.is_open(),
+		"Escape closes the panel and opens nothing (not the Inventory)")
+	await frames(6)
+	w.use(w.nearest_use(w.player))
+	await frames(2)
+	await pad("Start")
+	check(tp.is_open and not w.menu.is_open(), "Start opens nothing over the talk panel")
+	await pad("B")
+	await frames(6)
 	# --- Leave with the mouse; a click outside closes ---
 	w.use(w.nearest_use(w.player))
 	await frames(2)
