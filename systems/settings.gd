@@ -60,7 +60,7 @@ const DEFAULTS := {
 		"compare_start_off": false, "ai_icons": true, "cursor_color": "ember", "cursor_size": 1.0,
 	},
 	"gameplay": {
-		"hit_stop": true, "lock_jump_on_kill": true,
+		"hit_stop": true, "lock_jump_on_kill": true, "auto_equip": true,
 	},
 	"controls": {
 		"stick_deadzone": 0.2, "bindings": {},
@@ -71,7 +71,7 @@ const DEFAULTS := {
 const TUNING := {
 	"interface/text_size": "text_size", "interface/glyph_set": "glyph_set", "interface/rarity_letters": "rarity_letters",
 	"interface/damage_numbers": "damage_numbers", "interface/compare_start_off": "compare_start_off",
-	"interface/ai_icons": "ai_icons", "interface/cursor_color": "cursor_color", "interface/cursor_size": "cursor_size", "gameplay/hit_stop": "hit_stop", "gameplay/lock_jump_on_kill": "lock_jump_on_kill",
+	"interface/ai_icons": "ai_icons", "interface/cursor_color": "cursor_color", "interface/cursor_size": "cursor_size", "gameplay/hit_stop": "hit_stop", "gameplay/lock_jump_on_kill": "lock_jump_on_kill", "gameplay/auto_equip": "auto_equip",
 	"controls/stick_deadzone": "stick_deadzone",
 }
 

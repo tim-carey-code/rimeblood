@@ -52,6 +52,7 @@ var red_mist_slow_time := 2.0      ## s (the plan gives the 20% slow, not its le
 var raise_radius := 10.0           ## m: Raise Thrall finds corpses this close to the aim point or the hero
 var damage_numbers := true
 var hit_stop := true
+var auto_equip := true            ## picked-up gear goes straight into an empty slot it fits (owner 2026-12-03; Options)
 
 # --- Dodge (plan §5, decided 2026-11-28; test values) ---
 var dodge_distance := 4.0

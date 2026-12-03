@@ -197,7 +197,7 @@ func run() -> void:
 	check(pile.has(third_pick) and third_pick != first and third_pick != second_pick, "D-right again: the third")
 	var chosen: Item = third_pick.item
 	await pad("A")
-	check(st.backpack.has(chosen) and strip.ground.count() == 2, "A takes the chosen drop, not the nearest")
+	check((st.backpack.has(chosen) or st.equipment.values().has(chosen)) and strip.ground.count() == 2, "A takes the chosen drop, not the nearest (to the backpack, or worn by auto-equip)")
 	await pad("right")
 	await pad("right")
 	await pad("A")
@@ -408,7 +408,7 @@ func run() -> void:
 		await frames(1)
 	for i in 120:
 		await frames(1)
-		if hero.state.backpack.has(ring):
+		if hero.state.backpack.has(ring) or hero.state.equipment.values().has(ring):
 			break
-	check(hero.state.backpack.has(ring) and strip.ground.count() == 0, "a left click on an item's label walks there and picks it up")
+	check((hero.state.backpack.has(ring) or hero.state.equipment.values().has(ring)) and strip.ground.count() == 0, "a left click on an item's label walks there and picks it up")
 	CharacterState.delete_save(SAVE)
