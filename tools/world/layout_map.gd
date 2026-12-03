@@ -21,7 +21,7 @@ func _init() -> void:
 		out = "res://docs/m4e/%s.svg" % zid
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/world/zones.json"))
 	var z: Dictionary = data.zones[zid]
-	var lay: ZoneLayout = load(z.layout).new()
+	var lay: ZoneLayout = load(z.layout).new(zid) if z.kind in ["cellar", "dungeon"] else load(z.layout).new()   # C1: a generated floor by its id
 	_box = Rect2(lay.walk[0], Vector2.ZERO)
 	for v in lay.walk:
 		_box = _box.expand(v)
