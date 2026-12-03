@@ -1,6 +1,6 @@
 # C1 brief: Act 1 complete
 
-**PROPOSED, 2026-12-02.** Game Director and World & Level Designer, for the Producer's milestone list (the studio
+**APPROVED (Tim, 2026-12-03: "C1-1 to C1-6 approved").** Written 2026-12-02 by the Game Director and World & Level Designer, for the Producer's milestone list (the studio
 status's first "now" item: "write the C1 brief and draw the Falls Road and Ice Mine layouts for your sign-off"). Planning
 only: no code, data, save or zone changes come with this brief. The layouts are in [C1_LAYOUTS.md](../C1_LAYOUTS.md)
 with their maps.
@@ -62,7 +62,8 @@ are not part of it.
 
 ## 2. Tim's calls
 
-Asked once, each with a recommendation; recorded in OWNER_BRIEF when answered.
+**Decided (Tim, 2026-12-03: "C1-1 to C1-6 approved"):** every call below stands as its recommendation; recorded in
+OWNER_BRIEF.
 
 | # | Question | Recommendation | Why | Blocks |
 |---|---|---|---|---|

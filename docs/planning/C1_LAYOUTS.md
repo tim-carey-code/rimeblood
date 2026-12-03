@@ -1,6 +1,6 @@
 # C1 layouts: the Falls Road and the Ice Mine
 
-**PROPOSED, for Tim's sign-off of the shapes (2026-12-02).** World & Level Designer, with the Game Director. Planning
+**SHAPES APPROVED (Tim, 2026-12-03: "C1-1 to C1-6 approved").** Proposed 2026-12-02. World & Level Designer, with the Game Director. Planning
 only: nothing here is built, and no zone, data or save changes come with this doc. Building waits on Tim's word on the
 shapes (PIPELINE §2, "A new zone or region's shape"). The milestone around it is [briefs/C1_BRIEF.md](briefs/C1_BRIEF.md).
 
