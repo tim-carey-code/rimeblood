@@ -39,7 +39,7 @@ func _ready() -> void:
 		sounds = false
 	for i in 6:
 		var p := AudioStreamPlayer.new()
-		p.bus = "Master"
+		p.bus = "SFX"                  # Options: the Effects volume (systems/settings.gd)
 		add_child(p)
 		_players.append(p)
 	_beam_mesh = CylinderMesh.new()

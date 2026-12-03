@@ -15,6 +15,12 @@ detail.
   ```
   godot --headless --audio-driver Dummy --path . -s res://tools/setup_input.gd
   ```
+- Rebinding (Options > Controls): `Settings.REBINDABLE` lists the actions; a rebind replaces one side (keyboard and
+  mouse, or pad) of an action on the InputMap, starting from project.godot's events, and swaps with any action that had
+  the button. Saved in `user://settings.cfg` [controls] bindings as `key:`, `mouse:`, `joyb:`, `joya:` ids.
+- Sort (owner 2026-12-03, Diablo IV's): `inv_sort`, R3 or O, or the Sort chip; it sorts the backpack, or the stash tab
+  the cursor is on (`InventoryGrid.arrange`). The drop at the hero's feet left R3: on a pad it is a hold of X
+  (`InventoryView.DROP_HOLD`; a tap of X is the quick move, on release; never worn gear: `hold_drop_target`), G twice on the keyboard.
 - The HUD shows bindings through `Bindings.label()` (`systems/bindings.gd`), so a rebind screen only has to edit the
   InputMap.
 - Mouse and keyboard (M+KB pass, owner 2026-12-03): a hint bar entry with a mouse label (`"LMB"`, `"RMB"`, `"Wheel"`)
@@ -37,4 +43,20 @@ detail.
   - `DollFigure` (the Leechwright rendered behind the paper doll), `ItemCard` (the detail card), `ItemMarks` (rarity
     patterns and letters, socket pips), `CompareTable` (the compare view's rows and totals).
   - `CharacterView` (S8) and `SkillsView` (S9; its layout `data/skills/leechwright_tree.json`).
+  - `OptionsView` (the Options tab: pages Video / Audio / Interface / Gameplay / Controls built from `rows_for()`; LT / RT
+    pages, left / right values, Y resets; the keep-or-go-back box after a window change). A new setting: a default in
+    `Settings.DEFAULTS` (and its apply code), a row in `rows_for()`, strings `set_<page>_<key>` and `setd_...` in
+    `strings/options_en.json`. Pictures: `tools/capture/capture_options.tscn` (any window size, e.g. 3440x1440).
   - `scripts/ui/world_map.gd` (corner and full map) and `scripts/ui/waypoint_menu.gd` (M4a).
+  - `scripts/ui/talk_panel.gd` (M4f): people speak. A turns the page or chooses, d-pad picks, B closes; mouse click /
+    hover. It locks the hero and gives the buttons back only once every button is let go (so its B never dodges); its
+    voice slot plays `assets/voice/<line id>.ogg` when the file exists. `scripts/ui/quest_tracker.gd`: the tracked step
+    under the corner map, fading after 10 s (the map button shows it again).
+  - The Hearth-Pot's recipe book (M4f): two groups from `data/items/recipes.json`, each header a cursor stop that X, A or
+    a click folds (saved in `CharacterState.ui_folds`); an unknown recipe's mix says "Stoke to find out".
+  - `JournalView` (`scripts/ui/journal_view.gd`, M4f Q-5): the menu's Journal tab (`GameMenu.TAB_JOURNAL`, between
+    Skills and Options; J, or Start then LB / RB). Pages Quests, Recipes, Lore (LT / RT or a click on a page's name); A
+    on a running quest pins it (`QuestBook.track`, saved as `CharacterState.tracked`), A on "Done" unfolds the done
+    quests. It shows only the steps reached, never the ones ahead.
+  - The ember rune is `UiSkin`'s `ember_rune` slot (a code-drawn placeholder; a PNG named ember_rune in `assets/ui/` replaces it):
+    over a person with a quest talk waiting, the map's quest marker, the Journal's tracked quest.

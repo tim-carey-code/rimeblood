@@ -39,6 +39,7 @@ var shop_open := false
 var _pending := {}                    ## a clicked target to walk to: {"kind", "pos", "entry"}
 var _loot_choice := {}                ## the drop D-right chose among several in reach (A takes it), or {}
 var _clock := 0.0
+var hero_is_new := false             ## M4f: this run started a new hero (not loaded from a save)
 var _hollowed: EnemyDef = preload("res://data/enemies/hollowed.tres")   ## C0: `-- swap=hollowed:...` swaps it in _ready
 var _hound: EnemyDef = preload("res://data/enemies/frostjaw_hound.tres")
 
@@ -62,11 +63,13 @@ func _ready() -> void:
 	brannoc = get_node_or_null("Brannoc")
 	_dress_start_square()
 	var loaded := false
+	hero_is_new = true
 	if save_enabled and load_on_start:
 		var err := player.state.load_from(save_path)
 		loaded = err == ""
 		if not loaded and err != "no save":
 			push_warning("Strip: save not loaded (%s); starting a new hero" % err)
+	hero_is_new = not loaded
 	if not loaded:
 		player.state.reset_new(Tuning.start_gold)
 	on_state_loaded()
@@ -341,6 +344,7 @@ func pick_up(e: Dictionary) -> bool:
 	st.changed.emit()
 	ground.remove_entry(e)
 	ui_sound("ui_pickup")
+	quest_event("pickup", QuestBook.item_tags(it))
 	return true
 
 ## The start chest (M1b seeding): opens once per save, 1 Tallow, 4 Soot and 3 Rough Amber on the ground.

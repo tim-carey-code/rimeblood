@@ -203,6 +203,7 @@ func _end(success: bool) -> void:
 		world.xp_gained += float(c.xp)
 		if world.hud:
 			world.hud.show_message(GameData.text("event_done") % GameData.text("event_" + id), 3.0)
+		world.quest_event("event_done", [id])
 	elif world.hud:
 		world.hud.show_message(GameData.text("event_failed") % GameData.text("event_" + id), 3.0)
 	_stop()

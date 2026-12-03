@@ -45,14 +45,14 @@ func _s1_frame() -> void:
 		"the frame is the 1920 x 1080 reference: top bar (0, 0, 1920, 84), hint bar (0, 1000, 1920, 80)")
 	check(menu.tabs.get_parent().get_rect() == GameMenu.BODY and not menu.tabs.tabs_visible, "the body is (32, 100, 1856, 880); the old tab strip is hidden")
 	var seen: Array[int] = [menu.tabs.current_tab]
-	for i in 4:
+	for i in 5:
 		await pad("RB")
 		seen.append(menu.tabs.current_tab)
-	check(seen == [0, 1, 2, 3, 0], "S1.1 RB steps Inventory, Character, Skills, Options and wraps (%s)" % str(seen))
+	check(seen == [0, 1, 2, 3, 4, 0], "S1.1 RB steps Inventory, Character, Skills, Journal (M4f), Options and wraps (%s)" % str(seen))
 	await pad("LB")
 	check(menu.tabs.current_tab == GameMenu.TAB_OPTIONS and menu.top_bar.current == GameMenu.TAB_OPTIONS, "S1.1 LB wraps back to Options and the top bar follows")
 	await pad("RB")
-	check(menu.top_bar.names.size() == 4 and not "live" in menu.top_bar, "the top bar shows 4 tabs and no Live chip (owner playtest)")
+	check(menu.top_bar.names.size() == 5 and not "live" in menu.top_bar, "the top bar shows 5 tabs (the Journal since M4f) and no Live chip (owner playtest)")
 	await _mouse_at(menu.top_bar, menu.top_bar.tab_rect(GameMenu.TAB_SKILLS).get_center(), MOUSE_BUTTON_LEFT)
 	check(menu.tabs.current_tab == GameMenu.TAB_SKILLS, "a click on a tab in the top bar switches to it")
 	st.skill_points = 2
@@ -709,10 +709,12 @@ func _s10_options() -> void:
 	await pad("Start")
 	await pad("LB")
 	check(menu.tabs.current_tab == GameMenu.TAB_OPTIONS, "(setup) LB to Options")
-	menu.text_size_button.grab_focus()
+	var ov := menu.options
+	ov.set_page("interface")
+	ov.set_cursor("rows", "interface/text_size")
 	await pad("A", 2)
-	check(is_equal_approx(Tuning.text_size, 1.5) and is_equal_approx(UiSkin.text_scale, 1.5) and menu.text_size_button.text.contains("150"),
-		"A on Text size steps 100 -> 125 -> 150%% (%s)" % menu.text_size_button.text)
+	check(is_equal_approx(Tuning.text_size, 1.5) and is_equal_approx(UiSkin.text_scale, 1.5) and ov.value_text(ov.row("interface/text_size"), Settings.get_value("interface", "text_size")) == "150%",
+		"A on Text size steps 100 -> 125 -> 150%% (%s)" % str(Settings.get_value("interface", "text_size")))
 	check(UiSkin.theme().default_font_size == 27, "body text is 27 px at 150%% (%d)" % UiSkin.theme().default_font_size)
 	# S10.1: at 150% the compare table scrolls with RS and nothing overlaps.
 	st.backpack.clear()
@@ -764,7 +766,8 @@ func _s10_options() -> void:
 	menu.set_glyph_set("xbox")
 	# Rarity letters off.
 	await pad("LB")
-	menu.letters_button.grab_focus()
+	menu.options.set_page("interface")
+	menu.options.set_cursor("rows", "interface/rarity_letters")
 	await pad("A")
 	check(not Tuning.rarity_letters and not ItemMarks.letters, "A on Rarity letters turns the corner letters off")
 	await pad("A")
@@ -983,7 +986,12 @@ func _kbm_pass() -> void:
 	check(ok and GameCursor.size_for(1080) == 32 and GameCursor.size_for(1440) == 43 and GameCursor.size_for(2160) == 64,
 		"M+KB: the game cursor's four looks draw, 32 px at 1080p up to 64 px at 4K")
 	menu.set_cursor_color("frost")
-	check(Tuning.cursor_color == "frost" and menu.cursor_button.text.contains(GameData.text("opt_cursor_color_frost")), "M+KB: Options sets the cursor colour")
+	check(Tuning.cursor_color == "frost" and Settings.get_value("interface", "cursor_color") == "frost",
+		"M+KB: the cursor colour is a setting (Options > Interface) and reaches Tuning")
+	var row_ok := false
+	for r: Dictionary in menu.options.rows_for("interface"):
+		row_ok = row_ok or str(r.get("id", r.get("key", ""))) == "interface/cursor_color"
+	check(row_ok, "M+KB: Options > Interface has a Cursor colour row")
 	menu.set_cursor_color("ember")
 	strip.update_cursor()
 	check(strip.cursor_shape == Input.CURSOR_ARROW, "M+KB: over open ground the world cursor is the pointer")

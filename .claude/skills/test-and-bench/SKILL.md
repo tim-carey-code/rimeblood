@@ -36,6 +36,7 @@ Each runs headless (`godot --headless --audio-driver Dummy --fixed-fps 60 --path
 - `tools/tests/test_items.tscn`: every step of the drop roll, sockets and the Forging matcher, the Hearth-Pot, the grid, the filter presets, Brannoc, gear numbers, saves with items (and the v1 migration), the drop sounds differ
 - `tools/tests/test_loot_stats.tscn`: the statistics test (large seeded samples against §6's weights; 4 standard errors, chi-square at p = 0.001)
 - `tools/tests/test_inventory.tscn`: the grid on a gamepad by real joypad events (move, pick up, place, equip, socket, stash, sell, buy, stoke, drop, tabs) and with the mouse
+- `tools/tests/test_sort.tscn`: the inventory's sort (InventoryGrid.arrange: grouped by kind and type, best rarity and larger first, packed tight, stacks merged, nothing lost over 300 random grids, a second sort moves nothing, refused untouched when it cannot fit) and its button: R3 (Back still folds the recipes), O, the Sort chips, the stash tab, never while holding, never the doll or the pot
 - `tools/tests/test_loot_loop.tscn`: the M1b owner checks 1-7 on the strip with drops, the skill-slot screen, and a reload
 - `tools/tests/test_feel.tscn`: the Leech Bolt feel pass (wisp per hit, pools under a long split hold, the F9 switch, each action's sound slot, a file overriding a slot, balance unmoved)
 - `tools/tests/test_smoke.tscn`: the main scene as the game starts it, 900 frames through the real input actions
@@ -106,6 +107,9 @@ Each runs headless (`godot --headless --audio-driver Dummy --fixed-fps 60 --path
 - `tools/tests/test_boss_leash.tscn` (owner 2026-11-30): bosses (`BossLeash`, shared by the hound and Skarrow) do not
   reset when kited past their yard, leash only beyond 60 m with no hit for 8 s, walk home keeping their health, keep it
   across a zone change, and reset in full when the hero dies
+- `tools/tests/test_play_log.tscn` (owner 2026-12-02): the play clock and run log (`PlayLog`): real seconds (hit-stop
+  does not slow it; menu tabs count as menu time; the Options tab stops it), per zone, levels, first zone visits, kills, deaths, saved (an older save starts at 0, marked), and the
+  report written next to the save
 - `tools/tests/test_town_peace.tscn` (owner 2026-11-30): no attacks or skills in a town by real pad events (a quiet,
   rate-limited refusal; dodge and potions work; Thralls do not fight; a monster that follows him in gives up), all back
   outside, a relit mill is a town
@@ -113,6 +117,10 @@ Each runs headless (`godot --headless --audio-driver Dummy --fixed-fps 60 --path
   save and reload with it open, back to the exact spot with A, both close, a new one replaces the old, letting go /
   the left stick / a hit cancel, a cellar and its way back down, refused in town, inside a boss's room (its leash) while
   it lives but not elsewhere in its zone, and in the practice starts; its sound slots)
+- `tools/tests/test_options.tscn` (Options and the Settings autoload): the store (defaults, the file, never the owner's
+  in a test), Video values on the renderer (frame caps, FSR and render scale, AA, shadows, brightness), the audio buses,
+  mute in the background, text and HUD size, the page on a pad and with the mouse, the keep-or-go-back box, key and pad
+  rebinding (swap, cancel, reset), and the menu at 3440 x 1440.
 - `tools/tests/test_ui_check.tscn` (UI overhaul): `tools/play.sh ui`'s start: a new, never-saved level 11 hero between
   the stash and Brannoc with points unspent and the kit for every menu pad check; S6 the stash in the frame on the pad (the six
   tabs' order and fit, X to the open tab, material counts and the stored line); S7 the Hearth-Pot panel (the five
@@ -126,6 +134,25 @@ Each runs headless (`godot --headless --audio-driver Dummy --fixed-fps 60 --path
 - `tools/tests/test_saves_v6.tscn` (M4e): save version 6: a v5 hero keeps his explored map (the frozen v5 grids moved to
   each zone's current grid), a saved town portal snapped onto the navmesh, a cellar portal back to the cellar's door where
   the road's layout has it now
+- `tools/tests/test_quests.tscn` (M4f): the quest book, pure: Act 1's data (the bible's locked titles, every step's tracker
+  line, every conversation and line, all lines DRAFT), each event kind, the rules (a later step completes the ones before
+  it, a talk is never skipped and counts only when current, flags caught up, once per character), what quests give and
+  pay (a full backpack spills), the points and the XP carved from the events line, Brannoc giving the lancet, save v7's round trip
+- `tools/tests/test_saves_v7.tscn` (M4f): save version 7: the v6 fixtures (`save_v6_*.json`, one per Shipped flag case)
+  infer Act 1's progress and pay only points; the old chest marks its kit (the wreck's coals, Brannoc's amber) given; the world loads a migrated hero
+  with his tracker and saves v7
+- `tools/tests/test_talk.tscn` (M4f): the talk panel on the pad and the mouse: the quest conversation first (name, words,
+  pages, DRAFT tag, the hero's lines), the menu (greeting, Talk with Act 1's view, the service, Leave), the voice slot
+  (silence without a file, a file plays), B closes without a dodge, the A that chooses Trade buys nothing, the ember mark
+  and the tracker
+- `tools/tests/test_journal.tscn` (M4f Q-5): the ember rune over whoever has a quest talk waiting (and its slot), the map
+  marker (the step's place here, nothing for a step done in a screen, the way out towards another zone, both maps),
+  `next_zone` over edges and stairs, the Journal (J opens and closes it, the steps reached but never the ones ahead, A
+  pins and unpins and the tracker follows, the pin saved, the done fold, Recipes, Lore, a click on a page, and on the
+  pad: RB to the tab, the d-pad, A, B)
+- `tools/tests/test_act1.tscn` (M4f, about 30 s): Act 1's seven quests from a new hero to Skarrow's Table through the
+  world's own hooks (the panel, the pot, the shop, sockets, a pick-up, the sledges, a waypoint, a portal, the mill, the
+  floors, the Kept Thane, Skarrow; foes fall at once), each paid once, no start chest
 - `tools/tests/test_creature.tscn` (C0): the owner's Meshy Hollowed as a game creature (one skinned body inside the 6,000
   triangle budget, under the far tier's 16,384 vertices, Meshy's Mixamo-named rig, every clip moving it, the trimmed
   attack, the in-place shamble), its EnemyDef on the Hollowed's numbers, every far-tier descriptor current and imported
@@ -189,7 +216,8 @@ arguments; `tools/capture/capture_m2.tscn` takes the M2 owner's five screenshots
 `tools/capture/capture_ui.tscn` the UI overhaul's menu screens (run it at 1920x1080), `tools/capture/capture_notice_dot.tscn`
 the notice dot (the pulsing ember on tabs with unspent points: stills, look variants, one pulse's frames; 1920x1080), `tools/capture/capture_m3.tscn` M3's
 (the hero at night bare and in gear, the inventory's icons, a frame per hound clip; `shots=face` the mask up close,
-two frames half a breath apart), `tools/capture/capture_town.tscn` M4e's
+two frames half a breath apart), `tools/capture/capture_m4f.tscn` M4f's (the ember rune over Brannoc, both maps' quest
+marker, the Journal's pages and 150% text), `tools/capture/capture_town.tscn` M4e's
 town dressing (the Meshy props in Saltwick, on Drift Road and in the mill, cold and relit; `shots=` to pick, `probe` lists
 what stands between the camera and the hero), `tools/capture/capture_scale.tscn` the scale pass (the hero beside the
 townsfolk and among the common monsters; ART_DIRECTION "Scale"). Software rendering is fine for
@@ -198,5 +226,5 @@ templates (`capture_ui.gd`, `tools/export_ui_slots.gd`) go under `~/.local/share
 
 ## Practice starts (`tools/play.sh`)
 `tools/play.sh` is the owner's launcher: it opens a window, so agents never run it. Its header lists each start (the
-strip, `square`, `gear`, `hound`, `road`, `world`, `mill`, `hound_fight`, `barrows`, `skarrow_fight`, `slush_gorge`, `whiteout`,
+strip, `square`, `gear`, `hound`, `road`, `quests` (M4f, its own slot), `world`, `mill`, `hound_fight`, `barrows`, `skarrow_fight`, `slush_gorge`, `whiteout`,
 `ui`, `creature`); `test_barrows`, `test_whiteout`, `test_ui_check` and `test_creature` (its swap) cover the starts headless.

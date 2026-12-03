@@ -1,13 +1,13 @@
 class_name MenuTopBar
 extends Control
-## The menu's top bar (UI_OVERHAUL_SPEC §3): the LB glyph, the four tabs, the RB glyph; a pulsing ember dot on a tab
+## The menu's top bar (UI_OVERHAUL_SPEC §3): the LB glyph, the five tabs, the RB glyph; a pulsing ember dot on a tab
 ## while it has unspent points (`UiSkin.draw_notice_dot`); on the right level and gold (the "Live" chip was removed after the owner's playtest). The
-## glyphs come from the bindings; on keyboard and mouse each tab shows its own key (I, C, K) instead. Tabs are clickable.
+## glyphs come from the bindings; on keyboard and mouse each tab shows its own key (I, C, K, J) instead. Tabs are clickable.
 
 signal tab_clicked(index: int)
 
 const H := 84.0
-const TAB_KEYS := ["inventory", "character", "skills_menu", ""]
+const TAB_KEYS := ["inventory", "character", "skills_menu", "journal", ""]
 
 var names: Array[String] = []
 var current := 0
