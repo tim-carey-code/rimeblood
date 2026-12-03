@@ -22,6 +22,7 @@ const ROW_H := 54.0
 const HEAD_H := 46.0
 const FOOT_H := 64.0
 const KEEP_TIME := 15.0
+const KEEP_GRACE := 0.4             ## Keep does nothing this long after the box opens
 const PAGES: Array[String] = ["video", "audio", "interface", "gameplay", "controls"]
 const LEAVE_KEYS: Array[String] = ["apply", "discard", "stay"]
 const FOOT_TEXT := {"reset": "set_reset", "apply": "set_apply", "resume": "set_resume", "quit": "set_save_quit"}
@@ -521,6 +522,7 @@ func menu_closed() -> void:
 func _ask_keep(before: Dictionary) -> void:
 	_keep_before = before
 	keep_left = KEEP_TIME
+	_armed = false                     # A must be let go first
 	build_nodes()
 	set_cursor("keep", "keep")
 
@@ -538,8 +540,11 @@ func _keep_chip(i: int, n := 2) -> Rect2:
 func finish_keep(keep: bool) -> void:
 	if keep_left <= 0.0:
 		return
+	if keep and keep_left > KEEP_TIME - KEEP_GRACE:
+		return                          # the press that applied (a double click, A held) must not also keep it unseen
 	keep_left = 0.0
 	if not keep:
+		_after = Callable()             # Go back (or no answer) means stay: the page change or close asked for is dropped
 		for k: String in _keep_before:
 			Settings.values.video[k] = _keep_before[k]
 		Settings.apply_window()
@@ -619,7 +624,7 @@ func move(dir: Vector2i) -> void:
 	var zone := str(cursor.get("zone", ""))
 	if zone == "keep" or zone == "leave" or zone == "foot" or zone == "cat":
 		super.move(dir)
-		if str(cursor.get("zone")) == "cat" and not boxed():
+		if str(cursor.get("zone")) == "cat" and not boxed() and not has_pending():
 			set_page(str(cursor.key))
 		return
 	var r := cursor_row()
