@@ -436,7 +436,7 @@ func _run_move(dt: float, map: RID) -> int:
 					_hit_done.append(i)
 					var in_reach := _in_cone(h.global_position, body.radius() + float(m.reach), float(m.arc_deg))
 					if _strike(float(shares[i]), in_reach):
-						h.apply_slow(float(m.slow), float(m.slow_time))
+						h.apply_slow(float(m.slow), float(m.slow_time), false)   # Belly Roar: not a chill
 			if move_t >= tell + float(m.tick) * (shares.size() - 1):
 				_swell_target = 0.0
 			if move_t >= tell + float(m.tick) * (shares.size() - 1) + float(m.recover):

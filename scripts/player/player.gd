@@ -1049,8 +1049,8 @@ func _end_shell() -> void:
 
 ## A slow on the hero (M4c: Skarrow's cracked ice and Belly Roar); Clot Shell refuses every slow while it holds (§5).
 ## The strongest slow running wins; returns whether it landed.
-func apply_slow(amount: float, time: float) -> bool:
-	if has_shell() or state.mod("no_chill") > 0.0:     # C1: Grandmother's Mitten (every slow on the hero is the cold's)
+func apply_slow(amount: float, time: float, cold := true) -> bool:
+	if has_shell() or (cold and state.mod("no_chill") > 0.0):   # C1: Grandmother's Mitten: no chill (a roar is not the cold)
 		return false
 	slow_amount = maxf(slow_amount if slow_t > 0.0 else 0.0, clampf(amount, 0.0, 0.9))
 	slow_t = maxf(slow_t, time)

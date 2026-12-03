@@ -198,6 +198,7 @@ func _effects() -> void:
 	# Grandmother's Mitten: no slow lands.
 	wear("grandmothers_mitten", "gloves")
 	check(not hero.apply_slow(0.5, 2.0) and hero.speed_mult() == 1.0, "Grandmother's Mitten: the hero can't be slowed by the cold")
+	check(hero.apply_slow(0.3, 0.1, false), "but a slow that is not the cold (Belly Roar's) still lands")
 	await reset_gear()
 	check(hero.apply_slow(0.5, 0.1), "without it a slow lands")
 	await frames(10)
