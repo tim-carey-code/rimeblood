@@ -91,7 +91,7 @@
 		"_comment": "C1-6 (Tim 2026-12-03: the table approved; the RATES are his to set): each named unique (by its title) or boss (by its family) may drop its own item, rolled after its treasure class with the same seeded draw. The chances below are PLACEHOLDERS until the Systems Designer's table and Tim's numbers. 'set:<id>' is a random piece of that set. A drop never rolls below the item's level.",
 		"chance": {"unique": 0.1, "boss": 0.2},
 		"by": {
-			"unique_blackpine_0": "the_last_wick", "unique_blackpine_1": "grandmothers_mitten", "sledge_hound": "the_millstone",
+			"unique_blackpine_0": "grandmothers_mitten", "unique_blackpine_1": "the_last_wick", "sledge_hound": "the_millstone",
 			"unique_barrows_1_0": "set:varns_letting_kit", "unique_barrows_2_0": "saltwifes_bargain", "unique_barrows_3_0": "sunless_path",
 			"skarrow": "skarrows_tooth", "unique_falls_road_0": "weeping_hood", "unique_ice_mine_1_0": "set:saltwick_watch",
 			"unique_ice_mine_2_0": "throat_torc"

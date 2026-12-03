@@ -662,6 +662,7 @@ func _physics_process(delta: float) -> void:
 			skills.mist_sweep(_mist_hits)
 			if _mode_t <= 0.0:
 				skills.mist_sweep(_mist_hits)
+				skills.mist_trail()
 				_end_special()
 				if feedback:
 					feedback.burst(global_position)

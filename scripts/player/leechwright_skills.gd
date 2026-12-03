@@ -634,16 +634,23 @@ func _tick_mist_trails(delta: float) -> void:
 				e.apply_slow(Tuning.mist_trail_slow, 0.3)
 				mist_trail_slows += 1
 
+## C1: the Weeping Hood. Called once as a mist ends: it leaves one slowing trail along the whole path.
+func mist_trail() -> void:
+	var seg: Array = hero.mist_segment()
+	var a: Vector3 = seg[0]
+	var b: Vector3 = seg[1]
+	if hero.state.mod("mist_trail") <= 0.0 or a.distance_to(b) <= 0.1:
+		return
+	mist_trails.append([a, b, Tuning.mist_trail_s])
+	if hero.feedback:
+		hero.feedback.ring(b, 1.2, Tuning.mist_trail_s, Color(0.55, 0.05, 0.08, 0.7))
+
 ## Called while misting: enemies the mist passes through (within 1.2 m of its path) are hit once.
 func mist_sweep(hits: Dictionary) -> void:
 	var s := GameData.skill("red_mist")
 	var seg: Array = hero.mist_segment()
 	var a: Vector3 = seg[0]
 	var b: Vector3 = seg[1]
-	if hero.state.mod("mist_trail") > 0.0 and a.distance_to(b) > 0.1:
-		mist_trails.append([a, b, Tuning.mist_trail_s])
-		if hero.feedback:
-			hero.feedback.ring(b, 1.2, Tuning.mist_trail_s, Color(0.55, 0.05, 0.08, 0.7))
 	var ab := b - a
 	ab.y = 0.0
 	var len2 := ab.length_squared()
@@ -1167,15 +1174,15 @@ func hero_light_reach() -> float:
 	return Tuning.hero_light_m + hero.state.mod("light_radius")
 
 ## C1: Throat-Torc. A Thrall that dies bursts like Red Thaw (its own corpse, at Red Thaw's share and radius).
-func thrall_burst(t: Enemy) -> int:
+func thrall_burst(at: Vector3, level: int) -> int:
 	var s := GameData.skill("red_thaw")
-	var dmg := t.def.life_at(maxi(1, t.level), "normal") * red_thaw_share()
+	var dmg := GameData.enemy_def("thrall").life_at(maxi(1, level), "normal") * red_thaw_share()
 	if hero.feedback:
-		hero.feedback.ring(t.global_position, float(s.radius), 0.3, Color(0.8, 0.05, 0.08, 0.7))
-		hero.feedback.burst(t.global_position)
+		hero.feedback.ring(at, float(s.radius), 0.3, Color(0.8, 0.05, 0.08, 0.7))
+		hero.feedback.burst(at)
 	var n := 0
-	for e: Enemy in hero.crowd.hostiles_near(t.global_position, float(s.radius) + 0.5):
-		if _flat_dist(e.global_position, t.global_position) - e.radius() > float(s.radius):
+	for e: Enemy in hero.crowd.hostiles_near(at, float(s.radius) + 0.5):
+		if _flat_dist(e.global_position, at) - e.radius() > float(s.radius):
 			continue
 		n += 1
 		_deal(e, Rules.spell_hit(dmg, 0.0, 1, 0.0, hero.state.spell_gear("blood")), -1, "blood")

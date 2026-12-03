@@ -329,8 +329,10 @@ func describe() -> Array[String]:
 	if fine > 0:
 		lines.append((GameData.text("mod_enhanced_damage") if b.has("damage") else GameData.text("mod_defence_local")) % fine)
 	var m := mods()
-	m.erase("defence" if defence_value() > 0 else "")
-	m.erase("block")
+	for k: String in ["defence", "block"]:   # the base's own Defence and block have their lines above; show only the rest
+		m[k] = float(m.get(k, 0.0)) - float(defence_value() if k == "defence" else block())
+		if float(m[k]) <= 0.0:
+			m.erase(k)
 	for af: Dictionary in affixes:
 		var st: String = items_db().affixes[af.id].stat
 		if st == "defence_local" or st == "enhanced_damage":

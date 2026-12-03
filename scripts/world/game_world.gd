@@ -230,7 +230,7 @@ func _on_enemy_died(e: Enemy, killer: Node) -> void:
 		feedback.blood(e.global_position, 2.0 if e.is_elite() else 1.4)
 	if e.team != Enemy.Team.HOSTILE:
 		if e.def.id == &"thrall" and player.state.mod("thrall_burst") > 0.0 and player.skills:
-			player.skills.thrall_burst(e)  # C1: Throat-Torc
+			player.skills.thrall_burst.call_deferred(e.global_position, e.level)  # C1: Throat-Torc (after the Crowd's loop)
 		return
 	if killer == player and player.state.mod("kill_heal") > 0.0:
 		# C1: Skarrow's Tooth. The hero's own kills leave no corpse, and he heals instead.

@@ -130,6 +130,16 @@ func _signature() -> void:
 	check(low == 0, "never below the item's level (Weeping Hood is 7; a level-6 roll gives nothing)")
 	check(Loot.signature_item("set:varns_letting_kit", 6, r).set_id == "varns_lancet", "a set entry gives a piece at or under the level (only Varn's Lancet at 6)")
 	check(Loot.roll_signature("unique_nobody", "unique", 20, r) == null, "a monster with no entry drops nothing extra")
+	# Blackpine's two named uniques stand at levels 5 and 7: each entry can drop from its own monster.
+	var at5 := 0
+	var at7 := 0
+	for i in 500:
+		at5 += 1 if Loot.roll_signature("unique_blackpine_0", "unique", 5, r) != null else 0
+		at7 += 1 if Loot.roll_signature("unique_blackpine_1", "unique", 7, r) != null else 0
+	check(at5 > 0 and at7 > 0, "Blackpine's named uniques can drop their items at their own levels (%d, %d of 500)" % [at5, at7])
+	var mill := Loot.make_unique("the_millstone", 20)
+	var tip := "\n".join(mill.describe())
+	check(tip.contains(GameData.text("mod_block") % 20), "The Millstone's tooltip shows its +20%% block beside the base's")
 
 # --- Effects ------------------------------------------------------------------------------------
 
@@ -166,6 +176,7 @@ func _effects() -> void:
 	hero.start_mist(hero.global_position + Vector3(0, 0, -9), 0.25)
 	hero.skills.mist_sweep({})
 	await frames(40)
+	check(hero.skills.mist_trails.size() == 1, "one mist leaves one trail (%d)" % hero.skills.mist_trails.size())
 	check(not hero.skills.mist_trails.is_empty() and e.slow_t > 0.0 and is_equal_approx(e.slow, Tuning.mist_trail_slow),
 		"its Red Mist leaves a trail that slows an enemy in it by %d%%" % int(Tuning.mist_trail_slow * 100))
 	await frames(int(Tuning.mist_trail_s * 60) + 5)
