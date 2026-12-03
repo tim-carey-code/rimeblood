@@ -191,6 +191,12 @@ Tim: "yes to both" to the two new sign-offs in `docs/studio/PIPELINE.md` §2 (PR
 2. Tim sees the concept or source images before anything goes into Meshy.
 The rest of §2's table restates sign-offs already decided (STUDIO.md approval rules, D4, D6, D8).
 
+## Decision on 2026-12-03 (the snowy night)
+Tim: "it cant be a bright moonlight sky when its snowing". Of three overcast looks he picked **B** ("Yeah B looks good",
+PR #57): while it snows there is no moon, only a soft top light from the cloud deck, the snow is the brightest surface,
+and a faint cold light radius surrounds the hero. A moonlit night stays only for a clear night with no snow falling
+(`Tuning.look_sky`).
+
 ## Decisions on 2026-12-03 (Act 2 bosses and the Frostjaw wolf)
 Tim: "Approve as drafted" to PR #36:
 1. The move lists in `docs/planning/briefs/ACT2_BOSSES.md`: Old Peatcrown (his armour regrows in red water) and the
