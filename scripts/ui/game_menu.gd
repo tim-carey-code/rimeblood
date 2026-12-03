@@ -1,6 +1,6 @@
 class_name GameMenu
 extends CanvasLayer
-## The menu (Start / Esc; I the inventory, C the character sheet, K the skills): Inventory (the paper doll,
+## The menu (Start / Esc; I the inventory, C the character sheet, K the skills, J the Journal): Inventory (the paper doll,
 ## backpack and a side panel: Hearth-Pot, stash or the smith; scripts/ui/inventory_view.gd), Character (stats
 ## with + buttons, life, Warmth, Defence, damage per skill), Skills (the six skill slots, then the three tabs;
 ## every point is placed by hand, no hints), Options. Works on a gamepad: LB / RB switch tabs, d-pad or stick
@@ -10,7 +10,8 @@ extends CanvasLayer
 const TAB_INVENTORY := 0
 const TAB_CHARACTER := 1
 const TAB_SKILLS := 2
-const TAB_OPTIONS := 3
+const TAB_JOURNAL := 3                ## M4f: quests, recipes, lore (J)
+const TAB_OPTIONS := 4
 const SLOT_NAMES: Array[String] = ["slot_name_basic", "slot_name_core", "slot_name_1", "slot_name_2", "slot_name_3", "slot_name_4"]
 
 var world: GameWorld
@@ -19,6 +20,7 @@ var inventory: InventoryView
 var _shade: ColorRect
 var character: CharacterView          ## S8: the Character tab
 var skills: SkillsView                ## S9: the Skills tab
+var journal: JournalView              ## M4f: the Journal tab
 var _opt_box: VBoxContainer
 var _crowd_button: Button
 var _feel_button: CheckButton
@@ -35,6 +37,8 @@ func bind(w: GameWorld) -> void:
 		character.world = w
 	if skills:
 		skills.world = w
+	if journal:
+		journal.world = w
 	_add_whiteout_toggle()
 
 ## S1 of the UI overhaul (UI_OVERHAUL_SPEC §3): one full-screen frame on a 1920 x 1080 reference (the project's
@@ -122,6 +126,11 @@ func _ready() -> void:
 	skills.menu = self
 	skills.world = world
 	tabs.add_child(skills)
+	journal = JournalView.new()
+	journal.name = GameData.text("menu_journal")
+	journal.menu = self
+	journal.world = world
+	tabs.add_child(journal)
 	_opt_box = VBoxContainer.new()
 	_opt_box.add_theme_constant_override("separation", 8)
 	tabs.add_child(_page(GameData.text("menu_options"), _opt_box))
@@ -165,11 +174,21 @@ func _page(title: String, content: Control) -> PanelContainer:
 	return p
 
 ## The message strip above the hint bar (2.5 s; spec §3).
-func show_message(t: String) -> void:
+func show_message(t: String, time := MSG_TIME) -> void:
 	last_message = t
 	_msg.text = t
-	_msg_t = MSG_TIME
+	_msg_t = time
 	_msg.visible = true
+
+## M4f playtest (owner 2026-12-02): quest news while the menu is open (a stoke in the pot) shows here, one after another,
+## instead of on the HUD's line behind the menu.
+var _queued: Array[String] = []
+
+func queue_message(t: String) -> void:
+	if _msg_t <= 0.0 and _queued.is_empty():
+		show_message(t, 3.5)
+	else:
+		_queued.append(t)
 
 ## S10 (UI_OVERHAUL_SPEC §12): the accessibility options, first on the Options tab. Text size 100 / 125 / 150%, the
 ## rarity letters (D6: on) and the button glyphs (Xbox / PlayStation). They apply at once; session only until the game
@@ -222,7 +241,7 @@ func apply_options() -> void:
 	UiSkin.apply_options()
 	_msg.add_theme_font_size_override("font_size", UiSkin.fs(20))
 	_sync_accessibility()
-	for c: CanvasItem in [top_bar, hint_bar, inventory, inventory.card, character, skills]:
+	for c: CanvasItem in [top_bar, hint_bar, inventory, inventory.card, character, skills, journal]:
 		if c:
 			c.queue_redraw()
 
@@ -322,9 +341,14 @@ func close() -> void:
 	inventory.active = false
 	character.active = false
 	skills.active = false
+	journal.active = false
 	close_chooser()
 	visible = false
 	get_tree().paused = false
+	for t in _queued:                 # quest news not yet shown goes to the HUD's line
+		if world and world.has_method("_say_quest"):
+			world.call("_say_quest", t)
+	_queued.clear()
 	if world:
 		world.player.input_locked = false
 		world.player.skills.block_held()
@@ -341,6 +365,9 @@ func _on_tab_changed(tab: int) -> void:
 	inventory.active = tab == TAB_INVENTORY
 	character.active = tab == TAB_CHARACTER
 	skills.active = tab == TAB_SKILLS
+	journal.active = tab == TAB_JOURNAL
+	if tab == TAB_JOURNAL:
+		journal.open()
 	if tab == TAB_CHARACTER:
 		character.open()
 	if tab == TAB_SKILLS:
@@ -355,6 +382,8 @@ func _on_tab_changed(tab: int) -> void:
 		character.grab_focus()
 	elif tab == TAB_SKILLS:
 		skills.grab_focus()
+	elif tab == TAB_JOURNAL:
+		journal.grab_focus()
 	else:
 		_focus_first()
 
@@ -382,6 +411,8 @@ func _on_shade_input(event: InputEvent) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible:
+		if _talking():
+			return                       # the talk panel owns the buttons: Escape / B closes it, nothing opens over it
 		var tab := -1
 		if event.is_action_pressed("pause") or event.is_action_pressed("inventory"):
 			tab = TAB_INVENTORY
@@ -389,6 +420,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			tab = TAB_CHARACTER
 		elif event.is_action_pressed("skills_menu"):
 			tab = TAB_SKILLS
+		elif event.is_action_pressed("journal"):
+			tab = TAB_JOURNAL
 		if tab >= 0:
 			if tab == TAB_INVENTORY:
 				inventory.open("pot")
@@ -411,7 +444,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	else:
 		# I, C and K switch to their tab, or close it when it is already showing (Diablo IV's toggle).
-		for pair: Array in [["inventory", TAB_INVENTORY], ["character", TAB_CHARACTER], ["skills_menu", TAB_SKILLS]]:
+		for pair: Array in [["inventory", TAB_INVENTORY], ["character", TAB_CHARACTER], ["skills_menu", TAB_SKILLS], ["journal", TAB_JOURNAL]]:
 			if event.is_action_pressed(pair[0]):
 				if tabs.current_tab == pair[1]:
 					close()
@@ -423,15 +456,23 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	if not visible:
 		return
+	# The play clock (PlayLog) keeps counting with the Inventory, Character or Skills tab open (they pause the world), as
+	# menu time; the Options tab is the pause menu and stops it.
+	if world and world.ticks_play_clock() and tabs.current_tab != TAB_OPTIONS:
+		world.player.state.play.tick(clampf(delta, 0.0, 0.25), world.play_zone(), true)
 	if tabs.current_tab == TAB_INVENTORY and not inventory.has_focus() and get_viewport().gui_get_focus_owner() == null:
 		inventory.grab_focus()
 	if tabs.current_tab == TAB_CHARACTER and get_viewport().gui_get_focus_owner() == null:
 		character.grab_focus()
 	if tabs.current_tab == TAB_SKILLS and get_viewport().gui_get_focus_owner() == null:
 		skills.grab_focus()
+	if tabs.current_tab == TAB_JOURNAL and get_viewport().gui_get_focus_owner() == null:
+		journal.grab_focus()
 	if _msg_t > 0.0:
 		_msg_t -= delta
 		_msg.visible = _msg_t > 0.0
+	elif not _queued.is_empty():
+		show_message(_queued.pop_front(), 3.5)
 	refresh_frame()
 
 func use_pad() -> bool:
@@ -439,7 +480,7 @@ func use_pad() -> bool:
 
 ## The top bar and the hint bar follow the tab, the cursor and the live bindings (called every frame while open).
 func refresh_frame() -> void:
-	var names: Array[String] = [GameData.text("menu_inventory"), GameData.text("menu_character"), GameData.text("menu_skills"), GameData.text("menu_options")]
+	var names: Array[String] = [GameData.text("menu_inventory"), GameData.text("menu_character"), GameData.text("menu_skills"), GameData.text("menu_journal"), GameData.text("menu_options")]
 	var badges := {}
 	var inf := ""
 	if world:
@@ -452,6 +493,7 @@ func refresh_frame() -> void:
 		TAB_INVENTORY: ctx = inventory.hints()
 		TAB_CHARACTER: ctx = character.hints()
 		TAB_SKILLS: ctx = skills.hints()
+		TAB_JOURNAL: ctx = journal.hints()
 		TAB_OPTIONS: ctx = [["ui_accept", GameData.text("hint_toggle")]]
 	var glob: Array = []
 	if tabs.current_tab == TAB_INVENTORY:
@@ -538,3 +580,8 @@ func _refresh() -> void:
 		_whiteout_button.set_pressed_no_signal(Tuning.whiteout)
 	_filter_button.text = "%s: %s" % [GameData.text("opt_filter"), GameData.text("filter_" + st.filter)]
 	_labels_button.text = "%s: %s" % [GameData.text("opt_labels"), "on" if st.labels else "off"]
+
+## True while a town person's talk panel is open (M4f): the menu neither opens over it nor takes its Escape.
+func _talking() -> bool:
+	var ow := world as Overworld
+	return ow != null and ow.talk != null and ow.talk.is_open

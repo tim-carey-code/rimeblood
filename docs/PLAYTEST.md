@@ -2,6 +2,68 @@
 
 Each milestone ends with something for the owner to run. Newest first.
 
+## Timed run for the XP curve (about 60-75 minutes)
+
+Measures the real time the XP curve check ([planning/XP_CURVE_CHECK.md](planning/XP_CURVE_CHECK.md)) is built on. The
+game keeps a play clock: "Play 0:12:34" at the end of the HUD's top line and "Play time" on the character sheet. It
+counts real time, hit-stop included, and keeps counting with the Inventory, Character or Skills tab open (shown apart as
+menu time, since gear and points are part of play). It stops only on the **Options** tab (the pause menu) and while the
+game is shut.
+
+1. `tools/play.sh timed -- fresh`: a new hero in the timed run's own save slot (`user://saves/timed/`), so your road,
+   mill and Barrows heroes are not touched. Play Saltwick to Skarrow the way you would normally play: side paths, cellars
+   and caches as you like. Don't farm the Whiteout, so the run matches the plan's. To carry on after quitting, run
+   `tools/play.sh timed` without `fresh`.
+2. If you step away, open the Options tab first, so the clock stops.
+3. Kill Skarrow (or stop wherever you get to), then quit from the menu.
+4. Send back `~/.local/share/godot/app_userdata/Rimeblood/saves/timed/character_play_log.txt` (paste it, or just say it's
+   done: the file is on your PC). It has the total time and the menu share, each level's time and minutes, every zone's
+   first visit, the hound and Skarrow, your deaths, kills and the time per zone.
+5. In a line or two: did any level feel slow, and where?
+
+## M4f: Act 1's quests and the talk panel (about 60-90 minutes)
+
+People speak now, and Act 1 is told through seven quests: The Quay Pot, The Relief Sledge, What the Ice Keeps, Tallow,
+Then Soot, The Sledge Going North, The Kept Dead and Skarrow's Table (The Drag Marks comes with Weeping Falls, C1). **Every
+line is a placeholder** drafted from the story bible's voice guide and shows a red DRAFT tag: the words are yours to
+rewrite (`strings/talk_en.json`). No voices are recorded yet, so the panel is silent. Results: `docs/M4F_RESULTS.md`.
+
+```
+tools/play.sh quests -- fresh   # its own slot (saves/m4f/); plain `tools/play.sh quests` carries on
+```
+
+1. **A new hero, the road first.** There is no start chest now: Tova has an ember rune over her head (a placeholder
+   until the Art Director's), and the corner map marks her with it. Talk to her (A, F or a click). Her conversation
+   plays first, page by page (A or a click turns the page, B closes); then her greeting over Talk, her service and
+   Leave. The tracker under the corner map says what to do next, and fades after 10 seconds (the map button brings it
+   back). The Relief Sledge: the wrecked sledges on Drift Road (their coals: 4 Soot and a Tallow), the Whale Strand
+   waystone, home (a town portal is quickest, but the waystone or the road count too), and Tova. Her last words start
+   The Sledge Going North: once the lancet is done, the tracker and the map's rune lead up the road to the mill.
+2. **The Quay Pot, then the lancet.** Brannoc has the rune now: he adds 3 Rough Amber and teaches the pot. Open it,
+   stoke 3 Soot, then 3 Rough Amber, and show him; the step news shows on the menu's line, over the pot. Before you
+   stoke Kindle Up the "Stoke gives" line says "Stoke to find out". Open the recipe book (View / Back or R): two groups,
+   Hearth-Pot and Forgings; X on a group's header (or a click) folds it. Straight after, Brannoc gives his 2-socket
+   lancet: socket Tallow, then the last Soot (Banked Fire needs level 3).
+3. **The Journal** (J, or Start then RB to its tab). Quests: the running ones, each with the steps you have reached;
+   A on one tracks it (the tracker and the map marker follow; A again stops). "Done" unfolds the finished ones. LT / RT
+   (or a click) turns to Recipes and Lore. When a step is in another zone, the map's rune sits on the edge or stair that
+   leads there ("the way on").
+4. **Play on** to Skarrow, following the tracker and the map's rune: Old Hessa's What the Ice Keeps (her rune is up
+   once you are back from the road; any Frozen block you find counts), the mill and Edda, the Barrows' third floor and
+   the Kept Thane, the Gnawing Hall and back to Tova.
+
+Your main save (`tools/play.sh world`) moves to save version 7: its quests are worked out from what you have done (the
+hound, the relight, Skarrow), and you get the quest points those quests give (2 stat points once the hound is dead, 1
+skill point once Skarrow is) but not their items, gold or XP.
+
+Questions:
+- Does each quest teach what it says, in the order you meet it? Does any step feel like busywork?
+- Is the talk panel easy to read and to get out of, on the pad and with the mouse? Do the D2-style choices (Talk, the
+  service, Leave) feel right, or should the service open straight after a quest conversation?
+- The lines: rewrite any you like (or tell me which to keep), and I will mark them final.
+- The Journal and the map's rune: is the way on clear enough, or do you want a marker on the compass or the screen edge
+  too? Is the rune readable over a person's head?
+
 ## The Meshy hero: your whole Leechwright (about 5 minutes)
 
 `tools/play.sh gear`: the fire square with a fresh, never-saved hero, your Meshy model at 2.25 m, and the M3 gear in his
@@ -285,6 +347,32 @@ says about 3.2 minutes.
 4. **Does the fight last about right?** Is it too long or too spiky with the Leeched coming every 25 s?
 5. **Do the Barrows feel like burial mounds,** or just grey rooms? (They are grey-box: stone, pillars and torches.)
 6. Any stutter on the stairs or with a swarm on screen? (Your RTX 2070 numbers are the only real ones.)
+
+## Red Slush and Gorge: Act 1's last two skills (about 10 minutes)
+
+Every gate 1 and gate 6 skill in the tree is now built, so all of Act 1's levels have real choices (12 of 30 skills).
+Both are gate 6.
+
+```
+tools/play.sh slush_gorge
+```
+A new level 9 hero (never saved) at the top of Barrows floor 1, with the two skills placed and slotted: **X** Leech
+Bolt, **Y** Raise Thrall, **RB** Red Slush, **LT** Gorge, **RT** Red Thaw (keys 1-4 on keyboard and mouse).
+
+| Skill | Needs | What to look for |
+|---|---|---|
+| **Red Slush** (Clot) | Clot Shell | A glossy red pool, 4 m across, for 6 s, where you aim (your target's feet, else the cursor, else 5 m ahead). Enemies in it are slowed 35% (+1% a rank, up to 55%) and burn for 4 Blood a second (+15% a rank). Two pools on one spot don't stack. Your Thralls join in on whatever burns in it |
+| **Gorge** (Thrall Choir) | Raise Thrall | Each Thrall runs to the nearest corpse within 10 m of you, crouches and eats it (about 1.2 s), heals half its life and hits 20% harder for 8 s (+2% a rank). Fed Thralls look a little swollen. The corpse is used up. Wailers don't eat |
+
+### Try these
+1. Raise two Thralls, let them take some hits, then Gorge. Do they go to the corpses and eat, and does the eating read
+   at the default zoom and in the close view (V / L3)?
+2. Drop Red Slush on a pack coming at you. Can you see the slow? Is 4 a second enough to matter at level 9?
+
+### Questions
+1. Does the eating clip look like eating? (It is made from the skeleton rig's pick-up crouch; a real one comes with the
+   Thralls' own body.)
+2. Is the pool's red too bright or too much like loot or a penalty?
 
 ## M4b: the kit and the Mill (about 30-45 minutes)
 

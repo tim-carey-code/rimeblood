@@ -1,0 +1,77 @@
+{
+	"backpack": [],
+	"belt": [
+		"blood",
+		"blood",
+		"warmth",
+		"warmth"
+	],
+	"chest_opened": true,
+	"class": "leechwright",
+	"equipment": {
+		"main_hand": {
+			"affixes": [],
+			"fine": 0,
+			"id": "gutting_lancet",
+			"ilvl": 1,
+			"kind": "equip",
+			"quality": "plain",
+			"socketed": [],
+			"sockets": 0,
+			"uid": 1
+		}
+	},
+	"explored": {},
+	"explored_grid": {},
+	"filter": "default",
+	"forgings_known": [],
+	"gold": 0,
+	"kills": 0,
+	"labels": true,
+	"last_town": "saltwick",
+	"level": 9,
+	"location": "saltwick",
+	"next_uid": 2,
+	"portal": {},
+	"pot": [],
+	"quests": {
+		"sledge_hound_slain": true
+	},
+	"ranks": {},
+	"recipes_known": [
+		"kindle_up",
+		"thaw"
+	],
+	"save_version": 6,
+	"skill_points": 2,
+	"slots": [
+		"basic_attack",
+		"leech_bolt",
+		"",
+		"",
+		"",
+		""
+	],
+	"stash": [],
+	"stat_points": 3,
+	"stats": {
+		"agility": 15,
+		"spirit": 25,
+		"strength": 12,
+		"vitality": 18
+	},
+	"tips_seen": [],
+	"waypoints": [
+		"saltwick",
+		"drift_road",
+		"blackpine"
+	],
+	"whiteout": {
+		"cycles": 0,
+		"elite_left": 120.0,
+		"elites": 0,
+		"left": 600.0,
+		"phase": "off"
+	},
+	"xp": 12240
+}

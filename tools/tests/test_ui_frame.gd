@@ -44,14 +44,14 @@ func _s1_frame() -> void:
 		"the frame is the 1920 x 1080 reference: top bar (0, 0, 1920, 84), hint bar (0, 1000, 1920, 80)")
 	check(menu.tabs.get_parent().get_rect() == GameMenu.BODY and not menu.tabs.tabs_visible, "the body is (32, 100, 1856, 880); the old tab strip is hidden")
 	var seen: Array[int] = [menu.tabs.current_tab]
-	for i in 4:
+	for i in 5:
 		await pad("RB")
 		seen.append(menu.tabs.current_tab)
-	check(seen == [0, 1, 2, 3, 0], "S1.1 RB steps Inventory, Character, Skills, Options and wraps (%s)" % str(seen))
+	check(seen == [0, 1, 2, 3, 4, 0], "S1.1 RB steps Inventory, Character, Skills, Journal (M4f), Options and wraps (%s)" % str(seen))
 	await pad("LB")
 	check(menu.tabs.current_tab == GameMenu.TAB_OPTIONS and menu.top_bar.current == GameMenu.TAB_OPTIONS, "S1.1 LB wraps back to Options and the top bar follows")
 	await pad("RB")
-	check(menu.top_bar.names.size() == 4 and not "live" in menu.top_bar, "the top bar shows 4 tabs and no Live chip (owner playtest)")
+	check(menu.top_bar.names.size() == 5 and not "live" in menu.top_bar, "the top bar shows 5 tabs (the Journal since M4f) and no Live chip (owner playtest)")
 	await _mouse_at(menu.top_bar, menu.top_bar.tab_rect(GameMenu.TAB_SKILLS).get_center(), MOUSE_BUTTON_LEFT)
 	check(menu.tabs.current_tab == GameMenu.TAB_SKILLS, "a click on a tab in the top bar switches to it")
 	st.skill_points = 2
@@ -620,7 +620,7 @@ func _s9_skills() -> void:
 		for n: Dictionary in t.nodes:
 			ids.append(n.id)
 	var later := ids.filter(func(i: String) -> bool: return sv.node_state(i) == "later")
-	check(sv.trees().size() == 3 and ids.size() == 30 and later.size() == 20, "3 trees, 30 nodes, the 20 not yet in the game locked as later")
+	check(sv.trees().size() == 3 and ids.size() == 30 and later.size() == 18, "3 trees, 30 nodes, the 18 not yet in the game locked as later")
 	var rows_ok := true
 	for t: Dictionary in sv.trees():
 		for n: Dictionary in t.nodes:

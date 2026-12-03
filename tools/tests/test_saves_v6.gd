@@ -48,7 +48,7 @@ func _migration() -> void:
 		same = same and WorldMap.same_grid(st.explored_grid[z], grids[z])
 	check(same, "v5 -> v6 records each zone's explored bits on its frozen v5 grid")
 	var d := st.to_dict()
-	check(int(d.save_version) == 6 and (d.explored_grid as Dictionary).size() == 3, "it saves as version 6 with the grids")
+	check(int(d.save_version) == CharacterState.SAVE_VERSION and (d.explored_grid as Dictionary).size() == 3, "it saves as the current version (%d) with the grids" % CharacterState.SAVE_VERSION)
 	var again := CharacterState.new()
 	check(again.from_dict(JSON.parse_string(JSON.stringify(d))) == "" and again.explored_grid.size() == 3 and again.explored.size() == 3, "a v6 save round-trips its map and grids")
 	var odd := (JSON.parse_string(FileAccess.get_file_as_string(FIX)) as Dictionary)
