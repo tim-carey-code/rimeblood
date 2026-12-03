@@ -446,7 +446,7 @@ func _figures() -> Array[Node3D]:
 
 ## Where target i is now: its ally if one stands for it, else its figure in the ice.
 func target_pos(i: int) -> Vector3:
-	if i < _allies.size() and _allies[i] is Enemy and is_instance_valid(_allies[i]):
+	if i < _allies.size() and is_instance_valid(_allies[i]) and _allies[i] is Enemy:
 		return (_allies[i] as Enemy).global_position
 	var f := _figures()
 	return f[i].global_position if i < f.size() else Vector3.INF
@@ -474,7 +474,7 @@ func _tick_rescue(delta: float, c: Dictionary, z: Zone) -> void:
 	if str(c.get("freed", "stay")) == "fight" and _allies.size() > 0:
 		var down := 0
 		for a: Variant in _allies:
-			if a is Enemy and is_instance_valid(a) and (a as Enemy).downed:
+			if is_instance_valid(a) and a is Enemy and (a as Enemy).downed:
 				down += 1
 		if down == _allies.size():
 			_fail("event_fail_allies")
@@ -498,7 +498,7 @@ func _tick_channel(delta: float, thaw: float) -> void:
 	if _channel.kind == "thaw":
 		ok = ok and i < _sealed.size() and _sealed[i]
 	else:
-		ok = ok and i < _allies.size() and _allies[i] is Enemy and is_instance_valid(_allies[i]) and (_allies[i] as Enemy).downed
+		ok = ok and i < _allies.size() and is_instance_valid(_allies[i]) and _allies[i] is Enemy and (_allies[i] as Enemy).downed
 	if not ok:
 		_channel = {}
 		return
@@ -633,7 +633,7 @@ func _begin_reseal(c: Dictionary) -> void:
 	# A freed one first (not for "flee": they are gone), else ice that is being thawed.
 	for i in _sealed.size():
 		if not _sealed[i] and mode != "flee":
-			if mode == "fight" and not (_allies[i] is Enemy and is_instance_valid(_allies[i])):
+			if mode == "fight" and not (is_instance_valid(_allies[i]) and _allies[i] is Enemy):
 				continue
 			best = i
 			break
@@ -693,7 +693,7 @@ func _tick_reseal(delta: float, c: Dictionary) -> void:
 func _seal(i: int) -> void:
 	var f := _figures()
 	var at := target_pos(i)
-	if i < _allies.size() and _allies[i] is Enemy and is_instance_valid(_allies[i]):
+	if i < _allies.size() and is_instance_valid(_allies[i]) and _allies[i] is Enemy:
 		world.crowd.remove_ally(_allies[i])
 	if i < _allies.size():
 		_allies[i] = null
@@ -759,7 +759,7 @@ func _tick_leaving(delta: float) -> void:
 func allies() -> Array[Enemy]:
 	var out: Array[Enemy] = []
 	for a: Variant in _allies:
-		if a is Enemy and is_instance_valid(a):
+		if is_instance_valid(a) and a is Enemy:
 			out.append(a)
 	return out
 
@@ -812,7 +812,7 @@ func usables(zone_id: String) -> Array:
 		if _sealed[i]:
 			out.append({"kind": "event_use", "i": i, "use": "thaw", "pos": p, "reach": Tuning.event_use_reach, "pick_h": 1.3,
 				"hint": "{use} " + GameData.text(str(c.get("thaw_hint", "hint_event_thaw")))})
-		elif _allies[i] is Enemy and is_instance_valid(_allies[i]) and (_allies[i] as Enemy).downed:
+		elif is_instance_valid(_allies[i]) and _allies[i] is Enemy and (_allies[i] as Enemy).downed:
 			out.append({"kind": "event_use", "i": i, "use": "raise", "pos": p, "reach": Tuning.event_use_reach, "pick_h": 0.6,
 				"hint": "{use} " + GameData.text("hint_event_raise")})
 	return out
@@ -1016,7 +1016,7 @@ func _update_markers(c: Dictionary) -> void:
 				if _sealed[i]:
 					fill = thaw_share(i) if thaw_share(i) > 0.0 else -1.0
 					st = "work" if fill > 0.0 else "wait"
-				elif a is Enemy and is_instance_valid(a):
+				elif is_instance_valid(a) and a is Enemy:
 					var ae := a as Enemy
 					if ae.downed:
 						st = "down"

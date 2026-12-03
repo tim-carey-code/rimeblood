@@ -406,9 +406,9 @@ func pick_foe_for_ally(a: Enemy) -> Node3D:
 	var hero := player.global_position
 	var engage2 := Tuning.thrall_engage * Tuning.thrall_engage
 	var lock: Variant = player.get("lock_target")
-	if lock is Enemy and is_instance_valid(lock) and (lock as Enemy).alive and (lock as Enemy).global_position.distance_squared_to(hero) <= engage2:
+	if is_instance_valid(lock) and lock is Enemy and (lock as Enemy).alive and (lock as Enemy).global_position.distance_squared_to(hero) <= engage2:
 		return lock
-	if a.foe is Enemy and is_instance_valid(a.foe) and (a.foe as Enemy).alive and (a.foe as Enemy).team == Enemy.Team.HOSTILE \
+	if is_instance_valid(a.foe) and a.foe is Enemy and (a.foe as Enemy).alive and (a.foe as Enemy).team == Enemy.Team.HOSTILE \
 			and a.foe.global_position.distance_squared_to(hero) <= engage2:
 		return a.foe
 	var best: Enemy = null

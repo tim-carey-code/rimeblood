@@ -17,12 +17,13 @@ Built on PR 58 (the Ice Mine) with main (the Falls Road, PR 59) merged in, so th
   passes. An independent Opus review found one must-fix (a broken `tools/play.sh` merge) and nine smaller points: all fixed.
 
 ## Left
-1. **Full suite**: the last full run before the review fixes failed only `test_town_events` (a flaky thaw loop, since made
-   robust). Run `tools/run_tests.sh` again and fix anything that fails.
-2. **Screenshots** on a virtual display: `tools/capture/capture_ice_mine.tscn -- shots=event` (its `_event` was rewritten
-   for the card, a thaw, the fight with a re-seal beam, the Rime-Warden, the chest). Command in the
-   `test-and-bench` skill's Captures section. Put them in `/mnt/project-files/world-events/` for Tim.
-3. Mark the PR ready, assign tim-carey-code, and tell Tim how to play it (PLAYTEST.md's Ice Mine step 1).
+1. **Full suite**: 69 of 69 passed on commit "keep the start point only once the zone's own navmesh answers". The last
+   commit after that (a freed foe in `Enemy._foe_ok`, and `is_instance_valid` before `is Enemy` in zone_events/crowd,
+   found by the capture) has passed the compile check only: run `tools/run_tests.sh` once more.
+2. **Screenshots**: taken (event_card, thaw, fight, warden, chest) in `/mnt/project-files/world-events/`, but on the
+   OpenGL fallback (lavapipe Vulkan failed with VK_KHR_surface missing on this box), so the look is not the real one;
+   nobody has looked at them yet. Check the box top right, the markers and the beam, retake on Vulkan if needed.
+3. Mark PR 66 ready, and tell Tim how to play it (PLAYTEST.md's Ice Mine step 1).
 4. After PR 58 merges, merge main in again.
 
 ## Gotchas

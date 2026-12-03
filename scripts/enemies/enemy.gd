@@ -516,8 +516,8 @@ func _end_fed() -> void:
 	fed_bonus = 0.0
 	model.scale = Vector3.ONE * def.model_scale * _size_mult()
 
-func _foe_ok(f: Node3D) -> bool:
-	if f == null or not is_instance_valid(f):
+func _foe_ok(f: Variant) -> bool:   # Variant: a freed foe (a hostile cleared from the world) must not fail the call
+	if not is_instance_valid(f):
 		return false
 	return f.get("alive") != false and f.get("downed") != true and f.get("guest") != "flee"
 
