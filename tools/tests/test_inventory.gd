@@ -307,6 +307,22 @@ func _pad_drop() -> void:
 	await pad("A")
 	await pad("X", 1, 45)
 	check(view.held == null and not st.backpack.has(held_it) and strip.ground.count() == n0 + 2, "holding X drops a held item too")
+	# Owner 2026-12-03 (PR 42 review): a hold of X never drops worn gear: on the doll it is only the quick move.
+	var worn: Item = st.equipment.get("main_hand", null)
+	if worn == null:
+		worn = st.new_item(Item.make_equip("gutting_lancet", "plain", 1, 0))
+		st.equip(worn, "main_hand")
+	st.backpack.clear()
+	var n_worn := strip.ground.count()
+	view.set_cursor("doll", "main_hand")
+	await frames(2)
+	check(view.hold_drop_target() == null and not view.hints().any(func(h: Array) -> bool: return str(h[1]) == GameData.text("hint_drop_feet_hold")),
+		"on worn gear a hold of X offers no drop")
+	await pad("X", 1, 45)
+	check(strip.ground.count() == n_worn and st.backpack.has(worn) and st.equipment.get("main_hand", null) == null,
+		"holding X on the worn lancet never drops it: it only goes to the backpack (the quick move)")
+	st.backpack.remove(worn)
+	st.equip(worn, "main_hand")
 	# The keyboard: G twice (the first asks).
 	var kb := st.new_item(Item.make_equip("mittens", "plain", 1))
 	st.backpack.place(kb, Vector2i(4, 0))

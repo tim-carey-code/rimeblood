@@ -477,9 +477,9 @@ func _quick_input(delta: float) -> void:
 		return
 	if Input.is_action_pressed("inv_quick"):
 		_quick_t += delta
-		if _quick_t >= DROP_HOLD and (held or droppable_at_cursor()):
+		if _quick_t >= DROP_HOLD and hold_drop_target():
 			_quick_t = -1.0
-			drop_now(held if held else droppable_at_cursor())
+			drop_now(hold_drop_target())
 	else:
 		_quick_t = -1.0
 		quick()
@@ -1025,6 +1025,15 @@ func drop_now(it: Item) -> bool:
 	drop_held()
 	return true
 
+## What a hold of X drops: the held item, or the one under the cursor, but never worn gear on the paper doll (owner
+## 2026-12-03, PR 42 review: a hold drops with no question, so gear you wear must be taken off first). Null for none.
+func hold_drop_target() -> Item:
+	if held:
+		return held
+	if cursor.area == "doll":
+		return null
+	return droppable_at_cursor()
+
 func droppable_at_cursor() -> Item:
 	if cursor.area == "stoke" or (cursor.area == "side" and (in_vendor() or side == "materials")):
 		return null
@@ -1124,7 +1133,7 @@ func _draw() -> void:
 		UiSkin.draw_focus(self, rect_of(other), true)
 	var cr := cursor_rect()
 	UiSkin.draw_focus(self, cr)
-	if _quick_t > 0.12 and (held or droppable_at_cursor()):
+	if _quick_t > 0.12 and hold_drop_target():
 		# Holding X to drop: a bar fills under the item (it drops when full).
 		var f := clampf(_quick_t / DROP_HOLD, 0.0, 1.0)
 		draw_rect(Rect2(cr.position + Vector2(4, cr.size.y - 7), Vector2((cr.size.x - 8) * f, 4)), UiSkin.FOCUS)
@@ -1578,7 +1587,8 @@ func hints() -> Array:
 				if it:
 					h.append(["inv_select", t.call("hint_take_off"), "LMB"])
 					h.append(["inv_quick", t.call("hint_to_backpack"), "RMB"])
-					h.append(_drop_hint())
+					if not _pad():
+						h.append(_drop_hint())   # G twice still drops worn gear; a hold of X does not (owner 2026-12-03)
 			"pack", "side":
 				if it:
 					if cursor.area == "side" and side == "buyback":

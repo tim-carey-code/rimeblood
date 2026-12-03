@@ -17,7 +17,7 @@ detail.
   ```
 - Sort (owner 2026-12-03, Diablo IV's): `inv_sort`, R3 or O, or the Sort chip; it sorts the backpack, or the stash tab
   the cursor is on (`InventoryGrid.arrange`). The drop at the hero's feet left R3: on a pad it is a hold of X
-  (`InventoryView.DROP_HOLD`; a tap of X is the quick move, on release), G twice on the keyboard.
+  (`InventoryView.DROP_HOLD`; a tap of X is the quick move, on release; never worn gear: `hold_drop_target`), G twice on the keyboard.
 - The HUD shows bindings through `Bindings.label()` (`systems/bindings.gd`), so a rebind screen only has to edit the
   InputMap.
 - To test pad input, send real joypad events on the tests' private device (the `test-and-bench` skill, "Test rules").
