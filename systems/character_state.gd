@@ -152,6 +152,16 @@ func gear_mods() -> Dictionary:
 			var m := it.mods()
 			for k: String in m:
 				_mods_cache[k] = float(_mods_cache.get(k, 0.0)) + float(m[k])
+		# C1: set bonuses, by how many pieces of each set are worn.
+		var worn := {}
+		for s: String in equipment:
+			var sn := (equipment[s] as Item).set_name()
+			if sn != "":
+				worn[sn] = int(worn.get(sn, 0)) + 1
+		for sn: String in worn:
+			var b := Item.set_bonus(sn, int(worn[sn]))
+			for k: String in b:
+				_mods_cache[k] = float(_mods_cache.get(k, 0.0)) + float(b[k])
 		_mods_dirty = false
 	return _mods_cache
 
@@ -174,7 +184,7 @@ func weapon_damage() -> Vector2:
 
 func belt_rows() -> int:
 	var b: Item = equipment.get("belt", null)
-	return int(b.base().get("rows", 1)) if b else 1
+	return (int(b.base().get("rows", 1)) if b else 1) + int(mod("belt_rows"))   # C1: Varn's Cord, +1 row
 
 ## Belt size follows the worn belt (no belt 1 row, Rope Belt 2); potions in rows that went away are returned.
 func _fit_belt() -> Array[String]:
@@ -286,7 +296,11 @@ func max_warmth() -> float:
 
 ## Defence: 2 per Agility point plus armour (and Soot's flat Defence).
 func defence() -> float:
-	return Rules.defence(stat("agility")) + mod("defence")
+	return (Rules.defence(stat("agility")) + mod("defence")) * (1.0 + mod("defence_pct") / 100.0)   # C1: the Saltwick Watch
+
+## Effective elemental resistance as a fraction, including the penalty for the chapter reached.
+func resistance(element: String) -> float:
+	return Rules.resistance(mod(element + "_resist") + mod("all_resist"), chapter)
 
 ## Effective rank: placed points plus Leech Bolt's free rank, plus item "+skills" (which never unlock a skill).
 func rank(skill_id: String) -> int:
@@ -295,8 +309,15 @@ func rank(skill_id: String) -> int:
 		r += 1
 	r += int(granted.get(skill_id, 0))
 	if r > 0:
-		r += int(mod("skills_leechwright"))
+		r += int(mod("skills_leechwright")) + int(mod("skills_" + skill_tab(skill_id)))   # C1: "+1 Vein skills" and the like
 	return r
+
+## The skill tree tab a skill sits in ("vein", "clot", "choir"; "" for none).
+static func skill_tab(skill_id: String) -> String:
+	for t: Dictionary in GameData.skills().get("tabs", []):
+		if (t.skills as Array).has(skill_id):
+			return str(t.id)
+	return ""
 
 func placed_rank(skill_id: String) -> int:
 	var r := int(ranks.get(skill_id, 0))

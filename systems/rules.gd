@@ -7,6 +7,7 @@ const STAT_POINTS_PER_LEVEL := 5
 const SKILL_POINTS_PER_LEVEL := 1
 const LEVEL_CAP := 70
 const RESIST_CAP := 0.75
+const CHAPTER_RESIST_PENALTY := [0.0, 0.30, 0.60]
 const DEFENCE_CAP := 0.75
 const TOTAL_REDUCTION_CAP := 0.85
 
@@ -118,6 +119,9 @@ static func defence_reduction(defence_value: float, attacker_level: int) -> floa
 	if defence_value <= 0.0:
 		return 0.0
 	return minf(DEFENCE_CAP, defence_value / (defence_value + DEFENCE_BASE + DEFENCE_PER_LEVEL * maxi(attacker_level, 1)))
+
+static func resistance(gear_percent: float, chapter: int) -> float:
+	return minf(gear_percent / 100.0 - CHAPTER_RESIST_PENALTY[clampi(chapter, 1, 3) - 1], RESIST_CAP)
 
 static func damage_taken(amount: float, physical: bool, defence_value: float, attacker_level: int, resist := 0.0, other_reduction := 0.0) -> float:
 	var r := defence_reduction(defence_value, attacker_level) if physical else minf(resist, RESIST_CAP)

@@ -127,7 +127,7 @@ func _step5_quality() -> void:
 		"the source bonus: champions x1.5, unique monsters x2.5, on Rare, Set and Unique only")
 
 func _step6_failures() -> void:
-	check(Loot.resolve_quality("unique", "wool_hood", 10) == "rare", "step 6: a Unique with no unique for the base becomes Rare")
+	check(Loot.resolve_quality("unique", "quilted_coat", 10) == "rare", "step 6: a Unique with no unique for the base becomes Rare")
 	check(Loot.resolve_quality("unique", "clay_vessel", 3) == "rare", "a Unique below the unique's level becomes Rare (The Last Wick is level 6)")
 	check(Loot.resolve_quality("unique", "clay_vessel", 6) == "unique", "at ilvl 6 a Clay Vessel can be The Last Wick")
 	check(Loot.resolve_quality("set", "quilted_coat", 5) == "magic", "a failed Set becomes Magic (no sets in M1b)")

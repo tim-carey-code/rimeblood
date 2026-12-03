@@ -19,6 +19,7 @@ extends Resource
 @export var rise_anim := &""              ## used when this family is raised as a Thrall
 @export var health := 0.0                 ## fixed life (M0 bench enemies); 0 = use life_mult × T(L)
 @export var life_mult := 1.0
+@export_enum("physical", "fire", "cold", "blood", "rot") var hit_element: String = "physical"
 @export var hit_share := 0.05             ## share of R(L) per hit
 @export var attack_interval := 1.8        ## s between hits
 @export var tell := 0.5                   ## s of wind-up before a hit lands (readable tell)

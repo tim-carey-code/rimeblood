@@ -59,6 +59,31 @@ static func roll_source(tc_id: String, monster_level: int, variant: String, mf: 
 
 const GOOD := ["magic", "rare", "set", "unique"]
 
+## C1-6: a named unique's or boss's own drop (items.json "signature_drops"), rolled after its treasure class with the
+## same draw so the roll stays a pure function of its seed. `key` is the monster's title (a named unique) or its family
+## (a boss); `variant` picks the chance. Null for no drop, no entry, or an item above `ilvl`.
+static func roll_signature(key: String, variant: String, ilvl: int, rng: RandomNumberGenerator) -> Item:
+	var sd: Dictionary = db().get("signature_drops", {})
+	var what := str((sd.get("by", {}) as Dictionary).get(key, ""))
+	if what == "":
+		return null
+	if rng.randf() >= float((sd.get("chance", {}) as Dictionary).get(variant, 0.0)):
+		return null
+	return signature_item(what, ilvl, rng)
+
+## The item a signature entry names: a unique id, or "set:<set id>" for a random piece of that set at or under `ilvl`.
+static func signature_item(what: String, ilvl: int, rng: RandomNumberGenerator) -> Item:
+	if what.begins_with("set:"):
+		var sid := what.substr(4)
+		var ok := []
+		for pid: String in db().sets[sid].pieces:
+			if int(db().set_items[pid].level) <= ilvl:
+				ok.append(pid)
+		return make_set_item(str(ok[rng.randi_range(0, ok.size() - 1)]), ilvl) if not ok.is_empty() else null
+	if not db().uniques.has(what) or int(db().uniques[what].level) > ilvl:
+		return null
+	return make_unique(what, ilvl)
+
 ## Owner 2026-12-01 (a cellar chest): at least `n` Magic-or-better items (a Frozen block counts). A lesser equipment
 ## pick is re-rolled at Magic or better on its own base; with none to re-roll, a Magic-or-better item is added.
 static func magic_floor(out: Array, n: int, ilvl: int, mf: float, source: String, rng: RandomNumberGenerator) -> void:
@@ -215,14 +240,23 @@ static func uniques_for(base_id: String, ilvl: int) -> Array:
 			out.append(uid)
 	return out
 
-## Failed rolls (Unique -> Rare when none exists; Set -> Magic, none exist in M1b), plus two base rules the plan
+## C1: set pieces that can drop on this base at this ilvl.
+static func set_items_for(base_id: String, ilvl: int) -> Array:
+	var out := []
+	var si: Dictionary = db().get("set_items", {})
+	for sid: String in si:
+		if str(si[sid].base) == base_id and int(si[sid].level) <= ilvl:
+			out.append(sid)
+	return out
+
+## Failed rolls (Unique -> Rare when none exists; Set -> Magic when no piece exists for the base at that ilvl), plus two base rules the plan
 ## leaves open (our choice, reported): rings and amulets are at least Magic (as in Diablo II), and a base with
 ## nothing to enhance (the vessel) cannot be Fine, so it is Plain.
 static func resolve_quality(q: String, base_id: String, ilvl: int) -> String:
 	var b: Dictionary = db().bases[base_id]
 	if q == "unique" and uniques_for(base_id, ilvl).is_empty():
 		q = "rare"
-	if q == "set":
+	if q == "set" and set_items_for(base_id, ilvl).is_empty():
 		q = "magic"
 	if b.get("min_magic", false) and (q == "plain" or q == "fine" or q == "worn"):
 		q = "magic"
@@ -340,12 +374,22 @@ static func make_unique(unique_id: String, ilvl := -1) -> Item:
 	it.unique_id = unique_id
 	return it
 
+## A set piece (fixed stats, as a unique).
+static func make_set_item(set_item_id: String, ilvl := -1) -> Item:
+	var si: Dictionary = db().set_items[set_item_id]
+	var it := Item.make_equip(str(si.base), "set", maxi(int(si.level), ilvl))
+	it.set_id = set_item_id
+	return it
+
 ## Steps 5-7 for a known base: quality, failures, then affixes and sockets.
 static func make_item(bid: String, raw_quality: String, ilvl: int, rng: RandomNumberGenerator) -> Item:
 	var q := resolve_quality(raw_quality, bid, ilvl)
 	if q == "unique":
 		var us := uniques_for(bid, ilvl)
 		return make_unique(us[rng.randi_range(0, us.size() - 1)], ilvl)
+	if q == "set":
+		var ss := set_items_for(bid, ilvl)
+		return make_set_item(ss[rng.randi_range(0, ss.size() - 1)], ilvl)
 	var it := Item.make_equip(bid, q, ilvl)
 	if q == "fine":
 		var fr: Array = db().quality.fine_range

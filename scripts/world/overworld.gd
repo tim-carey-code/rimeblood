@@ -1166,6 +1166,25 @@ func respec() -> String:
 
 # --- Things to use --------------------------------------------------------------------------------------
 
+## C1 (Grandmother's Mitten): a resting fire (the town's, a relit stronghold's) within Tuning.fire_regen_m of `p`.
+## Asked each frame while the hero wears it, so the answer is kept for 15 frames.
+var _fire_frame := -100
+var _fire_near := false
+var _fire_at := Vector3.INF
+func near_fire(p: Vector3) -> bool:
+	var now := Engine.get_process_frames()
+	if now - _fire_frame < 15 and _fire_at.distance_to(p) < 1.0:
+		return _fire_near
+	_fire_frame = now
+	_fire_at = p
+	_fire_near = false
+	if current:
+		for pl: Dictionary in _places():
+			if str(pl.kind) == "fire" and _flat_dist(pl.pos, p) <= Tuning.fire_regen_m:
+				_fire_near = true
+				break
+	return _fire_near
+
 func _places() -> Array:
 	var out := []
 	if current == null:

@@ -662,6 +662,7 @@ func _physics_process(delta: float) -> void:
 			skills.mist_sweep(_mist_hits)
 			if _mode_t <= 0.0:
 				skills.mist_sweep(_mist_hits)
+				skills.mist_trail()
 				_end_special()
 				if feedback:
 					feedback.burst(global_position)
@@ -691,7 +692,7 @@ func _physics_process(delta: float) -> void:
 				_tick_hold(delta)
 			move = _follow_path()
 			move = skills.approach_move(move)
-	var speed := Tuning.player_speed * (Tuning.crowd_wade_slow if _wade >= 3 else 1.0) * speed_mult()
+	var speed := run_speed() * (Tuning.crowd_wade_slow if _wade >= 3 else 1.0) * speed_mult()
 	velocity = move * speed
 	if _knock_t > 0.0:
 		_knock_t -= delta
@@ -716,7 +717,7 @@ func _after_move(move: Vector3, delta: float) -> void:
 		_update_facing(move, delta)
 	if mode == Mode.NORMAL:
 		if move.length() > 0.05:
-			_play(walk_anim, 0.15, clip_speed(walk_anim, Tuning.player_speed))
+			_play(walk_anim, 0.15, clip_speed(walk_anim, run_speed()))
 		elif _anim and (_anim.current_animation == walk_anim or not _anim.is_playing()
 				or (_anim.current_animation in [idle_anim, &"idle_hurt"] and _anim.current_animation != _idle_clip())):
 			_play(_idle_clip())
@@ -828,6 +829,8 @@ func _tick_resources(delta: float) -> void:
 		return
 	warmth = minf(max_warmth(), warmth + max_warmth() * 0.02 * delta)
 	var regen := state.mod("life_regen")
+	if state.mod("fire_regen") > 0.0 and world and world.near_fire(global_position):
+		regen += state.mod("fire_regen")        # C1: Grandmother's Mitten, near a fire
 	if regen > 0.0:
 		life = minf(max_life(), life + regen * delta)
 	if _blood_pool > 0.0:
@@ -891,11 +894,19 @@ func dodge() -> bool:
 	return true
 
 func _tick_dodge_charges(delta: float) -> void:
+	var mx := max_dodge_charges()
+	dodge_charges = mini(dodge_charges, mx)
+	if dodge_charges + _dodge_recharge.size() < mx:
+		_dodge_recharge.append(Tuning.dodge_recharge)   # C1: a charge gear adds fills like a spent one
 	for i in range(_dodge_recharge.size() - 1, -1, -1):
 		_dodge_recharge[i] -= delta
 		if _dodge_recharge[i] <= 0.0:
 			_dodge_recharge.remove_at(i)
-			dodge_charges = mini(Tuning.dodge_charges, dodge_charges + 1)
+			dodge_charges = mini(mx, dodge_charges + 1)
+
+## The dodge's charges: 2, plus gear's (C1: Sunless Path's third).
+func max_dodge_charges() -> int:
+	return Tuning.dodge_charges + int(state.mod("dodge_charge")) if state else Tuning.dodge_charges
 
 func dodge_recharge_left() -> float:
 	return _dodge_recharge[0] if _dodge_recharge.size() > 0 else 0.0
@@ -929,11 +940,11 @@ func mist_segment() -> Array:
 
 ## An enemy's blow landed (the Crowd calls this at the end of its tell).
 func take_enemy_hit(e: Enemy) -> void:
-	take_blow(e, e.hit_damage)
+	take_blow(e, e.hit_damage, true, e.def.hit_element)
 
-## M4b: a blow of `amount` (before Clot Shell and Defence) from `e`; a boss move gives its own amount. `blockable`:
+## A blow of `amount` before Clot Shell and mitigation. `blockable`:
 ## attacks and projectiles (a shield's block); ground effects are not. Returns the life lost (-1: dodged or blocked).
-func take_blow(e: Enemy, amount: float, blockable := true) -> float:
+func take_blow(e: Enemy, amount: float, blockable := true, element := "physical") -> float:
 	if not alive:
 		return -1.0
 	if is_invulnerable():
@@ -946,13 +957,17 @@ func take_blow(e: Enemy, amount: float, blockable := true) -> float:
 	var block := minf(50.0, state.mod("block"))
 	if blockable and block > 0.0 and randf() * 100.0 < block:
 		blocks += 1
+		if state.mod("block_slow") > 0.0 and is_instance_valid(e) and e.alive:
+			e.apply_slow(Tuning.millstone_slow, Tuning.millstone_slow_s)   # C1: The Millstone
 		if feedback:
 			feedback.number(global_position, 0.0, Color(0.85, 0.85, 0.8), "blocked")
 		return -1.0
-	# §4.2: Clot Shell absorbs first, then Defence.
+	# §4.2: Clot Shell absorbs first, then Defence or elemental resistance.
 	amount = absorb(amount)
 	var lvl := maxi(e.level, 1) if is_instance_valid(e) else maxi(state.level, 1)
-	var dmg := Rules.damage_taken(amount, true, state.defence(), lvl) if amount > 0.0 else 0.0
+	var physical := element == "physical"
+	var resist := 0.0 if physical else state.resistance(element)
+	var dmg := Rules.damage_taken(amount, physical, state.defence(), lvl, resist) if amount > 0.0 else 0.0
 	hits_taken += 1
 	last_blow = dmg
 	if dmg <= 0.0:
@@ -1034,8 +1049,8 @@ func _end_shell() -> void:
 
 ## A slow on the hero (M4c: Skarrow's cracked ice and Belly Roar); Clot Shell refuses every slow while it holds (§5).
 ## The strongest slow running wins; returns whether it landed.
-func apply_slow(amount: float, time: float) -> bool:
-	if has_shell():
+func apply_slow(amount: float, time: float, cold := true) -> bool:
+	if has_shell() or (cold and state.mod("no_chill") > 0.0):   # C1: Grandmother's Mitten: no chill (a roar is not the cold)
 		return false
 	slow_amount = maxf(slow_amount if slow_t > 0.0 else 0.0, clampf(amount, 0.0, 0.9))
 	slow_t = maxf(slow_t, time)
@@ -1043,6 +1058,9 @@ func apply_slow(amount: float, time: float) -> bool:
 
 var slow_amount := 0.0                ## M4c: share of speed lost while slow_t > 0
 var slow_t := 0.0
+
+func run_speed() -> float:
+	return Tuning.player_speed * (1.0 + state.mod("run_speed") / 100.0)
 
 func speed_mult() -> float:
 	return 1.0 - slow_amount if slow_t > 0.0 else 1.0

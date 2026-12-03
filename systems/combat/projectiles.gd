@@ -16,6 +16,7 @@ class Shot:
 	var left := 20.0                  ## m of range left
 	var radius := 0.25
 	var pierce := false
+	var max_hits := 0                 ## C1: a piercing shot stops after this many hits (0 = no limit)
 	var hits := {}                    ## Enemy -> true, shared per cast
 	var on_hit: Callable              ## func(shot, enemy) -> void
 	var mesh: MeshInstance3D
@@ -166,7 +167,7 @@ func _physics_process(delta: float) -> void:
 					crowd.shot_dir = s.dir           # M4c: the Barrow-Kin's shields block by the shot's direction
 					s.on_hit.call(s, e)
 					crowd.shot_dir = Vector3.ZERO
-				if not s.pierce:
+				if not s.pierce or (s.max_hits > 0 and s.hit_count >= s.max_hits):
 					end = s.pos + s.dir * float(f[0])
 					s.done = true
 					break
