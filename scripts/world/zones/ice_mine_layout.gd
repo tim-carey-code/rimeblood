@@ -12,8 +12,10 @@ extends "res://scripts/world/zones/barrow_layout.gd"
 const ICE_FLOORS := {
 	"ice_mine_1": {"origin": Vector2(2400, 0), "seed": 9101, "rooms": 10, "up": "falls_road", "up_arrive": "Mine Door",
 		"down": "ice_mine_2", "waypoint": false, "end_prefab": "store", "mood": "mine",
-		"families": {"pack": "hollowed", "swarm": "rimelice", "unique": "hollowed"}, "unique_affixes": [["swift", "shattering"]],
-		"event": "the_sealed_cutters"},
+		"families": {"pack": "hollowed", "swarm": "rimelice", "unique": "hollowed"}, "unique_affixes": [["swift", "shattering"]]},
+		# The Sealed Cutters (Tim's playtest, 2026-12-03) is off until the events thread's redesign (freed cutters fight
+		# beside you, a proper event HUD): set "event": "the_sealed_cutters" here, in the zone
+		# row and its "events" row (in git at 8650fa5) to place it again.
 	"ice_mine_2": {"origin": Vector2(2400, 400), "seed": 9202, "rooms": 12, "up": "ice_mine_1", "up_arrive": "Stair Down",
 		"down": "", "waypoint": true, "end_prefab": "seam", "mood": "mine",
 		"families": {"pack": "hollowed", "swarm": "rimelice", "unique": "rime_caller"}, "unique_affixes": [["iceskin", "rime_trail"]]},

@@ -9,9 +9,7 @@ floors at level 12, grey-box (placeholder ice, blocks and timber; the art comes 
 inside: `tools/play.sh ice_mine` (a geared level 12 hero at the top of floor 1, never saved), then:
 
 1. Walk floor 1 to its stair down. Halfway, Splitmaul (a Leeched cutter, Swift and Shattering) waits with his pack.
-   Past the hoist shaft, the long dead-end cutting holds The Sealed Cutters (your playtest ask): press A by the ice to
-   start, stand by each sealed cutter to thaw them while Rime-Callers try to freeze them back; when all three are free
-   a chest appears with the reward.
+   (The Sealed Cutters event in the far dead-end cutting is switched off until its D4-style redesign in its own thread.)
 2. Go down. Floor 2's waypoint is by the stair. Walk to the deepest room: the Red Seam glows in its far wall, Mother
    Seamfast (a Rime-Caller, Iceskin and Rime-Trail) stands before it, and the chest is beside it.
 3. Take the waypoint menu back to the second floor and say whether a farming run (waypoint, walk, Seamfast) feels short

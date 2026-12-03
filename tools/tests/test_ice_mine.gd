@@ -42,7 +42,10 @@ func run() -> void:
 		check(w.current.zone_id == "ice_mine_1", "the first floor loads (the Falls Road's Mine Door is not built yet: taken by its stair)")
 	# --- Floor 1 ---
 	await _floor(w, "ice_mine_1")
-	await _sealed_cutters(w)
+	if IM.ICE_FLOORS.ice_mine_1.has("event"):
+		await _sealed_cutters(w)
+	else:
+		check(w.current.place("Event") == null and str(GameData.zone("ice_mine_1").event) == "", "ice_mine_1: The Sealed Cutters is off until its redesign (no event placed)")
 	var down := w.current.place("Stair Down")
 	check(down != null and str(down.get_meta("to")) == "ice_mine_2", "ice_mine_1: its stair goes down to the second floor")
 	var up1 := w.current.place("Stair Up")
