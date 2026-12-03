@@ -20,6 +20,7 @@ enum Mode { NORMAL, CASTING, DODGING, MISTING, DEAD }
 enum Device { KBM, PAD }
 
 const WORLD_MASK := 1
+const LINK_ALONGSIDE := 2.5          ## m: a hero this near a zone edge's link, between its ends, is on it (Player.move_to)
 const ENEMY_MASK := 4
 
 @export var model_scene: PackedScene
@@ -81,7 +82,15 @@ var _mouse_seen := false
 var _click_held := false
 var _click_target: Enemy              ## held left mouse on an enemy: keep attacking it
 var _click_in_place := false          ## held Shift + left mouse: keep attacking where you stand
-var _retarget_timer := 0.0
+var _hold_t := 0.0                    ## seconds the left button has been down
+var _hold_steering := false           ## the held button has taken over the walk (Diablo IV: keep walking at the cursor)
+var _hold_walking := false            ## the held walk is going (false: the cursor is in the dead zone round the hero)
+var _hold_repath_t := 0.0
+var _click_walk := false              ## the press was on open ground (a walk), not on an enemy or a thing to use
+var _press_point := Vector3.INF       ## where that press walks to (a quick click keeps it)
+var _press_from := Vector3.ZERO       ## where the hero stood when it was pressed
+var _path_query := NavigationPathQueryParameters3D.new()
+var _path_result := NavigationPathQueryResult3D.new()
 var _mode_t := 0.0                   ## time left in CASTING / DODGING / MISTING
 var _invuln_t := 0.0
 var _dodge_dir := Vector3.ZERO
@@ -398,9 +407,12 @@ func set_state(s: CharacterState) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if input_locked:
-		_click_held = false
+		if _click_held:
+			_end_hold(false)
 		return
 	if event is InputEventMouseButton and event.is_action("move_click"):
+		if _click_held:
+			_end_hold(not event.pressed)
 		_click_held = event.pressed
 		_click_target = null
 		_click_in_place = false
@@ -444,7 +456,32 @@ func _on_left_click(screen_pos: Vector2, attack_in_place: bool) -> void:
 		_click_target = target
 		skills.request(basic, target)
 		return
-	move_to_screen_point(screen_pos)
+	_click_walk = true
+	_press_from = global_position
+	_press_point = screen_to_nav_point(screen_pos)
+	if _press_point != Vector3.INF:
+		move_to(_press_point)
+
+## The left button comes up (`released`) or a menu takes it. A quick click keeps walking to the clicked point (unless the
+## hero is already past it); letting go of a hold stops the walk where the hero is (Unreal's top-down template does the
+## same: a short press walks to the point, a hold steers). A press that never steered (a click on a thing to use, an
+## enemy) keeps its walk.
+func _end_hold(released: bool) -> void:
+	if _hold_steering:
+		var tap := released and _click_walk and _hold_t < Tuning.click_tap_time and _press_point != Vector3.INF
+		var ahead := Vector2(_press_point.x - global_position.x, _press_point.z - global_position.z)
+		var went := Vector2(_press_point.x - _press_from.x, _press_point.z - _press_from.z)
+		if tap and ahead.length() > Tuning.click_arrive_distance and ahead.dot(went) > 0.0:
+			move_to(_press_point)
+		else:
+			path = PackedVector3Array()
+	_click_held = false
+	_hold_t = 0.0
+	_hold_steering = false
+	_hold_walking = false
+	_hold_repath_t = 0.0
+	_click_walk = false
+	_press_point = Vector3.INF
 
 func near_interactable() -> bool:
 	return world != null and world.has_method("can_interact") and world.can_interact(self)
@@ -519,10 +556,36 @@ func move_to_screen_point(screen_pos: Vector2) -> bool:
 	return move_to(p)
 
 ## Click-move to a world point along the navmesh.
+## A zone edge is crossed by a navigation link (the two zones' meshes stop short of the line), and a path that crosses
+## one always runs through the link's start. A new path asked for while the hero is already on the link (every held
+## walk asks for one many times a second) would send him back to its start, and the next one back again: the owner's
+## "invisible barrier" at Saltwick's gate (2026-12-03). So a link the hero is already on is skipped.
 func move_to(world_point: Vector3) -> bool:
-	var map := get_world_3d().navigation_map
-	path = NavigationServer3D.map_get_path(map, global_position, world_point, true)
+	_path_query.map = get_world_3d().navigation_map
+	_path_query.start_position = global_position
+	_path_query.target_position = world_point
+	_path_query.metadata_flags = NavigationPathQueryParameters3D.PATH_METADATA_INCLUDE_TYPES
+	NavigationServer3D.query_path(_path_query, _path_result)
+	path = _path_result.path
 	path_index = 1 if path.size() > 1 else 0
+	var types := _path_result.path_types
+	var hero := Vector2(global_position.x, global_position.z)
+	for i in range(path_index, mini(path.size() - 1, types.size())):
+		if types[i] != NavigationPathQueryResult3D.PATH_SEGMENT_TYPE_LINK:
+			continue
+		# The first link on the path: is the hero already alongside it, past its start? Links are only the flat zone-edge
+		# links (tools/build_zones.gd; cellars and stairs are not links), so "alongside" is flat, with a height check
+		# in case a stair or jump link is ever added.
+		var a := Vector2(path[i].x, path[i].z)
+		var leg := Vector2(path[i + 1].x, path[i + 1].z) - a
+		var len2 := leg.length_squared()
+		if len2 > 0.0001:
+			var t := (hero - a).dot(leg) / len2
+			var side := absf((hero - a).cross(leg)) / sqrt(len2)
+			var y := lerpf(path[i].y, path[i + 1].y, clampf(t, 0.0, 1.0))
+			if t > 0.0 and t < 1.0 and side < LINK_ALONGSIDE and absf(global_position.y - y) < 1.5:
+				path_index = i + 1             # walk on to the link's end, not back to its start
+		break
 	return path.size() > 0
 
 ## The left stick (or WASD, or the scripted stick) as a ground direction; zero when idle.
@@ -622,12 +685,10 @@ func _physics_process(delta: float) -> void:
 					skills.request(state.slot_skill("basic_attack"), _click_target)   # holding the button keeps attacking
 				else:
 					_click_target = null
+			elif _click_held and input_locked:
+				_end_hold(false)                 # a screen opened mid-hold (the talk panel on arrival): it owns the button
 			elif _click_held:
-				# Holding the button on the ground keeps walking towards the cursor.
-				_retarget_timer -= delta
-				if _retarget_timer <= 0.0:
-					_retarget_timer = 0.15
-					move_to_screen_point(_mouse_pos)
+				_tick_hold(delta)
 			move = _follow_path()
 			move = skills.approach_move(move)
 	var speed := Tuning.player_speed * (Tuning.crowd_wade_slow if _wade >= 3 else 1.0) * speed_mult()
@@ -660,6 +721,52 @@ func _after_move(move: Vector3, delta: float) -> void:
 				or (_anim.current_animation in [idle_anim, &"idle_hurt"] and _anim.current_animation != _idle_clip())):
 			_play(_idle_clip())
 
+## Holding the button on the ground keeps walking towards the cursor (Diablo IV). The cursor's offset is measured from
+## the camera's focus, not the hero: the camera trails a walking hero by speed / follow speed (about 0.65 m), so a
+## cursor 1 m ahead on screen is only 0.35 m ahead of him on the ground, and walking to that point stopped him and
+## started him again many times a second (the owner's stutter, 2026-12-03). Inside a dead zone round the hero he stops
+## and only turns (wider to start than to keep going, as Flare does); a cursor nearer than the lookahead still walks him
+## that far its way, so a held walk never "arrives". Walls are walked round on the navmesh; the path is asked for again
+## every `Tuning.hold_repath` seconds (a path query is about 16 us; the goal's walkable-point search costs more over an
+## obstacle). A press on a thing to use (an item, a person, a door) walks there and uses it however long the button is
+## held (review 2026-12-03: steering it lost the use).
+func _tick_hold(delta: float) -> void:
+	_hold_t += delta
+	if not _click_walk:
+		return
+	if not rig or not _mouse_seen:
+		return
+	var c := screen_to_ground(_mouse_pos)
+	if c == Vector3.INF:
+		return                              # the cursor is off the ground: keep the last walk
+	var off := c - rig.global_position
+	off.y = 0.0
+	_hold_steering = true
+	var d := off.length()
+	if d < (Tuning.hold_deadzone if _hold_walking else Tuning.hold_resume):
+		_hold_walking = false
+		path = PackedVector3Array()
+		return
+	_hold_walking = true
+	_hold_repath_t -= delta
+	if _hold_repath_t > 0.0 and not path.is_empty():
+		return
+	_hold_repath_t = Tuning.hold_repath
+	var goal := Vector3.INF
+	if d >= Tuning.hold_lookahead:
+		goal = screen_to_nav_point(_mouse_pos)
+	if goal == Vector3.INF:
+		var ahead := global_position + off / d * maxf(d, Tuning.hold_lookahead)
+		# The lookahead point is on the ground plane, not under the cursor: if a solid (a fence, a cart, a wall's end)
+		# stands between, stop on its near side rather than path round to the far side of it.
+		var lift := Vector3.UP * 0.5
+		var q := PhysicsRayQueryParameters3D.create(global_position + lift, ahead + lift, WORLD_MASK)
+		var hit := get_world_3d().direct_space_state.intersect_ray(q)
+		if not hit.is_empty():
+			ahead = hit.position - off / d * 0.3
+		goal = walkable_point_toward_player(ahead)
+	move_to(goal)
+
 func _follow_path() -> Vector3:
 	while path_index < path.size():
 		var to := path[path_index] - global_position
@@ -672,14 +779,16 @@ func _follow_path() -> Vector3:
 	path = PackedVector3Array()
 	return Vector3.ZERO
 
-## Facing: the right stick on a gamepad (or the locked target), the cursor on keyboard and mouse, else the
-## way the hero walks. The device used last decides; there is no timer, so the mouse keeps facing until a
-## gamepad is touched.
+## Facing: the right stick on a gamepad (or the locked target), the way he walks on a clicked or held route, the
+## cursor on keyboard and mouse, else the way the hero walks. The device used last decides; there is no timer, so the
+## mouse keeps facing until a gamepad is touched.
 func _update_facing(move: Vector3, delta: float) -> void:
 	var want := Vector3.ZERO
 	var aim := Vector2.ZERO if input_locked else Input.get_vector("aim_left", "aim_right", "aim_up", "aim_down", 0.3)
 	if aim != Vector2.ZERO and rig:
 		want = rig.stick_to_ground(aim)
+	elif move != Vector3.ZERO and not path.is_empty() and mode == Mode.NORMAL:
+		want = move                     # walking a clicked or held route: face the way he walks (round a wall too)
 	elif uses_cursor():
 		var c := cursor_point()
 		if c != Vector3.INF:

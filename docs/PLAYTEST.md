@@ -2,6 +2,18 @@
 
 Each milestone ends with something for the owner to run. Newest first.
 
+## Walking with the mouse (about 5 minutes)
+
+Holding the left button no longer stutters near the hero or sticks at zone edges (research and causes:
+[planning/research/CLICK_MOVE_RESEARCH.md](planning/research/CLICK_MOVE_RESEARCH.md)). `tools/play.sh road`, then:
+
+1. Hold the left button with the cursor just in front of the hero (a hand's width on screen): he walks on smoothly.
+2. Hold it right on the hero: he stands and turns. Move it a little away: he sets off.
+3. Hold it toward Saltwick's gate and walk out to Drift Road, then back in: no invisible wall either way.
+4. Let go mid-walk: he stops. A quick click: he walks to the point and stops there.
+5. Say if the dead zone feels too big or small, or the stop on letting go too sudden (all in `Tuning`: `hold_*`,
+   `click_tap_time`).
+
 ## Timed run for the XP curve (about 60-75 minutes)
 
 Measures the real time the XP curve check ([planning/XP_CURVE_CHECK.md](planning/XP_CURVE_CHECK.md)) is built on. The
