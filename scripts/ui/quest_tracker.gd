@@ -46,6 +46,8 @@ func _process(delta: float) -> void:
 	if world and world.player and Input.is_action_just_pressed("map") and not world.player.input_locked:
 		_t = SHOW_S
 	var a := clampf(_t / FADE_S, 0.0, 1.0) if title != "" else 0.0
+	if world and world.event_tracker and world.event_tracker.showing():
+		a = 0.0                          # World events: the event's box takes this place while it shows
 	if absf(_root.modulate.a - a) > 0.001:
 		_root.modulate.a = a
 

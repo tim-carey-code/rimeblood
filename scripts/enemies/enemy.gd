@@ -83,6 +83,13 @@ var eating := false
 var fed_t := 0.0
 var fed_bonus := 0.0
 var drive := false                    ## M4b: move at desired_velocity as set (a boss's charge), not the avoidance result
+# World events (owner-approved plan, 2026-12-03): an event ally (team ALLY, kept apart from the Thralls: Crowd.thrall_count)
+# fights inside its event's circle, is downed at 0 life instead of dying (the hero raises it), and walks off at the end.
+var guest := ""                       ## "" = not an event ally; "fight" (fights beside the hero) or "flee" (walks away)
+var downed := false                   ## an event ally at 0 life: kneels, out of the fight until raised
+var guard_at := Vector3.ZERO          ## the event's point: an event ally stays within guard_r of it
+var guard_r := 16.0
+var leave_to := Vector3.INF           ## an event ally walking off (the Crowd's owner removes it when it arrives)
 var _mats: Array = []                 ## [base, tell, hit] shared materials for this family and variant (+ dying, at night)
 var _mat_state := 0
 
@@ -379,6 +386,8 @@ func give_up() -> void:
 		state = State.CHASE
 
 func _ally_tick(dt: float, map: RID) -> int:
+	if guest != "":
+		return _guest_tick(dt, map)
 	var hero: Node3D = crowd.player
 	if hero == null:
 		_stand()
@@ -401,6 +410,47 @@ func _ally_tick(dt: float, map: RID) -> int:
 		_stand()
 		return 0
 	return _fight(dt, map)
+
+## An event ally: down (kneels), walking off, or fighting the nearest hostile inside its event's circle; with no foe it
+## keeps near the hero while the hero is inside the circle, else near the event's point. It never teleports.
+func _guest_tick(dt: float, map: RID) -> int:
+	if downed:
+		desired_velocity = Vector3.ZERO
+		if state != State.IDLE:
+			_set_state(State.IDLE)
+		_set_anim(DOWN_ANIM if anim_player.has_animation(DOWN_ANIM) else def.idle_anim)
+		_push_velocity()
+		return 0
+	if leave_to != Vector3.INF or guest == "flee":
+		foe = null
+		var to := leave_to if leave_to != Vector3.INF else guard_at
+		return _walk_to(to, 0.8, dt, map, false)
+	retarget_t -= dt
+	if retarget_t <= 0.0 or not _foe_ok(foe):
+		retarget_t = 0.35
+		foe = crowd.pick_foe_for_guest(self)
+	if foe == null:
+		if state == State.WINDUP or state == State.RECOVER:
+			_set_state(State.CHASE)
+		var hero: Node3D = crowd.player
+		var goal := guard_at
+		if hero and Vector2(hero.global_position.x - guard_at.x, hero.global_position.z - guard_at.z).length() <= guard_r:
+			goal = hero.global_position
+		if Vector2(goal.x - global_position.x, goal.z - global_position.z).length() > 3.5:
+			return _walk_to(goal, 3.0, dt, map, false)
+		_stand()
+		return 0
+	return _fight(dt, map)
+
+const DOWN_ANIM := &"sit"             ## the Kenney townsfolk's sit: an event ally down
+
+## Raised by the hero (a channel at its side): back on its feet with `share` of its life.
+func raise(share: float) -> void:
+	downed = false
+	health = maxf(1.0, max_health * share)
+	foe = null
+	_set_state(State.IDLE)
+	_set_anim(_idle_or_walk())
 
 # --- Gorge ----------------------------------------------------------------------------------------
 
@@ -469,7 +519,7 @@ func _end_fed() -> void:
 func _foe_ok(f: Node3D) -> bool:
 	if f == null or not is_instance_valid(f):
 		return false
-	return f.get("alive") != false
+	return f.get("alive") != false and f.get("downed") != true and f.get("guest") != "flee"
 
 ## Chase the foe, wind up when in reach, land the blow at the end of the tell.
 func _fight(dt: float, map: RID) -> int:
@@ -724,9 +774,17 @@ func has_shield() -> bool:
 func take_hit(damage: float) -> bool:
 	if not alive or state == State.RISING:
 		return false
+	if downed:
+		return false
 	health -= damage
 	if not aggro and team == Team.HOSTILE and not def.inert:
 		crowd.wake(self)
+	if health <= 0.0 and guest != "":
+		health = 0.0                      # an event ally is downed, not killed (the hero raises it)
+		downed = true
+		foe = null
+		set_glow(0)
+		return false
 	if health <= 0.0:
 		health = 0.0
 		alive = false

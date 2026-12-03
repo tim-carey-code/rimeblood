@@ -1040,6 +1040,10 @@ shape = SubResource("BoxShape3D_5gukp")
 [node name="Start" type="Marker3D" parent="Places" unique_id=974197179]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2400, 0, 98.16)
 
+[node name="Event" type="Marker3D" parent="Places" unique_id=957670383]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2528, 0, 64)
+metadata/event = "the_sealed_cutters"
+
 [node name="Stair Up" type="Marker3D" parent="Places" unique_id=1434848693]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2400, 0, 100.8)
 metadata/kind = "stair_up"

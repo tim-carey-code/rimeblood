@@ -1,6 +1,6 @@
 extends Node
 ## C1: the Ice Mine's evidence on a virtual display (never the owner's desktop), silent: the top of floor 1 (the stair up
-## to the Falls Road), a cutting with its block stacks and a pack, Splitmaul's room, the Sealed Cutters event and its chest, a hall's roof-ice pillars on floor 2,
+## to the Falls Road), a cutting with its block stacks and a pack, Splitmaul's room, the Sealed Cutters event (its card, a thaw, the cutters fighting and a re-seal beam, the Rime-Warden, the bonus chest), a hall's roof-ice pillars on floor 2,
 ## the floor-2 waypoint, and the Red Seam with Mother Seamfast and the chest. A new level 12 hero, never saved. Run:
 ##   env -u WAYLAND_DISPLAY VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json \
 ##     xvfb-run -a -s "-screen 0 1280x720x24" godot --display-driver x11 --audio-driver Dummy --resolution 1280x720 \
@@ -137,24 +137,55 @@ func _seam() -> void:
 ## Floor 1's event, The Sealed Cutters: the three cutters in the ice with the Rime-Callers come, then the chest it leaves.
 func _event() -> void:
 	await _go("ice_mine_1")
-	var ev := w.current.place("Event")
-	_put(ev.global_position + Vector3(2, 0, 3))
-	await _wait(10)
+	var ev := w.events
+	var sp := ev.start_point("ice_mine_1")
+	var figs := w.current.dressing.event_nodes
+	# The card near the start stone.
+	_put(sp + Vector3(1.5, 0, 3.0), Vector3(0, 0, -1))
+	await _wait(30)
+	await _shot("event_card")
+	# Begun: a thaw under way on the middle cutter (the bar over the ice, the tracker).
 	w.use({"kind": "event"})
-	await _wait(50)
-	await _shot("event")
-	for e in w.crowd.enemies.duplicate():
-		if e.get_meta("event", "") == "ice_mine_1":
-			w.crowd.damage_enemy(e, 99999.0, w.player)
-	for n: Node3D in w.current.dressing.event_nodes:
-		_put(n.global_position + Vector3(1.2, 0, 0))
+	await _wait(20)
+	ev._undo_t = 1.0e6
+	_put(figs[1].global_position + Vector3(1.4, 0, 0.4), Vector3(-1, 0, 0))
+	await _wait(5)
+	w.use(w.nearest_use(w.player))
+	await _wait(100)
+	await _shot("event_thaw")
+	for i in 120:
+		await _wait(1)
+		if not ev.sealed(1):
+			break
+	# A freed cutter fighting beside the hero, and a re-seal beam at it.
+	await _wait(90)
+	ev._undo_t = 0.0
+	await _wait(60)
+	await _shot("event_fight")
+	var rs := ev.reseal()
+	if not rs.is_empty():
+		w.crowd.damage_enemy(rs.caller, 1.0, w.player)
+	ev._undo_t = 1.0e6
+	# The other two, then the Rime-Warden.
+	for k in [0, 2]:
+		w.crowd.clear_hostiles()
+		_put(figs[k].global_position + Vector3(1.4, 0, 0))
+		await _wait(5)
+		w.use(w.nearest_use(w.player))
 		for i in 220:
 			await _wait(1)
-			if w.events.running == "":
+			if not ev.sealed(k):
 				break
+	var lead := ev.leader()
+	if lead:
+		_put(lead.global_position + Vector3(4.0, 0, 4.0), Vector3(-1, 0, -1))
+		await _wait(45)
+		await _shot("event_warden")
+		w.crowd.damage_enemy(lead, 999999.0, w.player)
+	await _wait(20)
 	var chest := w.current.place("Cache_event_the_sealed_cutters")
 	if chest:
 		_put(chest.global_position + Vector3(2.5, 0, 2.5))
-		await _wait(60)
+		await _wait(30)
 		await _shot("event_chest")
 	w.crowd.clear_hostiles()

@@ -453,7 +453,9 @@ func _process(delta: float) -> void:
 	if hud and hud._msg_t <= 0.0:
 		var u := nearest_use(player)
 		if not u.is_empty():
-			hud.show_message(str(u.get("hint", _hint_for(str(u.kind)))) + _loot_count_hint(u), 0.6)
+			# World events (2026-12-03): the button shown is the one for the device in hand ({use} -> "A" or "LMB / F").
+			var pad := player.device == Player.Device.PAD
+			hud.show_message(Prompt.fill(str(u.hint), pad) if u.has("hint") else _hint_for(str(u.kind)) + _loot_count_hint(u), 0.6)
 
 ## "   ·   D-right: next item (2 of 3)" under the pick-up hint when several drops are in reach (the pad's way to choose).
 func _loot_count_hint(u: Dictionary) -> String:
@@ -464,9 +466,10 @@ func _loot_count_hint(u: Dictionary) -> String:
 		return ""
 	return "   ·   " + GameData.text("hint_loot_next") % [Bindings.label("loot_next", true), list.find(u.entry) + 1, list.size()]
 
-## The hint shown next to something A would use.
+## The hint shown next to something A would use, with the use button for the device in hand ("A Open the chest").
 func _hint_for(kind: String) -> String:
-	return GameData.text({"fire": "msg_rest_hint", "chest": "hint_chest", "stash": "hint_stash", "brannoc": "hint_brannoc", "item": "hint_pickup"}.get(kind, "hint_pickup"))
+	var what := GameData.text({"fire": "msg_rest_hint", "chest": "hint_chest", "stash": "hint_stash", "brannoc": "hint_brannoc", "item": "hint_pickup"}.get(kind, "hint_pickup"))
+	return Prompt.use_hint(what, player.device == Player.Device.PAD)
 
 ## Where the start chest's drops land (M4a's town has its chest at a marker).
 func _chest_point() -> Vector3:

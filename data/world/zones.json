@@ -70,7 +70,7 @@
 			"kind": "dungeon", "name": "zone_ice_mine_1", "scene": "res://scenes/zones/ice_mine_1.tscn", "layout": "res://scripts/world/zones/ice_mine_layout.gd",
 			"levels": [12, 12], "edges": [],
 			"families": ["hollowed", "rimelice", "rime_caller"], "density": {"trash": 80, "champion_packs": 0, "uniques": 1},
-			"cellars": [], "event": "", "night_look": true,
+			"cellars": [], "event": "the_sealed_cutters", "night_look": true,
 			"_comment": "C1 (C1_LAYOUTS.md §4, owner C1-2 and C1-5): the Ice Mine, an optional farming dungeon off the Falls Road's Cutters' Yard. Two fixed floors at level 12 on the Barrows generator with the mine's room set; 80 trash and a named unique a floor (Splitmaul here, Mother Seamfast at the Red Seam on floor 2); a waypoint on floor 2 only."
 		},
 		"ice_mine_2": {
@@ -92,7 +92,21 @@
 	"events": {
 		"_comment": "M4f (QUESTS_PLAN N6): quest XP is carved out of the events line, so 200 XP moved to The Kept Dead (data/quests/act_1.json): the cairn 260 -> 160, the frozen 520 -> 420 (Act 1's sum on a full clear is unchanged).",
 		"_templates": "C1: each event names a template (defend, rescue, break, hunt); its fields are listed in scripts/world/zone_events.gd. The two rows below keep M4a's numbers.",
-		"keep_the_cairn_lit": {"template": "defend", "zone": "drift_road", "hold": 60.0, "radius": 10.0, "waves": [0.0, 15.0, 30.0, 45.0], "wave_size": 5, "family": "hollowed", "light": true, "start_text": "event_cairn_start", "reward_tc": "cellar", "reward_picks": 2, "xp": 160},
-		"free_the_frozen": {"template": "rescue", "zone": "blackpine", "targets": 3, "thaw_time": 2.0, "undo_every": 9.0, "undo_tell": 1.0, "undoers": 3, "undoer_family": "rime_caller", "escort": ["hollowed", 4], "start_text": "event_frozen_start", "freed_text": "event_frozen_freed", "undone_text": "event_frozen_refrozen", "reward_tc": "cellar", "reward_picks": 2, "xp": 420}
+		"_framework": "World events (owner-approved plan, 2026-12-03, docs/planning/WORLD_EVENTS_PLAN.md): every row may set start (use / enter), area, bonus (no_undo, kills:N, time:S), bonus_picks (Tim's call; placeholder 2), reward_chest, intro_text, goal_text, objective_text. The bonus numbers and every new number below are PLACEHOLDERS until Tim plays them.",
+		"keep_the_cairn_lit": {"template": "defend", "zone": "drift_road", "hold": 60.0, "radius": 10.0, "waves": [0.0, 15.0, 30.0, 45.0], "wave_size": 5, "family": "hollowed", "light": true, "start": "enter", "intro_text": "event_intro_cairn", "start_text": "event_cairn_start", "bonus": "kills:20", "bonus_picks": 2, "reward_chest": true, "reward_tc": "cellar", "reward_picks": 2, "xp": 160},
+		"free_the_frozen": {"template": "rescue", "zone": "blackpine", "targets": 3, "thaw_time": 2.0, "undo_every": 9.0, "undo_tell": 2.0, "undoers": 3, "undoer_family": "rime_caller", "escort": ["hollowed", 4], "freed": "flee", "ally_family": "cutter", "intro_text": "event_intro_frozen", "objective_text": "event_obj_frozen", "start_text": "event_frozen_start", "freed_text": "event_frozen_freed", "undone_text": "event_frozen_refrozen", "bonus": "no_undo", "bonus_picks": 2, "reward_chest": true, "reward_tc": "cellar", "reward_picks": 2, "xp": 420},
+		"the_sealed_cutters": {
+			"_comment": "C1 (Tim's playtest 2026-12-03), redesigned on the world events plan (owner-approved 2026-12-03): thaw three cutters with a 3 s channel; freed, they fight beside the hero; the Rime-Callers re-seal one with a 2.5 s beam every 10 s (hit the caster to break it); a second push of Leeched at the second cutter; when all three are free the Rime-Warden (a champion Rime-Caller) steps out and must die. Fails if all three cutters are down at once. The reward is a chest at the start stone (cellar treasure class, 3 picks, +2 with the bonus). PLACEHOLDER numbers until Tim plays it; XP from the events line, to be balanced with the act's in S6.",
+			"template": "rescue", "zone": "ice_mine_1",
+			"targets": 3, "thaw_time": 3.0, "undo_every": 10.0, "undo_tell": 2.5, "undoers": 3, "undoer_family": "rime_caller",
+			"escort": ["hollowed", 6], "push": ["hollowed", 4, 2],
+			"freed": "fight", "ally_family": "cutter", "ally_life": 0.4, "ally_rank": 2,
+			"leader": {"family": "rime_caller", "variant": "champion", "title": "rime_warden", "affixes": [], "minions": 0},
+			"intro_text": "event_intro_cutters", "goal_text": "event_cutters_goal", "objective_text": "event_obj_cutters",
+			"thaw_hint": "hint_event_thaw_cutter", "reseal_text": "event_cutters_reseal",
+			"start_text": "event_cutters_start", "freed_text": "event_cutters_freed", "undone_text": "event_cutters_refrozen",
+			"bonus": "no_undo", "bonus_picks": 2,
+			"reward_tc": "cellar", "reward_picks": 3, "reward_chest": true, "xp": 300
+		}
 	}
 }

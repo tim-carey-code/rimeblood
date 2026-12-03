@@ -5,7 +5,9 @@ extends "res://tools/tests/test_base_m4a.gd"
 ## - Old Hessa gambles: Magic 88% / Rare 11.5% / Set 0.3% / Unique 0.2% (a seeded sample), item level = your level
 ##   -4 to +3, price 300 + 150 x level (x1.5 for jewellery: 1,800 at level 10, 2,700 for a ring).
 ## - Keep the Cairn Lit: hold the fire for 60 s against waves; leave it and it fails. Free the Frozen: thaw three
-##   villagers while Rime-Callers refreeze them (a 1 s tell first). Each pays a reward once per area reset.
+##   villagers while Rime-Callers re-seal them (World events, 2026-12-03: the cairn starts when you walk in; the
+##   villagers thaw by a channel and walk off; a re-seal is a beam you break by hitting the caster; each leaves a
+##   chest, once per area reset).
 ## Writes nothing. Run:
 ##   godot --headless --audio-driver Dummy --fixed-fps 60 --path . res://tools/tests/test_town_events.tscn
 ## timeout: 300
@@ -128,12 +130,17 @@ func _cairn(w: Overworld) -> void:
 	w.player.god = true
 	var at := w.current.place("Event").global_position
 	_headland(w, at)
+	# World events (2026-12-03): the cairn starts when you walk into its circle; the tracker says what to do.
+	w.put_hero(at + Vector3(0, 0, -30))
+	await frames(3)
+	check(w.events.running == "" and w.events.usables("drift_road").is_empty(), "outside its circle the cairn waits (no start stone to use: it starts by walking in)")
 	w.put_hero(at + Vector3(2.5, 0, 0))
-	await frames(2)
-	var u := w.nearest_use(w.player)
-	check(u.get("kind", "") == "event", "A at the cairn starts Keep the Cairn Lit")
-	w.use(u)
-	check(w.events.running == "drift_road", "the event runs")
+	await frames(3)
+	check(w.events.running == "drift_road", "walking into the cairn's circle starts Keep the Cairn Lit")
+	var o := w.events.objectives("drift_road")
+	check(o.get("state", "") == "running" and str(o.lines[0]) == GameData.text("event_obj_defend") and float(o.timer) > 55.0 and float(o.bar) >= 0.0
+		and str((o.bonus as Dictionary).get("state", "")) == "open" and w.events.banner.get("kind", "") == "start",
+		"the tracker shows the objective, a timer (%.0f s), a bar and the open bonus (%s); a start banner" % [float(o.get("timer", -1)), str(o.get("bonus", {}))])
 	var spawned := 0
 	var xp0 := w.player.state.xp
 	var lvl0 := w.player.state.level
@@ -143,19 +150,37 @@ func _cairn(w: Overworld) -> void:
 		if w.events.running == "":
 			break
 	check(w.events.status("drift_road") == "done" and spawned >= 5, "holding the fire for 60 s while waves come (%d at once) completes it" % spawned)
-	check(w.player.state.xp > xp0 or w.player.state.level > lvl0, "it pays XP and a reward")
+	check(w.player.state.xp > xp0 or w.player.state.level > lvl0, "it pays XP")
+	var chest := w.current.place("Cache_event_keep_the_cairn_lit")
+	check(chest != null and w.events.objectives("drift_road").get("state", "") == "done" and w.events.banner.get("kind", "") in ["done", "bonus"],
+		"its reward is a chest, and the tracker and banner say it is complete")
 	check(not w.events.can_start("drift_road"), "it runs once until the area resets")
 	w.reset_area()
 	check(w.events.can_start("drift_road"), "after a reset (resting at the town fire) it can be run again")
-	# Leaving the cairn fails it.
-	w.use({"kind": "event"})
-	await frames(30)
+	# Leaving the cairn fails it, and says why.
+	await frames(3)
+	check(w.events.running == "drift_road", "standing in its circle after the reset starts it again")
+	w.put_hero(at + Vector3(0, 0, -30))
+	var warned := false
+	for i in 8 * 60:
+		await frames(1)
+		if str(w.events.objectives("drift_road").get("warn", "")) != "":
+			warned = true
+		if w.events.running == "":
+			break
+	check(w.events.status("drift_road") == "failed" and warned and w.events.last.get("reason", "") == "event_fail_away"
+		and w.events.objectives("drift_road").get("state", "") == "failed",
+		"walking away from the cairn warns, then after 6 s it goes out: failed, \"%s\"" % GameData.text(str(w.events.last.get("reason", ""))))
+	await frames(3)
+	check(w.events.running == "", "a failed event does not start again until you walk back in")
+	w.put_hero(at + Vector3(2.5, 0, 0))
+	await frames(3)
+	check(w.events.running == "drift_road", "walking back in starts it again")
 	w.put_hero(at + Vector3(0, 0, -30))
 	for i in 8 * 60:
 		await frames(1)
 		if w.events.running == "":
 			break
-	check(w.events.status("drift_road") == "failed", "walking away from the cairn for 6 s lets it go out (failed)")
 	w.crowd.clear_hostiles()
 	w.player.god = false
 
@@ -187,37 +212,67 @@ func _frozen(w: Overworld) -> void:
 	w.put_hero(at)
 	await frames(2)
 	check(z.dressing.event_nodes.size() == 3, "Free the Frozen: three villagers stand frozen in ice")
-	w.use({"kind": "event"})
+	var starts := w.events.usables("blackpine").filter(func(u: Dictionary) -> bool: return u.kind == "event")
+	check(starts.size() == 1 and str(w.events.objectives("blackpine").get("state", "")) == "near", "near it, the tracker shows the event's card and the start stone is a thing to use")
+	w.use(starts[0])
 	await frames(2)
 	var callers := w.crowd.enemies.filter(func(e: Enemy) -> bool: return e.def.id == &"rime_caller" and e.get_meta("event", "") == "blackpine")
 	check(w.events.running == "blackpine" and callers.size() == 3, "starting it wakes 3 Rime-Callers")
-	# Thaw one, then see a refreeze come with its tell.
+	# Thaw one with a channel: it walks off (freed "flee").
 	var v0: Node3D = z.dressing.event_nodes[0]
 	w.put_hero(v0.global_position + Vector3(1.2, 0, 0))
+	await frames(2)
+	var u := w.nearest_use(w.player)
+	check(u.get("kind", "") == "event_use" and int(u.get("i", -1)) == 0, "next to a villager the thing to use is its ice (Thaw)")
+	w.use(u)
 	for i in 150:
 		await frames(1)
-	check(w.events.freed_count() == 1 and not (v0.get_node("Ice") as Node3D).visible, "standing by a villager for 2 s frees it")
-	var told := false
-	var refrozen := false
-	for i in 12 * 60:
-		await frames(1)
-		w.put_hero(v0.global_position + Vector3(5, 0, 5))
-		if w.events._tell[0] > 0.0:
-			told = true
-		if told and w.events.freed_count() == 0:
-			refrozen = true
+		if w.events.freed_count() == 1:
 			break
-	check(told and refrozen, "a Rime-Caller refreezes a freed villager, after a 1 s tell on its ice")
-	# Kill the callers, free all three.
+	check(w.events.freed_count() == 1 and not (v0.get_node("Ice") as Node3D).visible and w.events.leaving_count() == 1 and w.crowd.thrall_count() == 0,
+		"a 2 s channel frees a villager, who walks off (not a Thrall)")
+	# Moving stops a channel; the thaw drains slowly instead of resetting.
+	var v1: Node3D = z.dressing.event_nodes[1]
+	w.put_hero(v1.global_position + Vector3(1.2, 0, 0))
+	await frames(2)
+	w.use(w.nearest_use(w.player))
+	for i in 50:
+		await frames(1)
+	var share := w.events.thaw_share(1)
+	w.put_hero(v1.global_position + Vector3(2.0, 0, 0))
+	await frames(2)
+	check(w.events.channel().is_empty() and share > 0.3 and w.events.thaw_share(1) > 0.0 and w.events.thaw_share(1) < share,
+		"moving stops the thaw; it drains slowly (%.2f -> %.2f), not to zero" % [share, w.events.thaw_share(1)])
+	# A re-seal: a beam from a Rime-Caller; hitting the caller breaks it.
+	w.events._progress[1] = 1.9
+	w.events._undo_t = 0.0
+	await frames(2)
+	var rs := w.events.reseal()
+	check(not rs.is_empty() and int(rs.i) == 1 and w.events.markers.beam_shown() and str(w.events.objectives("blackpine").warn) != "",
+		"a Rime-Caller starts a re-seal at the half-thawed ice: a beam shows and the tracker warns")
+	w.crowd.damage_enemy(rs.caller, 1.0, w.player)
+	await frames(2)
+	check(w.events.reseal().is_empty() and w.events.reseals_broken == 1 and w.events.bonus_state("blackpine") == "open", "hitting the caster breaks the re-seal; the bonus is still open")
+	w.events._progress[1] = 1.9
+	w.events._undo_t = 0.0
+	for i in 3 * 60:
+		await frames(1)
+		if w.events.reseals > 0:
+			break
+	check(w.events.reseals == 1 and w.events.thaw_share(1) == 0.0 and w.events.bonus_state("blackpine") == "lost", "a re-seal that lands undoes the thaw, and the bonus is lost")
+	# Kill the callers, free the rest.
 	for e in w.crowd.enemies.duplicate():
 		if e.get_meta("event", "") == "blackpine":
 			w.crowd.damage_enemy(e, 99999.0, w.player)
-	for k in 3:
+	for k in [1, 2]:
 		var v: Node3D = z.dressing.event_nodes[k]
 		w.put_hero(v.global_position + Vector3(1.2, 0, 0))
-		for i in 140:
+		await frames(2)
+		w.use(w.nearest_use(w.player))
+		for i in 160:
 			await frames(1)
-			if w.events.running == "":
+			if w.events.running == "" or w.events.freed_count() > k:
 				break
-	check(w.events.status("blackpine") == "done", "with the Rime-Callers dead and all three free, the event is done")
+	check(w.events.status("blackpine") == "done" and z.place("Cache_event_free_the_frozen") != null and not w.events.last.get("bonus", true),
+		"with all three free, the event is done: a chest (no bonus: one was re-sealed) (%s, freed %d, %s)" % [w.events.status("blackpine"), w.events.freed_count(), str(w.events.last)])
 	w.player.god = false

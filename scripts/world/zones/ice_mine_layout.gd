@@ -12,10 +12,8 @@ extends "res://scripts/world/zones/barrow_layout.gd"
 const ICE_FLOORS := {
 	"ice_mine_1": {"origin": Vector2(2400, 0), "seed": 9101, "rooms": 10, "up": "falls_road", "up_arrive": "Mine Door",
 		"down": "ice_mine_2", "waypoint": false, "end_prefab": "store", "mood": "mine",
-		"families": {"pack": "hollowed", "swarm": "rimelice", "unique": "hollowed"}, "unique_affixes": [["swift", "shattering"]]},
-		# The Sealed Cutters (Tim's playtest, 2026-12-03) is off until the events thread's redesign (freed cutters fight
-		# beside you, a proper event HUD): set "event": "the_sealed_cutters" here, in the zone
-		# row and its "events" row (in git at 8650fa5) to place it again.
+		"families": {"pack": "hollowed", "swarm": "rimelice", "unique": "hollowed"}, "unique_affixes": [["swift", "shattering"]],
+		"event": "the_sealed_cutters"},
 	"ice_mine_2": {"origin": Vector2(2400, 400), "seed": 9202, "rooms": 12, "up": "ice_mine_1", "up_arrive": "Stair Down",
 		"down": "", "waypoint": true, "end_prefab": "seam", "mood": "mine",
 		"families": {"pack": "hollowed", "swarm": "rimelice", "unique": "rime_caller"}, "unique_affixes": [["iceskin", "rime_trail"]]},
@@ -122,6 +120,9 @@ func _place_event(event_id: String) -> void:
 	event = {"id": event_id, "at": c}
 	if str(r.prefab) == "cutting":
 		event["targets"] = [c + Vector2(-10.0, 0.0), c + Vector2(0.0, -1.5), c + Vector2(10.0, 0.0)]
+		# World events (2026-12-03): the start stone (a lantern on a crate) stands between the first two cutters, 5 m
+		# or more from every block of ice, so a click on the ice never starts the event and the start never thaws.
+		event["start"] = c + Vector2(-5.0, 1.5)
 
 ## §4.2: 80 trash and the floor's named unique. The Barrows' rule (a pack in every room but the stair rooms, a swarm in
 ## every third, laps until the total is met exactly), with Rime-Callers joining every other Leeched pack and the unique

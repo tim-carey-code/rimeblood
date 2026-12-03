@@ -57,6 +57,7 @@ var gambler := Gambler.new()
 var npcs := {}                        ## kind -> Node3D (Brannoc, Tova, Hessa)
 var talk: TalkPanel                   ## M4f: people speak (the talk panel); its service opens their shop
 var tracker: QuestTracker             ## M4f: the tracked quest's step, under the corner map
+var event_tracker: EventTracker       ## World events: the running event's tracker (in the quest tracker's place) and banners
 var quest_log: Array[String] = []     ## M4f: quest changes as they happened, "start:id", "step:id:n", "done:id" (tests, the bot)
 var _quest_place_t := 0.0
 const QUEST_NEAR_M := 6.0             ## a quest place (Drift Road's wrecked sledges) counts within this
@@ -236,6 +237,10 @@ func _make_ui() -> void:
 		tracker.name = "QuestTracker"
 		tracker.world = self
 		add_child(tracker)
+		event_tracker = EventTracker.new()
+		event_tracker.name = "EventTracker"
+		event_tracker.world = self
+		add_child(event_tracker)
 		world_map = WorldMap.new()
 		world_map.name = "WorldMap"
 		world_map.world = self
@@ -993,7 +998,9 @@ func open_cache(m: Marker3D) -> void:
 
 ## C1: an event's reward chest (its row's `reward_chest`): a chest that appears at the event point once the event is
 ## done and rolls `picks` drops of `tc` at `level` when opened (open_cache). Spent when opened.
-func place_event_chest(z: Zone, at: Vector3, event_id: String, tc: String, picks: int, level: int) -> Marker3D:
+## World events (2026-12-03): `bonus` (done with the event's bonus) gives it ember-gold bands and a warm glow, so its
+## tier shows before it is opened; both have a lid.
+func place_event_chest(z: Zone, at: Vector3, event_id: String, tc: String, picks: int, level: int, bonus := false) -> Marker3D:
 	var p := crowd.ground(NavigationServer3D.map_get_closest_point(get_world_3d().navigation_map, at + Vector3(0, 0, 2.0)))
 	var cid := "event_" + event_id
 	var old := z.place("Cache_" + cid)
@@ -1018,6 +1025,42 @@ func place_event_chest(z: Zone, at: Vector3, event_id: String, tc: String, picks
 	chest.position = Vector3(0, 0.35, 0)
 	chest.rotation.y = 0.4
 	m.add_child(chest)
+	var lid := MeshInstance3D.new()
+	lid.name = "Lid"
+	var lm := CylinderMesh.new()
+	lm.top_radius = 0.38
+	lm.bottom_radius = 0.38
+	lm.height = 1.1
+	lid.mesh = lm
+	lid.material_override = mat
+	lid.rotation = Vector3(0, 0, PI * 0.5)
+	lid.position = Vector3(0, 0.36, 0)
+	lid.scale = Vector3(1, 1, 0.98)
+	chest.add_child(lid)
+	var band_mat := StandardMaterial3D.new()
+	band_mat.albedo_color = Color(0.95, 0.7, 0.3) if bonus else Color(0.42, 0.44, 0.47)
+	band_mat.metallic = 0.7
+	if bonus:
+		band_mat.emission_enabled = true
+		band_mat.emission = Color(1.0, 0.6, 0.2)
+		band_mat.emission_energy_multiplier = 0.8
+	for x in [-0.35, 0.35]:
+		var band := MeshInstance3D.new()
+		var b := BoxMesh.new()
+		b.size = Vector3(0.08, 0.74, 0.79)
+		band.mesh = b
+		band.material_override = band_mat
+		band.position = Vector3(x, 0.02, 0)
+		chest.add_child(band)
+	if bonus:
+		var glow := OmniLight3D.new()
+		glow.name = "Glow"
+		glow.light_color = Color(1.0, 0.62, 0.25)
+		glow.light_energy = 1.4
+		glow.omni_range = 4.0
+		glow.position = Vector3(0, 1.2, 0)
+		m.add_child(glow)
+	m.set_meta("bonus", bonus)
 	return m
 
 ## The cellar's chest: once per area reset, the "cellar" treasure class at the cellar's monster level.
@@ -1161,10 +1204,7 @@ func _places() -> Array:
 			kind = "cellar_exit"
 			reach = 3.0
 		elif m.name == "Event":
-			kind = "event"
-			reach = 3.4
-			if events == null or not events.can_start(current.zone_id):
-				continue
+			continue                      # World events: the start stone comes from ZoneEvents.usables() below
 		elif kind == "fire":
 			reach = FIRE_REACH
 		elif kind == "chest" and player.state.chest_opened:
@@ -1177,6 +1217,8 @@ func _places() -> Array:
 		if m.has_meta("to") and GameData.zone(str(m.get_meta("to"))).is_empty():
 			p["hint"] = GameData.text("msg_way_blocked")   # C1: a way to a zone not built yet says so before it is used
 		out.append(p)
+	if events:
+		out.append_array(events.usables(current.zone_id))
 	return out
 
 func use(what: Dictionary) -> bool:
@@ -1198,6 +1240,7 @@ func use(what: Dictionary) -> bool:
 		"cellar_door": enter_cellar(str((what.marker as Marker3D).get_meta("cellar")))
 		"cellar_exit": leave_cellar()
 		"event": events.start(current.zone_id)
+		"event_use": events.use_target(what)
 		"portal": portal.go_to_town()
 		"portal_town": portal.go_back()
 		"item": return pick_up(what.entry)
@@ -1217,6 +1260,9 @@ func click_interact(screen_pos: Vector2, ground_point: Vector3) -> bool:
 func click_target(screen_pos: Vector2, ground_point: Vector3) -> Dictionary:
 	if current == null:
 		return {}
+	var picked := pick_on_screen(screen_pos)
+	if not picked.is_empty():
+		return picked
 	var e := ground.at_screen(rig.camera, screen_pos, ground_point)
 	if not e.is_empty():
 		return {"kind": "item", "pos": e.pos, "entry": e, "reach": ITEM_REACH}
@@ -1224,6 +1270,32 @@ func click_target(screen_pos: Vector2, ground_point: Vector3) -> Dictionary:
 		if _flat_dist(ground_point, pl.pos) <= 1.6:
 			return pl
 	return {}
+
+## World events (2026-12-03, Tim's playtest: "clicking the ice was buggy"): a thing to use that stands up off the ground
+## (a sealed cutter, a downed ally, the start stone; places with `pick_h`) is picked by where it shows on screen, not by
+## the ground under the cursor: the ray from the camera over a tall block of ice lands on the ground behind it. The one
+## whose middle (pick_h up) is nearest the cursor, within PICK_PX (scaled with the window), wins.
+const PICK_PX := 56.0
+
+func pick_on_screen(screen_pos: Vector2) -> Dictionary:
+	if rig == null or rig.camera == null:
+		return {}
+	var cam := rig.camera
+	var scale_f := get_viewport().get_visible_rect().size.y / 1080.0
+	var best := {}
+	var best_d := PICK_PX * maxf(0.5, scale_f)
+	for pl: Dictionary in _places():
+		if not pl.has("pick_h"):
+			continue
+		var mid: Vector3 = pl.pos + Vector3(0, float(pl.pick_h), 0)
+		if cam.is_position_behind(mid):
+			continue
+		for h in [0.0, float(pl.pick_h), float(pl.pick_h) * 2.0]:
+			var d := cam.unproject_position(pl.pos + Vector3(0, h, 0)).distance_to(screen_pos)
+			if d < best_d:
+				best_d = d
+				best = pl
+	return best
 
 func interact_point(_p: Vector3) -> bool:
 	return false
@@ -1241,7 +1313,7 @@ const HINTS := {"fire": "msg_rest_hint", "chest": "hint_chest", "stash": "hint_s
 	"stair_down": "hint_stair_down", "hall_door": "hint_hall_door", "mine_door": "hint_mine_door", "portal": "hint_portal", "portal_town": "hint_portal_town"}
 
 func _hint_for(kind: String) -> String:
-	return GameData.text(HINTS.get(kind, "hint_pickup"))
+	return Prompt.use_hint(GameData.text(HINTS.get(kind, "hint_pickup")), player.device == Player.Device.PAD)
 
 func _chest_point() -> Vector3:
 	var m := current.place("Chest") if current else null

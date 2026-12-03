@@ -528,7 +528,7 @@ func _raise_minion(skill_id: String, d: EnemyDef) -> bool:
 		return false
 	var r := rank(skill_id)
 	var limit := minion_limit(skill_id)
-	if minion_count(skill_id) >= limit or crowd.allies.size() >= Tuning.thrall_cap:
+	if minion_count(skill_id) >= limit or crowd.thrall_count() >= Tuning.thrall_cap:
 		last_fail = "max"
 		hero.message.emit(GameData.text("msg_minions") % [GameData.text(d.name_id), minion_count(skill_id), limit])
 		return false
@@ -547,7 +547,7 @@ func _raise_minion(skill_id: String, d: EnemyDef) -> bool:
 	_pose(skill_id, 0.8)
 	var raised := 0
 	_sfx("raise_thrall" if skill_id == "raise_thrall" else "raise_wailer", 0.05)
-	while idx >= 0 and minion_count(skill_id) < limit and crowd.allies.size() < Tuning.thrall_cap:
+	while idx >= 0 and minion_count(skill_id) < limit and crowd.thrall_count() < Tuning.thrall_cap:
 		var c := crowd.corpses.take(idx)
 		var t := crowd.spawn_minion(d, c.pos, hero.state.level, r, skill_id)
 		var md := hero.state.mod("minion_damage") / 100.0      # "+% minion damage" (§4.2: your "+% damage" does not reach them)

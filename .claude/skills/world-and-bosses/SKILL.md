@@ -20,7 +20,12 @@ the navmesh) are one line each in `AGENTS.md`; this is the detail and the code m
 - `scripts/world/zone.gd` (one loaded zone), `scripts/world/zone_dressing.gd` (what you see, built in steps),
   `scripts/world/zone_events.gd` (the events: one routine per template, defend, rescue, break, hunt, its fields in the
   header; a row in `zones.json` "events" names its template; break targets are inert bodies, `EnemyDef.inert`: hit like
-  hostiles, no AI, no XP, loot, kill or corpse), `scripts/world/zones/*_layout.gd` (each zone's road, edges, places and
+  hostiles, no AI, no XP, loot, kill or corpse). The world events framework (`docs/planning/WORLD_EVENTS_PLAN.md`,
+  owner-approved 2026-12-03) sits on it: `objectives()` feeds the HUD box (`scripts/ui/event_tracker.gd`) and the
+  tests, `usables()` makes the start stone, targets and downed allies things to use (picked on screen,
+  `Overworld.pick_on_screen`), channels, the re-seal beam and markers (`scripts/world/event_markers.gd`), event allies
+  (`Enemy.guest`, kept out of `Crowd.thrall_count()`), fail reasons, the bonus and the tiered chest; shown prompts use
+  `{use}` tokens (`systems/prompt.gd`), `scripts/world/zones/*_layout.gd` (each zone's road, edges, places and
   packs: one table for the builder and the dressing).
 - Data: `data/world/zones.json` (zones, one level band and a `chapter` each, edges, families, density, events); shown text in
   `strings/world_en.json`.
@@ -73,7 +78,8 @@ the navmesh) are one line each in `AGENTS.md`; this is the detail and the code m
   and floors (`ICE_FLOORS`, fixed seeds 9101 and 9202, level 12); floor 1 is entered by the Falls Road's `mine_door`
   place, floor 2 ends in the Red Seam (its chest is a cache, `Cache_red_seam`) and has the waypoint. Its look is the
   "mine" mood in `zone_dressing.gd` (`_mine_floor`, `_mine_walls`, `_mine_props`). Floor 1's event, The Sealed Cutters
-  (rescue template), would stand in its deepest dead end (off until its redesign: no "event" on the floor row); its row's `reward_chest` makes the reward a chest
+  (rescue template, freed cutters fight, the Rime-Warden at the end), stands in its deepest dead end with its start stone
+  at the layout's `event.start`; its row's `reward_chest` makes the reward a chest
   (`Overworld.place_event_chest`, opened by `open_cache`) instead of drops on the ground.
 - Skarrow's fight is `scripts/enemies/skarrow.gd`, its numbers `data/bosses/skarrow.json`. The Overworld keeps the
   hound's brain in `boss_brain` and Skarrow's in `skarrow_brain`.

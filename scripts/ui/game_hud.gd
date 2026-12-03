@@ -196,7 +196,7 @@ func _process(delta: float) -> void:
 	xp_bar.value = st.xp
 	level_text.text = "%s  level %d   XP %d / %d" % [GameData.text("class_leechwright"), st.level, st.xp, hi]
 	_dodge_label.text = "%s (%s) %s%s" % [GameData.text("skill_dodge"), Bindings.label("dodge", pad), "● ".repeat(p.dodge_charges), "○ ".repeat(Tuning.dodge_charges - p.dodge_charges)]
-	info_text.text = "Gold %d   Thralls %d   Kills to next potion %d" % [st.gold, world.crowd.allies.size(),
+	info_text.text = "Gold %d   Thralls %d   Kills to next potion %d" % [st.gold, world.crowd.thrall_count(),
 			Tuning.refill_every_kills - st.kills % Tuning.refill_every_kills]
 	if world.ticks_play_clock():
 		info_text.text += "   " + GameData.text("hud_play_time") % PlayLog.clock_text(st.play.play_s)

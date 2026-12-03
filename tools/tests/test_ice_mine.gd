@@ -42,10 +42,7 @@ func run() -> void:
 		check(w.current.zone_id == "ice_mine_1", "the first floor loads (the Falls Road's Mine Door is not built yet: taken by its stair)")
 	# --- Floor 1 ---
 	await _floor(w, "ice_mine_1")
-	if IM.ICE_FLOORS.ice_mine_1.has("event"):
-		await _sealed_cutters(w)
-	else:
-		check(w.current.place("Event") == null and str(GameData.zone("ice_mine_1").event) == "", "ice_mine_1: The Sealed Cutters is off until its redesign (no event placed)")
+	await _sealed_cutters(w)
 	var down := w.current.place("Stair Down")
 	check(down != null and str(down.get_meta("to")) == "ice_mine_2", "ice_mine_1: its stair goes down to the second floor")
 	var up1 := w.current.place("Stair Up")
@@ -235,8 +232,8 @@ func _floor(w: Overworld, fid: String) -> void:
 	w.put_hero(z.start_point())
 	await frames(2)
 
-## Floor 1's event (Tim's playtest, 2026-12-03): The Sealed Cutters in the deepest dead end, the rescue template; done,
-## it leaves a chest that rolls its reward when opened and is then spent.
+## Floor 1's event (Tim's playtest, 2026-12-03): The Sealed Cutters in the deepest dead end, the rescue template, its
+## start stone apart from the ice. The event's run (thaw, allies, the leader, the chest) is checked in test_world_events.
 func _sealed_cutters(w: Overworld) -> void:
 	var z := w.current
 	var lay = z.layout
@@ -257,41 +254,13 @@ func _sealed_cutters(w: Overworld) -> void:
 		if not _on_nav(w, n.global_position):
 			spots_ok = false
 	check(spots_ok, "ice_mine_1: each sealed cutter stands where the hero can reach")
-	w.crowd.clear_hostiles()
-	w.put_hero(ev.global_position)
-	await frames(2)
-	w.use({"kind": "event"})
-	await frames(2)
-	check(w.events.running == "ice_mine_1", "ice_mine_1: the event starts")
-	for e in w.crowd.enemies.duplicate():
-		if e.get_meta("event", "") == "ice_mine_1":
-			w.crowd.damage_enemy(e, 99999.0, w.player)
-	for k in 3:
-		var v: Node3D = z.dressing.event_nodes[k]
-		w.put_hero(v.global_position + Vector3(1.2, 0, 0))
-		for i in 200:
-			await frames(1)
-			if w.events.running == "" or w.events.freed_count() > k:
-				break
-	for i in 30:
-		await frames(1)
-	var chest := z.place("Cache_event_the_sealed_cutters")
-	check(w.events.status("ice_mine_1") == "done" and chest != null and _on_nav(w, chest.global_position, 1.6),
-		"ice_mine_1: all three thawed and the Callers dead: done, and a chest stands at the event")
-	if chest == null:
-		return
-	w.put_hero(chest.global_position + Vector3(1.0, 0, 0))
-	await frames(2)
-	var kinds := w._places().map(func(p: Dictionary) -> String: return str(p.kind))
-	check(kinds.has("cache"), "ice_mine_1: the chest is a thing to use (A / click)")
-	var before := w.ground.drops
-	w.open_cache(chest)
-	await frames(2)
-	check(z.place("Cache_event_the_sealed_cutters") == null and w.ground.drops > before,
-		"ice_mine_1: opened, the chest drops its reward (%d drops) and is spent" % (w.ground.drops - before))
-	w.crowd.clear_hostiles()
-	w.put_hero(z.start_point())
-	await frames(2)
+	# World events (2026-12-03): the start stone stands apart from the ice; the run itself is test_world_events.
+	var sp := w.events.start_point("ice_mine_1")
+	var apart := true
+	for n: Node3D in z.dressing.event_nodes:
+		apart = apart and Overworld._flat_dist(n.global_position, sp) >= 4.5
+	check(sp != Vector3.INF and _on_nav(w, sp) and apart and z.dressing.get_node_or_null("EventStart") != null,
+		"ice_mine_1: the start stone (a lantern on a crate) is on the floor, 4.5 m or more from every sealed cutter")
 
 ## `tools/play.sh ice_mine`: a level 12 hero on the mine's first floor, never saved.
 func _play_mode() -> void:

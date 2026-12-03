@@ -381,7 +381,7 @@ func _react_late(e: Enemy) -> void:
 	if d.y > 0.0 and e.team == Enemy.Team.HOSTILE:
 		e.react_t = randf_range(d.x, d.y)
 
-## Hostiles go for the hero, or a Thrall that is in their way (clearly closer and within 5 m).
+## Hostiles go for the hero, or a Thrall (or event ally) that is in their way (clearly closer and within 5 m).
 func pick_foe_for_hostile(e: Enemy) -> Node3D:
 	if not hero_alive():
 		return null
@@ -389,7 +389,7 @@ func pick_foe_for_hostile(e: Enemy) -> Node3D:
 	var best: Node3D = player
 	var best_d := p.distance_squared_to(player.global_position) * 0.6
 	for a in allies:
-		if a.state == Enemy.State.RISING:
+		if a.state == Enemy.State.RISING or a.downed or a.guest == "flee":
 			continue
 		var d := p.distance_squared_to(a.global_position)
 		if d < 25.0 and d < best_d:
@@ -425,6 +425,52 @@ func pick_foe_for_ally(a: Enemy) -> Node3D:
 				best_d = d
 				best = k
 	return best
+
+## World events: an event ally's foe, the nearest living hostile within 10 m of it that stands inside its event's
+## circle (plus 4 m); else what the Thralls would pick, if that is inside the circle too; else none.
+func pick_foe_for_guest(a: Enemy) -> Node3D:
+	var best: Enemy = null
+	var best_d := 100.0
+	var lim2 := (a.guard_r + 4.0) * (a.guard_r + 4.0)
+	for e in enemies:
+		if not e.alive or e.def.inert:
+			continue
+		if _flat2(e.global_position, a.guard_at) > lim2:
+			continue
+		var d := _flat2(e.global_position, a.global_position)
+		if d < best_d:
+			best_d = d
+			best = e
+	if best:
+		return best
+	var f := pick_foe_for_ally(a)
+	if f and _flat2(f.global_position, a.guard_at) <= lim2:
+		return f
+	return null
+
+static func _flat2(p: Vector3, q: Vector3) -> float:
+	return Vector2(p.x - q.x, p.z - q.z).length_squared()
+
+## The hero's minions (Thralls, Wailers): every ally but the event allies (World events: they never count to the cap).
+func thrall_count() -> int:
+	var n := 0
+	for a in allies:
+		if a.guest == "":
+			n += 1
+	return n
+
+## World events: an event ally leaves the world with no death (it walked off, or its event ended).
+func remove_ally(a: Enemy) -> void:
+	if not is_instance_valid(a):
+		return
+	allies.erase(a)
+	rising.erase(a)
+	_flashing.erase(a)
+	_attackers.erase(a)
+	for e in enemies:
+		if e.foe == a:
+			e.foe = null
+	a.queue_free()
 
 func teleport_near_hero(a: Enemy) -> void:
 	var p := player.global_position + Vector3(_rng.randf_range(-2.0, 2.0), 0.0, _rng.randf_range(-2.0, 2.0))

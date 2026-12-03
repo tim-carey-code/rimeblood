@@ -1184,6 +1184,8 @@ func _cellar_doors() -> void:
 func _event_props() -> void:
 	if zl.event.is_empty():
 		return
+	if zl.event.get("start", null) is Vector2:
+		_start_stone(zl.event.start)
 	var at: Vector2 = zl.event.at
 	var c: Dictionary = (GameData.world().events as Dictionary).get(str(zl.event.id), {})
 	var spots: Array = (zl.event.get("targets", []) as Array).duplicate()
@@ -1448,6 +1450,45 @@ func _mine_props() -> void:
 		seam_light.omni_range = 16.0
 		seam_light.position = Vector3(0, 2.2, -1.5)
 		holder.add_child(seam_light)
+
+## World events (2026-12-03): the start stone when the layout puts it apart from the event's targets: a cutter's lantern
+## left on a small crate (under the walk-through audit's size: no collider, nothing to walk round), warm and lit.
+func _start_stone(p: Vector2) -> void:
+	var holder := Node3D.new()
+	holder.name = "EventStart"
+	holder.position = Vector3(p.x, 0, p.y)
+	add_child(holder)
+	var wood := StandardMaterial3D.new()
+	wood.albedo_color = Color(0.34, 0.24, 0.15)
+	var crate := MeshInstance3D.new()
+	crate.name = "Crate"
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.6, 0.45, 0.5)
+	crate.mesh = bm
+	crate.material_override = wood
+	crate.position = Vector3(0, 0.225, 0)
+	crate.rotation.y = 0.5
+	holder.add_child(crate)
+	var glass := MeshInstance3D.new()
+	glass.name = "LanternGlass"
+	var lm := BoxMesh.new()
+	lm.size = Vector3(0.18, 0.26, 0.18)
+	glass.mesh = lm
+	var gm := StandardMaterial3D.new()
+	gm.albedo_color = Color(1.0, 0.7, 0.35)
+	gm.emission_enabled = true
+	gm.emission = Color(1.0, 0.6, 0.25)
+	gm.emission_energy_multiplier = 2.0
+	glass.material_override = gm
+	glass.position = Vector3(0.08, 0.58, 0.02)
+	holder.add_child(glass)
+	var light := OmniLight3D.new()
+	light.name = "Light"
+	light.light_color = Color(1.0, 0.62, 0.3)
+	light.light_energy = 1.2
+	light.omni_range = 5.0
+	light.position = Vector3(0, 1.0, 0)
+	holder.add_child(light)
 
 # --- M4b: Frostgate Mill -------------------------------------------------------------------------------------
 

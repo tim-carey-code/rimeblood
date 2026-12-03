@@ -9,7 +9,13 @@ floors at level 12, grey-box (placeholder ice, blocks and timber; the art comes 
 inside: `tools/play.sh ice_mine` (a geared level 12 hero at the top of floor 1, never saved), then:
 
 1. Walk floor 1 to its stair down. Halfway, Splitmaul (a Leeched cutter, Swift and Shattering) waits with his pack.
-   (The Sealed Cutters event in the far dead-end cutting is switched off until its D4-style redesign in its own thread.)
+   **The Sealed Cutters** (redesigned 2026-12-03, [planning/WORLD_EVENTS_PLAN.md](planning/WORLD_EVENTS_PLAN.md)):
+   in the far dead-end cutting, walk up to the lantern on a crate; the event's card shows top right. Use the lantern
+   (A, or click it / F) to begin. Use a block of ice (click its top, or A next to it) and stand still for 3 s to thaw
+   a cutter: it fights with you. When a blue beam runs from a Rime-Caller to a cutter, hit that caster to break it.
+   Help a downed cutter up the same way (2 s). With all three free the Rime-Warden steps out; kill it for the chest by
+   the lantern (gold bands if no cutter was re-sealed). Say whether you always knew what to do next, whether the click
+   on the ice works first time, and whether the cutters help enough.
 2. Go down. Floor 2's waypoint is by the stair. Walk to the deepest room: the Red Seam glows in its far wall, Mother
    Seamfast (a Rime-Caller, Iceskin and Rime-Trail) stands before it, and the chest is beside it.
 3. Take the waypoint menu back to the second floor and say whether a farming run (waypoint, walk, Seamfast) feels short
@@ -505,7 +511,8 @@ Saltwick Hold; after that it loads him where he last touched a waypoint. To star
 | Drop an item at your feet (inventory) | **hold X** on the held or focused item, never on worn gear (a bar fills; since 2026-12-03, R3 sorts) | click outside the panel with it held, or G twice |
 | Item labels on / off | Options tab (View is now the map) | L |
 | Go down a cellar / climb out | A at the door / at the stair | F, or click |
-| Start an event | A at the cairn / at the frozen villagers' clearing | F, or click |
+| Start an event | the cairn starts when you walk in; elsewhere A at the event's lantern on a crate | F, or click the lantern |
+| Thaw someone / help an ally up (events) | A next to them, then stand still | F, or click them (the top of the ice works) |
 | Stash tabs (at the stash) | LT / RT | click the tab names |
 | Material tab: put in / take out | A on a held item / A on a slot; X takes one to the backpack | click; right click |
 | Sort the backpack or a stash tab (2026-12-03) | **R3** sorts the grid the cursor is on (the backpack otherwise) | **O**, or the Sort chip |
@@ -530,8 +537,8 @@ Saltwick Hold; after that it loads him where he last touched a waypoint. To star
 6. **Quit and reload.** Quit anywhere (the menu's Save and quit, or close the window), start `tools/play.sh road` again:
    you should be at the last waypoint you touched, with everything you carried.
 7. **The events (optional):** on Drift Road, the cairn: keep its fire lit 60 s against waves (stay close). In Blackpine
-   Wood, Free the Frozen: stand by each frozen villager to thaw them while Rime-Callers try to freeze them again (watch
-   for the blue glow on the ice).
+   Wood, Free the Frozen: begin at the lantern, then use each frozen villager's ice and stand still to thaw them while
+   Rime-Callers try to seal them again (a blue beam: hit the caster). The event's box top right says what to do.
 
 **The performance check (about 15 minutes, one window, no sound, your saves untouched):**
 ```

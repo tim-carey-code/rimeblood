@@ -290,7 +290,21 @@ func _icons(c: Control, z: Zone, centre: Vector2, scale_f: float, clip: Rect2, b
 		elif m.name.begins_with("Door_"):
 			c.draw_rect(Rect2(p - Vector2(r, r), Vector2(r, r) * 2), Color(0.75, 0.45, 0.2))
 		elif m.name == "Event":
-			c.draw_colored_polygon(PackedVector2Array([p + Vector2(0, -r - 2), p + Vector2(r + 2, 0), p + Vector2(0, r + 2), p + Vector2(-r - 2, 0)]), Color(1.0, 0.85, 0.35))
+			# World events (2026-12-03): an ember circle round a diamond: bright while it can start, pulsing while it runs,
+			# dim once done this reset.
+			var st := world.events.status(z.zone_id) if world.events else "idle"
+			var col := Color(1.0, 0.6, 0.22)
+			if st == "done":
+				col = Color(0.55, 0.5, 0.45)
+			elif st == "running":
+				col.a = 0.6 + 0.4 * absf(sin(Time.get_ticks_msec() / 250.0))
+			c.draw_arc(p, r * 1.9, 0.0, TAU, 32, col, 2.0 if big else 1.5, true)
+			c.draw_colored_polygon(PackedVector2Array([p + Vector2(0, -r - 2), p + Vector2(r + 2, 0), p + Vector2(0, r + 2), p + Vector2(-r - 2, 0)]), col)
+			if big:
+				var label := world.events.title(z.zone_id) if world.events else GameData.text("map_event")
+				if st == "done":
+					label = GameData.text("map_event_done")
+				c.draw_string(font, p + Vector2(r * 2 + 8, 6), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1.0, 0.8, 0.55))
 		elif m.has_meta("kind") and m.get_meta("kind") == "fire":
 			# The town's great fire: warm orange, round (the waypoint is the cold blue flame).
 			c.draw_circle(p, r + 1, Color(0, 0, 0, 0.7))

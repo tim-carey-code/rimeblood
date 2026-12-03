@@ -76,6 +76,11 @@ Each runs headless (`godot --headless --audio-driver Dummy --fixed-fps 60 --path
   waypoint, chest and pack reachable, 80 trash and the named unique a floor (Splitmaul halfway down floor 1, Mother
   Seamfast at the Red Seam), level 12, the stairs (and the Falls Road's Mine Door once that zone exists), floor 2's
   waypoint and a reload there, the mine's look, the `ice_mine` start
+- `tools/tests/test_world_events.tscn` (world events plan, 2026-12-03): The Sealed Cutters end to end: the `{use}` prompts
+  (A, the PlayStation glyph, LMB / F, a rebind), the click on a block of ice picked on screen (never the start stone),
+  the start stone, the thaw channel, the cutters fighting off the Thrall cap, downed and helped up, all down fails it
+  (reason shown, back in the ice, the leader gone), the re-seal beam broken by a hit, the Rime-Warden, the bonus chest,
+  the cutters walking off
 - `tools/tests/test_barrow_kin.tscn` (M4c): the two families' data against §7, the shield's block by the shot's direction
   (front only; ground skills never), the Rimelice swarm check, both fight in the Crowd's loop
 - `tools/tests/test_skarrow_fight.tscn` (M4c, about 30 s): the level 10 Drain reference bot beats Skarrow; every move and
