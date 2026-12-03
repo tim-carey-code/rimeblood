@@ -1685,6 +1685,11 @@ func _start_quests() -> void:
 	if hero_is_new:
 		st.chest_opened = true
 	_apply_quest_changes(QuestBook.refresh(st))
+	# A card earned but never shown (the game quit before it could, the hero dead on that tick) plays on the next start.
+	for qid in QuestBook.done_ids(st):
+		var cid := str(QuestBook.quest(qid).get("reward", {}).get("card", ""))
+		if cid != "" and not st.cards_seen.has(cid):
+			_card_waiting = cid
 	if current:
 		quest_event("reach", [current.zone_id])
 	_update_npc_marks()
@@ -1813,10 +1818,11 @@ func _near_points(tag: String) -> Array[Vector3]:
 			out.append(e.global_position)
 	return out
 
-## True while a screen holds the buttons (the menu, the talk panel, the waystones, an act card).
+## True while a screen holds the buttons (the menu, the talk panel, the waystones, an act card, the full map).
 func screen_open() -> bool:
 	return (menu != null and menu.is_open()) or (talk != null and talk.is_open) \
-		or (waypoint_menu != null and waypoint_menu.is_open) or (card != null and card.is_open)
+		or (waypoint_menu != null and waypoint_menu.is_open) or (card != null and card.is_open) \
+		or (world_map != null and world_map.full)
 
 ## C1: shows an act card (a quest's reward, or the Journal's replay) and marks it seen (the Cards page lists it).
 func show_card(id: String) -> bool:

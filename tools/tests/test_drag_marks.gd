@@ -231,3 +231,26 @@ func _in_world() -> void:
 	w.menu.close()
 	await frames(4)
 	check(st.cards_seen == ["act_1"], "replaying does not list it twice")
+	# A card earned but never shown (the game quit first) plays on the next start.
+	st.cards_seen.clear()
+	w._start_quests()
+	for i in 20:
+		await frames(1)
+		if c.is_open:
+			break
+	check(c.is_open and c.card_id == "act_1" and st.cards_seen == ["act_1"], "a card earned but never seen plays on the next start")
+	c.close()
+	await frames(4)
+	# The full map holds the buttons: a card earned under it waits for it to close.
+	w.world_map.set_full(true)
+	w._card_waiting = "act_1"
+	await frames(4)
+	check(not c.is_open, "no card over the full map")
+	w.world_map.set_full(false)
+	for i in 10:
+		await frames(1)
+		if c.is_open:
+			break
+	check(c.is_open, "the map closed: the card shows")
+	c.close()
+	await frames(4)

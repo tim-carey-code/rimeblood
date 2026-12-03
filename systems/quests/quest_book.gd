@@ -94,13 +94,14 @@ static func town(npc: String) -> Dictionary:
 static func town_lines(st: CharacterState, npc: String) -> Array:
 	var t := town(npc)
 	var after: Dictionary = t.get("after", {})
-	var best := ""
-	for qid: String in after.keys():
-		if is_done(st, qid) and (best == "" or int(quest(qid).get("order", 0)) > int(quest(best).get("order", 0))):
-			best = qid
-	if best != "":
-		return after[best]
 	for a in range(st.act, 0, -1):
+		# An act's "after" lines only win within that act: Act 2's own lines beat an Act 1 quest's.
+		var best := ""
+		for qid: String in after.keys():
+			if int(quest(qid).get("act", 0)) == a and is_done(st, qid) and (best == "" or int(quest(qid).get("order", 0)) > int(quest(best).get("order", 0))):
+				best = qid
+		if best != "":
+			return after[best]
 		if t.has("act_%d" % a):
 			return t["act_%d" % a]
 	return []
