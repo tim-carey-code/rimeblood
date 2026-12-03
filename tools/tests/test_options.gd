@@ -24,6 +24,7 @@ func run() -> void:
 	view = strip.menu.inventory
 	ov = strip.menu.options
 	await _interface()
+	await _show_fps()
 	await _page_on_pad()
 	await _mouse()
 	await _keep_box()
@@ -141,6 +142,51 @@ func _interface() -> void:
 	Settings.set_value("interface", "damage_numbers", false)
 	check(not Tuning.damage_numbers, "damage numbers off")
 	Settings.set_value("interface", "damage_numbers", true)
+
+## Video > Show frame rate: off by default, on at once (no Apply), saved, over the menus, beside the corner map, at the
+## HUD's size, and its numbers.
+func _show_fps() -> void:
+	var f := Settings.fps
+	check(Settings.get_value("video", "show_fps") == false and not f.visible and not f.is_processing(), "Show frame rate is off by default (hidden, no work)")
+	var rows := ov.rows_for("video").filter(func(x: Dictionary) -> bool: return x.id == "video/show_fps")
+	check(rows.size() == 1 and rows[0].kind == "toggle" and not rows[0].get("keep", false), "it is a switch on the Video page that applies at once (not staged for Apply)")
+	var path0 := Settings.path
+	Settings.path = OPT_FILE
+	Settings.set_value("video", "show_fps", true)
+	var cf := ConfigFile.new()
+	cf.load(OPT_FILE)
+	check(f.visible and f.is_processing() and cf.get_value("video", "show_fps") == true, "on: the counter shows at once and the choice is saved")
+	check(f.layer > strip.menu.layer and f.layer > strip.hud.layer, "it draws over the HUD and the menus (layer %d)" % f.layer)
+	await frames(40)
+	f.refresh()
+	check(f.label.text.contains("fps") and f.label.text.contains("ms") and f.label.text.contains("1% low"), "it reads fps, ms and the 1%% low (%s)" % f.label.text)
+	var vis := f.get_viewport().get_visible_rect().size
+	for hs: float in [1.0, 1.3]:
+		Settings.set_value("interface", "hud_scale", hs)
+		await frames(1)
+		var right := f.label.position.x + f.label.size.x * f.label.scale.x
+		check(is_equal_approx(f.label.scale.x, hs) and absf(right - (vis.x - FpsLayer.MAP_GAP)) < 1.0 and f.label.position.x > vis.x * 0.5 and f.label.position.y < 40.0,
+			"at HUD size %d%% it grows and stays top right, just left of the corner map (right edge %.0f of %.0f)" % [int(hs * 100), right, vis.x])
+		check(f.label.get_theme_font_size("font_size") * hs >= 17.0, "its text is at least 17 px")
+	Settings.set_value("interface", "hud_scale", 1.0)
+	# The numbers.
+	var flat := PackedFloat32Array()
+	flat.resize(200)
+	flat.fill(10.0)
+	var s := FpsLayer.stats(flat)
+	check(is_equal_approx(s.fps, 100.0) and is_equal_approx(s.ms, 10.0) and is_equal_approx(s.low1, 100.0) and s.frames == 100, "steady 10 ms frames: 100 fps, 10 ms, 1%% low 100 (%s)" % str(s))
+	flat[50] = 40.0
+	flat[120] = 40.0
+	s = FpsLayer.stats(flat)
+	check(is_equal_approx(s.low1, 25.0) and s.fps > 90.0, "two 40 ms hitches in 200 frames: the 1%% low is 25, the average barely moves (%s)" % str(s))
+	check(FpsLayer.stats(PackedFloat32Array()).frames == 0, "no frames: no numbers")
+	f.samples.clear()
+	for i in 1000:
+		f.add_sample(10.0)
+	check(f.samples.size() == 500, "it keeps 5 seconds of frames (%d)" % f.samples.size())
+	Settings.set_value("video", "show_fps", false)
+	check(not f.visible and not f.is_processing() and f.samples.is_empty(), "off: hidden, no work")
+	Settings.path = path0
 
 func _page_on_pad() -> void:
 	var menu := strip.menu

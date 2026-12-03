@@ -49,7 +49,7 @@ const DEFAULTS := {
 	"video": {
 		"window_mode": "windowed", "resolution": "1600x900", "screen": -1, "vsync": "on", "max_fps": 0, "background_fps": 30,
 		"upscaler": "fsr1", "render_scale": 1.0, "quality": "high", "shadows": "high", "ao": "high", "aa": "msaa2",
-		"brightness": 1.0,
+		"brightness": 1.0, "show_fps": false,
 	},
 	"audio": {
 		"master": 100, "music": 80, "sfx": 100, "voice": 100, "ambience": 90, "mute_unfocused": false,
@@ -80,6 +80,7 @@ var values := {}
 var focused := true
 var saves := 0               ## how many times the file was written (tests read it)
 var brightness: BrightnessLayer
+var fps: FpsLayer             ## Video > Show frame rate
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -87,6 +88,10 @@ func _ready() -> void:
 	brightness = BrightnessLayer.new()
 	brightness.name = "Brightness"
 	add_child(brightness)
+	fps = FpsLayer.new()
+	fps.name = "Fps"
+	fps.visible = false
+	add_child(fps)
 	values = _defaults()
 	if agent_run():
 		path = ""
@@ -202,6 +207,8 @@ func apply(section: String, key: String) -> void:
 		"interface":
 			if key == "cursor_color" or key == "cursor_size":
 				GameCursor.apply()       # M+KB pass: the game cursor redraws in the new colour
+			elif key == "hud_scale" and fps:
+				fps.set_hud_scale(float(values.interface.hud_scale))
 		"video": _apply_video(key)
 		"audio": _apply_audio(key)
 		"controls":
@@ -254,6 +261,9 @@ func _apply_video(key: String) -> void:
 		"brightness":
 			if brightness:
 				brightness.set_gamma(float(v.brightness))
+		"show_fps":
+			if fps:
+				fps.set_shown(bool(v.show_fps))
 
 ## The windowed sizes to offer on this screen: the list's sizes that fit, and the screen's own.
 func resolutions() -> Array[String]:

@@ -89,6 +89,7 @@ func rows_for(p: String) -> Array:
 			out.append(_choice("video/vsync", Array(Settings.VSYNC_MODES)))
 			out.append(_choice("video/max_fps", Array(Settings.FPS_CAPS)))
 			out.append(_choice("video/background_fps", Array(Settings.BACKGROUND_FPS)))
+			out.append(_toggle("video/show_fps"))
 			out.append(_head("set_h_render"))
 			out.append(_choice("video/upscaler", Array(Settings.UPSCALERS)))
 			out.append(_choice("video/render_scale", Array(Settings.RENDER_SCALES)))
