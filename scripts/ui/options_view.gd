@@ -100,6 +100,7 @@ func rows_for(p: String) -> Array:
 			out.append(_head("set_h_text"))
 			out.append(_choice("interface/text_size", Array(Settings.TEXT_SIZES)))
 			out.append(_choice("interface/glyph_set", Array(Settings.GLYPHS)))
+			out.append(_choice("interface/cursor_color", Array(GameCursor.ORDER)))
 			out.append(_toggle("interface/rarity_letters"))
 			out.append(_head("set_h_hud"))
 			out.append(_choice("interface/hud_scale", Array(Settings.HUD_SCALES)))

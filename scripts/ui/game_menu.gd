@@ -185,6 +185,10 @@ func queue_message(t: String) -> void:
 func set_text_size(k: float) -> void:
 	Settings.set_value("interface", "text_size", k)
 
+## M+KB pass (owner 2026-12-03): the game cursor's colour (Options > Interface; GameCursor redraws it).
+func set_cursor_color(c: String) -> void:
+	Settings.set_value("interface", "cursor_color", c)
+
 func set_glyph_set(g: String) -> void:
 	Settings.set_value("interface", "glyph_set", g)
 
@@ -209,6 +213,7 @@ func open(tab := TAB_INVENTORY) -> void:
 	visible = true
 	if world:
 		world.player.input_locked = true
+		world.set_menu_open(true)
 	if tab == TAB_INVENTORY and not inventory.active:
 		inventory.open("pot")
 	tabs.current_tab = tab
@@ -239,6 +244,7 @@ func close() -> void:
 			world.call("_say_quest", t)
 	_queued.clear()
 	if world:
+		world.set_menu_open(false)
 		world.player.input_locked = false
 		world.player.skills.block_held()
 		world.save_game()
@@ -364,6 +370,7 @@ func _process(delta: float) -> void:
 		_msg.visible = _msg_t > 0.0
 	elif not _queued.is_empty():
 		show_message(_queued.pop_front(), 3.5)
+	_shade.mouse_default_cursor_shape = inventory.mouse_default_cursor_shape if tabs.current_tab == TAB_INVENTORY else Control.CURSOR_ARROW
 	refresh_frame()
 
 func use_pad() -> bool:
@@ -389,10 +396,22 @@ func refresh_frame() -> void:
 	var glob: Array = []
 	if tabs.current_tab == TAB_INVENTORY:
 		glob = inventory.global_hints()
+	var pad := use_pad()
 	glob.append([["menu_prev_tab", "menu_next_tab"], GameData.text("hint_tabs")])
-	glob.append(["ui_cancel", GameData.text("hint_back")])
-	glob.append(["pause", GameData.text("hint_close")])
-	hint_bar.set_hints(ctx, glob, use_pad())
+	if not pad and Bindings.label("ui_cancel", false) == Bindings.label("pause", false):
+		# M+KB pass (owner 2026-12-03, "Escape Back, Escape Close"): one key does both, so one entry, saying what it
+		# will do now: Back while there is something to back out of (a held item, the skill prompt or list), else Close.
+		glob.append(["ui_cancel", GameData.text("hint_back" if has_back() else "hint_close")])
+	else:
+		glob.append(["ui_cancel", GameData.text("hint_back")])
+		glob.append(["pause", GameData.text("hint_close")])
+	hint_bar.set_hints(ctx, glob, pad)
+
+## True while B / Escape would back out of something before it closes the menu (see _unhandled_input).
+func has_back() -> bool:
+	if tabs.current_tab == TAB_INVENTORY and inventory.active and inventory.held != null:
+		return true
+	return tabs.current_tab == TAB_SKILLS and skills.modal()
 
 # --- Skill slots --------------------------------------------------------------------------------
 

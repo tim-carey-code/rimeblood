@@ -56,7 +56,7 @@ const DEFAULTS := {
 	},
 	"interface": {
 		"text_size": 1.0, "hud_scale": 1.0, "glyph_set": "xbox", "rarity_letters": true, "damage_numbers": true,
-		"compare_start_off": false, "ai_icons": true,
+		"compare_start_off": false, "ai_icons": true, "cursor_color": "ember",
 	},
 	"gameplay": {
 		"hit_stop": true, "lock_jump_on_kill": true,
@@ -70,7 +70,7 @@ const DEFAULTS := {
 const TUNING := {
 	"interface/text_size": "text_size", "interface/glyph_set": "glyph_set", "interface/rarity_letters": "rarity_letters",
 	"interface/damage_numbers": "damage_numbers", "interface/compare_start_off": "compare_start_off",
-	"interface/ai_icons": "ai_icons", "gameplay/hit_stop": "hit_stop", "gameplay/lock_jump_on_kill": "lock_jump_on_kill",
+	"interface/ai_icons": "ai_icons", "interface/cursor_color": "cursor_color", "gameplay/hit_stop": "hit_stop", "gameplay/lock_jump_on_kill": "lock_jump_on_kill",
 	"controls/stick_deadzone": "stick_deadzone",
 }
 
@@ -188,6 +188,9 @@ func apply(section: String, key: String) -> void:
 		if t:
 			t.set(TUNING[id], values[section][key])
 	match section:
+		"interface":
+			if key == "cursor_color":
+				GameCursor.apply()       # M+KB pass: the game cursor redraws in the new colour
 		"video": _apply_video(key)
 		"audio": _apply_audio(key)
 		"controls":

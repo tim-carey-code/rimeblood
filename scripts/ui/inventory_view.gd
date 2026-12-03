@@ -60,6 +60,7 @@ var _repeat_action := ""
 var _repeat_t := 0.0
 var _mouse_mode := false
 var _mouse_pos := Vector2.ZERO
+var _drag := {}                         ## a mouse drag in progress: {from: node, at: press point}
 var _msg_t := 0.0
 ## Focus memory: zone ("doll", "pack", or a side panel id) -> the cursor last there. Session only, never saved.
 var _memory := {}
@@ -380,6 +381,10 @@ func _process(delta: float) -> void:
 		return
 	if _msg_t > 0.0:
 		_msg_t -= delta
+	# The game cursor shows the item in hand (GameCursor's DRAG look) over the screen and the shade around it.
+	var shape := Control.CURSOR_DRAG if held else Control.CURSOR_ARROW
+	if mouse_default_cursor_shape != shape:
+		mouse_default_cursor_shape = shape
 	if drop_armed:
 		_drop_armed_t -= delta
 		if _drop_armed_t <= 0.0:
@@ -443,9 +448,13 @@ func _gui_input(event: InputEvent) -> void:
 		if CARD_RECT.has_point(event.position):
 			card.scroll_by(60.0 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -60.0)
 		accept_event()
+	elif event is InputEventMouseButton and not event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		_drag_release(event.position)
+		accept_event()
 	elif event is InputEventMouseButton and event.pressed:
 		_mouse_mode = true
 		_mouse_pos = event.position
+		_drag = {}
 		if event.button_index == MOUSE_BUTTON_LEFT and card_click(event.position):
 			accept_event()
 			return
@@ -470,20 +479,50 @@ func _gui_input(event: InputEvent) -> void:
 			var tab := side_tab_at(event.position)
 			if event.button_index == MOUSE_BUTTON_LEFT and tab != "":
 				cycle_side(sides.find(tab) - sides.find(side))
-			elif event.button_index == MOUSE_BUTTON_LEFT and held:
-				drop_held()
+			elif event.button_index == MOUSE_BUTTON_LEFT and held and not in_panels(event.position):
+				drop_held()          # a click in the gaps between panels (or on the shade) drops; a click on a panel does not
 			accept_event()
 			return
 		cursor = {"area": n.area, "key": n.key}
 		_remember()
 		if event.button_index == MOUSE_BUTTON_LEFT:
+			var had := held
 			select()
+			if had == null and held != null:
+				_drag = {"from": n, "at": event.position}
 		elif event.button_index == MOUSE_BUTTON_RIGHT:
-			quick()
+			if held:
+				cancel()             # M+KB pass: a right click with an item in hand puts it back (X on a pad still drops)
+			else:
+				quick()
 		accept_event()
 	elif event.is_action("ui_left") or event.is_action("ui_right") or event.is_action("ui_up") or event.is_action("ui_down") or event.is_action("ui_accept"):
 		accept_event()   # keep focus here: the cursor, not Godot's focus, moves
 
+## M+KB pass (owner 2026-12-03): drag and drop. A press on an item picks it up (as a click does); letting go over
+## another slot or cell places it there. Letting go where it was picked up keeps it in hand (click, move, click still works).
+func _drag_release(p: Vector2) -> void:
+	if _drag.is_empty() or held == null:
+		_drag = {}
+		return
+	var from: Dictionary = _drag.from
+	var moved := p.distance_to(_drag.at) > 10.0
+	_drag = {}
+	if not moved:
+		return
+	var n := node_at(p)
+	if n.is_empty() or (n.area == from.area and n.key == from.key):
+		return
+	cursor = {"area": n.area, "key": n.key}
+	_remember()
+	select()
+
+## True if a point (view coordinates) lies on one of the screen's panels (side, doll, backpack, card, status strip).
+func in_panels(p: Vector2) -> bool:
+	for r: Rect2 in [SIDE_RECT, DOLL_RECT, PACK_RECT, CARD_RECT, STATUS_RECT]:
+		if r.has_point(p):
+			return true
+	return false
 ## X: a tap is the quick move (on release), a hold of DROP_HOLD drops the held or focused item at the hero's feet (no
 ## question: the hold is the confirmation). With nothing to drop a hold is just a slow tap.
 func _quick_input(delta: float) -> void:
@@ -1285,7 +1324,9 @@ func _draw_pot_panel() -> void:
 	var pad := world != null and world.player.device == Player.Device.PAD
 	var head := GameData.text("pot_recipes_count") % rows.size()
 	UiSkin.draw_header(self, Vector2(rx, ry), ("▾ " if recipes_open else "▸ ") + head, 20)
-	var hint := GameData.text("pot_recipes_hide" if recipes_open else "pot_recipes_show") % Bindings.label("inv_recipes", pad)
+	# On keyboard and mouse the hint bar already names R (M+KB pass, owner 2026-12-03): the panel only says the header clicks.
+	var hint := GameData.text("pot_recipes_hide" if recipes_open else "pot_recipes_show") % Bindings.label("inv_recipes", pad) if pad \
+		else GameData.text("pot_recipes_hide_click" if recipes_open else "pot_recipes_show_click")
 	draw_string(_font(), Vector2(rx, ry + 30), hint, HORIZONTAL_ALIGNMENT_LEFT, w, UiSkin.fs(14), UiSkin.DIM)
 	var pv := pot_preview()
 	var end_y := ry + 42
@@ -1708,14 +1749,17 @@ func hints() -> Array:
 			h.append(["inv_select", t.call("hint_equip"), "LMB"])
 		else:
 			h.append(["inv_select", t.call("hint_place"), "LMB"])
-		h.append(["inv_quick", t.call("hint_drop"), "RMB"])
+		if _pad():
+			h.append(["inv_quick", t.call("hint_drop")])
+		else:
+			h.append(["inv_quick", t.call("hint_put_back"), "RMB"])   # a right click puts it back, never throws it down
 		h.append(_drop_hint())
 	else:
 		match cursor.area:
 			"stoke":
 				h.append(["inv_select", t.call("hint_stoke"), "LMB"])
 			"group":
-				h.append(["inv_quick", t.call("hint_group_open" if group_folded(str(cursor.key)) else "hint_group_fold"), "Click"])
+				h.append(["inv_quick", t.call("hint_group_open" if group_folded(str(cursor.key)) else "hint_group_fold"), "LMB"])
 			"doll":
 				if it:
 					h.append(["inv_select", t.call("hint_take_off"), "LMB"])
@@ -1742,11 +1786,11 @@ func hints() -> Array:
 		if h.size() > 1 and str(h[1][0]) == "inv_quick":
 			h[1] = ["inv_quick", GameData.text("hint_quick_equip"), "RMB"]
 	if compare and compare_subject() and compare_subject().base().slot == "ring":
-		h.append([["menu_ring_left", "menu_ring_right"], GameData.text("hint_other_ring"), "Click a tab"])
+		h.append([["menu_ring_left", "menu_ring_right"], GameData.text("hint_other_ring")])
 	if not held and side == "pot" and not h.any(func(e: Array) -> bool: return str(e[0]) == "inv_use"):
 		h.append(["inv_use", t.call("hint_stoke")])
 	if side == "pot":
-		h.append(["inv_recipes", t.call("hint_recipes_hide" if recipes_open else "hint_recipes"), "Click Recipes"])
+		h.append(["inv_recipes", t.call("hint_recipes_hide" if recipes_open else "hint_recipes")])
 	elif in_vendor():
 		h.append(["inv_use", t.call("panel_pot")])
 	if sides.has("shop"):
@@ -1758,8 +1802,8 @@ func hints() -> Array:
 ## The drop's hint: hold X on a pad, G on the keyboard.
 func _drop_hint() -> Array:
 	if _pad():
-		return ["inv_quick", GameData.text("hint_drop_feet_hold"), "Click outside"]
-	return ["inv_drop", GameData.text("hint_drop_feet"), "Click outside"]
+		return ["inv_quick", GameData.text("hint_drop_feet_hold")]
+	return ["inv_drop", GameData.text("hint_drop_feet")]
 
 ## What X does to the item under the cursor ("" for nothing).
 func _quick_hint(it: Item) -> String:
@@ -1785,12 +1829,12 @@ func _quick_hint(it: Item) -> String:
 func global_hints() -> Array:
 	var g: Array = []
 	if compare:
-		g.append(["menu_compare", GameData.text("hint_compare_off"), "Click the chip"])
+		g.append(["menu_compare", GameData.text("hint_compare_off")])
 	elif compare_subject():
-		g.append(["menu_compare", GameData.text("hint_compare"), "Click the chip"])
+		g.append(["menu_compare", GameData.text("hint_compare")])
 	if card and card.max_scroll() > 0.0:
 		g.append([["menu_scroll_up", "menu_scroll_down"], GameData.text("hint_scroll"), "Wheel"])
-	g.append(["inv_sort", GameData.text("hint_sort"), "Click Sort"])
+	g.append(["inv_sort", GameData.text("hint_sort")])
 	return g
 
 
