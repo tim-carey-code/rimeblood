@@ -180,10 +180,31 @@ func _show_fps() -> void:
 	s = FpsLayer.stats(flat)
 	check(is_equal_approx(s.low1, 25.0) and s.fps > 90.0, "two 40 ms hitches in 200 frames: the 1%% low is 25, the average barely moves (%s)" % str(s))
 	check(FpsLayer.stats(PackedFloat32Array()).frames == 0, "no frames: no numbers")
-	f.samples.clear()
-	for i in 1000:
+	f.set_shown(true)
+	for i in 3000:
 		f.add_sample(10.0)
-	check(f.samples.size() == 500, "it keeps 5 seconds of frames (%d)" % f.samples.size())
+	check(f.frame_times().size() == 500, "it keeps 5 seconds of frames (%d)" % f.frame_times().size())
+	f.add_sample(6000.0)
+	check(f.frame_times().size() == 1, "a frame longer than the window keeps only itself")
+	# Wall-clock: hit-stop slows Engine.time_scale, the counter still measures real frames.
+	f.set_shown(true)
+	Engine.time_scale = 0.1
+	await frames(30)
+	Engine.time_scale = 1.0
+	var real := f.frame_times()
+	var mean := 0.0
+	for t in real:
+		mean += t
+	mean /= maxf(1.0, real.size())
+	check(real.size() >= 25 and mean < 200.0, "under a slowed time scale it still counts real frames (%d frames, %.1f ms each)" % [real.size(), mean])
+	# Saved on: a fresh read of the file shows it again.
+	Settings.set_value("video", "show_fps", true)
+	Settings.values = Settings.DEFAULTS.duplicate(true)
+	Settings.apply_all()
+	check(not f.visible, "(defaults applied: hidden)")
+	Settings.load_file()
+	Settings.apply_all()
+	check(f.visible and f.is_processing(), "saved on, it is on again when the settings are read at start")
 	Settings.set_value("video", "show_fps", false)
 	check(not f.visible and not f.is_processing() and f.samples.is_empty(), "off: hidden, no work")
 	Settings.path = path0

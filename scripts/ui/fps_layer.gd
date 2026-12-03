@@ -16,7 +16,9 @@ const FONT_SIZE := 17
 
 var label: Label
 var hud_scale := 1.0
-var samples := PackedFloat32Array()     ## frame times in ms, oldest first
+var samples := PackedFloat32Array()     ## frame times in ms, oldest first (from _head on)
+var _head := 0
+var _total := 0.0                       ## the sum of the kept frames
 var _last_us := 0
 var _refresh_t := 0.0
 
@@ -47,6 +49,8 @@ func set_shown(on: bool) -> void:
 	visible = on
 	set_process(on)
 	samples.clear()
+	_head = 0
+	_total = 0.0
 	_last_us = 0
 	_refresh_t = 0.0
 	if label:
@@ -68,22 +72,25 @@ func _process(_delta: float) -> void:
 		_refresh_t = REFRESH
 		refresh()
 
+## Adds one frame and drops the oldest past WINDOW seconds (or MAX_SAMPLES frames): a running total and a head index,
+## so a frame costs no copy (the array is compacted now and then).
 func add_sample(ms: float) -> void:
 	samples.append(ms)
-	# Keep WINDOW seconds (and at most MAX_SAMPLES frames).
-	var total := 0.0
-	var keep := 0
-	for i in range(samples.size() - 1, -1, -1):
-		total += samples[i]
-		keep += 1
-		if total >= WINDOW * 1000.0 or keep >= MAX_SAMPLES:
-			break
-	if keep < samples.size():
-		samples = samples.slice(samples.size() - keep)
+	_total += ms
+	while samples.size() - _head > 1 and (_total - samples[_head] >= WINDOW * 1000.0 or samples.size() - _head > MAX_SAMPLES):
+		_total -= samples[_head]
+		_head += 1
+	if _head >= 1024:
+		samples = samples.slice(_head)
+		_head = 0
+
+## The kept frame times in ms, oldest first.
+func frame_times() -> PackedFloat32Array:
+	return samples.slice(_head)
 
 ## Puts the latest numbers in the label.
 func refresh() -> void:
-	var s := stats(samples)
+	var s := stats(frame_times())
 	if s.frames == 0:
 		return
 	label.text = GameData.text("fps_overlay") % [int(round(s.fps)), s.ms, int(round(s.low1))]
