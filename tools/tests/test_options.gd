@@ -146,7 +146,7 @@ func _interface() -> void:
 ## Video > Show frame rate: off by default, on at once (no Apply), saved, over the menus, beside the corner map, at the
 ## HUD's size, and its numbers.
 func _show_fps() -> void:
-	var f := Settings.fps
+	var f := Settings.fps as FpsLayer
 	check(Settings.get_value("video", "show_fps") == false and not f.visible and not f.is_processing(), "Show frame rate is off by default (hidden, no work)")
 	var rows := ov.rows_for("video").filter(func(x: Dictionary) -> bool: return x.id == "video/show_fps")
 	check(rows.size() == 1 and rows[0].kind == "toggle" and not rows[0].get("keep", false), "it is a switch on the Video page that applies at once (not staged for Apply)")
