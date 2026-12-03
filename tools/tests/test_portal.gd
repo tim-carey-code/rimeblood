@@ -87,7 +87,7 @@ func run() -> void:
 	await frames(3)
 	check(w.portal_tips == 1 and w.hud.message_label.text == GameData.text("tip_town_portal") % "D-up",
 		"out of town, a new hero is told how to open a portal (owner playtest 2026-12-01): %s" % w.hud.message_label.text)
-	var full := Item.make_equip("wool_hood", "plain", 1)
+	var full := Item.make_equip("gutting_lancet", "plain", 1)   # the main hand is worn: not auto-equipped
 	while st.backpack.add(Item.make_equip("wool_hood", "plain", 1)):
 		pass
 	var heap := w.ground.drop(full, 0, w.player.global_position)

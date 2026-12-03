@@ -19,6 +19,16 @@ func run() -> void:
 	check(near(Rules.max_warmth(10, 25 + 18), 111.0), "the reference build's level 10 Warmth is 111 (%.1f)" % Rules.max_warmth(10, 43))
 	check(Rules.xp_to_next(1) == 60 and Rules.xp_for_level(4) == 840, "XP: 60 to level 2, 840 to level 4 (%d, %d)" % [Rules.xp_to_next(1), Rules.xp_for_level(4)])
 	check(Rules.xp_for_level(11) == 23100, "XP to level 11 is 23,100 (%d)" % Rules.xp_for_level(11))
+	# The curve from 12 (owner, 2026-12-03, XP_CURVE_CHECK.md X1/X2): kills of your own level x one kill's XP.
+	check(Rules.xp_to_next(11) == 7260 and Rules.xp_for_level(12) == 30360, "levels 1-11 keep 60 x L^2 (11 -> 12 is 7,260)")
+	check(Rules.xp_to_next(12) == 8610 and Rules.xp_to_next(39) == 38796, "Chapter I: 210 own-level kills at 12, 318 at 39 (%d, %d)" % [Rules.xp_to_next(12), Rules.xp_to_next(39)])
+	check(Rules.xp_to_next(40) == 45000 and Rules.xp_to_next(52) == 77280, "Chapter II starts at 360 kills, Chapter III at 480 (%d, %d)" % [Rules.xp_to_next(40), Rules.xp_to_next(52)])
+	check(Rules.xp_to_next(62) == 133700 and Rules.xp_to_next(63) == int(round(700.0 * 1.09 * 194.0)), "after the dawn: 700 kills at 62, 9% more each level")
+	var rising := true
+	for l in range(1, 99):
+		rising = rising and Rules.xp_to_next(l + 1) > Rules.xp_to_next(l)
+	check(rising, "every level from 1 to 99 costs more XP than the one before")
+	check(Rules.xp_for_level(99) > 0 and Rules.xp_for_level(99) < 9223372036854775807 / 1000, "the XP to 99 fits easily in a save's int (%d)" % Rules.xp_for_level(99))
 	check(near(Rules.monster_xp(2, 1.0, 1.0, 1), 11.0) and near(Rules.monster_xp(1, 1.0, 3.0, 1), 24.0), "monster XP (5 + 3 x level) x family x variant")
 	check(near(Rules.monster_xp(1, 1.0, 1.0, 10), 8.0 * 0.4), "XP drops 15% a level past 5 levels below (level 10 vs a level 1: 40%)")
 	# --- Monsters (§7) ---
@@ -113,6 +123,14 @@ func run() -> void:
 	st.xp = Rules.xp_for_level(st.level) + 300
 	lost = st.apply_death_penalty(0.10, 0.08)
 	check(lost.xp > 0 and st.xp >= Rules.xp_for_level(st.level), "death in Tier III: 8% of the next level's XP, never a level")
+	# A hero saved under the old, dearer curve already holds the XP for later levels: loading takes them, with points.
+	var old_hero := CharacterState.new()
+	var od := old_hero.to_dict()
+	od.level = 13
+	od.xp = 49140   # the old curve's XP at level 14 (60 x the sum of L^2 to 13)
+	var pts: int = int(od.get("stat_points", 0))
+	check(old_hero.from_dict(od) == "" and old_hero.level == 14 and old_hero.stat_points == pts + Rules.STAT_POINTS_PER_LEVEL and old_hero.xp == 49140,
+		"an old-curve hero at 13 with 49,140 XP loads as level 14 (new curve: 14 at 48,386), keeping every XP point (%d)" % old_hero.level)
 
 	# --- Saving ---
 	CharacterState.delete_save(SAVE)

@@ -77,5 +77,19 @@
 	"card_act_1_2": "(Beat: a stranger in a beaked mask went up the coast road. Saltwick watched from its doors and said nothing kind.)",
 	"card_act_1_3": "(Beat: the mill's fire burns again. The voice calls it luck, or the witch's mistake; never what the fire is.)",
 	"card_act_1_4": "(Beat: every drag mark runs north. The voice says the witch is calling her own home, and talks round the trade.)",
-	"card_act_1_5": "(Beat: the stranger followed them down past the falls, into the fog. Saltwick banked its fire and barred its doors.)"
+	"card_act_1_5": "(Beat: the stranger followed them down past the falls, into the fog. Saltwick banked its fire and barred its doors.)",
+
+	"_barks": "C1 barks (C1_BRIEF 4.7): the Leeched say their own last words, ordinary, never threats. DRAFT: the first three are the bible's (SB 3), the rest the brief's drafts. Tim rewrites.",
+	"bark_shut_the_door": "Shut the door.",
+	"bark_not_cold": "I'm not cold.",
+	"bark_is_that_you": "Is that you?",
+	"bark_leave_the_lamp": "Leave the lamp lit.",
+	"bark_wake_me": "Wake me at first light.",
+	"bark_count_the_nets": "Count the nets.",
+	"bark_tell_her": "Tell her I'm coming.",
+	"bark_not_yet": "Not yet.",
+	"bark_is_it_morning": "Is it morning?",
+	"bark_hold_my_hand": "Hold my hand.",
+	"bark_whos_at_the_fire": "Who's at the fire?",
+	"bark_mind_the_step": "Mind the step."
 }

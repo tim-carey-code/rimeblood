@@ -115,8 +115,9 @@ func rows_for(p: String) -> Array:
 			out.append(_head("set_h_combat"))
 			out.append(_toggle("gameplay/hit_stop"))
 			out.append(_toggle("gameplay/lock_jump_on_kill"))
+			out.append(_head("set_h_loot"))
+			out.append(_toggle("gameplay/auto_equip"))
 			if world:
-				out.append(_head("set_h_loot"))
 				out.append(_choice("gameplay/filter", Array(CharacterState.FILTERS), {"save": true}))
 				out.append(_head("set_h_debug"))
 				out.append(_toggle("gameplay/combat_feel", {"session": true}))

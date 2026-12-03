@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="EnemyDef" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_def.gd" id="1_def"]
+[ext_resource type="PackedScene" path="res://scenes/events/break_target.tscn" id="2_model"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"break_target"
+name_id = "enemy_break_target"
+model_scene = ExtResource("2_model")
+walk_anim = &"idle"
+attack_anim = &"idle"
+idle_anim = &"idle"
+life_mult = 1.5
+hit_share = 0.0
+attack_interval = 999.0
+speed = 0.1
+radius = 0.45
+sight = 0.1
+xp_mult = 0.0
+inert = true
