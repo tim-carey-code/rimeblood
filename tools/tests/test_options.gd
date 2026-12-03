@@ -24,6 +24,7 @@ func run() -> void:
 	view = strip.menu.inventory
 	ov = strip.menu.options
 	await _interface()
+	await _show_fps()
 	await _page_on_pad()
 	await _mouse()
 	await _keep_box()
@@ -141,6 +142,83 @@ func _interface() -> void:
 	Settings.set_value("interface", "damage_numbers", false)
 	check(not Tuning.damage_numbers, "damage numbers off")
 	Settings.set_value("interface", "damage_numbers", true)
+
+## Video > Show frame rate: off by default, on at once (no Apply), saved, over the menus, beside the corner map, at the
+## HUD's size, and its numbers.
+func _show_fps() -> void:
+	var f := Settings.fps as FpsLayer
+	check(Settings.get_value("video", "show_fps") == false and not f.visible and not f.is_processing(), "Show frame rate is off by default (hidden, no work)")
+	var rows := ov.rows_for("video").filter(func(x: Dictionary) -> bool: return x.id == "video/show_fps")
+	check(rows.size() == 1 and rows[0].kind == "toggle" and not rows[0].get("keep", false), "it is a switch on the Video page that applies at once (not staged for Apply)")
+	var path0 := Settings.path
+	Settings.path = OPT_FILE
+	Settings.set_value("video", "show_fps", true)
+	var cf := ConfigFile.new()
+	cf.load(OPT_FILE)
+	check(f.visible and f.is_processing() and cf.get_value("video", "show_fps") == true, "on: the counter shows at once and the choice is saved")
+	check(f.layer > strip.menu.layer and f.layer > strip.hud.layer, "it draws over the HUD and the menus (layer %d)" % f.layer)
+	await frames(40)
+	f.refresh()
+	check(f.label.text.contains("fps") and f.label.text.contains("ms") and f.label.text.contains("1% low"), "it reads fps, ms and the 1%% low (%s)" % f.label.text)
+	var vis := f.get_viewport().get_visible_rect().size
+	for hs: float in [1.0, 1.3]:
+		Settings.set_value("interface", "hud_scale", hs)
+		await frames(1)
+		var right := f.label.position.x + f.label.size.x * f.label.scale.x
+		check(is_equal_approx(f.label.scale.x, hs) and absf(right - (vis.x - FpsLayer.MAP_GAP)) < 1.0 and f.label.position.x > vis.x * 0.5 and f.label.position.y < 40.0,
+			"at HUD size %d%% it grows and stays top right, just left of the corner map (right edge %.0f of %.0f)" % [int(hs * 100), right, vis.x])
+		check(f.label.get_theme_font_size("font_size") * hs >= 17.0, "its text is at least 17 px")
+	Settings.set_value("interface", "hud_scale", 1.0)
+	# The F3 overlay shares the top right: it moves below the counter, and back up when the counter is off.
+	var hud := strip.hud
+	hud.toggle_overlay()
+	check(hud.overlay.visible and hud.overlay.position.y >= f.bottom() and f.bottom() > 0.0,
+		"with the counter on, the F3 overlay starts below it (overlay y %.0f, counter bottom %.0f)" % [hud.overlay.position.y, f.bottom()])
+	Settings.set_value("video", "show_fps", false)
+	hud.toggle_overlay()
+	hud.toggle_overlay()
+	check(is_equal_approx(hud.overlay.position.y, 16.0), "with the counter off, the F3 overlay is back at the top (%.0f)" % hud.overlay.position.y)
+	hud.toggle_overlay()
+	Settings.set_value("video", "show_fps", true)
+	# The numbers.
+	var flat := PackedFloat32Array()
+	flat.resize(200)
+	flat.fill(10.0)
+	var s := FpsLayer.stats(flat)
+	check(is_equal_approx(s.fps, 100.0) and is_equal_approx(s.ms, 10.0) and is_equal_approx(s.low1, 100.0) and s.frames == 100, "steady 10 ms frames: 100 fps, 10 ms, 1%% low 100 (%s)" % str(s))
+	flat[50] = 40.0
+	flat[120] = 40.0
+	s = FpsLayer.stats(flat)
+	check(is_equal_approx(s.low1, 25.0) and s.fps > 90.0, "two 40 ms hitches in 200 frames: the 1%% low is 25, the average barely moves (%s)" % str(s))
+	check(FpsLayer.stats(PackedFloat32Array()).frames == 0, "no frames: no numbers")
+	f.set_shown(true)
+	for i in 3000:
+		f.add_sample(10.0)
+	check(f.frame_times().size() == 500, "it keeps 5 seconds of frames (%d)" % f.frame_times().size())
+	f.add_sample(6000.0)
+	check(f.frame_times().size() == 1, "a frame longer than the window keeps only itself")
+	# Wall-clock: hit-stop slows Engine.time_scale, the counter still measures real frames.
+	f.set_shown(true)
+	Engine.time_scale = 0.1
+	await frames(30)
+	Engine.time_scale = 1.0
+	var real := f.frame_times()
+	var mean := 0.0
+	for t in real:
+		mean += t
+	mean /= maxf(1.0, real.size())
+	check(real.size() >= 25 and mean < 200.0, "under a slowed time scale it still counts real frames (%d frames, %.1f ms each)" % [real.size(), mean])
+	# Saved on: a fresh read of the file shows it again.
+	Settings.set_value("video", "show_fps", true)
+	Settings.values = Settings.DEFAULTS.duplicate(true)
+	Settings.apply_all()
+	check(not f.visible, "(defaults applied: hidden)")
+	Settings.load_file()
+	Settings.apply_all()
+	check(f.visible and f.is_processing(), "saved on, it is on again when the settings are read at start")
+	Settings.set_value("video", "show_fps", false)
+	check(not f.visible and not f.is_processing() and f.samples.is_empty(), "off: hidden, no work")
+	Settings.path = path0
 
 func _page_on_pad() -> void:
 	var menu := strip.menu

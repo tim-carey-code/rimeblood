@@ -2,6 +2,16 @@
 
 Each milestone ends with something for the owner to run. Newest first.
 
+## Show frame rate (about 2 minutes)
+
+Options > Video > Show frame rate (off by default, on at once, kept with your settings). A small counter sits at the top
+right, just left of the corner map, over the game and the menus: frames a second, the average frame time in ms, and the
+1% low (the frame rate of the slowest 1% of frames over the last 5 seconds; a big gap between it and the fps is stutter).
+
+1. Turn it on, close the menu and walk somewhere busy (the Whiteout with F10 is a good test, at 3440 x 1440 too).
+2. Options > Interface > HUD size 130%: the counter grows and stays clear of the map.
+3. Say if it is too small, too bright, or in the way.
+
 ## Exploring with everything open (test flags; 2026-12-03)
 
 `tools/play.sh road -- god nomobs unlock`: a new level 30 hero in Rare gear in Saltwick, every waypoint found, every quest
