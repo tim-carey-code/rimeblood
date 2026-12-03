@@ -120,6 +120,7 @@
 	"msg_filter": "Loot filter: %s",
 	"msg_labels": "Item labels: %s",
 	"msg_no_room": "No room",
+	"msg_auto_equipped": "Equipped: %s",
 	"msg_no_gold": "Not enough gold",
 	"msg_need_level": "Requires level %d",
 	"msg_wrong_slot": "That does not go there",
