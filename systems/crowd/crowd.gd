@@ -429,6 +429,8 @@ func enemy_strike(e: Enemy, foe: Node3D) -> void:
 		var dmg := e.hit_damage
 		if e.hit_roll.y > 0.0:
 			dmg = _rng.randf_range(e.hit_roll.x, e.hit_roll.y)
+		if e.fed_t > 0.0:
+			dmg *= 1.0 + e.fed_bonus          # Gorge: a fed Thrall hits harder
 		if e.team == Enemy.Team.HOSTILE:
 			_attackers[e] = _time
 		damage_enemy(target, dmg, e)

@@ -273,6 +273,10 @@ static func skill_line(id: String, p: Player) -> String:
 			return GameData.text("char_line_shell") % int(p.skills.clot_shell_absorb())
 		"red_thaw":
 			return GameData.text("char_line_thaw") % int(round(100.0 * p.skills.red_thaw_share()))
+		"red_slush":
+			return GameData.text("char_line_slush") % [p.skills.red_slush_dps(), int(round(100.0 * p.skills.red_slush_slow())), p.skills.red_slush_time()]
+		"gorge":
+			return GameData.text("char_line_gorge") % int(round(100.0 * p.skills.gorge_bonus()))
 		"raise_thrall", "raise_wailer":
 			return GameData.text("char_line_minions") % [p.skills.minion_count(id), p.skills.minion_limit(id)]
 	var s := GameData.skill(id)

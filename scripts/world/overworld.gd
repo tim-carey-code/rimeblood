@@ -96,6 +96,8 @@ func _ready() -> void:
 			hound_fight = true
 		elif a == "skarrow_fight":
 			skarrow_fight = true
+		elif a == "slush_gorge":
+			slush_gorge = true
 		elif a == "barrows_start":
 			barrows_start = true
 		elif a == "whiteout":
@@ -108,7 +110,7 @@ func _ready() -> void:
 			_wo_arg_left = float(a.trim_prefix("whiteout_left="))
 		elif a.begins_with("whiteout_speed="):
 			whiteout_speed = maxf(0.0, float(a.trim_prefix("whiteout_speed=")))
-	if hound_fight or skarrow_fight or whiteout_practice or ui_check:
+	if hound_fight or skarrow_fight or slush_gorge or whiteout_practice or ui_check:
 		new_hero = true                                  # `tools/play.sh hound_fight` / `skarrow_fight`: a practice hero, never saved
 	if fresh and (save_path.begins_with("user://saves/m4a/") or save_path.begins_with("user://saves/m4b/") or save_path.begins_with("user://saves/m4c/")):
 		CharacterState.delete_save(save_path)          # `tools/play.sh road -- fresh`: start the M4a slot over
@@ -129,6 +131,8 @@ func _ready() -> void:
 		start = "frostgate_mill"
 	if skarrow_fight:
 		start = "gnawing_hall"
+	if slush_gorge:
+		start = "barrows_1"
 	if whiteout_practice:
 		start = WhiteoutClock.zone_id()
 	# M4c `tools/play.sh barrows`: the M4c slot's first start is a level 8 hero at the mill with the hound slain.
@@ -157,6 +161,8 @@ func _ready() -> void:
 		_setup_hound_fight()
 	if skarrow_fight:
 		_setup_skarrow_fight()
+	if slush_gorge:
+		_setup_slush_gorge()
 	if barrows_new:
 		_setup_barrows_start()
 	if whiteout_practice:
@@ -178,6 +184,7 @@ func _ready() -> void:
 
 var hound_fight := false              ## M4b `tools/play.sh hound_fight`: practise the Sledge-Hound (a level 8 hero, unsaved)
 var skarrow_fight := false            ## M4c `tools/play.sh skarrow_fight`: practise Skarrow (a level 10 hero in the Gnawing Hall, unsaved)
+var slush_gorge := false              ## `tools/play.sh slush_gorge`: try Red Slush and Gorge (a level 9 hero on Barrows floor 1, unsaved)
 var barrows_start := false            ## M4c `tools/play.sh barrows`: a new M4c slot starts at the mill, the hound slain
 var portal: TownPortal                ## the town portal (owner 2026-11-30)
 var ui_check := false                 ## UI overhaul `tools/play.sh ui`: a level 11 hero by Brannoc and the stash with a kit for
@@ -1298,6 +1305,28 @@ func _setup_skarrow_fight() -> void:
 	lancet.socketed.append(st.new_item(Item.make("cinder", "char")))
 	st.equipment["main_hand"] = st.new_item(lancet)
 	st.equipment["belt"] = st.new_item(Item.make_equip("rope_belt", "plain", 10))
+	st.belt = ["blood", "blood", "warmth", "warmth", "blood", "blood", "warmth", "warmth"]
+	st.gear_changed()
+	player.refill()
+
+## `tools/play.sh slush_gorge`: try Act 1's last two skills on a full floor. A new level 9 hero (stat points placed the
+## reference way) at the top of Barrows floor 1 (level 8 packs, plenty of corpses), with Red Slush 3, Gorge 1, Raise
+## Thrall 2, Clot Shell and Red Thaw 1 placed and slotted: X Leech Bolt, Y Raise Thrall, RB Red Slush, LT Gorge,
+## RT Red Thaw (1-4 on the keyboard). Every waypoint to the Barrows found. Nothing is saved.
+func _setup_slush_gorge() -> void:
+	var st := player.state
+	st.add_xp(Rules.xp_for_level(9) - st.xp)
+	st.stats["vitality"] = int(Rules.BASE_STATS.vitality) + 3 * 8
+	st.stats["spirit"] = int(Rules.BASE_STATS.spirit) + 2 * 8
+	st.stat_points = 0
+	st.quests["sledge_hound_slain"] = true
+	st.quests["frostgate_relit"] = true
+	st.ranks = {"clot_shell": 1, "red_slush": 3, "raise_thrall": 2, "gorge": 1, "red_thaw": 1}
+	st.skill_points = 0
+	st.slots = ["basic_attack", "leech_bolt", "raise_thrall", "red_slush", "gorge", "red_thaw"]
+	for id: String in ["saltwick", "drift_road", "blackpine", "frostgate_mill", "barrows_1"]:
+		st.find_waypoint(id)
+	st.location = "barrows_1"
 	st.belt = ["blood", "blood", "warmth", "warmth", "blood", "blood", "warmth", "warmth"]
 	st.gear_changed()
 	player.refill()

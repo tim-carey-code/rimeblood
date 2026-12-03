@@ -19,6 +19,9 @@
 #                                  #   the fire); then he loads. `tools/play.sh barrows -- fresh` starts that slot over.
 #   tools/play.sh skarrow_fight    # M4c: practise Skarrow: a geared level 10 Drain hero with skills already slotted at the
 #                                  #   Gnawing Hall's door; he wakes there after a death; never saved
+#   tools/play.sh slush_gorge      # Red Slush and Gorge (Act 1's last two skills): a new level 9 hero at the top of Barrows
+#                                  #   floor 1 with them placed and slotted (X Leech Bolt, Y Raise Thrall, RB Red Slush,
+#                                  #   LT Gorge, RT Red Thaw; keys 1-4); never saved
 #   tools/play.sh whiteout         # M4d: a new level 6 hero at Blackpine Wood's waypoint with the Whiteout just begun (20
 #                                  #   minutes of storm, then 10 clear); never saved. QA: `tools/play.sh whiteout -- whiteout_left=60
 #                                  #   whiteout_speed=10` ends the storm in a minute, then runs the clock 10x. Any slot also
@@ -53,6 +56,10 @@ case "${1:-}" in
 		set -- -- "${extra[@]}" ;;
 	skarrow_fight) scene=(res://scenes/main/world.tscn); shift
 		extra=(skarrow_fight save=off)
+		if [ "${1:-}" = "--" ]; then shift; extra+=("$@"); fi
+		set -- -- "${extra[@]}" ;;
+	slush_gorge) scene=(res://scenes/main/world.tscn); shift
+		extra=(slush_gorge save=off)
 		if [ "${1:-}" = "--" ]; then shift; extra+=("$@"); fi
 		set -- -- "${extra[@]}" ;;
 	whiteout) scene=(res://scenes/main/world.tscn); shift

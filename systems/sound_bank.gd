@@ -55,6 +55,9 @@ const SLOTS := {
 	"spine_wall": {"files": ["kenney_impact/impactGlass_light_001.ogg", "kenney_impact/impactGlass_light_003.ogg"], "volume_db": -6.0, "pitch": 0.6, "pitch_var": 0.06, "peak_db": -0.8},
 	"red_thaw": {"files": ["kenney_impact/impactSoft_heavy_001.ogg", "kenney_impact/impactSoft_heavy_003.ogg"], "volume_db": -6.0, "pitch": 0.85, "pitch_var": 0.06, "peak_db": -0.9},
 	"raise_wailer": {"stand_in": "sfx_raise_thrall.wav", "volume_db": -4.0, "pitch": 1.25, "pitch_var": 0.05, "peak_db": -8.9},
+	# Red Slush and Gorge (Act 1's last two skills): stand-ins from the same files until the owner picks.
+	"red_slush": {"files": ["kenney_impact/impactSoft_heavy_000.ogg", "kenney_impact/impactSoft_heavy_002.ogg"], "volume_db": -7.0, "pitch": 0.55, "pitch_var": 0.06, "peak_db": -0.9},
+	"gorge": {"files": ["kenney_impact/impactSoft_heavy_001.ogg", "kenney_impact/impactSoft_heavy_003.ogg"], "volume_db": -8.0, "pitch": 1.2, "pitch_var": 0.08, "peak_db": -0.9},
 	# --- M4b: the Sledge-Hound and Frostgate Mill ---
 	"hound_bite": {"files": ["kenney_impact/impactPunch_heavy_000.ogg", "kenney_impact/impactPunch_heavy_002.ogg"], "volume_db": -6.0, "pitch": 0.7, "pitch_var": 0.05, "peak_db": -0.9},
 	"hound_lash": {"files": ["kenney_rpg/metalLatch.ogg"], "volume_db": -7.0, "pitch": 0.6, "pitch_var": 0.05, "peak_db": 0.0},
