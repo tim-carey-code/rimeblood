@@ -16,7 +16,7 @@ var kind := "outdoor"                 ## town, outdoor, cellar
 var centre: Array = []                ## [x, z, half width] along the road
 var walk := PackedVector2Array()      ## the walkable ground (invisible walls along it)
 var shoulder := PackedVector2Array()  ## the snow you see beyond it (trees and rocks stand here)
-var edges: Array = []                 ## {id, to, at: Vector2 (on the edge line), out: Vector2 (leaving this zone), half, kind, closed}
+var edges: Array = []                 ## {id, to, at: Vector2 (on the edge line), out: Vector2 (leaving this zone), half, kind, closed, opens (a quest id: shut until it is active or done; C1)}
 var hero_start := Vector2.ZERO        ## where a waypoint traveller or a new hero stands
 var waypoint := Vector2.INF           ## the waypoint stone
 var waypoint_on_entry := false        ## coming in by a stair touches the waypoint at once (the Gnawing Hall: its stone is beside the way in)
@@ -46,7 +46,7 @@ var clearings: Array = []             ## round open ground merged into the walk:
 var islands: Array = []               ## PackedVector2Array: solid ground inside the walk (colliders); merge_paths adds one per loop
 var island_margin := 2.0              ## m: an island made from a loop's middle stands this far inside it
 var drops: Array = []                 ## {kind ("sea"), poly: PackedVector2Array}: the ground falls away here (no snow, no trees)
-var elites: Array = []                ## hand-placed elite packs: {variant: "champion" | "unique", at: Vector2, family (optional)}
+var elites: Array = []                ## hand-placed elite packs: {variant: "champion" | "unique", at: Vector2, family (optional), affixes (optional, a unique's)}
 var corner_round := 2.0               ## m: every inward corner of the merged walk is rounded by this (§2 rule 4)
 var shoulder_extra := 30.0            ## m of snow beyond the merged walk
 var splat: Array = []                 ## painted ground: {kind: "rock" | "needles" | "ice", poly: PackedVector2Array}
@@ -570,7 +570,7 @@ func _packs_on_paths(zone: Dictionary, rules: Dictionary) -> Array:
 		if fam == "rime_caller":
 			fam = "hollowed"
 		if e.variant == "unique":
-			var aff: Array = unique_affixes[(seed_value + uk) % unique_affixes.size()]
+			var aff: Array = e.get("affixes", unique_affixes[(seed_value + uk) % unique_affixes.size()])
 			var mins: Array = rules.unique_minions
 			out.append({"name": "Unique%d" % uk, "at": e.at, "mix": {fam: 1}, "variant": "unique", "affixes": aff,
 					"minions": rng.randi_range(int(mins[0]), int(mins[1])), "minion_affix": aff[0], "radius": 3.4,

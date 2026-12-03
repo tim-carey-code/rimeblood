@@ -11,6 +11,9 @@ const ROOMS := {
 	"cellar_drift_2": {"origin": Vector2(1000, 120), "seed": 72, "prefab": "round", "look": "ice_house"},
 	"cellar_blackpine_1": {"origin": Vector2(1000, 240), "seed": 73, "prefab": "crypt", "look": "root_cellar"},
 	"cellar_blackpine_2": {"origin": Vector2(1000, 360), "seed": 74, "prefab": "vault", "look": "charcoal_kiln"},
+	# C1 S1 (C1_LAYOUTS.md §3.5): the Undercliff, a cave behind the lowest ice curtain at Weeping Falls' foot (the cross
+	# prefab until a cave shape comes with A1's art).
+	"cellar_falls_1": {"origin": Vector2(1000, 480), "seed": 75, "prefab": "barrow", "look": "undercliff"},
 }
 const ROOM := Vector2(24.0, 18.0)          ## the M4a room (the largest a cellar is)
 const STAIR_HALF := 1.8

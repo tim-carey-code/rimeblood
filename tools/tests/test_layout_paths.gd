@@ -223,8 +223,8 @@ func _m4a_untouched() -> void:
 	_saltwick(town)
 	_cellars()
 	var mill: ZoneLayout = load(str(GameData.zone("frostgate_mill").layout)).new()
-	check(mill.multi_path() and mill.paths.size() == 1 and mill.drops.size() >= 1 and mill.lanterns.size() == 2,
-		"Frostgate Mill is an M4e layout (S6): the Sluice spur, the Millrace gorge, two junction lanterns")
+	check(mill.multi_path() and mill.paths.size() == 2 and mill.drops.size() >= 1 and mill.lanterns.size() == 2,
+		"Frostgate Mill is an M4e layout (S6): the Sluice spur, the Millrace gorge, two junction lanterns (C1: and the Mill Head gate road)")
 	var drift: ZoneLayout = load(str(GameData.zone("drift_road").layout)).new()
 	check(drift.multi_path() and drift.islands.size() == 1 and drift.drops.size() >= 1 and drift.paths.size() == 4,
 		"Drift Road is an M4e layout (S2): 4 side paths, 1 island, the sea as a drop")
@@ -279,7 +279,7 @@ func _saltwick(town: ZoneLayout) -> void:
 ## the Ice-House a round chamber, the Root Cellar a crypt, the Charcoal Kiln a vault) and keeps its id, origin, one pack
 ## and one chest; its stair, chest, pack and start stand on its ground, clear of its pillars.
 func _cellars() -> void:
-	var want := {"cellar_drift_1": "gallery", "cellar_drift_2": "round", "cellar_blackpine_1": "crypt", "cellar_blackpine_2": "vault"}
+	var want := {"cellar_drift_1": "gallery", "cellar_drift_2": "round", "cellar_blackpine_1": "crypt", "cellar_blackpine_2": "vault", "cellar_falls_1": "barrow"}
 	var areas := {}
 	var ok := true
 	var data: Dictionary = GameData.world()
@@ -295,5 +295,5 @@ func _cellars() -> void:
 	var distinct := {}
 	for v: int in areas.values():
 		distinct[v] = true
-	check(ok and distinct.size() == 4, "the four cellars are four rooms (%s), each with its stair, chest, start and one pack on its ground, clear of its pillars" % str(areas))
+	check(ok and distinct.size() == 5, "the five cellars are five rooms (%s), each with its stair, chest, start and one pack on its ground, clear of its pillars" % str(areas))
 

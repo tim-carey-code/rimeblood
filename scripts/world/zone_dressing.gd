@@ -827,6 +827,16 @@ func _cellar_light(cl: Variant) -> void:
 			ember.shadow_enabled = false
 			ember.position = Vector3(o.x - 4.0, 0.8, o.y - 4.0)
 			add_child(ember)
+		"undercliff":
+			# C1: the Undercliff, behind Weeping Falls' lowest ice curtain: pale light through the ice at the mouth.
+			var curtain := OmniLight3D.new()
+			curtain.name = "IceCurtain"
+			curtain.light_color = Color(0.72, 0.82, 0.95)
+			curtain.light_energy = 1.2
+			curtain.omni_range = 12.0
+			curtain.shadow_enabled = false
+			curtain.position = Vector3(o.x, 2.6, o.y + 6.0)
+			add_child(curtain)
 		"salting_shed":
 			var draught := OmniLight3D.new()
 			draught.name = "SeaDraught"
@@ -1002,6 +1012,18 @@ func _edges() -> void:
 		add_child(holder)
 		match str(e.kind):
 			"gate":
+				if zl.id == "frostgate_mill":
+					# C1: the Mill Head gate, a timber palisade behind the fire (the Falls Road's side builds nothing).
+					# Every piece stands off the walk (no solid on the navmesh).
+					for s: float in [-1.0, 1.0]:
+						var gpost := at + side * (half + 1.2) * s
+						if not S.in_poly(gpost, zl.walk) and S.edge_distance(gpost, zl.walk) > 0.8:
+							place("town/poles", Vector3(gpost.x, 0, gpost.y), rot, 3.6, holder)
+						for k in range(1, 7):
+							var p := at + side * (half + 1.2 + k * 2.4) * s
+							if not S.in_poly(p, zl.walk) and S.edge_distance(p, zl.walk) > 1.6:
+								place("town/fence", Vector3(p.x, 0, p.y), rot + PI * 0.5, 2.6, holder)
+					continue
 				if zl.kind != "town":
 					continue      # the town builds its gate; the road outside does not build it twice
 				for s: float in [-1.0, 1.0]:

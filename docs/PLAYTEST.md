@@ -2,6 +2,27 @@
 
 Each milestone ends with something for the owner to run. Newest first.
 
+## C1 S1: the Falls Road (about 10-15 minutes)
+
+Act 1's road out ([planning/C1_LAYOUTS.md](planning/C1_LAYOUTS.md) §3, the shape you approved as C1-1). Grey box: the
+props are Kenney stand-ins and every new name and line is a working DRAFT. The built map is `docs/m4e/falls_road.svg`.
+
+```
+tools/play.sh falls_road     # a level 11 hero just after Skarrow, by the mill's fire; never saved
+```
+
+1. Behind the fire, left of the Barrow Door, is the Mill Head gate (a palisade). It is open here (quest 8 is active). In
+   a real save it stays shut until quest 8 starts (C1-3): walk into it and a DRAFT line says "not yet".
+2. Through the gate: the gate road, a champion pack at the first bend, the Drovers' Post spur on the right (a cache).
+3. The Rimewater Fork: the Gorge Rim (left, along the drop) or the Cutters' Track loop (right: sheds, a champion pack, a
+   cache). They meet at the Cutters' Yard: touch the waypoint. The Ice Mine's door is the spur to the right (it does
+   nothing until the Ice Mine lands).
+4. The Narrows' champions, then the junction: right to the Haul Camp (Old Windlass in a ring of sledges), left to
+   Windlass Head on the falls' lip: start the Lowering at the windlass and break the three rope anchors in 60 s.
+5. The Descent's two switchbacks, the Undercliff cellar's door on the left at the foot, then the Mirewold edge (closed).
+
+Questions: does the road read as one road with the gorge on the left? Is 565 m (about 5-6 minutes on the main road) too
+long? The Descent is flat ground for now (C1-4's fallback, see [C1_FALLS_ROAD.md](C1_FALLS_ROAD.md)).
 ## Auto-equip on pickup (about 3 minutes)
 
 Gear you pick up goes straight on when its slot is empty and you can wear it; worn gear is never swapped. `tools/play.sh
