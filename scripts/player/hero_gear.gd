@@ -67,7 +67,7 @@ func refresh() -> void:
 		_shown.helm = _uid(hm)
 		if head_attachment == null:
 			head_attachment = _attachment(HEAD_BONE)
-		head_node = _replace(head_attachment, head_node, hm, false)
+		head_node = _replace(head_attachment, head_node, hm if wears_helm_model() else null, false)
 		_show_own_hood(head_node == null)
 	for slot: String in TINT_SLOTS:
 		var it: Item = eq.get(slot, null)
@@ -108,6 +108,12 @@ static func gear_model(base_id: String) -> Node3D:
 		return null
 	return (load(path) as PackedScene).instantiate()
 
+## Whether a worn helm is drawn: only on a model whose hood is a separate mesh it can hide (M3's dressed body). The
+## owner's Meshy hero (2026-12-02) wears its hood as part of the body, so a helm would sit on top of it: not drawn
+## there (the helm still counts in play).
+func wears_helm_model() -> bool:
+	return hero != null and not hero.find_children("Hood*", "MeshInstance3D", true, false).is_empty()
+
 func _show_own_hood(on: bool) -> void:
 	for n in hero.find_children("Hood*", "MeshInstance3D", true, false):
 		if not _is_gear(n):
@@ -131,11 +137,15 @@ func surfaces(mat_name: String) -> Array:
 ## Tints one equipment slot's material slot for `it` (null: the model's own colour back).
 func tint(equip_slot: String, it: Item) -> void:
 	var mat_name := HeroTints.material_slot(equip_slot)
-	var m: Material = null
-	if it:
-		m = HeroTints.material(equip_slot, int(it.base().get("tier", 0)), it.quality)
 	for s: Array in surfaces(mat_name):
-		(s[0] as MeshInstance3D).set_surface_override_material(int(s[1]), m)
+		var mi := s[0] as MeshInstance3D
+		var m: Material = null
+		var own := mi.mesh.surface_get_material(int(s[1])) as StandardMaterial3D
+		# a textured body (the owner's Meshy hero) always wears its own look: armour quality shows on the item's name,
+		# label and frame, never painted on him (owner, 2026-12-02; armour bases may get their own Meshy pieces later)
+		if it and not (own and own.albedo_texture):
+			m = HeroTints.material(equip_slot, int(it.base().get("tier", 0)), it.quality)
+		mi.set_surface_override_material(int(s[1]), m)
 
 func _is_gear(n: Node) -> bool:
 	var p := n.get_parent()

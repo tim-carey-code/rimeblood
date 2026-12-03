@@ -20,7 +20,7 @@ the navmesh) are one line each in `AGENTS.md`; this is the detail and the code m
 - `scripts/world/zone.gd` (one loaded zone), `scripts/world/zone_dressing.gd` (what you see, built in steps),
   `scripts/world/zone_events.gd` (the two events), `scripts/world/zones/*_layout.gd` (each zone's road, edges, places and
   packs: one table for the builder and the dressing).
-- Data: `data/world/zones.json` (zones, levels per tier, edges, families, density, events); shown text in
+- Data: `data/world/zones.json` (zones, one level band and a `chapter` each, edges, families, density, events); shown text in
   `strings/world_en.json`.
 - M4e town dressing: the owner's Meshy props stand where a layout's `ai_props` puts them ({id, at, rot, scale, solid};
   `ZoneLayout.edge_prop()` sets one just off the walk's edge). `scripts/world/ai_props.gd` is their one home: the builder

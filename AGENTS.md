@@ -25,7 +25,7 @@ Names: the people the sun has drained are **the Leeched** (never "the Hollowed" 
 `hollowed`, as in `enemy_hollowed` and `data/enemies/hollowed.tres`, stays so saves and tests keep working), the
 hearth-witch who banked the sun is **the Widow of Varrow** (never "Mother Rime"), the fire class is the
 **Hearthkeeper**, the combiner is the **Hearth-Pot**. People speak: a talk panel and a recorded voice, no lip-sync (owner,
-2026-12-02). The Leechwright is **masked**, no facial animation (owner, 2026-11-28). The mask is sheet 13's long beaked, round-eyed mechanical mask, **not** cracked porcelain (owner, 2026-12-01); the in-game hero wears it (the owner's Meshy model through `tools/art/build_hero.py`, 2026-12-02), with the breathing-coal glowing on the beak.
+2026-12-02). The Leechwright is **masked**, no facial animation (owner, 2026-11-28). The mask is sheet 13's long beaked, round-eyed mechanical mask, **not** cracked porcelain (owner, 2026-12-01); the in-game hero is the owner's whole Meshy model, hood and mask included (`tools/art/build_hero_meshy.py`, 2026-12-02, 2.25 m to the hood's peak), with the breathing-coal glowing on the beak.
 
 ## Rules
 - Everything original: no names, text, item lists, lore or assets from other games. All names are working names.
@@ -106,6 +106,8 @@ godot --headless --audio-driver Dummy --path . -s res://tools/bake_vat.gd      #
   `test_saves_v6` (fixtures `save_v5_m4e*.json`).
 - `assets/art/` comes from `tools/art/build.sh` (see the `art-and-audio` skill); Meshy creatures from
   `tools/art/build_creature.py` (`creatures.json`; C0).
+- `assets/art/creatures/<id>_eyes.png` (the night look's eye mask for a creature with painted eyes) comes from
+  `tools/bake_eye_mask.gd` and `"eyes"` in `tools/art/creatures.json`; re-run it, then `--import`, when either changes.
 - The far tier's vertex animation is **not** committed (C0, `docs/C0_RESULTS.md`): `assets/vat/*.vat` are small JSON
   descriptors (model, clips, the model's sha256) written by `tools/bake_vat.gd`, and the `vat_import` editor plugin
   (`addons/vat_import/`, enabled in `project.godot`) bakes each one into `.godot/imported/` on `--import`; `load(vat_path)`

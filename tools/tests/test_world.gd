@@ -22,6 +22,8 @@ func run() -> void:
 		await w.travel_to(zid)
 		await frames(5)
 		check(w.current.zone_id == zid and w.zones.has(zid), "%s loads (by waypoint travel)" % zid)
+		check(w.current.chapter() == 1 and w.death_chapter() == 1 and is_zero_approx(w.death_xp_loss()),
+			"%s is Chapter I: a death there costs no XP (§4.1)" % zid)
 		await _reach(w, w.current)
 		_density(w, w.current)
 		await _levels(w, w.current)
@@ -39,10 +41,12 @@ func _data() -> void:
 	var ok := true
 	for zid: String in ZONES + CELLARS:
 		var z := GameData.zone(zid)
-		ok = ok and z.has("levels") and z.has("scene") and ResourceLoader.exists(str(z.scene)) and (z.levels as Dictionary).has("1")
-	check(ok, "every zone has a scene, a layout and monster levels per world tier")
+		ok = ok and z.has("levels") and z.has("scene") and ResourceLoader.exists(str(z.scene)) and z.levels is Array and (z.levels as Array).size() == 2
+	check(ok, "every zone has a scene, a layout and one monster-level band (no world tiers)")
+	check(not GameData.world().has("tiers") and not ("world_tier" in Tuning) and (GameData.zone("drift_road").get("chapter", 1) == 1),
+		"world tiers are retired: no tier table or Tuning.world_tier; Act 1's zones are Chapter I")
 	check(_band("drift_road") == [1, 3] and _band("blackpine") == [4, 7] and GameData.zone("saltwick").families.is_empty(),
-		"Tier I levels are §2's: Drift Road 1-3, Blackpine Wood 4-7, the town has no monsters")
+		"Chapter I levels are §2's: Drift Road 1-3, Blackpine Wood 4-7, the town has no monsters")
 	check(GameData.zone("drift_road").edges.size() == 2 and GameData.zone("blackpine").edges[1].get("closed", "") == "" and GameData.zone("blackpine").edges[1].to == "frostgate_mill",
 		"edges: the town gate and the bridge on Drift Road; the bridge and the pass (open to Frostgate Mill since M4b) in Blackpine Wood")
 	check(GameData.zone("drift_road").cellars.size() == 2 and GameData.zone("blackpine").cellars.size() == 2 and GameData.zone("drift_road").event != "" and GameData.zone("blackpine").event != "",
@@ -54,7 +58,7 @@ func _data() -> void:
 		"the Rime-Caller's §7 numbers: life 0.8 x T, a 7% shard with a 1.0 s tell every 2.5 s, 3.0 m/s, XP x1.3, ranged")
 
 func _band(zid: String) -> Array:
-	return (GameData.zone(zid).levels["1"] as Array).map(func(v: Variant) -> int: return int(v))
+	return (GameData.zone(zid).levels as Array).map(func(v: Variant) -> int: return int(v))
 
 ## Every waypoint, edge (both sides), cellar door and pack spawn reachable from where a traveller arrives.
 func _reach(w: Overworld, z: Zone) -> void:
@@ -273,7 +277,7 @@ func _density(w: Overworld, z: Zone) -> void:
 func _levels(w: Overworld, z: Zone) -> void:
 	if z.spawn_markers().is_empty():
 		return
-	var band: Array = z.data.levels["1"]
+	var band: Array = z.data.levels
 	var ok := true
 	var seen := {}
 	var first := -1
@@ -282,7 +286,7 @@ func _levels(w: Overworld, z: Zone) -> void:
 	for m in markers:
 		var got := w.spawn_pack(z, m)
 		for e in got:
-			var want := z.monster_level(float(m.get_meta("progress")), 1)
+			var want := z.monster_level(float(m.get_meta("progress")))
 			ok = ok and e.level == want and e.level >= int(band[0]) and e.level <= int(band[1])
 			seen[e.level] = true
 	for e in w.crowd.enemies:
@@ -382,7 +386,7 @@ func _cellar(w: Overworld, cid: String) -> void:
 	var all_reach := reachable(w, c.start_point(), c.place("Chest").global_position) and reachable(w, c.start_point(), c.place("Exit").global_position)
 	for e: Enemy in packs:
 		all_reach = all_reach and reachable(w, c.start_point(), e.global_position)
-	var band: Array = c.data.levels["1"]
+	var band: Array = c.data.levels
 	check(packs.size() >= 5 and all_reach and packs.all(func(e: Enemy) -> bool: return e.level == int(band[0])),
 		"%s: one pack of %d at level %d, the chest and the stair all reachable" % [cid, packs.size(), int(band[0])])
 	w.player.god = true

@@ -23,7 +23,7 @@ const WORLD_MASK := 1
 const ENEMY_MASK := 4
 
 @export var model_scene: PackedScene
-@export var model_scale := 1.0
+@export var model_scale := 1.0      ## the model's scale in play (player.tscn: 1.0, the Meshy hero built at 2.25 m; ART_DIRECTION "Scale")
 @export var walk_anim := &"run"
 @export var idle_anim := &"idle"
 
@@ -134,9 +134,11 @@ func _ready() -> void:
 	dodge_charges = Tuning.dodge_charges
 	refill()
 
-## The M3 Leechwright (tools/art/build_hero.py) brings its own hood, mask (variant A, one rigid mesh on the head
-## bone), mantle and coat; the inner hood is made near-black and unlit here, so the mask reads under any light
-## (ART_DIRECTION, "Leechwright, masked"). A model without a mask (a stand-in) gets the M1 grey-box dressing.
+## The pipeline's Leechwright (tools/art/build_hero.py; since 2026-12-02 the owner's whole Meshy model, its head the
+## "Mask" mesh) brings its own hood, mask and coat; its slots get the game's materials here (hero_override: the mask's
+## faint self-light, the coal, and on the old dressed body the near-black inner hood and the wool mantle), so the mask
+## reads under any light (ART_DIRECTION, "Leechwright, masked"). A model without a mask (a stand-in) gets the M1
+## grey-box dressing.
 func _dress_model() -> void:
 	var meshes := _model.find_children("*", "MeshInstance3D")
 	var has_mask := false
@@ -264,10 +266,11 @@ func _load_gait() -> void:
 		if g is Dictionary:
 			gait = g
 
-## Playback speed of a moving clip so the feet keep pace with the ground (1.0 without a gait entry).
+## Playback speed of a moving clip so the feet keep pace with the ground (1.0 without a gait entry). The gait is measured
+## on the model at scale 1; a bigger model's stride is longer by its scale.
 func clip_speed(clip: StringName, ground_speed: float) -> float:
 	var g: Dictionary = gait.get(String(clip), {})
-	var natural := float(g.get("ground_speed", 0.0))
+	var natural := float(g.get("ground_speed", 0.0)) * model_scale
 	return clampf(ground_speed / natural, 0.5, 2.0) if natural > 0.01 else 1.0
 
 ## Footsteps from the animation (M3): each frame, any plant of the playing run or walk clip that the clip's position

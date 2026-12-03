@@ -40,16 +40,19 @@ Each runs headless (`godot --headless --audio-driver Dummy --fixed-fps 60 --path
 - `tools/tests/test_feel.tscn`: the Leech Bolt feel pass (wisp per hit, pools under a long split hold, the F9 switch, each action's sound slot, a file overriding a slot, balance unmoved)
 - `tools/tests/test_smoke.tscn`: the main scene as the game starts it, 900 frames through the real input actions
 - `tools/tests/test_square.tscn` (M2): the look-test square as `tools/play.sh square` starts it: 20 Leeched, every one and the road's end reachable, no walking off the cliff, the dressing, 900 frames of play (walk, Leech Bolt, Open Vein, attack, dodge, F9, F10)
-- `tools/tests/test_look.tscn` (M2): the night look and the §9 readability rules (eyes, rims, hero lights, the 6 m clearing, Whiteout outlines within 12 m, labels and beams above fog, blood fresh, steaming, gone at 30 s, the grade, the Whiteout and F9 switches)
+- `tools/tests/test_look.tscn` (M2): the night look and the §9 readability rules (eyes: the Leeched's baked mask lights both eyes and nothing else, the KayKit cell; rims, hero lights, the 6 m clearing, Whiteout outlines within 12 m, labels and beams above fog, blood fresh, steaming, gone at 30 s, the grade, the Whiteout and F9 switches)
 - `tools/tests/test_open_vein.tscn` (M2): Open Vein's numbers, range, heal, cost, synergies and channel on the M1 strip
 - `tools/tests/test_m2_bench.tscn` (M2): the M2 bench's logic headless (both legs walked and fought, the pass rule, its output file never the owner's)
 - `tools/tests/test_world.tscn` (M4a): the zone data, every zone and cellar loaded, every place, edge and pack spawn reachable on the navmesh, §7 density, monster levels from the data and item level = monster level, the Rime-Caller's shard and shield, Iceskin and Heatless, the 4 cellars in and out, 900+ frames of play per zone
 - `tools/tests/test_edge.tscn` (M4a): the Drift Road -> Blackpine Wood crossing loads in the background with no frame over 33 ms (headless proxy) and no fade, the road behind freed, the way back, the town gate, the fade when an edge is not ready, the closed pass
 - `tools/tests/test_saves_world.tscn` (M4a): the stash tabs, stacks to 999, separate character and shared-stash files with backups, every save fixture (character v1, v2, v3; shared v1), quit and reload in each zone, the waypoint menu on the pad and the mouse, the map's explored ground (shown and saved), the stash screen
 - `tools/tests/test_town_events.tscn` (M4a): Brannoc, Tova (healing, draughts, respec) and Old Hessa (gamble odds over a seeded sample, item level, prices); Keep the Cairn Lit and Free the Frozen
-- `tools/tests/test_road_bot.tscn` (M4a, about 1 minute): a new hero walks Saltwick -> Drift Road (both cellars, the cairn) -> Blackpine Wood's waypoint -> home, fighting; prints level and time per zone against §7
+- `tools/tests/test_road_bot.tscn` (M4a, about 1 minute): a new hero walks Saltwick -> Drift Road (both cellars, the cairn) -> Blackpine Wood's waypoint -> home, fighting; prints level and time per zone against §7 (a zone's clock runs from its first entry
+  to its last exit; the bot steps back over the bridge once on purpose to check that)
 - `tools/tests/test_ai_assets.tscn` (M4a): the owner's AI files (assets/art/ai/) load and are keyed, the icon switch both ways, the mask texture and its switch, the wool on the mantle, the ward banner on the navmesh without blocking it
-- `tools/tests/test_perf.tscn` (perf pass, `docs/PERF_RESULTS.md`): pines, rocks and road props merged per cell in each outdoor zone (all placed, none wider than a cell, no zone-wide MultiMesh, a drawable budget), spawns never mark a family's shared clips changed, the enemy shadow cull and the moon's fitted shadow (and both switches off); part 2: every `a_tree` spawn has its tree, a night-look body is one surface, the proposed leash (off by default), a 140-enemy crowd's CPU budget, the barrows' walls merged per cell
+- `tools/tests/test_perf.tscn` (perf pass, `docs/PERF_RESULTS.md`): pines, rocks and road props merged per cell in each outdoor zone (all placed, none wider than a cell, no zone-wide MultiMesh, a drawable budget), spawns never mark a family's shared clips changed, the enemy shadow cull and the moon's fitted shadow (and both switches off); part 2: every `a_tree` spawn has its tree, a night-look body is one surface, the proposed leash (off by default), a 140-enemy crowd's CPU budget (judged on real hardware; on a virtual CPU, the
+  x86 `hypervisor` flag, it prints `SKIP` with the numbers and fails only past 3 x the mean budget;
+  `RIMEBLOOD_PERF=strict` judges it anywhere), the barrows' walls merged per cell
 - `tools/tests/test_m4a_bench.tscn` (bench v3, `docs/PERF_RESULTS.md` "Bench v3", about 25 s): the M4a bench's realistic mode on a short road (the hero's kit, the awake crowd bounded by §7, the kill rate, a real death and the walk back, out of Saltwick's wall corner), stress mode (still a pile), and the per-frame trace's CSV (columns, each part on its own frame)
 - `tools/tests/test_skills_m4b.tscn` (M4b): §5's data for the five M4b skills, gates and points, each skill's behaviour, the
   minion cap, all ten from a button, the Mixamo hero clips
@@ -63,9 +66,13 @@ Each runs headless (`godot --headless --audio-driver Dummy --fixed-fps 60 --path
   stairs down to the Gnawing Hall and back, the floor waypoints and a reload there, the `barrows` and `skarrow_fight` starts
 - `tools/tests/test_barrow_kin.tscn` (M4c): the two families' data against §7, the shield's block by the shot's direction
   (front only; ground skills never), the Rimelice swarm check, both fight in the Crowd's loop
-- `tools/tests/test_skarrow_fight.tscn` (M4c, about 10 s): the level 10 Drain reference bot beats Skarrow; every move and
-  clip, bands, tells, caps, phases, the call, the belly, slows, the grab, feasts, the win (the bot's fight time varies
-  run to run, about 165-265 s, because the navigation server's avoidance is threaded)
+- `tools/tests/test_skarrow_fight.tscn` (M4c, about 30 s): the level 10 Drain reference bot beats Skarrow; every move and
+  clip, bands, tells, caps, phases, the call, the belly, slows, the grab, feasts, the win. The fight's dice (the hero's
+  damage rolls, loot, block) use a fixed seed, printed as `SEED`: `-- seed=N` replays one, `-- seed=random` rolls one.
+  A run still varies a little (the bot's fight time about 190-265 s) because the navigation server's avoidance is
+  threaded (`navigation/avoidance/thread_model`) and its map iterates asynchronously; with both off a seed replays
+  frame for frame. To check the bot after a change to Skarrow, the Leeched or the hero, sweep it: about 100 runs with
+  `-- seed=random`, none may fail (2026-12-02: 0 in 112; before the bot's fixes, 6 in 40 failed).
 - `tools/tests/test_skarrow_faint.tscn` (M4c): the hero dies in each of his ten moves and while held; he resets clean,
   the hero wakes at floor 3's waypoint, the save is valid
 - `tools/tests/test_skarrow_feast.tscn` (M4c): the feast heals 4%; denied by Raise Thrall and Red Thaw (used up), by a
@@ -141,6 +148,9 @@ Each runs headless (`godot --headless --audio-driver Dummy --fixed-fps 60 --path
   attack, the in-place shamble), its EnemyDef on the Hollowed's numbers, every far-tier descriptor current and imported
   with each family's walk and attack clips (nothing baked committed), the `swap=` flag, and four of them fighting on the
   strip in the Crowd's loop (strikes, deaths, corpses, the far tier)
+- `tools/tests/test_leeched.tscn`: the Leeched shamble like zombies (owner 2026-12-02): slow next to the hero, a lurch
+  not a sprint, short sight (`EnemyDef.sight`), late to react once woken (`wake_delay`, each body its own draw), the
+  walk clip timed so the feet match the ground speed, the owner's Meshy body as the default (its shamble, its night eyes)
 - `tools/tests/test_art.tscn` (M3): the pipeline's hero and hound as Godot imports them against `assets/art/manifest.json`, sockets, every clip moving the skeleton, the 3 weapons and the helm on and off through the inventory, tints on their slots only, the icons, the hound viewer's keys and the chain lash
 
 
@@ -199,7 +209,8 @@ the notice dot (the pulsing ember on tabs with unspent points: stills, look vari
 two frames half a breath apart), `tools/capture/capture_m4f.tscn` M4f's (the ember rune over Brannoc, both maps' quest
 marker, the Journal's pages and 150% text), `tools/capture/capture_town.tscn` M4e's
 town dressing (the Meshy props in Saltwick, on Drift Road and in the mill, cold and relit; `shots=` to pick, `probe` lists
-what stands between the camera and the hero). Software rendering is fine for
+what stands between the camera and the hero), `tools/capture/capture_scale.tscn` the scale pass (the hero beside the
+townsfolk and among the common monsters; ART_DIRECTION "Scale"). Software rendering is fine for
 looking, useless for GPU numbers. Pass `out=` under `~/.cache/rimeblood-agents/scratch/`; the UI pass's shots and slot
 templates (`capture_ui.gd`, `tools/export_ui_slots.gd`) go under `~/.local/share/rimeblood-agents/ui-overhaul/`.
 

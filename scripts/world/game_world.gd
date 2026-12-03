@@ -162,6 +162,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			if event.is_action_pressed("zoom_out"):
 				rig.set_close(false)   # the wheel works on the normal view: wheel out first eases back out to it
 			return
+		if event.is_action_pressed("zoom_in") and Tuning.camera_distance <= Tuning.camera_zoom_min + 0.01:
+			rig.set_close(true)    # one more notch in from the nearest wheel zoom is the close view (as V / L3)
+			return
 		var step := -Tuning.camera_zoom_step if event.is_action_pressed("zoom_in") else Tuning.camera_zoom_step
 		Tuning.camera_distance = clampf(Tuning.camera_distance + step, Tuning.camera_zoom_min, Tuning.camera_zoom_max)
 		rig.apply_tuning()
@@ -309,7 +312,7 @@ func _shatter(at: Vector3, damage: float) -> void:
 func _on_hero_died() -> void:
 	deaths += 1
 	crowd.calm_all()
-	var lost := player.state.apply_death_penalty(Tuning.death_gold_loss, float(Tuning.death_xp_loss_by_tier[Tuning.world_tier]))
+	var lost := player.state.apply_death_penalty(Tuning.death_gold_loss, death_xp_loss())
 	if hud:
 		hud.show_message(GameData.text("msg_died") % int(lost.gold), Tuning.respawn_delay + 1.0)
 	await get_tree().create_timer(Tuning.respawn_delay, false).timeout
@@ -321,6 +324,15 @@ func respawn_hero() -> void:
 
 func respawn_point() -> Vector3:
 	return Vector3.ZERO
+
+## The share of the next level's XP a death costs: by the chapter of the zone you die in (§4.1; none in Chapter I).
+func death_xp_loss() -> float:
+	var by: Array = Tuning.death_xp_loss_by_chapter
+	return float(by[clampi(death_chapter() - 1, 0, by.size() - 1)])
+
+## The chapter the hero is in for the death penalty: the strip is Chapter I; the Overworld uses the current zone's.
+func death_chapter() -> int:
+	return 1
 
 ## The world's interactable near the hero (the strip's fire). Overridden.
 func can_interact(_hero: Player) -> bool:

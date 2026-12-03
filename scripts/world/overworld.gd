@@ -570,7 +570,7 @@ func pack_members(z: Zone, m: Marker3D) -> Array:
 	var minion_affix: String = m.get_meta("minion_affix")
 	var radius: float = m.get_meta("radius")
 	var title: String = m.get_meta("title")
-	var level := z.monster_level(float(m.get_meta("progress")), Tuning.world_tier + 1)
+	var level := z.monster_level(float(m.get_meta("progress")))
 	var storm := whiteout_in(z.zone_id)
 	if storm:
 		level = whiteout_level(level)
@@ -887,7 +887,7 @@ func open_cache(m: Marker3D) -> void:
 		return
 	mem.caches[cid] = true
 	ui_sound("ui_chest_open")
-	var lvl := current.monster_level(current.layout.progress(Vector2(m.global_position.x, m.global_position.z)), Tuning.world_tier + 1)
+	var lvl := current.monster_level(current.layout.progress(Vector2(m.global_position.x, m.global_position.z)))
 	var drops := Loot.roll_source("cache", lvl, "normal", player.state.mod("magic_find"), loot_rng, frozen_chance("normal"))
 	scatter(drops, m.global_position + Vector3(0, 0, 1.2))
 	if hud:
@@ -902,7 +902,7 @@ func open_cellar_chest() -> void:
 		return
 	mem.chest = true
 	ui_sound("ui_chest_open")
-	var lvl := current.monster_level(0.5, Tuning.world_tier + 1)
+	var lvl := current.monster_level(0.5)
 	var drops := Loot.roll_source("cellar", lvl, "normal", player.state.mod("magic_find"), loot_rng, frozen_chance("normal"))
 	scatter(drops, current.place("Chest").global_position + Vector3(0, 0, 1.4))
 	if hud:
@@ -927,7 +927,7 @@ func _make_npcs(z: Zone) -> void:
 		n.position = m.position
 		z.add_child(n)
 		var model: Node3D = (load("res://assets/characters/kenney_mini/character-female-a.glb") as PackedScene).instantiate()
-		model.scale = Vector3.ONE * 2.4
+		model.scale = Vector3.ONE * Tuning.npc_model_scale
 		model.rotation.y = PI * 0.75
 		n.add_child(model)
 		var mat := StandardMaterial3D.new()
@@ -1137,6 +1137,9 @@ func respawn_point() -> Vector3:
 func nav_probe_point() -> Vector3:
 	return respawn_point()
 
+func death_chapter() -> int:
+	return current.chapter() if current else 1
+
 func is_navigation_ready() -> bool:
 	if current == null:
 		return false
@@ -1199,7 +1202,7 @@ func spawn_boss(z: Zone) -> Enemy:
 	var map := get_world_3d().navigation_map
 	var at := crowd.ground(NavigationServer3D.map_get_closest_point(map, m.global_position))
 	var def := GameData.enemy_def(str(z.data.boss))
-	var lvl := z.monster_level(1.0, Tuning.world_tier + 1)
+	var lvl := z.monster_level(1.0)
 	boss = crowd.spawn_enemy(def, at, {"level": lvl, "variant": "boss", "aggro": false, "name": GameData.text(def.name_id)})
 	boss.set_meta("zone", z.zone_id)
 	boss_zone = z.zone_id
@@ -1367,11 +1370,12 @@ func whiteout_in(zid: String) -> bool:
 func whiteout_active() -> bool:
 	return current != null and whiteout_in(current.zone_id)
 
-## §8: the hero's level + 2, at least `area_level`, at most the tier cap + 2.
+## §8: the hero's level + 2, at least `area_level`, at most the current zone's chapter cap + 2.
 func whiteout_level(area_level: int) -> int:
 	var d := WhiteoutClock.data()
-	var caps: Array = d.get("tier_caps", [40, 62, 70])
-	var cap := int(caps[clampi(Tuning.world_tier, 0, caps.size() - 1)])
+	var caps: Array = d.get("chapter_caps", [40, 52, 62])
+	var ch := current.chapter() if current else 1
+	var cap := int(caps[clampi(ch - 1, 0, caps.size() - 1)])
 	return Rules.whiteout_level(player.state.level, area_level, cap, int(d.get("level_over_hero", 2)), int(d.get("cap_over", 2)))
 
 ## The extra members the storm adds to a pack of `n` (+30%, rounded; at least one for a pack of 2 or more).
@@ -1434,7 +1438,7 @@ func spawn_whiteout_elite() -> Enemy:
 	var fam := str(fams[rng.randi() % fams.size()])
 	var affs: Array = d.get("elite_affixes", [[]])
 	var aff: Array = affs[rng.randi() % affs.size()]
-	var lvl := whiteout_level(z.monster_level(z.layout.progress(Vector2(at.x, at.z)), Tuning.world_tier + 1))
+	var lvl := whiteout_level(z.monster_level(z.layout.progress(Vector2(at.x, at.z))))
 	var opts := {"level": lvl, "variant": "unique", "pack": _pack_counter, "aggro": true, "affixes": aff.duplicate(),
 		"name": GameData.text("whiteout_elite") % GameData.text("enemy_" + fam)}
 	_pack_counter += 1

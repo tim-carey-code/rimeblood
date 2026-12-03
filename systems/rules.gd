@@ -72,9 +72,9 @@ static func ref_life(level: int) -> float:
 	return 60.0 + 12.0 * level
 
 ## The Whiteout's monster level (§8, M4d): the hero's level + 2, never below the area's own level, never above the
-## tier cap + 2 (42 / 64 / 72).
-static func whiteout_level(hero_level: int, area_level: int, tier_cap: int, over_hero := 2, cap_over := 2) -> int:
-	return clampi(hero_level + over_hero, area_level, maxi(area_level, tier_cap + cap_over))
+## chapter cap + 2 (42 / 54 / 64).
+static func whiteout_level(hero_level: int, area_level: int, chapter_cap: int, over_hero := 2, cap_over := 2) -> int:
+	return clampi(hero_level + over_hero, area_level, maxi(area_level, chapter_cap + cap_over))
 
 # --- Damage (§4.2, the only definition) ---
 

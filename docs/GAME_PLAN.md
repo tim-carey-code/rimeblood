@@ -663,7 +663,7 @@ One list for all vendors; never saved (a quit and reload clears it).
 
 | Family | Role, pack | Life × T | Hit (% R), every | Speed (m/s) | XP × | Pressure | Rig and clips |
 |---|---|---|---|---|---|---|---|
-| **The Leeched** | Melee trash, 6–10 | 1.0 | 5%, 1.8 s | 3.5; lunge 8 | 1.0 | Surrounds you; lunges at anyone standing still | Humanoid: walk, lunge, swipe, hit, death, crouch-eat |
+| **The Leeched** | Melee trash, 6–10 | 1.0 | 5%, 1.8 s | 1.6; lurch 3 | 1.0 | Shambles like a zombie (owner 2026-12-02): sees 9 m, stands 0.5–1.5 s once woken, then surrounds you; lurches at anyone standing still | Humanoid: walk, lunge, swipe, hit, death, crouch-eat |
 | **Frostjaw Hounds** | Flankers, 4–6 | 0.7 | 3.5%, 1.0 s | 7.0 | 0.9 | Bites from behind; punishes long channels | **Quadruped**; a CC0 source must pass the M1a gate |
 | **Rime-Callers** | Casters, 1–2 per pack | 0.8 | 7% shard (1.0 s tell), 2.5 s | 3.0 | 1.3 | Hangs back and shields allies with ice | Humanoid plus cast clips |
 | **Barrow-Kin** | Armoured dead, 3–5 (Barrows) | 1.6 | 7%, 2.2 s | 3.0 | 1.5 | Shields block 50% of projectile damage from the front; flank them, or use ground skills | Humanoid with shield |

@@ -122,7 +122,8 @@ func tick(delta: float) -> void:
 			_buffer_id = ""
 		return
 	var id := _buffer_id
-	var target := _buffer_target
+	# The buffered target may have died and been freed while the skill waited (a cooldown or the walk to it).
+	var target: Enemy = _buffer_target if is_instance_valid(_buffer_target) else null
 	if id == "basic_attack" and _approach and is_instance_valid(_approach) and _approach.alive:
 		if _reach_to(_approach) > Tuning.basic_attack_range:
 			return   # still walking to it (approach_move)

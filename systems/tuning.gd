@@ -25,6 +25,7 @@ var occluder_fade := true          ## level blocks between the camera and the he
 # --- Player movement ---
 var player_speed := 6.5            ## m/s
 var player_turn_speed := 14.0      ## rad/s
+var npc_model_scale := 2.1         ## the stand-in townsfolk (Kenney mini, 0.78 m) at 1.63 m, a head under the hero (ART_DIRECTION "Scale")
 var stick_deadzone := 0.2
 var click_arrive_distance := 0.35  ## m: click-move stops this close to the clicked point
 var crowd_wade_slow := 0.7         ## speed factor while pushing through 3+ enemies (the crowd never fully blocks)
@@ -72,10 +73,9 @@ var small_blood := 40.0
 var small_warmth := 30.0
 var refill_every_kills := 25
 
-# --- Death (plan §4.1; Tier I has no XP loss) ---
+# --- Death (plan §4.1: no XP loss in Chapter I; the chapter of the zone you die in) ---
 var death_gold_loss := 0.10
-var death_xp_loss_by_tier := [0.0, 0.04, 0.08]
-var world_tier := 0
+var death_xp_loss_by_chapter := [0.0, 0.04, 0.08]
 var respawn_delay := 2.0
 var start_gold := 0                ## M1b: gold drops now (M1a gave a new hero 200, having no drops); saves keep theirs
 

@@ -278,7 +278,7 @@ func _spine_wall(strip: Strip) -> void:
 	var life0 := e.health
 	var crossed := false
 	var hero_side := signf((Vector2(hero.global_position.x, hero.global_position.z) - Vector2(mid.x, mid.z)).dot(Vector2(mid.x - hero.global_position.x, mid.z - hero.global_position.z).normalized()))
-	for i in 150:
+	for i in 300:          # the Leeched shamble at 1.6 m/s: 5 m to the wall takes about 3 s
 		await frames(1)
 		var p := Vector2(e.global_position.x, e.global_position.z)
 		var axis := Vector2(mid.x - hero.global_position.x, mid.z - hero.global_position.z).normalized()

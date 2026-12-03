@@ -2,7 +2,7 @@
  "model": "res://assets/art/creatures/hollow_meshy.glb",
  "clips": [
   "attack",
-  "run"
+  "shamble"
  ],
  "fps": 30.0,
  "model_sha256": "54b13f3ba133b10bb4c633dfac873aa3a35e34cf4c198f519c25b2882ad7e2f8"

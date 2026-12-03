@@ -45,13 +45,31 @@ Questions:
 - The Journal and the map's rune: is the way on clear enough, or do you want a marker on the compass or the screen edge
   too? Is the rune readable over a person's head?
 
+## The Meshy hero: your whole Leechwright (about 5 minutes)
+
+`tools/play.sh gear`: the fire square with a fresh, never-saved hero, your Meshy model at 2.25 m, and the M3 gear in his
+backpack. By eye at the game camera, then with **V** (the close view): the hood, the pale beak, the coal on the beak,
+the run, the attacks, a death. Does he read at night? Armour no longer changes how he looks (your call, 2026-12-02):
+an item's quality shows on its name, label and frame; helmets are not drawn over his hood.
+
 ## The close view: a Diablo IV style camera zoom (about 5 minutes)
 
 Press **V** (keyboard) or **L3** (pad) to push the camera in on the hero, and again to pull back. It eases in over about
 a third of a second, drops to a lower angle and aims at the hero's chest so he stays in the middle of the screen. The
-mouse wheel still sets the normal view's distance; wheeling out while close eases back out first. Walk and fight in it
+mouse wheel still sets the normal view's distance; one notch in past its nearest zoom (11 m) eases into the close view
+too, and wheeling out while close eases back out first. Walk and fight in it
 in Saltwick and Blackpine Wood. Is 6.5 m close enough, is the lower angle right, and is the speed right? The numbers are
 `camera_close_*` and `camera_zoom_time` in `systems/tuning.gd`.
+
+## The Leeched shamble (about 5 minutes; 2026-12-02)
+
+`tools/play.sh road`: the Leeched now wear your Meshy body by default and shamble like zombies. Leave Saltwick and walk
+at a pack. They notice you at about 9 m, stand half a second to a second and a half, then shamble after you (1.6 m/s, a
+short lurch if you stand still). At night their eyes glow cyan.
+
+1. **Pace**: is 1.6 m/s too slow, too fast or right? Are they still a threat in a pack?
+2. **Feet**: do the feet stay planted on the shamble (no skating), near and past 12 m (the far tier)?
+3. **Night**: do the eyes read at the game camera?
 
 ## C0: your Meshy Hollowed in the game (about 5 minutes)
 
@@ -736,7 +754,7 @@ mouse button.
 | Target lock (ours; Diablo IV has none) | **R3** (again to release; flick the right stick to switch) | Middle mouse |
 | Rest at the fire | A next to it | Left-click the fire, or F next to it |
 | Zoom | | Mouse wheel (11-22 m; 16 m is the plan's camera) |
-| Close view (in and out) | L3 | V |
+| Close view (in and out) | L3 | V, or wheel in past the nearest zoom |
 | Menu: character, skills, options | Start (LB / RB switch tabs, A presses, B closes) | Esc; C character, K skills |
 | Debug | Back: crowd mode | F2 crowd mode, F3 fps overlay, F4 minion spike (16 Thralls), F6 damage numbers |
 

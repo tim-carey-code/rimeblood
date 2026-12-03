@@ -1,11 +1,12 @@
 {
- "_comment": "C0, the creature spike (docs/C0_RESULTS.md): Meshy creatures that arrive rigged and animated (Meshy's auto-rig: a Mixamo-named skeleton, and clips from Meshy's animation library, on the owner's plan) cleaned into game creatures by tools/art/build_creature.py into assets/art/creatures/<id>.glb. Sources are the owner's originals, copied unchanged into RIMEBLOOD_DOWNLOADS/<source_dir>/ and checked by sha256; never committed. tris: the decimate target (C0's budget: a trash monster at most 6,000 triangles, docs/C0_RESULTS.md). texture_px: the base colour, downsized and embedded (the normal and metal-rough maps are dropped: the night look draws the base colour only). drop_objects: source objects that are not the creature. clips: game name <- Meshy action; trim [first, last] frame at 30 fps; in_place keeps the hips over the feet (Meshy's library has root-motion clips); loop for cycles. Unused Meshy clips are dropped.",
+ "_comment": "C0, the creature spike (docs/C0_RESULTS.md): Meshy creatures that arrive rigged and animated (Meshy's auto-rig: a Mixamo-named skeleton, and clips from Meshy's animation library, on the owner's plan) cleaned into game creatures by tools/art/build_creature.py into assets/art/creatures/<id>.glb. Sources are the owner's originals, copied unchanged into RIMEBLOOD_DOWNLOADS/<source_dir>/ and checked by sha256; never committed. tris: the decimate target (C0's budget: a trash monster at most 6,000 triangles, docs/C0_RESULTS.md). texture_px: the base colour, downsized and embedded (the normal and metal-rough maps are dropped: the night look draws the base colour only). drop_objects: source objects that are not the creature. clips: game name <- Meshy action; trim [first, last] frame at 30 fps; in_place keeps the hips over the feet (Meshy's library has root-motion clips); loop for cycles. Unused Meshy clips are dropped. eyes: the night look's glowing eyes (tools/bake_eye_mask.gd, Godot, no Blender): two discs on the face in the rest pose, centres [x, y] in metres at scale 1 (the model faces +Z; z is the face's own surface, front-facing triangles past min_z), radius in metres, baked into <id>_eyes.png at px.",
  "source_dir": "meshy",
  "out_dir": "creatures",
  "creatures": [
   {"id": "hollow_meshy", "source": "hollow_rigged.glb", "image": "hollowed.png",
    "sha256": "13fb04de3b8a3587a0046dd58c1cfe8d2ae524d2fc07cfc568814a00c384dbe7",
    "tris": 6000, "texture_px": 1024, "drop_objects": ["Icosphere"],
+   "eyes": {"centres": [[-0.005, 1.546], [0.047, 1.546]], "radius": 0.02, "min_z": 0.04, "px": 1024},
    "material": "hollow_body",
    "clips": [
     {"name": "idle", "source": "zombie_idle", "loop": true},

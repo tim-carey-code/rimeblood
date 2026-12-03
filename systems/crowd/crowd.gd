@@ -197,6 +197,9 @@ func _night_materials(d: EnemyDef, tint: Color) -> Array:
 	base.set_shader_parameter("tint", (src.albedo_color if src else Color.WHITE) * tint)
 	base.set_shader_parameter("eye_color", Tuning.eye_color)
 	base.set_shader_parameter("eye_glow", Tuning.eye_glow)
+	if d.eye_mask:
+		base.set_shader_parameter("eye_masked", true)
+		base.set_shader_parameter("eye_mask", d.eye_mask)
 	base.set_shader_parameter("rim_color", Tuning.enemy_rim_color)
 	base.set_shader_parameter("rim", Tuning.enemy_rim)
 	base.set_shader_parameter("body_glow", 0.0)
@@ -347,6 +350,7 @@ func wake(e: Enemy) -> void:
 		return
 	e.aggro = true
 	e.returning = false
+	_react_late(e)
 	if e.pack < 0:
 		return
 	var r2 := Tuning.pack_call_radius * Tuning.pack_call_radius
@@ -354,6 +358,14 @@ func wake(e: Enemy) -> void:
 		if o.pack == e.pack and not o.aggro and o.global_position.distance_squared_to(e.global_position) < r2 * 4.0:
 			o.aggro = true
 			o.returning = false
+			_react_late(o)
+
+## A family with a wake delay (the Leeched) stands a moment after it is woken; each body draws its own, so a pack
+## lurches off raggedly, not as one. Looks and timing only: no number in a rule depends on the draw.
+func _react_late(e: Enemy) -> void:
+	var d := e.def.wake_delay
+	if d.y > 0.0 and e.team == Enemy.Team.HOSTILE:
+		e.react_t = randf_range(d.x, d.y)
 
 ## Hostiles go for the hero, or a Thrall that is in their way (clearly closer and within 5 m).
 func pick_foe_for_hostile(e: Enemy) -> Node3D:
