@@ -87,6 +87,13 @@ the navmesh) are one line each in `AGENTS.md`; this is the detail and the code m
   `data/items/items.json`; filter presets in `data/items/filters.json`; shown names in `strings/items_en.json`.
 - `systems/items/` holds Item, Loot, Forging, HearthPot, InventoryGrid, LootFilter and Vendor (the drop roll and the
   Forging matcher stay seeded: see `AGENTS.md`).
+- Sets (C1): `"sets"` (pieces, `bonus_2`, `bonus_full`) and `"set_items"` in `items.json`; a Set roll keeps "set" only
+  when a piece exists for that base at that ilvl (`Loot.set_items_for`), else Magic. `Item.set_id` saves as "set";
+  `CharacterState.gear_mods()` adds `Item.set_bonus()` for the pieces worn. Unique and set effects are stat keys read
+  where they act (`no_chill`, `fire_regen`, `kill_heal`, `mist_trail`, `block_slow`, `dodge_charge`, `thrall_burst`,
+  `light_vuln`, `skills_<tab>`...; numbers in `Tuning`).
+- Signature drops (C1): `"signature_drops"` in `items.json` maps a named unique's title id (or a boss's EnemyDef id) to a
+  unique id or `set:<id>`; `GameWorld.drop_loot` adds `Loot.roll_signature()` (same seeded rng; chances PLACEHOLDER).
 - Drops on the ground (labels, beams, sounds): `scripts/world/ground_items.gd`.
 - `systems/character_state.gd` is the saved hero (gear, backpack, stash, pot, skill slots); `systems/game_data.gd` loads
   the JSON tables.

@@ -229,7 +229,13 @@ func _on_enemy_died(e: Enemy, killer: Node) -> void:
 	if feedback:
 		feedback.blood(e.global_position, 2.0 if e.is_elite() else 1.4)
 	if e.team != Enemy.Team.HOSTILE:
+		if e.def.id == &"thrall" and player.state.mod("thrall_burst") > 0.0 and player.skills:
+			player.skills.thrall_burst(e)  # C1: Throat-Torc
 		return
+	if killer == player and player.state.mod("kill_heal") > 0.0:
+		# C1: Skarrow's Tooth. The hero's own kills leave no corpse, and he heals instead.
+		e.set_meta("no_corpse", true)
+		player.life = minf(player.max_life(), player.life + player.max_life() * player.state.mod("kill_heal") / 100.0)
 	feel.play("enemy_death", 0.08)
 	if loot_enabled and not e.summoned:
 		drop_loot(e)
@@ -272,6 +278,10 @@ func drop_loot(e: Enemy) -> void:
 	var wo := whiteout_enemy(e)
 	var drops := Loot.roll_source(e.def.boss_tc if e.variant == "boss" and e.def.boss_tc != "" else Loot.tc_for_variant(e.variant), maxi(e.level, 1), e.variant,
 			player.state.mod("magic_find"), loot_rng, frozen_chance(e.variant, wo), whiteout_cinders() if wo else 1.0)
+	if e.variant == "unique" or e.variant == "boss":
+		var sig := Loot.roll_signature(str(e.get_meta("title", "")) if e.variant == "unique" else String(e.def.id), e.variant, maxi(e.level, 1), loot_rng)
+		if sig:
+			drops.append({"kind": "item", "item": sig})
 	scatter(drops, e.global_position)
 
 ## Whether the Whiteout's rules (§8: levels, density, drops, XP) hold where the hero is now. Only the Overworld's
@@ -295,6 +305,10 @@ func whiteout_xp() -> float:
 func frozen_chance(variant: String, whiteout := false) -> float:
 	return Loot.frozen_rate(variant, whiteout) if Tuning.frozen_drops else 0.0
 
+## C1 (Grandmother's Mitten): is `p` near a fire (a town's or a relit stronghold's)? The Overworld knows its fires.
+func near_fire(_p: Vector3) -> bool:
+	return false
+
 ## Puts drops on the ground round `at` (a small ring, so labels do not stack).
 func scatter(drops: Array, at: Vector3) -> void:
 	ground.hero_level = player.state.level
@@ -305,7 +319,7 @@ func scatter(drops: Array, at: Vector3) -> void:
 		var p := at + Vector3(cos(a) * r, 0.0, sin(a) * r)
 		p = crowd.ground(NavigationServer3D.map_get_closest_point(get_world_3d().navigation_map, p)) if is_navigation_ready() else Vector3(p.x, 0.0, p.z)
 		if d.kind == "gold":
-			ground.drop(null, int(d.amount), p)
+			ground.drop(null, int(round(float(d.amount) * (1.0 + player.state.mod("gold_find") / 100.0))), p)   # C1: gold find
 		else:
 			ground.drop(d.item, 0, p)
 

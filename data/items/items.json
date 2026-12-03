@@ -63,8 +63,39 @@
 		"grade_ilvl": [1, 12, 30],
 		"grade_share": [0.55, 0.30, 0.15]
 	},
+	"_uniques_c1": "C1 (C1_BRIEF 4.4): the plan's other first-playable uniques (GAME_PLAN 6). Where the plan gives a range the value is its middle, fixed (uniques here do not roll). Signature effects are mods (1 = on) read where they act. The Millstone is level 7 (C1-6, Tim 2026-12-03).",
 	"uniques": {
-		"the_last_wick": {"base": "clay_vessel", "level": 6, "mods": {"skills_leechwright": 1, "warmth": 20}, "signature": "leech_bolt_split", "split_count": 3, "split_share": 0.6}
+		"the_last_wick": {"base": "clay_vessel", "level": 6, "mods": {"skills_leechwright": 1, "warmth": 20}, "signature": "leech_bolt_split", "split_count": 3, "split_share": 0.6},
+		"grandmothers_mitten": {"base": "mittens", "level": 5, "mods": {"cold_resist": 12, "no_chill": 1, "fire_regen": 3}},
+		"skarrows_tooth": {"base": "hatchet", "level": 11, "mods": {"adds_physical_min": 4, "adds_physical_max": 9, "life_on_hit": 3, "kill_heal": 3}},
+		"saltwifes_bargain": {"base": "ring", "level": 9, "mods": {"magic_find": 25, "gold_find": 10, "all_resist": -10}},
+		"weeping_hood": {"base": "wool_hood", "level": 7, "mods": {"skills_vein": 1, "mist_trail": 1}},
+		"the_millstone": {"base": "hide_shield", "level": 7, "mods": {"block": 20, "block_slow": 1}},
+		"sunless_path": {"base": "fur_boots", "level": 10, "mods": {"run_speed": 20, "mist_cost_cut": 50, "dodge_charge": 1}},
+		"throat_torc": {"base": "amulet", "level": 9, "mods": {"skills_choir": 1, "thrall_max": 1, "thrall_burst": 1}}
+	},
+	"sets": {
+		"_comment": "C1 (C1_BRIEF 4.4; GAME_PLAN 6 'Sets and uniques'): a set's pieces add their own mods; wearing 2 adds bonus_2, all of them adds bonus_full as well. Piece stats the plan leaves out are placeholders (the Systems Designer's). A Set roll on a base with no piece at that item level gives Magic (Loot.resolve_quality).",
+		"saltwick_watch": {"pieces": ["watchmans_hood", "watch_coat", "watch_board"], "bonus_2": {"all_resist": 10}, "bonus_full": {"skills_leechwright": 1, "defence_pct": 25, "life_regen": 2, "light_radius": 3, "light_vuln": 10}},
+		"varns_letting_kit": {"class": "leechwright", "pieces": ["varns_lancet", "varns_bowl", "varns_cord"], "bonus_2": {"blood_damage": 15}, "bonus_full": {"leech_bolt_pierce": 1, "open_vein_heal": 5}}
+	},
+	"set_items": {
+		"watchmans_hood": {"set": "saltwick_watch", "base": "wool_hood", "level": 4, "mods": {"defence": 6, "life": 10}},
+		"watch_coat": {"set": "saltwick_watch", "base": "quilted_coat", "level": 6, "mods": {"defence": 12, "life": 15}},
+		"watch_board": {"set": "saltwick_watch", "base": "hide_shield", "level": 5, "mods": {"defence": 8, "life": 10}},
+		"varns_lancet": {"set": "varns_letting_kit", "base": "gutting_lancet", "level": 6, "mods": {"blood_damage": 10}},
+		"varns_bowl": {"set": "varns_letting_kit", "base": "clay_vessel", "level": 7, "mods": {"warmth": 15}},
+		"varns_cord": {"set": "varns_letting_kit", "base": "rope_belt", "level": 8, "mods": {"belt_rows": 1, "life": 10}}
+	},
+	"signature_drops": {
+		"_comment": "C1-6 (Tim 2026-12-03: the table approved; the RATES are his to set): each named unique (by its title) or boss (by its family) may drop its own item, rolled after its treasure class with the same seeded draw. The chances below are PLACEHOLDERS until the Systems Designer's table and Tim's numbers. 'set:<id>' is a random piece of that set. A drop never rolls below the item's level.",
+		"chance": {"unique": 0.1, "boss": 0.2},
+		"by": {
+			"unique_blackpine_0": "the_last_wick", "unique_blackpine_1": "grandmothers_mitten", "sledge_hound": "the_millstone",
+			"unique_barrows_1_0": "set:varns_letting_kit", "unique_barrows_2_0": "saltwifes_bargain", "unique_barrows_3_0": "sunless_path",
+			"skarrow": "skarrows_tooth", "unique_falls_road_0": "weeping_hood", "unique_ice_mine_1_0": "set:saltwick_watch",
+			"unique_ice_mine_2_0": "throat_torc"
+		}
 	},
 	"forgings": {
 		"banked_fire": {"types": ["lancet", "dagger"], "sockets": 2, "order": ["tallow", "soot"], "req": 3,

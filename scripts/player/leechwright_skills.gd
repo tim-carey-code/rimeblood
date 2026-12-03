@@ -66,7 +66,8 @@ func cost(id: String) -> float:
 	if s.is_empty():
 		return 0.0
 	if id == "red_mist":
-		return Rules.scaled(float(s.cost), float(s.get("cost_per_rank", 0.0)), rank(id), float(s.get("cost_min", 0.0)))
+		var cut := 1.0 - clampf(hero.state.mod("mist_cost_cut") / 100.0, 0.0, 1.0) if hero and hero.state else 1.0   # C1: Sunless Path
+		return Rules.scaled(float(s.cost), float(s.get("cost_per_rank", 0.0)), rank(id), float(s.get("cost_min", 0.0))) * cut
 	return float(s.get("cost", 0.0))
 
 func cooldown_left(id: String) -> float:
@@ -101,6 +102,7 @@ func slot_skill(action: String) -> String:
 func tick(delta: float) -> void:
 	_time += delta
 	_tick_walls(delta)
+	_tick_mist_trails(delta)
 	_tick_pools(delta)
 	_tick_feasts(delta)
 	if channel != "":
@@ -275,7 +277,7 @@ func _basic_attack(target: Enemy) -> bool:
 		var st := hero.state
 		var w := st.weapon_damage()
 		var enh := (st.weapon().enhanced_damage() / 100.0) if st.weapon() else 0.0
-		var flat := rng.randf_range(st.mod("adds_fire_min"), st.mod("adds_fire_max"))
+		var flat := rng.randf_range(st.mod("adds_fire_min"), st.mod("adds_fire_max")) + rng.randf_range(st.mod("adds_physical_min"), st.mod("adds_physical_max"))
 		var dmg := Rules.attack_hit(rng.randf_range(w.x, w.y), st.stat("strength"), enh, flat, 0.0, st.attack_gear())
 		_deal(victim, dmg, -1, "physical")
 		hero.gain_warmth(float(ba.get("warmth_on_hit", 1)))
@@ -308,7 +310,10 @@ func _leech_bolt() -> bool:
 		f.cast_flash(a[0])
 	for i in n:
 		var ang := 0.0 if n == 1 else lerpf(-0.26, 0.26, float(i) / (n - 1))
-		hero.projectiles.fire("leech_bolt", hero.global_position, (a[0] as Vector3).rotated(Vector3.UP, ang), speed, float(s.range), 0.3, false, {}, on_hit)
+		var pierce := hero.state.mod("leech_bolt_pierce") > 0.0     # C1: Varn's Letting Kit, full: pierces once
+		var shot := hero.projectiles.fire("leech_bolt", hero.global_position, (a[0] as Vector3).rotated(Vector3.UP, ang), speed, float(s.range), 0.3, pierce, {}, on_hit)
+		if pierce:
+			shot.max_hits = 2
 	return true
 
 ## The sheet's Leech Bolt numbers: [min, max, gear multiplier] (§4.2; the multiplier is "1.05" with a Plain
@@ -437,7 +442,7 @@ func _channel_step(delta: float) -> void:
 		var killed := hero.crowd.damage_enemy(t, dmg, hero)      # a beam tick is not a hit: no hit-stop
 		channel_ticks += 1
 		channel_damage += dmg
-		var heal := 0.0 if t.affixes.has("heatless") else dmg * float(s.heal_share)   # M4a: Heatless cannot be drained
+		var heal := 0.0 if t.affixes.has("heatless") else dmg * float(s.heal_share) * (1.0 + hero.state.mod("open_vein_heal") / 100.0)   # M4a: Heatless cannot be drained; C1: Varn's Kit heals 5% more
 		hero.life = minf(hero.max_life(), hero.life + heal)
 		channel_healed += heal
 		if hero.beam():
@@ -507,6 +512,8 @@ func _raise_thrall() -> bool:
 func minion_limit(skill_id: String) -> int:
 	var s := GameData.skill(skill_id)
 	var limit := Rules.thrall_count(rank(skill_id), s.get("count_by_rank", []))
+	if skill_id == "raise_thrall":
+		limit += int(hero.state.mod("thrall_max"))   # C1: Throat-Torc
 	if Tuning.thrall_debug_full and skill_id == "raise_thrall":
 		limit = Tuning.thrall_cap
 	return mini(limit, Tuning.thrall_cap)
@@ -606,12 +613,37 @@ func _red_mist() -> bool:
 	_sfx("red_mist", 0.06)
 	return true
 
+## C1: Weeping Hood. Red Mist's path stays as a trail of half-frozen blood for `Tuning.mist_trail_s` s; enemies in it
+## (within 1.2 m of the path) are slowed by `Tuning.mist_trail_slow`.
+var mist_trails: Array = []           ## [a: Vector3, b: Vector3, time left]
+var mist_trail_slows := 0             ## tests
+
+func _tick_mist_trails(delta: float) -> void:
+	for i in range(mist_trails.size() - 1, -1, -1):
+		var tr: Array = mist_trails[i]
+		tr[2] = float(tr[2]) - delta
+		if float(tr[2]) <= 0.0:
+			mist_trails.remove_at(i)
+			continue
+		if hero.crowd == null:
+			continue
+		var a: Vector3 = tr[0]
+		var b: Vector3 = tr[1]
+		for e: Enemy in hero.crowd.hostiles_near((a + b) * 0.5, a.distance_to(b) * 0.5 + 2.0):
+			if Geometry3D.get_closest_point_to_segment(Vector3(e.global_position.x, a.y, e.global_position.z), a, b).distance_to(Vector3(e.global_position.x, a.y, e.global_position.z)) <= 1.2 + e.radius():
+				e.apply_slow(Tuning.mist_trail_slow, 0.3)
+				mist_trail_slows += 1
+
 ## Called while misting: enemies the mist passes through (within 1.2 m of its path) are hit once.
 func mist_sweep(hits: Dictionary) -> void:
 	var s := GameData.skill("red_mist")
 	var seg: Array = hero.mist_segment()
 	var a: Vector3 = seg[0]
 	var b: Vector3 = seg[1]
+	if hero.state.mod("mist_trail") > 0.0 and a.distance_to(b) > 0.1:
+		mist_trails.append([a, b, Tuning.mist_trail_s])
+		if hero.feedback:
+			hero.feedback.ring(b, 1.2, Tuning.mist_trail_s, Color(0.55, 0.05, 0.08, 0.7))
 	var ab := b - a
 	ab.y = 0.0
 	var len2 := ab.length_squared()
@@ -1130,10 +1162,31 @@ func _sfx(id: String, pitch_var := 0.0) -> void:
 	if hero.feel():
 		hero.feel().play(id, pitch_var)
 
+## How far the hero's light reaches for gear that reads it (C1: Tuning.hero_light_m plus "+N light radius").
+func hero_light_reach() -> float:
+	return Tuning.hero_light_m + hero.state.mod("light_radius")
+
+## C1: Throat-Torc. A Thrall that dies bursts like Red Thaw (its own corpse, at Red Thaw's share and radius).
+func thrall_burst(t: Enemy) -> int:
+	var s := GameData.skill("red_thaw")
+	var dmg := t.def.life_at(maxi(1, t.level), "normal") * red_thaw_share()
+	if hero.feedback:
+		hero.feedback.ring(t.global_position, float(s.radius), 0.3, Color(0.8, 0.05, 0.08, 0.7))
+		hero.feedback.burst(t.global_position)
+	var n := 0
+	for e: Enemy in hero.crowd.hostiles_near(t.global_position, float(s.radius) + 0.5):
+		if _flat_dist(e.global_position, t.global_position) - e.radius() > float(s.radius):
+			continue
+		n += 1
+		_deal(e, Rules.spell_hit(dmg, 0.0, 1, 0.0, hero.state.spell_gear("blood")), -1, "blood")
+	return n
+
 ## Damage from the hero: numbers and hit-stop come from here and the world's listeners. True if it killed.
 func _deal(e: Enemy, amount: float, cast_id := -1, kind := "") -> bool:
 	if not is_instance_valid(e) or not e.alive:
 		return false
+	if hero.state.mod("light_vuln") > 0.0 and _flat_dist(e.global_position, hero.global_position) <= hero_light_reach():
+		amount *= 1.0 + hero.state.mod("light_vuln") / 100.0   # C1: the Saltwick Watch, full: enemies in your light
 	var share := amount / maxf(e.max_health, 1.0)
 	var elite := e.is_elite()
 	hero.in_combat()

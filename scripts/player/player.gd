@@ -828,6 +828,8 @@ func _tick_resources(delta: float) -> void:
 		return
 	warmth = minf(max_warmth(), warmth + max_warmth() * 0.02 * delta)
 	var regen := state.mod("life_regen")
+	if state.mod("fire_regen") > 0.0 and world and world.near_fire(global_position):
+		regen += state.mod("fire_regen")        # C1: Grandmother's Mitten, near a fire
 	if regen > 0.0:
 		life = minf(max_life(), life + regen * delta)
 	if _blood_pool > 0.0:
@@ -891,11 +893,19 @@ func dodge() -> bool:
 	return true
 
 func _tick_dodge_charges(delta: float) -> void:
+	var mx := max_dodge_charges()
+	dodge_charges = mini(dodge_charges, mx)
+	if dodge_charges + _dodge_recharge.size() < mx:
+		_dodge_recharge.append(Tuning.dodge_recharge)   # C1: a charge gear adds fills like a spent one
 	for i in range(_dodge_recharge.size() - 1, -1, -1):
 		_dodge_recharge[i] -= delta
 		if _dodge_recharge[i] <= 0.0:
 			_dodge_recharge.remove_at(i)
-			dodge_charges = mini(Tuning.dodge_charges, dodge_charges + 1)
+			dodge_charges = mini(mx, dodge_charges + 1)
+
+## The dodge's charges: 2, plus gear's (C1: Sunless Path's third).
+func max_dodge_charges() -> int:
+	return Tuning.dodge_charges + int(state.mod("dodge_charge")) if state else Tuning.dodge_charges
 
 func dodge_recharge_left() -> float:
 	return _dodge_recharge[0] if _dodge_recharge.size() > 0 else 0.0
@@ -946,6 +956,8 @@ func take_blow(e: Enemy, amount: float, blockable := true) -> float:
 	var block := minf(50.0, state.mod("block"))
 	if blockable and block > 0.0 and randf() * 100.0 < block:
 		blocks += 1
+		if state.mod("block_slow") > 0.0 and is_instance_valid(e) and e.alive:
+			e.apply_slow(Tuning.millstone_slow, Tuning.millstone_slow_s)   # C1: The Millstone
 		if feedback:
 			feedback.number(global_position, 0.0, Color(0.85, 0.85, 0.8), "blocked")
 		return -1.0
@@ -1035,7 +1047,7 @@ func _end_shell() -> void:
 ## A slow on the hero (M4c: Skarrow's cracked ice and Belly Roar); Clot Shell refuses every slow while it holds (§5).
 ## The strongest slow running wins; returns whether it landed.
 func apply_slow(amount: float, time: float) -> bool:
-	if has_shell():
+	if has_shell() or state.mod("no_chill") > 0.0:     # C1: Grandmother's Mitten (every slow on the hero is the cold's)
 		return false
 	slow_amount = maxf(slow_amount if slow_t > 0.0 else 0.0, clampf(amount, 0.0, 0.9))
 	slow_t = maxf(slow_t, time)
