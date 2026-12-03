@@ -38,6 +38,9 @@
 #   tools/play.sh timed            # the timed run for the XP curve: the whole road in its own save slot (user://saves/timed/;
 #                                  #   no other hero is touched). `tools/play.sh timed -- fresh` starts that slot over. The play
 #                                  #   clock's log is written beside it (character_play_log.txt)
+#   tools/play.sh falls_road       # C1: the Falls Road (levels 11-12): a new level 11 hero just after Skarrow, by Frostgate
+#                                  #   Mill's fire with the Mill Head gate (behind the fire, left of the Barrow Door) open;
+#                                  #   its waypoint is at the Cutters' Yard halfway; never saved
 # Extra arguments go to Godot, e.g. `tools/play.sh -- save=off` to play without touching your save.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -81,6 +84,10 @@ case "${1:-}" in
 		set -- -- "${extra[@]}" ;;
 	ui) scene=(res://scenes/main/world.tscn); shift
 		extra=(ui_check save=off)
+		if [ "${1:-}" = "--" ]; then shift; extra+=("$@"); fi
+		set -- -- "${extra[@]}" ;;
+	falls_road) scene=(res://scenes/main/world.tscn); shift
+		extra=(falls_road save=off)
 		if [ "${1:-}" = "--" ]; then shift; extra+=("$@"); fi
 		set -- -- "${extra[@]}" ;;
 	hound_fight) scene=(res://scenes/main/world.tscn); shift

@@ -36,11 +36,20 @@
 		"frostgate_mill": {
 			"kind": "stronghold", "name": "zone_frostgate_mill", "scene": "res://scenes/zones/frostgate_mill.tscn", "layout": "res://scripts/world/zones/frostgate_mill_layout.gd",
 			"levels": [7, 7],
-			"edges": [{"id": "frostgate_pass", "to": "blackpine", "kind": "pass"}],
+			"edges": [{"id": "frostgate_pass", "to": "blackpine", "kind": "pass"}, {"id": "mill_head", "to": "falls_road", "kind": "gate", "opens": "the_drag_marks"}],
 			"waypoint": "frostgate_mill", "families": ["hollowed", "frostjaw_hound", "rime_caller"],
 			"density": {"trash": 60, "champion_packs": 0, "uniques": 0},
 			"cellars": [], "event": "", "night_look": true,
 			"boss": "sledge_hound", "relight": {"quest": "frostgate_relit", "skill_points": 1, "boss_quest": "sledge_hound_slain"}
+		},
+		"falls_road": {
+			"_comment": "C1 S1 (docs/planning/C1_LAYOUTS.md §3, Tim 2026-12-03 C1-1): Act 1's road out, levels 11-12; 200 trash (main 150, Cutters' Track 30, Haul Camp 15, Drovers' Post 5; the Undercliff spur holds its champion pack), 4 champion packs, 1 named unique (Old Windlass, working name, at the Haul Camp). The Mill Head gate opens with quest 8 (the_drag_marks, C1-3); the Mirewold edge is closed until C2. event: the Lowering (the break template) joins when the shared groundwork's templates land.",
+			"kind": "outdoor", "name": "zone_falls_road", "scene": "res://scenes/zones/falls_road.tscn", "layout": "res://scripts/world/zones/falls_road_layout.gd",
+			"levels": [11, 12],
+			"edges": [{"id": "mill_head", "to": "frostgate_mill", "kind": "gate", "opens": "the_drag_marks"}, {"id": "mirewold_edge", "to": "mirewold", "kind": "pass", "closed": "c2"}],
+			"waypoint": "falls_road", "families": ["hollowed", "frostjaw_hound", "rime_caller"],
+			"density": {"trash": 200, "champion_packs": 4, "uniques": 1},
+			"cellars": ["cellar_falls_1"], "event": "", "night_look": true
 		},
 		"barrows_1": {
 			"kind": "dungeon", "name": "zone_barrows_1", "scene": "res://scenes/zones/barrows_1.tscn", "layout": "res://scripts/world/zones/barrow_layout.gd",
@@ -69,7 +78,8 @@
 		"cellar_drift_1": {"kind": "cellar", "name": "zone_cellar_drift_1", "scene": "res://scenes/zones/cellar_drift_1.tscn", "layout": "res://scripts/world/zones/cellar_layout.gd", "parent": "drift_road", "levels": [2, 2], "families": ["hollowed"], "night_look": true},
 		"cellar_drift_2": {"kind": "cellar", "name": "zone_cellar_drift_2", "scene": "res://scenes/zones/cellar_drift_2.tscn", "layout": "res://scripts/world/zones/cellar_layout.gd", "parent": "drift_road", "levels": [3, 3], "families": ["frostjaw_hound", "hollowed"], "night_look": true},
 		"cellar_blackpine_1": {"kind": "cellar", "name": "zone_cellar_blackpine_1", "scene": "res://scenes/zones/cellar_blackpine_1.tscn", "layout": "res://scripts/world/zones/cellar_layout.gd", "parent": "blackpine", "levels": [5, 5], "families": ["hollowed", "rime_caller"], "night_look": true},
-		"cellar_blackpine_2": {"kind": "cellar", "name": "zone_cellar_blackpine_2", "scene": "res://scenes/zones/cellar_blackpine_2.tscn", "layout": "res://scripts/world/zones/cellar_layout.gd", "parent": "blackpine", "levels": [6, 6], "families": ["frostjaw_hound", "rime_caller"], "night_look": true}
+		"cellar_blackpine_2": {"kind": "cellar", "name": "zone_cellar_blackpine_2", "scene": "res://scenes/zones/cellar_blackpine_2.tscn", "layout": "res://scripts/world/zones/cellar_layout.gd", "parent": "blackpine", "levels": [6, 6], "families": ["frostjaw_hound", "rime_caller"], "night_look": true},
+		"cellar_falls_1": {"kind": "cellar", "name": "zone_cellar_falls_1", "scene": "res://scenes/zones/cellar_falls_1.tscn", "layout": "res://scripts/world/zones/cellar_layout.gd", "parent": "falls_road", "levels": [12, 12], "families": ["frostjaw_hound", "hollowed"], "night_look": true}
 	},
 	"packs": {
 		"_comment": "Pack sizes per family (§7 'Five families': the Leeched 6-10, Frostjaw Hounds 4-6, Rime-Callers 1-2 per pack, joining a Leeched pack; M4c: Barrow-Kin 3-5, Rimelice 15-25). spacing: a pack every 15-20 m (§7 Density). champion: 3 champions. unique: one unique with 4-6 minions that share one of its affixes; it has 2 affixes in Tier I.",
