@@ -183,13 +183,26 @@ func _chimney_smoke() -> void:
 		smoke.emitting = true
 		add_child(smoke)
 
-## M4e (D6): each cache, a small iron-bound chest in the open at a dead end (grey placeholder until the kit; low, so no
-## collider: you stand at it to open it).
+## M4e (D6): each cache, a small iron-bound chest in the open at a dead end (low, so no collider: you stand at it to open
+## it). The owner's Meshy stash chest a size smaller (2026-12-03 prop plan); the grey box only if its glb is missing.
 func _caches() -> void:
 	for c: Dictionary in zl.caches:
 		var at: Vector2 = c.at
-		var chest := _box(self, "Cache_" + str(c.id), Vector3(at.x, 0, at.y), Vector3(1.1, 0.7, 0.75), Color(0.34, 0.23, 0.14))
-		chest.rotation.y = 0.4
+		_chest(self, "Cache_" + str(c.id), at, 0.4, 0.8, Vector3(1.1, 0.7, 0.75))
+
+## A chest you open (a cache, a cellar's chest): the Meshy stash chest, looks only (the builder places the marker), at
+## `scale_f`; the M4e grey box of `fallback` size if the glb is missing.
+func _chest(parent: Node3D, n: String, at: Vector2, rot: float, scale_f: float, fallback: Vector3) -> Node3D:
+	var chest := AI_PROPS.instance("stash_chest", at, rot, scale_f)
+	if chest == null:
+		chest = _box(parent, n, Vector3(at.x, 0, at.y), fallback, Color(0.34, 0.23, 0.14))
+		chest.rotation.y = rot
+		return chest
+	chest.name = n
+	chest.position.y = y_offset
+	ai_look(chest)
+	parent.add_child(chest)
+	return chest
 
 func build_all(w: Node3D, layout: ZoneLayout) -> void:
 	for s in steps(w, layout):
@@ -791,7 +804,7 @@ func _cellar() -> void:
 				[Color(1.0, 0.85, 0.45, 0.0), Color(1.0, 0.62, 0.2, 0.9), Color(0.6, 0.08, 0.02, 0.0)], 1.5))
 		torches += 1
 	var chest_at: Vector2 = cl.get("chest_at")
-	_box(self, "Chest", Vector3(chest_at.x, 0, chest_at.y), Vector3(1.3, 0.85, 0.85), Color(0.36, 0.24, 0.14))
+	_chest(self, "Chest", chest_at, 0.0, 1.0, Vector3(1.3, 0.85, 0.85))
 	var ex: Vector2 = cl.get("exit_at")
 	var shaft := OmniLight3D.new()
 	shaft.name = "StairLight"
