@@ -80,7 +80,7 @@ var values := {}
 var focused := true
 var saves := 0               ## how many times the file was written (tests read it)
 var brightness: BrightnessLayer
-var fps: CanvasLayer         ## Video > Show frame rate
+var fps: FpsLayer            ## Video > Show frame rate
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -88,8 +88,7 @@ func _ready() -> void:
 	brightness = BrightnessLayer.new()
 	brightness.name = "Brightness"
 	add_child(brightness)
-	# Load after the autoload scripts compile. A static FpsLayer reference can crash Godot at shutdown.
-	fps = load("res://scripts/ui/fps_layer.gd").new()
+	fps = FpsLayer.new()
 	fps.name = "Fps"
 	fps.visible = false
 	add_child(fps)

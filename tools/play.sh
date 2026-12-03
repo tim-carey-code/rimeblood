@@ -48,6 +48,10 @@
 #                                  #   Mill's fire with the Mill Head gate (behind the fire, left of the Barrow Door) open;
 #                                  #   its waypoint is at the Cutters' Yard halfway; never saved
 # Extra arguments go to Godot, e.g. `tools/play.sh -- save=off` to play without touching your save.
+# Test flags (debug builds only; nothing is ever written: god / nomobs load the slot's hero read-only, unlock starts fresh):
+#   god      no life lost to hits, no Warmth spent, no death       nomobs   no packs, bosses, events or Whiteout elites
+#   unlock   a new level 30 hero in Rare gear, every waypoint found, every quest and boss done (every gate and door open)
+# after `--`, e.g. `tools/play.sh road -- god nomobs unlock`. In play, F11 flips god and F12 flips nomobs.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 scene=()

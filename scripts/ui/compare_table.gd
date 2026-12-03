@@ -55,6 +55,10 @@ static func item_lines(it: Item, prefix := "") -> Array[Dictionary]:
 			add.call("uniq", "uniq:" + k, stat_label(k), float(u.mods[k]), fmt(k, float(u.mods[k])))
 		if u.has("signature"):
 			add.call("uniq", "uniq:" + str(u.signature), stat_label(str(u.signature)), 1.0, GameData.text("cmp_yes"))
+	if it.quality == "set" and GameData.items().get("set_items", {}).has(it.set_id):
+		var si: Dictionary = GameData.items().set_items[it.set_id]   # C1: a set piece's own stats
+		for k: String in si.get("mods", {}):
+			add.call("uniq", "uniq:" + k, stat_label(k), float(si.mods[k]), fmt(k, float(si.mods[k])))
 	var ctx := it.socket_context()
 	for i in it.sockets:
 		var n := i + 1

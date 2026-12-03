@@ -24,6 +24,7 @@ var menu: GameMenu
 var sun: DirectionalLight3D
 var env: WorldEnvironment
 var xp_gained := 0.0
+var debug_run := false              ## a test flag is or was on this run (DebugFlags, F11 / F12): nothing is written to a save
 var refills := 0
 var deaths := 0
 var feel: CombatFeel
@@ -191,6 +192,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		look.set_whiteout(not Tuning.whiteout)
 		if hud:
 			hud.show_message("Whiteout: %s" % ("on" if Tuning.whiteout else "off"))
+	elif event.is_action_pressed("debug_god") and DebugFlags.allowed() and debug_key_free(event):
+		toggle_debug("god")
+	elif event.is_action_pressed("debug_nomobs") and DebugFlags.allowed() and debug_key_free(event):
+		toggle_debug("nomobs")
 	elif event.is_action_pressed("debug_drop_unique"):
 		debug_drop("unique")
 	elif event.is_action_pressed("debug_drop_cinders"):
@@ -208,6 +213,41 @@ func _unhandled_input(event: InputEvent) -> void:
 		var step := -Tuning.camera_zoom_step if event.is_action_pressed("zoom_in") else Tuning.camera_zoom_step
 		Tuning.camera_distance = clampf(Tuning.camera_distance + step, Tuning.camera_zoom_min, Tuning.camera_zoom_max)
 		rig.apply_tuning()
+
+## F11 / F12 are the test flags' keys only while no game action uses the same key: a player may rebind any rebindable
+## action to them (Settings swaps only among rebindable actions), and then the key is that action's alone. Checked on the
+## live InputMap, so saved rebinds count too.
+func debug_key_free(event: InputEvent) -> bool:
+	for r: Dictionary in Settings.REBINDABLE:
+		var action := str(r.action)
+		if InputMap.has_action(action) and event.is_action(action, true):
+			return false
+	return true
+
+## Test flags in play (DebugFlags; F11 god, F12 nomobs; debug builds only). Either one turns saving off for the rest of
+## the run, so a test hero never reaches a real save. Turning nomobs on clears the hostiles about.
+func toggle_debug(which: String) -> void:
+	if not DebugFlags.allowed():
+		return
+	DebugFlags.ensure_parsed()
+	var on := false
+	if which == "god":
+		DebugFlags.god = not DebugFlags.god
+		on = DebugFlags.god
+		player.god = on
+		player.debug_god = on
+		if on:
+			player.refill()
+	elif which == "nomobs":
+		DebugFlags.nomobs = not DebugFlags.nomobs
+		on = DebugFlags.nomobs
+		if on:
+			crowd.clear_hostiles()
+	else:
+		return
+	debug_run = true
+	if hud:
+		hud.show_message("%s: %s (this run is not saved)" % [which, "on" if on else "off"], 2.5)
 
 # --- Rules the world applies --------------------------------------------------------------------
 
@@ -229,7 +269,13 @@ func _on_enemy_died(e: Enemy, killer: Node) -> void:
 	if feedback:
 		feedback.blood(e.global_position, 2.0 if e.is_elite() else 1.4)
 	if e.team != Enemy.Team.HOSTILE:
+		if e.def.id == &"thrall" and player.state.mod("thrall_burst") > 0.0 and player.skills:
+			player.skills.thrall_burst.call_deferred(e.global_position, e.level)  # C1: Throat-Torc (after the Crowd's loop)
 		return
+	if killer == player and player.state.mod("kill_heal") > 0.0:
+		# C1: Skarrow's Tooth. The hero's own kills leave no corpse, and he heals instead.
+		e.set_meta("no_corpse", true)
+		player.life = minf(player.max_life(), player.life + player.max_life() * player.state.mod("kill_heal") / 100.0)
 	feel.play("enemy_death", 0.08)
 	if loot_enabled and not e.summoned:
 		drop_loot(e)
@@ -272,6 +318,10 @@ func drop_loot(e: Enemy) -> void:
 	var wo := whiteout_enemy(e)
 	var drops := Loot.roll_source(e.def.boss_tc if e.variant == "boss" and e.def.boss_tc != "" else Loot.tc_for_variant(e.variant), maxi(e.level, 1), e.variant,
 			player.state.mod("magic_find"), loot_rng, frozen_chance(e.variant, wo), whiteout_cinders() if wo else 1.0)
+	if e.variant == "unique" or e.variant == "boss":
+		var sig := Loot.roll_signature(str(e.get_meta("title", "")) if e.variant == "unique" else String(e.def.id), e.variant, maxi(e.level, 1), loot_rng)
+		if sig:
+			drops.append({"kind": "item", "item": sig})
 	scatter(drops, e.global_position)
 
 ## Whether the Whiteout's rules (§8: levels, density, drops, XP) hold where the hero is now. Only the Overworld's
@@ -295,6 +345,10 @@ func whiteout_xp() -> float:
 func frozen_chance(variant: String, whiteout := false) -> float:
 	return Loot.frozen_rate(variant, whiteout) if Tuning.frozen_drops else 0.0
 
+## C1 (Grandmother's Mitten): is `p` near a fire (a town's or a relit stronghold's)? The Overworld knows its fires.
+func near_fire(_p: Vector3) -> bool:
+	return false
+
 ## Puts drops on the ground round `at` (a small ring, so labels do not stack).
 func scatter(drops: Array, at: Vector3) -> void:
 	ground.hero_level = player.state.level
@@ -305,7 +359,7 @@ func scatter(drops: Array, at: Vector3) -> void:
 		var p := at + Vector3(cos(a) * r, 0.0, sin(a) * r)
 		p = crowd.ground(NavigationServer3D.map_get_closest_point(get_world_3d().navigation_map, p)) if is_navigation_ready() else Vector3(p.x, 0.0, p.z)
 		if d.kind == "gold":
-			ground.drop(null, int(d.amount), p)
+			ground.drop(null, int(round(float(d.amount) * (1.0 + player.state.mod("gold_find") / 100.0))), p)   # C1: gold find
 		else:
 			ground.drop(d.item, 0, p)
 

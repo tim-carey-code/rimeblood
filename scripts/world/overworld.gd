@@ -128,9 +128,12 @@ func _ready() -> void:
 			_wo_arg_left = float(a.trim_prefix("whiteout_left="))
 		elif a.begins_with("whiteout_speed="):
 			whiteout_speed = maxf(0.0, float(a.trim_prefix("whiteout_speed=")))
+	debug_run = DebugFlags.any()                         # `-- god nomobs` (debug builds): the slot loads, nothing is written
+	if DebugFlags.unlock_on():
+		new_hero = true
 	if hound_fight or skarrow_fight or slush_gorge or whiteout_practice or ui_check or auto_equip_check or ice_mine_practice or falls_practice:
 		new_hero = true                                  # `tools/play.sh hound_fight` / `skarrow_fight`: a practice hero, never saved
-	if fresh and (save_path.begins_with("user://saves/m4a/") or save_path.begins_with("user://saves/m4b/") or save_path.begins_with("user://saves/m4c/") or save_path.begins_with("user://saves/m4f/") or save_path.begins_with("user://saves/timed/")):
+	if fresh and not DebugFlags.any() and (save_path.begins_with("user://saves/m4a/") or save_path.begins_with("user://saves/m4b/") or save_path.begins_with("user://saves/m4c/") or save_path.begins_with("user://saves/m4f/") or save_path.begins_with("user://saves/timed/")):
 		CharacterState.delete_save(save_path)          # `tools/play.sh road -- fresh`: start the M4a slot over
 		SharedStash.delete_save(SharedStash.path_for(save_path))
 	if new_hero:
@@ -197,6 +200,8 @@ func _ready() -> void:
 		setup_ui_check()
 	if auto_equip_check:
 		setup_auto_equip_check()
+	if DebugFlags.unlock_on():
+		setup_unlock()
 	_start_quests()
 	if falls_practice:
 		_open_falls_gate()
@@ -594,7 +599,8 @@ func _tick_spawns() -> void:
 			if zones.has(spec[0]) and memory[spec[0]].spawned.has(spec[1]):
 				_spawn_member(spec)
 		spawned_one = true
-	_tick_boss()
+	if not DebugFlags.nomobs_on():
+		_tick_boss()
 	for z: Zone in zones.values():
 		if not z.dressed or z.is_cellar() != current.is_cellar():
 			continue
@@ -602,7 +608,7 @@ func _tick_spawns() -> void:
 		for m in z.spawn_markers():
 			if mem.spawned.has(m.name):
 				continue
-			if _flat_dist(m.global_position, hero) < SPAWN_M and not spawned_one:
+			if _flat_dist(m.global_position, hero) < SPAWN_M and not spawned_one and not DebugFlags.nomobs_on():
 				_spawn_queue.append_array(pack_members(z, m))
 				spawned_one = true
 	# Put away far, sleeping packs.
@@ -977,7 +983,7 @@ func load_cellar(id: String, door: Vector3, at: Vector3) -> void:
 	put_hero(c.start_point() if at == Vector3.INF else at)
 	await navigation_ready()
 	for m in c.spawn_markers():
-		if not memory[id].spawned.has(m.name):
+		if not memory[id].spawned.has(m.name) and not DebugFlags.nomobs_on():
 			spawn_pack(c, m)
 
 ## Up the cellar's stair: back to its door on the road.
@@ -1166,6 +1172,25 @@ func respec() -> String:
 
 # --- Things to use --------------------------------------------------------------------------------------
 
+## C1 (Grandmother's Mitten): a resting fire (the town's, a relit stronghold's) within Tuning.fire_regen_m of `p`.
+## Asked each frame while the hero wears it, so the answer is kept for 15 frames.
+var _fire_frame := -100
+var _fire_near := false
+var _fire_at := Vector3.INF
+func near_fire(p: Vector3) -> bool:
+	var now := Engine.get_process_frames()
+	if now - _fire_frame < 15 and _fire_at.distance_to(p) < 1.0:
+		return _fire_near
+	_fire_frame = now
+	_fire_at = p
+	_fire_near = false
+	if current:
+		for pl: Dictionary in _places():
+			if str(pl.kind) == "fire" and _flat_dist(pl.pos, p) <= Tuning.fire_regen_m:
+				_fire_near = true
+				break
+	return _fire_near
+
 func _places() -> Array:
 	var out := []
 	if current == null:
@@ -1348,7 +1373,7 @@ func respawn_hero() -> void:
 	save_game()
 
 func save_game() -> void:
-	if save_enabled:
+	if save_enabled and not debug_run:
 		super.save_game()
 		write_play_log()
 		var err := shared.save_to(shared_path)
@@ -1664,6 +1689,48 @@ func _open_falls_gate() -> void:
 	else:
 		st.quest_steps[FALLS_QUEST] = {"step": 1}
 
+# --- Test flags (DebugFlags, debug builds only) -------------------------------------------------------------------
+
+## `-- unlock`: a new level 30 hero for exploring, never saved. Stat points placed the reference way, the practice skill
+## set slotted (spare skill points left to place), Rare level 30 gear in every slot, gold, a full belt; every Act 1
+## quest and boss flag done (the mill relit, the Barrow Door and the Mill Head gate open) and every waypoint found.
+func setup_unlock() -> void:
+	super.setup_unlock()
+	var st := player.state
+	for flag: String in ["sledge_hound_slain", "frostgate_relit", "skarrow_slain"]:
+		st.quests[flag] = true
+	for qid in QuestBook.ids():
+		st.quests[qid] = true
+		st.quest_steps.erase(qid)
+		# What a done quest moves on (the act, the chapter, recipes, flags), but not its points, gold or XP: the preset
+		# keeps its own budget.
+		var r: Dictionary = QuestBook.quest(qid).get("reward", {})
+		for rec: String in r.get("recipes", []):
+			st.learn_recipe(rec)
+		for f: String in r.get("flags", []):
+			st.quests[f] = true
+		if r.has("act"):
+			st.act = maxi(st.act, int(r.act))
+		if r.has("chapter"):
+			st.chapter = maxi(st.chapter, int(r.chapter))
+	st.quests[FALLS_QUEST] = true
+	st.quest_steps.erase(FALLS_QUEST)
+	for id: String in WaypointMenu.ORDER:
+		st.find_waypoint(id)
+	st.find_waypoint("gnawing_hall")
+
+## F11 / F12 (GameWorld.toggle_debug): turning nomobs on also puts the boss away and forgets which packs are out, so
+## none comes back while it is on.
+func toggle_debug(which: String) -> void:
+	super.toggle_debug(which)
+	if which == "nomobs" and DebugFlags.nomobs_on():
+		if events:
+			events.cancel_for_nomobs()
+		_drop_boss()
+		_spawn_queue.clear()
+		for zz: String in memory:
+			memory[zz].spawned = {}
+
 # --- M4d: the Whiteout ---------------------------------------------------------------------------------------------
 
 ## Whether the storm is over zone `zid` now (packs spawning there take its rules).
@@ -1698,7 +1765,7 @@ func _tick_whiteout(delta: float) -> void:
 			hud.show_message(GameData.text("whiteout_begins" if ph == "on" else "whiteout_ends"), 4.0)
 	_sync_whiteout_look()
 	whiteout_elites = whiteout_elites.filter(func(x: Enemy) -> bool: return is_instance_valid(x) and not x.is_queued_for_deletion())
-	if whiteout_active() and not _busy and player.alive and wc.tick_elite(dt):
+	if whiteout_active() and not _busy and player.alive and not DebugFlags.nomobs_on() and wc.tick_elite(dt):
 		if spawn_whiteout_elite() == null:
 			wc.elites -= 1
 			wc.elite_left = 5.0          # no spot on the ground near the hero: try again shortly

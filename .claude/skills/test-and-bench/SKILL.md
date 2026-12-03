@@ -49,6 +49,7 @@ Each runs headless (`godot --headless --audio-driver Dummy --fixed-fps 60 --path
 - `tools/tests/test_edge.tscn` (M4a): the Drift Road -> Blackpine Wood crossing loads in the background with no frame over 33 ms (headless proxy) and no fade, the road behind freed, the way back, the town gate, the fade when an edge is not ready, the closed pass
 - `tools/tests/test_saves_world.tscn` (M4a): the stash tabs, stacks to 999, separate character and shared-stash files with backups, every save fixture (character v1, v2, v3; shared v1), quit and reload in each zone, the waypoint menu on the pad and the mouse, the map's explored ground (shown and saved), the stash screen
 - `tools/tests/test_town_events.tscn` (M4a): Brannoc, Tova (healing, draughts, respec) and Old Hessa (gamble odds over a seeded sample, item level, prices); Keep the Cairn Lit and Free the Frozen
+- `tools/tests/test_act1_loot.tscn` (C1): Act 1's other uniques, its two sets (roll, save, 2-piece and full bonuses) and the signature drops (seeded, level-gated, share over many rolls), then each unique and set effect on the strip and the Mitten by Saltwick's fire
 - `tools/tests/test_event_templates.tscn` (C1): every event row names a template; the break template (inert targets, any damage counts, a wave body re-stakes a broken one, done and failed) and the hunt template (the quarry walks spot to spot, the map marker after its delay, killed or got away), on Drift Road with test rows swapped in
 - `tools/tests/test_affixes.tscn` (C1): Kin-Called (3 summoned Leeched every 10 s while it fights, the cap, none in town or once dead) and Rime-Trail (cold patches while it moves slow the hero, then fade)
 - `tools/tests/test_barks.tscn` (C1): the Leeched's bark lines exist; one bark on screen over the speaker for 2 s, 12 s per family, none in town, while a boss fights or beyond 16 m
@@ -69,6 +70,10 @@ Each runs headless (`godot --headless --audio-driver Dummy --fixed-fps 60 --path
   at the Haul Camp, the gorge drop, every door, place and cache on the ground, the Mill Head gate one line in both zones,
   shut (its bar holds the hero, the zone never loads, no fade) until quest 8 is active, then open and walked through;
   everything reachable from the gate; packs at 11-12; the Cutters' Yard waypoint found
+- `tools/tests/test_debug_flags.tscn`: the test flags (`-- god nomobs unlock`, `DebugFlags`): parse and combine, any of
+  them stops saving, unlock's level 30 hero (gear, waypoints, quests, gates), god (no Warmth spent, no death), nomobs (no
+  packs, events cannot start, and F12 cancels an active event without paying rewards), the F11 / F12 toggles, and the
+  strip and square starts (god mode, pack suppression and restoration, restock and no save)
 - `tools/tests/test_mill.tscn` (M4b): Frostgate Mill: the pass, reachability, 60 trash, the relight, the quest point, Edda
 - `tools/tests/test_hound_fight.tscn` (M4b): the level 8 reference bot beats the Sledge-Hound, every move, bands, tells
 - `tools/tests/test_hound_faint.tscn` (M4b): the hero dies in each of the hound's moves; it resets, the save is valid
@@ -252,3 +257,4 @@ templates (`capture_ui.gd`, `tools/export_ui_slots.gd`) go under `~/.local/share
 `tools/play.sh` is the owner's launcher: it opens a window, so agents never run it. Its header lists each start (the
 strip, `square`, `gear`, `hound`, `road`, `quests` (M4f, its own slot), `world`, `mill`, `hound_fight`, `barrows`, `skarrow_fight`, `slush_gorge`, `whiteout`,
 `ui`, `autoequip`, `creature`, `ice_mine`, `falls_road` (C1: a level 11 hero after Skarrow by the mill's fire, the Mill Head gate open)); `test_ice_mine`, `test_barrows`, `test_whiteout`, `test_ui_check`, `test_auto_equip`, `test_falls_road` (the falls_road start) and `test_creature` (its swap) cover the starts headless.
+Any start also takes the test flags `god`, `nomobs` and `unlock` after `--` (debug builds only, never saved; F11 / F12 flip god and nomobs in play; `test_debug_flags`).

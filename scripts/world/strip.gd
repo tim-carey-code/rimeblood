@@ -28,6 +28,7 @@ var unique: Enemy
 var rests := 0
 var _pickups: Array[Dictionary] = []  ## {pos, kind, node}
 var _pack_id := 0
+var _area_started := false           ## the initial reset has run after navigation is ready
 var vendor := Vendor.new()
 var buyback := Buyback.new()          ## owner 2026-11-30: the last 12 items sold to any vendor (session only, never saved)
 var _shop_vendor: Vendor              ## the open shop's keeper (M4a: Brannoc, Tova or Hessa)
@@ -56,15 +57,20 @@ func _ready() -> void:
 			save_enabled = false
 		elif a.begins_with("save_path="):
 			save_path = a.trim_prefix("save_path=")
+	# `-- god nomobs unlock` (debug builds): the slot's hero still loads (read-only), but nothing is written; `unlock`
+	# starts a fresh hero instead of loading.
+	debug_run = DebugFlags.any()
 	loot_enabled = with_loot
 	super._ready()
+	player.god = DebugFlags.god_on()
+	player.debug_god = player.god
 	chest = get_node_or_null("Chest")
 	stash_box = get_node_or_null("Stash")
 	brannoc = get_node_or_null("Brannoc")
 	_dress_start_square()
 	var loaded := false
 	hero_is_new = true
-	if save_enabled and load_on_start:
+	if save_enabled and load_on_start and not DebugFlags.unlock_on():
 		var err := player.state.load_from(save_path)
 		loaded = err == ""
 		if not loaded and err != "no save":
@@ -73,12 +79,41 @@ func _ready() -> void:
 	if not loaded:
 		player.state.reset_new(Tuning.start_gold)
 	on_state_loaded()
+	if DebugFlags.unlock_on() and not self is Overworld:
+		setup_unlock()
+		player.gear_view.refresh()
+		_update_chest_look()
 	player.refill()
 	player.revive_at(respawn_point())
 	crowd.set_preset(play_preset)
 	if auto_spawn:
 		await navigation_ready()
 		reset_area()
+
+## Shared unsaved level-30 test hero.
+func setup_unlock() -> void:
+	var st := player.state
+	var lvl := DebugFlags.UNLOCK_LEVEL
+	st.add_xp(Rules.xp_for_level(lvl) - st.xp)
+	st.stats["vitality"] = int(Rules.BASE_STATS.vitality) + 3 * (lvl - 1)
+	st.stats["spirit"] = int(Rules.BASE_STATS.spirit) + 2 * (lvl - 1)
+	st.stat_points = 0
+	st.ranks = {"open_vein": 4, "heartburst": 2, "red_mist": 1, "leech_bolt": 1, "raise_thrall": 2, "red_thaw": 1}
+	st.skill_points = (lvl - 1) * Rules.SKILL_POINTS_PER_LEVEL
+	for rank: int in st.ranks.values():
+		st.skill_points -= rank
+	st.slots = ["basic_attack", "leech_bolt", "open_vein", "heartburst", "raise_thrall", "red_thaw"]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3012
+	for pair: Array in [["main_hand", "gutting_lancet"], ["off_hand", "clay_vessel"], ["helm", "wool_hood"],
+			["body", "quilted_coat"], ["gloves", "mittens"], ["boots", "fur_boots"], ["belt", "rope_belt"],
+			["ring_l", "ring"], ["ring_r", "ring"], ["amulet", "amulet"]]:
+		st.equipment[pair[0]] = st.new_item(Loot.make_item(pair[1], "rare", lvl, rng))
+	st.gold = 50000
+	st.chest_opened = true
+	st.belt = ["blood", "blood", "warmth", "warmth", "blood", "blood", "warmth", "warmth"]
+	st.gear_changed()
+	player.refill()
 
 ## After a load (or a new hero): the filter, labels and the gear view follow the saved hero.
 func on_state_loaded() -> void:
@@ -141,16 +176,13 @@ func rest() -> void:
 	if hud:
 		hud.show_message(GameData.text("msg_rest"))
 
-## Fills the road again: removes the living and the dead, spawns every pack, puts the potions by the fire.
+## Clears the road, restores its packs if enabled, and restocks the potions by the fire.
 func reset_area() -> void:
 	crowd.clear_hostiles()
 	crowd.corpses.clear()
 	projectiles.clear()
 	unique = null
-	_pack_id = 0
-	for m: Node in spawns.get_children():
-		if m is Marker3D:
-			_spawn_pack(m as Marker3D)
+	_spawn_packs()
 	for p in _pickups:
 		if is_instance_valid(p.node):
 			(p.node as Node).queue_free()
@@ -159,6 +191,24 @@ func reset_area() -> void:
 	for i in kinds.size():
 		var a := TAU * i / kinds.size() + 0.4
 		_add_pickup(fire.global_position + Vector3(cos(a) * 2.2, 0.0, sin(a) * 2.2), kinds[i])
+	_area_started = true
+
+func toggle_debug(which: String) -> void:
+	super.toggle_debug(which)
+	if which != "nomobs" or not _area_started or not DebugFlags.allowed():
+		return
+	if DebugFlags.nomobs_on():
+		unique = null
+	else:
+		_spawn_packs()
+
+func _spawn_packs() -> void:
+	if DebugFlags.nomobs_on():
+		return
+	_pack_id = 0
+	for m: Node in spawns.get_children():
+		if m is Marker3D:
+			_spawn_pack(m as Marker3D)
 
 ## A spawn marker's metadata: family, count, level, variant, affixes, radius, name.
 func _spawn_pack(m: Marker3D) -> void:
@@ -427,7 +477,7 @@ func respawn_hero() -> void:
 	save_game()
 
 func save_game() -> void:
-	if save_enabled:
+	if save_enabled and not debug_run:
 		var err := player.state.save_to(save_path)
 		if err != OK:
 			push_warning("Strip: save failed (%s)" % error_string(err))

@@ -12,6 +12,29 @@ right, just left of the corner map, over the game and the menus: frames a second
 2. Options > Interface > HUD size 130%: the counter grows and stays clear of the map.
 3. Say if it is too small, too bright, or in the way.
 
+## Exploring with everything open (test flags; 2026-12-03)
+
+`tools/play.sh road -- god nomobs unlock`: a new level 30 hero in Rare gear in Saltwick, every waypoint found, every quest
+and boss done (the mill relit, the Barrow Door and the Mill Head gate open), no monsters, and he cannot die or run out of
+Warmth. The unlocked hero has 18 unspent skill points. Use any of the three alone or together on the strip, square, or Overworld starts. Quest and waypoint unlocks apply in the Overworld. With only `god` or `nomobs`, the slot's hero loads as usual (read-only); `unlock` starts a fresh one. **Nothing is ever saved** while a flag is on, so your
+heroes are safe. In play, **F11** flips god mode and **F12** flips `nomobs`. Turning `nomobs` on clears nearby enemies and
+ends any active world event. Turn it off to retry the event. The flags work in debug builds (the editor and
+`tools/play.sh`), and release exports ignore them.
+
+## C1: run speed and elemental resistance (about 5 minutes once geared)
+
+Try this on an Act 1 hero after finding Sunless Path, Grandmother's Mitten or Saltwife's Bargain. Compare one gear
+swap at a time and use the same enemy and attack for each damage comparison.
+
+1. On a clear road, time the same stretch with plain boots and with Sunless Path. Try the stick and click-to-move.
+   Sunless Path gives 20% more running speed. Check that the movement animation feels right.
+2. Take a Rime-Caller's shard or Skarrow's Ice Hurl with and without the item. Start at full life and let the hit
+   land without Clot Shell. Grandmother's Mitten reduces cold damage. Saltwife's Bargain increases it unless
+   other gear has already put you above the resistance cap. Compare a Leeched melee hit as a physical control
+   with the ring on and off.
+3. Check that the Character and Inventory screens agree on your resistance. Note whether the ring's tradeoff
+   and the boots' speed feel noticeable. Tune signature-drop rates after playing the loot loop.
+
 ## C1 S1: the Falls Road (about 10-15 minutes)
 
 Act 1's road out ([planning/C1_LAYOUTS.md](planning/C1_LAYOUTS.md) §3, the shape you approved as C1-1). Grey box: the

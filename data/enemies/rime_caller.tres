@@ -18,6 +18,7 @@ idle_anim = &"Idle"
 death_anim = &"Death_A"
 rise_anim = &"Spawn_Ground"
 life_mult = 0.8
+hit_element = "cold"
 hit_share = 0.07
 attack_interval = 2.5
 tell = 1.0

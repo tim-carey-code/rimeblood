@@ -201,7 +201,7 @@ func _draw_survival(st: CharacterState, p: Player) -> void:
 	var bw := SURVIVAL.size.x - 56 - 130 * UiSkin.text_scale
 	for res: String in ["fire", "cold", "blood", "rot"]:
 		y += 10 + 24 * UiSkin.text_scale
-		var v := int(st.mod(res + "_resist") + st.mod("all_resist"))
+		var v := roundi(st.resistance(res) * 100.0)
 		_t(Vector2(x, y), GameData.text("res_" + res), UiSkin.TEXT, 18)
 		var bar := Rect2(x + 90 * UiSkin.text_scale, y - 14, bw, 14)
 		draw_rect(bar, Color(0.02, 0.03, 0.035, 0.9))
