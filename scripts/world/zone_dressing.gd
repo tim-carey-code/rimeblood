@@ -123,12 +123,37 @@ func _ai_props() -> void:
 			continue
 		n.name = "%s_%d" % [p.id, i]
 		n.position.y = y_offset
+		ai_look(n)
 		holder.add_child(n)
 		ai_nodes.append(n)
 		if p.id == "mill_brazier":
 			braziers.append(n)
 	if fire_lit:
 		_light_braziers()
+
+## A Meshy prop in the kit's night look (owner playtest 2026-12-03: under plain lit materials the dark iron and wood
+## went black at night while the kit beside them read): each surface's graded texture through prop.gdshader, the same
+## wrapped moonlight and blue shadow fill as the houses, a little snow on its top faces, lifted by its slot's gain
+## (Tuning.ai_prop_gain) and edged with the pines' cold rim. One material per source material, so instances still batch.
+func ai_look(n: Node3D) -> void:
+	for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+		for k in mi.mesh.get_surface_count():
+			var src := mi.mesh.surface_get_material(k) as StandardMaterial3D
+			if src == null or src.albedo_texture == null:
+				continue
+			var key := "_ai_" + str(src.get_instance_id())
+			if not _materials.has(key):
+				var slot := src.resource_name
+				var m := _prop_material(Color.WHITE, 0.0 if slot == "kit_snow" else 0.7, 0.72,
+						float(Tuning.ai_prop_gain.get(slot, 1.6)))
+				m.set_shader_parameter("use_texture", true)
+				m.set_shader_parameter("albedo_tex", src.albedo_texture)
+				m.set_shader_parameter("desaturate", 0.0)          # the build already graded it cold
+				m.set_shader_parameter("cold_mix", 0.0)
+				m.set_shader_parameter("roughness_value", src.roughness)
+				m.set_shader_parameter("rim", Tuning.ai_prop_rim)
+				_materials[key] = m
+			mi.set_surface_override_material(k, _materials[key])
 
 ## M4e (plan §3.1 "Life"): a thin plume of smoke from every chimney in town (the great fire keeps the only open flame).
 func _chimney_smoke() -> void:
@@ -1051,6 +1076,7 @@ func _waypoint() -> void:
 	var flame_y := 1.15
 	if ward:
 		ward.name = "WardStone"
+		ai_look(ward)
 		waypoint_fire.add_child(ward)
 		flame_y = float(AI_PROPS.row("ward_stone").size_m[1]) - 0.1
 	else:
@@ -1198,6 +1224,7 @@ func _mill() -> void:
 	var hearth := AI_PROPS.instance("great_hearth", Vector2.ZERO, 0.3)
 	if hearth:
 		hearth.name = "GreatHearth"
+		ai_look(hearth)
 		mill_fire.add_child(hearth)
 	else:
 		place("nature/campfire_stones", Vector3.ZERO, 0.4, 4.4, mill_fire)

@@ -133,6 +133,13 @@ var hero_coal_breath := 3.6
 ## M4a owner playtest: a faint cold rim on the pines' needles (emission at grazing angles), so they read as trees at
 ## night, not dark blobs. 0 turns it off.
 var pine_rim := 0.35
+## Thread "Meshy props visible at night" (owner playtest 2026-12-03: the chest and the pot read as black shapes). The
+## Meshy props wear the kit's night shader (systems/look/prop.gdshader: the wrapped moonlight, blue shadow fill, snow on
+## top faces) over their own graded texture. Their textures are much darker than the kit's flat colours, so each slot's
+## texture is lifted by its gain (dark iron most); the rim is the pines' faint cold edge. 1.0 / 0 = the texture as made.
+var ai_prop_gain := {"kit_iron": 4.0, "kit_wood": 2.8, "kit_wood_dark": 3.0, "kit_stone": 1.8, "kit_bone": 1.15,
+	"kit_snow": 1.0}
+var ai_prop_rim := 0.3
 
 ## M4a, the owner's AI images (assets/art/ai/, logged in assets/AI_ASSETS.md): each use has its own switch.
 var text_size := 1.0                  ## UI overhaul S10: menu text at 1.0 / 1.25 / 1.5 of the 1080p sizes (Options; session only for now)
