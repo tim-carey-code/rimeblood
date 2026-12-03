@@ -190,6 +190,8 @@ func _ready() -> void:
 	rig.snap()
 	_open_neighbours_now()
 	await navigation_ready()
+	if auto_equip_check:
+		_place_auto_equip_drops()
 	_light_waypoints()
 	_sync_whiteout_look()
 	_note_town(current)
@@ -1669,10 +1671,23 @@ func setup_auto_equip_check() -> void:
 			["clay_vessel", "plain"], ["amulet", "magic"], ["ring", "magic"], ["ring", "plain"], ["rope_belt", "plain"],
 			["driftwood_staff", "plain"], ["gutting_lancet", "magic"]]:
 		var it: Item = Loot.make_item(str(row[0]), str(row[1]), 2, rng) if row[1] == "magic" else Item.make_equip(str(row[0]), "plain", 2)
-		drops.append({"kind": "item", "item": it})
-	scatter(drops, ui_check_point() + Vector3(0, 0, 2.5))
+		drops.append(it)
+	_auto_equip_drops = drops
 	st.gear_changed()
 	player.refill()
+
+var _auto_equip_drops: Array = []
+
+## The autoequip start's gear, once the navmesh is in: a fixed ring round the hero, each piece snapped onto the navmesh.
+func _place_auto_equip_drops() -> void:
+	ground.hero_level = player.state.level
+	var map := get_world_3d().navigation_map
+	var centre := player.global_position
+	for i in _auto_equip_drops.size():
+		var a := TAU * i / _auto_equip_drops.size()
+		var p := NavigationServer3D.map_get_closest_point(map, centre + Vector3(cos(a), 0.0, sin(a)) * 2.2)
+		ground.drop(_auto_equip_drops[i], 0, crowd.ground(p))
+	_auto_equip_drops.clear()
 
 func whiteout_status() -> String:
 	var wc := player.state.whiteout
