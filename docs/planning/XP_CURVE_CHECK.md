@@ -1,6 +1,6 @@
 # Rimeblood: the XP curve check
 
-**PROPOSED, for the owner (2026-12-02).** Systems & Balance Designer. The roadmap's D2 bench check on the XP curve
+**DECIDED (owner, 2026-12-03): X1 yes, X2 9%, X3 yes, X4 no; the curve is in `Rules.xp_to_next`.** Written 2026-12-02. Systems & Balance Designer. The roadmap's D2 bench check on the XP curve
 (`GAME_PLAN.md` §4.1 "Open"; `CONTENT_ROADMAP.md` §2). The owner's goal: **levelling must not feel like a slog.** Planning
 only for the curve: no XP formula or data changes come with this doc (the play clock in §9 is the only code). The XP formula is the owner's call (X1 to X4, §7).
 
@@ -173,6 +173,12 @@ is the endgame design's, `docs/planning/ENDGAME_DESIGN.md` (its own PR), which q
 | **X2** | The endgame to 99: each level about 8%, 8.5% or 9% longer than the last, with monsters topping out at 92 (62 → 99 in about 141, 159 or 180 h of plain killing at your pace; about two thirds of that with the endgame design's varied play)? | **9%**: about 115–120 h at your pace for varied play; the last level alone is about 19 h of plain killing |
 | **X3** | The story's target length: about 20–30 h, set by the acts' content, not by slower levels? | **Yes.** A longer story comes from bigger acts; the World & Level Designer sizes each act against §5's target |
 | **X4** | Cap the death XP loss at about 5 minutes of play at your level? | **Yes.** Late levels take hours; a death should cost minutes |
+
+**The owner's answers (2026-12-03):** X1 **yes**; X2 **9%**, monsters top out at 92 (PR #50); X3 **yes**; X4 **no**:
+"Keep that cap for late game deaths like that especially at higher levels it shouldnt be super easy to get that xp
+back". A death keeps today's loss, 4% of the next level in Chapter II and 8% in Chapter III with no time cap (none in
+Chapter I), so on the new curve a late death costs about 4–8% of a level's play: a few minutes in the story, up to
+about 1.5 h on the last levels before 99.
 
 ## 8. If X1 is yes (the work, one small PR)
 

@@ -140,7 +140,7 @@ Quickest first. Each has a recommendation; one word is enough.
 | T3 | Rig: all-Mixamo, or keep Meshy's rig and add Mixamo clips? | Here | **Keep Meshy's rig.** It is already Mixamo-named, so Mixamo clips fit without a retarget, and no model is re-rigged | The Technical Artist's rig work |
 | T4 | Playtest #22 (Act 1 quests) and #34 (the shamble) | `tools/play.sh road -- fresh` | — | C1's quest 8, Act 2's grey box |
 | T5 | #22's five small calls (event XP carve, Q4 opens with Brannoc, any wreck counts for Q2, pin any quest, one marker) | #22 | As recommended | #22's merge |
-| T6 | X1-X4, the XP curve | #23 | All as recommended (story about 18-27 h; 62 → 99 at 6.5% a level; death loss capped near 5 min) | The curve PR; band checks per act |
+| T6 | X1-X4, the XP curve | #23 | **Decided 2026-12-03:** X1 yes, X2 9% a level (monsters top out at 92), X3 yes, X4 no (death loss stays 4% / 8%, uncapped) | The curve PR; band checks per act |
 | T7 | E1-E8, the endgame to 99 | #25 | All as recommended | E1's brief; the cap-99 data work |
 | T8 | Look at your Meshy hero in game | #32 | — | #32's merge |
 | T9 | The K1 art kit review | branch `m4e/k1-kit` | — | S3/S5 dressing, A1 |

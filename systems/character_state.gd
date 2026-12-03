@@ -632,6 +632,10 @@ func from_dict(d: Dictionary) -> String:
 	ui_folds = _strings(data.get("ui_folds", []))
 	whiteout = WhiteoutClock.from_dict(data.get("whiteout", {}))
 	play = PlayLog.from_dict(data.get("play", null), level)
+	# The XP curve got cheaper from level 12 (owner, 2026-12-03): a hero saved under the old curve may already hold the
+	# XP for later levels, so take them now (with their points) rather than at the next kill.
+	if xp >= Rules.xp_for_level(level + 1):
+		add_xp(0)
 	explored = {}
 	var ex: Variant = data.get("explored", {})
 	if ex is Dictionary:
