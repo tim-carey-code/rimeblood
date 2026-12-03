@@ -103,14 +103,15 @@ Sources: https://raw.githubusercontent.com/flareteam/flare-engine/master/src/Eng
 3. **Lookahead.** A held cursor nearer than `hold_lookahead` (3 m) walks the hero 3 m its way, so a held walk never
    arrives. A farther cursor walks to the ground under it, round walls on the navmesh. A cursor on an obstacle walks to
    its near side (`walkable_point_toward_player`, as before). A cursor off the ground keeps the last walk.
-4. **Path asks.** While held, a path is asked for every tick (`hold_repath` 0: a query is about 16 µs on these meshes),
-   so the direction follows the cursor smoothly.
+4. **Path asks.** While held, a path is asked for every `hold_repath` (0.05 s; a query is about 16 µs on these meshes),
+   so the direction follows the cursor smoothly. The 3 m lookahead point stops on the near side of a solid between it
+   and the hero (a ray cast), so a near cursor never sends him round a fence or a cart.
 5. **Links.** `move_to` asks with path metadata. If the first link on the path is one the hero is already alongside,
    between its ends, the path starts at the link's end instead of sending him back to its start.
-6. **Click or hold.** A press released within `click_tap_time` (0.2 s) is a click and walks on to the clicked point,
+6. **Click or hold.** A press released within `click_tap_time` (0.35 s) is a click and walks on to the clicked point,
    unless he is already past it. Letting go of a hold stops him.
-7. **Presses on things.** A press on something to use (an item, a person) walks there first. It only steers once held
-   past a click.
+7. **Presses on things.** A press on something to use (an item, a person, a door) walks there and uses it however long
+   the button is held; it never steers. A screen that opens mid-hold (the talk panel on arrival) ends the hold.
 8. **Facing.** On a clicked or held route, the hero faces the way he walks, round walls too. Standing, or casting, he
    faces the cursor as before.
 

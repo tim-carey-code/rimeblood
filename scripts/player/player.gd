@@ -573,14 +573,17 @@ func move_to(world_point: Vector3) -> bool:
 	for i in range(path_index, mini(path.size() - 1, types.size())):
 		if types[i] != NavigationPathQueryResult3D.PATH_SEGMENT_TYPE_LINK:
 			continue
-		# The first link on the path: is the hero already alongside it, past its start?
+		# The first link on the path: is the hero already alongside it, past its start? Links are only the flat zone-edge
+		# links (tools/build_zones.gd; cellars and stairs are not links), so "alongside" is flat, with a height check
+		# in case a stair or jump link is ever added.
 		var a := Vector2(path[i].x, path[i].z)
 		var leg := Vector2(path[i + 1].x, path[i + 1].z) - a
 		var len2 := leg.length_squared()
 		if len2 > 0.0001:
 			var t := (hero - a).dot(leg) / len2
 			var side := absf((hero - a).cross(leg)) / sqrt(len2)
-			if t > 0.0 and t < 1.0 and side < LINK_ALONGSIDE:
+			var y := lerpf(path[i].y, path[i + 1].y, clampf(t, 0.0, 1.0))
+			if t > 0.0 and t < 1.0 and side < LINK_ALONGSIDE and absf(global_position.y - y) < 1.5:
 				path_index = i + 1             # walk on to the link's end, not back to its start
 		break
 	return path.size() > 0
@@ -682,6 +685,8 @@ func _physics_process(delta: float) -> void:
 					skills.request(state.slot_skill("basic_attack"), _click_target)   # holding the button keeps attacking
 				else:
 					_click_target = null
+			elif _click_held and input_locked:
+				_end_hold(false)                 # a screen opened mid-hold (the talk panel on arrival): it owns the button
 			elif _click_held:
 				_tick_hold(delta)
 			move = _follow_path()
@@ -722,11 +727,12 @@ func _after_move(move: Vector3, delta: float) -> void:
 ## started him again many times a second (the owner's stutter, 2026-12-03). Inside a dead zone round the hero he stops
 ## and only turns (wider to start than to keep going, as Flare does); a cursor nearer than the lookahead still walks him
 ## that far its way, so a held walk never "arrives". Walls are walked round on the navmesh; the path is asked for again
-## every `Tuning.hold_repath` seconds (0: every tick; a query costs about 16 us). A press on a thing to use (an item, a
-## person) walks there first and only steers once held past a click.
+## every `Tuning.hold_repath` seconds (a path query is about 16 us; the goal's walkable-point search costs more over an
+## obstacle). A press on a thing to use (an item, a person, a door) walks there and uses it however long the button is
+## held (review 2026-12-03: steering it lost the use).
 func _tick_hold(delta: float) -> void:
 	_hold_t += delta
-	if not _click_walk and _hold_t < Tuning.click_tap_time:
+	if not _click_walk:
 		return
 	if not rig or not _mouse_seen:
 		return
@@ -750,7 +756,15 @@ func _tick_hold(delta: float) -> void:
 	if d >= Tuning.hold_lookahead:
 		goal = screen_to_nav_point(_mouse_pos)
 	if goal == Vector3.INF:
-		goal = walkable_point_toward_player(global_position + off / d * maxf(d, Tuning.hold_lookahead))
+		var ahead := global_position + off / d * maxf(d, Tuning.hold_lookahead)
+		# The lookahead point is on the ground plane, not under the cursor: if a solid (a fence, a cart, a wall's end)
+		# stands between, stop on its near side rather than path round to the far side of it.
+		var lift := Vector3.UP * 0.5
+		var q := PhysicsRayQueryParameters3D.create(global_position + lift, ahead + lift, WORLD_MASK)
+		var hit := get_world_3d().direct_space_state.intersect_ray(q)
+		if not hit.is_empty():
+			ahead = hit.position - off / d * 0.3
+		goal = walkable_point_toward_player(ahead)
 	move_to(goal)
 
 func _follow_path() -> Vector3:

@@ -111,6 +111,47 @@ func run() -> void:
 	var miss := _flat(p.global_position - goal).length()
 	check(miss < 0.6 and p.path.is_empty(), "a quick click walks to the clicked point and stops (%.2f m off)" % miss)
 
+	# A deliberate click (held 0.25 s, under Tuning.click_tap_time) still walks all the way to the point.
+	await _place(w, lane)
+	goal = p.global_position + ahead * 7.0
+	tap = rig.camera.unproject_position(goal)
+	_mouse(tap, true)
+	await frames(15)
+	_mouse(tap, false)
+	await frames(90)
+	miss = _flat(p.global_position - goal).length()
+	check(miss < 0.6, "a 0.25 s click still walks to the clicked point (%.2f m off)" % miss)
+
+	# A slow press on a townsperson (held past a click) still walks there and talks (review: it once stopped short).
+	var who: Node3D = w.npcs.get("brannoc")
+	if who:
+		var spot := who.global_position + (lane - who.global_position).normalized() * 9.0
+		await _place(w, spot)
+		var far := _flat(p.global_position - who.global_position).length()
+		var press := rig.camera.unproject_position(who.global_position + Vector3.UP * 1.0)
+		_mouse(press, true)                    # held down the whole way, past a click
+		var talked := false
+		for i in 240:
+			await frames(1)
+			if w.talk.is_open:
+				talked = true
+				break
+		var dist := _flat(p.global_position - who.global_position).length()
+		check(far > 5.0 and talked, "a press held on Brannoc from %.1f m walks to him and opens the talk (%.1f m from him, talk open: %s)" % [far, dist, talked])
+		var at_open := p.global_position
+		await frames(20)
+		check(p.path.is_empty() and _flat(p.global_position - at_open).length() < 0.1, "the button still held under the open talk panel walks nowhere (%.2f m)" % _flat(p.global_position - at_open).length())
+		_mouse(press, false)
+		await frames(2)
+		w.talk.close()
+		for i in 60:
+			if not p.input_locked:
+				break
+			await frames(1)
+		check(not w.talk.is_open and not p.input_locked, "the talk panel closes")
+	else:
+		check(false, "Brannoc stands in Saltwick")
+
 	# 4. A held walk crosses every open edge both ways and never steps back.
 	for pair: Array in EDGES:
 		var zid: String = pair[0]
