@@ -8,7 +8,7 @@ extends "res://tools/tests/test_base.gd"
 
 const LOCKED := {"the_quay_pot": "The Quay Pot", "the_relief_sledge": "The Relief Sledge", "what_the_ice_keeps": "What the Ice Keeps",
 	"tallow_then_soot": "Tallow, Then Soot", "the_sledge_going_north": "The Sledge Going North", "the_kept_dead": "The Kept Dead",
-	"skarrows_table": "Skarrow's Table"}
+	"skarrows_table": "Skarrow's Table", "the_drag_marks": "The Drag Marks"}
 const KINDS := ["talk", "reach", "near", "waypoint", "portal", "home", "kill", "pickup", "buy", "stoke", "forge", "open_panel", "event_done", "flag"]
 
 func run() -> void:
@@ -26,8 +26,8 @@ func fresh() -> CharacterState:
 
 func _data() -> void:
 	var ids := QuestBook.ids()
-	check(ids == ["the_relief_sledge", "the_quay_pot", "tallow_then_soot", "what_the_ice_keeps", "the_sledge_going_north", "the_kept_dead", "skarrows_table"],
-		"Act 1's seven quests, in order (The Drag Marks waits for C1): %s" % ", ".join(ids))
+	check(ids == ["the_relief_sledge", "the_quay_pot", "tallow_then_soot", "what_the_ice_keeps", "the_sledge_going_north", "the_kept_dead", "skarrows_table", "the_drag_marks"],
+		"Act 1's eight quests, in order (C1 adds The Drag Marks): %s" % ", ".join(ids))
 	var titles_ok := true
 	for qid: String in LOCKED:
 		titles_ok = titles_ok and GameData.text("quest_" + qid) == LOCKED[qid]
@@ -42,6 +42,8 @@ func _data() -> void:
 					missing.append("%s: kind %s" % [qid, k])
 			if not GameData.has_text("quest_%s_%s" % [qid, s.id]):
 				missing.append("quest_%s_%s" % [qid, s.id])
+			if str(s.get("line", "")) != "" and not GameData.has_text(str(s.line)):
+				missing.append(str(s.line))
 			if str(s.on) == "talk":
 				var conv := QuestBook.conversation(str(s.get("talk", "")))
 				if conv.is_empty():
@@ -77,16 +79,19 @@ func _data() -> void:
 	var skill := 0
 	var stat := 0
 	var xp := 0
+	var xp_all := 0
 	for qid in ids:
 		var r: Dictionary = QuestBook.quest(qid).get("reward", {})
 		skill += int(r.get("skill_points", 0))
 		stat += int(r.get("stat_points", 0))
-		xp += int(r.get("xp", 0))
+		xp_all += int(r.get("xp", 0))
+		if qid != "the_drag_marks":
+			xp += int(r.get("xp", 0))     # The Drag Marks' 150 is carved from the Falls Road's event (the Lowering), not these two
 	check(skill == 1 and stat == 2 and int(GameData.zone("frostgate_mill").relight.get("skill_points", 1)) == 1,
 		"Act 1's main quests give 1 skill and 2 stat points; the relight's point stays in zones.json (2 skill in all)")
 	var events: Dictionary = GameData.world().events
-	check(xp <= int(0.03 * Rules.xp_for_level(11)) and int(events.keep_the_cairn_lit.xp) + int(events.free_the_frozen.xp) + xp == 780,
-		"quest XP (%d) is at most 3%% of Act 1's (%d) and carved out of the events line (still 780 with it)" % [xp, Rules.xp_for_level(11)])
+	check(xp_all <= int(0.03 * Rules.xp_for_level(11)) and int(events.keep_the_cairn_lit.xp) + int(events.free_the_frozen.xp) + xp == 780,
+		"quest XP (%d) is at most 3%% of Act 1's (%d) and carved out of the events line (Q1-Q7's from the two events: still 780 with it)" % [xp_all, Rules.xp_for_level(11)])
 	var ts := QuestBook.steps("tallow_then_soot")
 	check(str(ts[0].get("gives", [])).replace(".0", "") == str([["equip", "gutting_lancet", "plain", 1, 2]]) and not ts.any(func(x: Dictionary) -> bool: return x.on == "buy")
 		and int(QuestBook.quest("tallow_then_soot").reward.get("gold", 0)) == 0,
@@ -192,7 +197,7 @@ func _events() -> void:
 	check(QuestBook.step_index(st, "skarrows_table") == 2, "flag: Skarrow slain without stepping into the hall first still counts (the hall step is behind it)")
 	var sk0 := st.skill_points
 	QuestBook.handle(st, "talk", ["tova"])
-	check(QuestBook.is_done(st, "skarrows_table") and st.skill_points == sk0 + 1 and QuestBook.active(st).is_empty(), "Tova: Skarrow's Table done, 1 skill point; Act 1's quests all done")
+	check(QuestBook.is_done(st, "skarrows_table") and st.skill_points == sk0 + 1 and QuestBook.active(st) == ["the_drag_marks"], "Tova: Skarrow's Table done, 1 skill point; The Drag Marks starts")
 
 func _rules() -> void:
 	# Flags set before a quest begins are caught up when it does.

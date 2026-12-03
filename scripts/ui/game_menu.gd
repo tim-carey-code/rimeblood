@@ -489,4 +489,4 @@ func _refresh() -> void:
 ## True while a town person's talk panel is open (M4f): the menu neither opens over it nor takes its Escape.
 func _talking() -> bool:
 	var ow := world as Overworld
-	return ow != null and ow.talk != null and ow.talk.is_open
+	return ow != null and ((ow.talk != null and ow.talk.is_open) or (ow.card != null and ow.card.is_open))

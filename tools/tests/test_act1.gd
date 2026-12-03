@@ -30,7 +30,7 @@ func run() -> void:
 	await _kept_dead()
 	await _skarrows_table()
 	var done := QuestBook.ids().filter(func(q: String) -> bool: return w.quest_log.has("done:" + q))
-	check(done.size() == 7 and QuestBook.active(st).is_empty(), "all seven of Act 1's quests done, once each (%d)" % done.size())
+	check(done.size() == 7 and QuestBook.active(st) == ["the_drag_marks"], "Q1-Q7 done, once each (%d); The Drag Marks (C1) running" % done.size())
 	var doubles := false
 	for q in QuestBook.ids():
 		doubles = doubles or w.quest_log.count("done:" + q) > 1 or w.quest_log.count("start:" + q) > 1
