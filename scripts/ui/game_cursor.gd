@@ -1,14 +1,16 @@
 class_name GameCursor
 extends RefCounted
-## The game's own mouse cursor (owner 2026-12-03: "it uses the computer's mouse cursor, that's gotta go"), drawn in
-## code like the other UI placeholders until the Art Director's PNGs: a slim ice-shard pointer with a dark iron rim and
-## a coal at its tip, in four states (art slots in assets/ui/ replace each look when present: ART below), each one of Godot's cursor shapes so Controls and the world pick them the normal way:
+## The game's own mouse cursor (owner 2026-12-03: "it uses the computer's mouse cursor, that's gotta go"). The art is
+## the owner's ChatGPT "Lancet and coal" set (assets/ui/cursor_*.png, cut by tools/art/cut_cursors.py: a grey lancet
+## with an ember coal in its socket); the shapes drawn below are the fallback when a slot is missing. Four looks, each one
+## of Godot's cursor shapes so Controls and the world pick them the normal way:
 ##   ARROW          the pointer (menus, open ground: a click walks)
 ##   POINTING_HAND  something to use under it: an item, a person, a chest, a door, the fire (the pointer and a rune spark)
 ##   CROSS          an enemy under it: a click attacks (four shards closing on a coal; hotspot in the middle)
 ##   DRAG           an item in hand in the inventory (the pointer with a slot diamond on its tail)
 ## Its colour is an option, `Tuning.cursor_color` ("ember", "frost", "bone", "white"; Options). The size follows the
-## window (32 px at 1080p, up to 64), so it reads the same on a 1440p or 4K screen. Call apply() after changing either.
+## window (32 px at 1080p, up to 64 at 4K) times the size option (`Tuning.cursor_size`, 100-200%; Options), so it reads
+## the same on a 1440p or 4K screen. Call apply() after changing any of them.
 
 const COLORS := {
 	"ember": Color("#e8913f"),
@@ -19,6 +21,7 @@ const COLORS := {
 const ORDER: Array[String] = ["ember", "frost", "bone", "white"]
 const RIM := Color("#0b1116")
 const BASE := 32.0                       ## px at 1080p
+const MAX_PX := 128                      ## the largest: 4K at the 200% size option
 
 static var size_applied := 0             ## the size last applied (0: never; tests)
 static var color_applied := ""
@@ -46,7 +49,8 @@ static func apply(window_height := 0) -> void:
 
 ## The cursor's size in px for a window `h` pixels tall.
 static func size_for(h: int) -> int:
-	return clampi(int(round(BASE * clampf(h / 1080.0, 1.0, 2.0))), 32, 64)
+	var k := float(Tuning.cursor_size)
+	return clampi(int(round(BASE * clampf(h / 1080.0, 1.0, 2.0) * k)), 32, MAX_PX)
 
 ## The next colour in the Options button's cycle.
 static func next_color(current: String) -> String:
@@ -61,7 +65,8 @@ const ART := {
 	Input.CURSOR_CROSS: "res://assets/ui/cursor_attack.png", Input.CURSOR_DRAG: "res://assets/ui/cursor_hold.png",
 }
 
-## The look from its art slot at `px`, tinted by `c` (greys multiply the colour; the dark outline stays dark), or null.
+## The look from its art slot at `px`, tinted by `c` (greys multiply the colour; the dark outline and the ember coal
+## stay as they are), or null.
 static func from_art(shape: int, px: int, c: Color) -> Image:
 	var path: String = ART.get(shape, "")
 	if path == "" or not ResourceLoader.exists(path):
@@ -78,6 +83,8 @@ static func from_art(shape: int, px: int, c: Color) -> Image:
 	for y in px:
 		for x in px:
 			var p := img.get_pixel(x, y)
+			if p.s > 0.35:
+				continue                  # the coal keeps its own ember colour in every colour option
 			var v := p.get_luminance()
 			img.set_pixel(x, y, Color(tint.r * v, tint.g * v, tint.b * v, p.a))
 	return img

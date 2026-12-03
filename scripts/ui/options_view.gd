@@ -101,6 +101,7 @@ func rows_for(p: String) -> Array:
 			out.append(_choice("interface/text_size", Array(Settings.TEXT_SIZES)))
 			out.append(_choice("interface/glyph_set", Array(Settings.GLYPHS)))
 			out.append(_choice("interface/cursor_color", Array(GameCursor.ORDER)))
+			out.append(_choice("interface/cursor_size", Array(Settings.CURSOR_SIZES)))
 			out.append(_toggle("interface/rarity_letters"))
 			out.append(_head("set_h_hud"))
 			out.append(_choice("interface/hud_scale", Array(Settings.HUD_SCALES)))
@@ -334,7 +335,7 @@ func value_text(r: Dictionary, v: Variant) -> String:
 			return GameData.text("setv_no_cap") if int(v) == 0 else GameData.text("setv_fps") % int(v)
 		"video/background_fps":
 			return GameData.text("setv_same") if int(v) == 0 else GameData.text("setv_fps") % int(v)
-		"video/render_scale", "video/brightness", "interface/text_size", "interface/hud_scale":
+		"video/render_scale", "video/brightness", "interface/text_size", "interface/hud_scale", "interface/cursor_size":
 			return "%d%%" % int(round(float(v) * 100.0))
 		"controls/stick_deadzone":
 			return "%d%%" % int(round(float(v) * 100.0))
