@@ -65,6 +65,10 @@ Each runs headless (`godot --headless --audio-driver Dummy --fixed-fps 60 --path
 - `tools/tests/test_slush_gorge.tscn`: Red Slush and Gorge (§5, gate 6): data, tree, the pool's slow, burn, stacking and
   end, the feast (claims, the eating clip, heal, +damage, called off when the corpse or Thrall goes), both from a button
 - `tools/tests/test_paths.tscn` (M4b): the Drain, Wall and Choir paths at level 10 against §5's table and the bench rule
+- `tools/tests/test_falls_road.tscn` (C1 S1): the Falls Road: levels 11-12, 200 trash, 4 champion packs and Old Windlass
+  at the Haul Camp, the gorge drop, every door, place and cache on the ground, the Mill Head gate one line in both zones,
+  shut (its bar holds the hero, the zone never loads, no fade) until quest 8 is active, then open and walked through;
+  everything reachable from the gate; packs at 11-12; the Cutters' Yard waypoint found
 - `tools/tests/test_mill.tscn` (M4b): Frostgate Mill: the pass, reachability, 60 trash, the relight, the quest point, Edda
 - `tools/tests/test_hound_fight.tscn` (M4b): the level 8 reference bot beats the Sledge-Hound, every move, bands, tells
 - `tools/tests/test_hound_faint.tscn` (M4b): the hero dies in each of the hound's moves; it resets, the save is valid
@@ -235,7 +239,8 @@ arguments; `tools/capture/capture_m2.tscn` takes the M2 owner's five screenshots
 the notice dot (the pulsing ember on tabs with unspent points: stills, look variants, one pulse's frames; 1920x1080), `tools/capture/capture_m3.tscn` M3's
 (the hero at night bare and in gear, the inventory's icons, a frame per hound clip; `shots=face` the mask up close,
 two frames half a breath apart), `tools/capture/capture_m4f.tscn` M4f's (the ember rune over Brannoc, both maps' quest
-marker, the Journal's pages and 150% text), `tools/capture/capture_town.tscn` M4e's
+marker, the Journal's pages and 150% text), `tools/capture/capture_falls_road.tscn` C1's Falls Road (the Mill Head gate
+shut and open, each part of the road, the full map; 1920x1080, `--fixed-fps 60`), `tools/capture/capture_town.tscn` M4e's
 town dressing (the Meshy props in Saltwick, on Drift Road and in the mill, cold and relit; `shots=` to pick, `probe` lists
 what stands between the camera and the hero), `tools/capture/capture_scale.tscn` the scale pass (the hero beside the
 townsfolk and among the common monsters; ART_DIRECTION "Scale"). Software rendering is fine for
@@ -245,4 +250,4 @@ templates (`capture_ui.gd`, `tools/export_ui_slots.gd`) go under `~/.local/share
 ## Practice starts (`tools/play.sh`)
 `tools/play.sh` is the owner's launcher: it opens a window, so agents never run it. Its header lists each start (the
 strip, `square`, `gear`, `hound`, `road`, `quests` (M4f, its own slot), `world`, `mill`, `hound_fight`, `barrows`, `skarrow_fight`, `slush_gorge`, `whiteout`,
-`ui`, `autoequip`, `creature`, `ice_mine`); `test_ice_mine`, `test_barrows`, `test_whiteout`, `test_ui_check`, `test_auto_equip` and `test_creature` (its swap) cover the starts headless.
+`ui`, `autoequip`, `creature`, `ice_mine`, `falls_road` (C1: a level 11 hero after Skarrow by the mill's fire, the Mill Head gate open)); `test_ice_mine`, `test_barrows`, `test_whiteout`, `test_ui_check`, `test_auto_equip`, `test_falls_road` (the falls_road start) and `test_creature` (its swap) cover the starts headless.

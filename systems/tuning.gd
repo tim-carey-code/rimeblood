@@ -116,6 +116,26 @@ var look_moon_color := Color(0.70, 0.79, 1.0)
 var look_moon_fog := 0.35          ## how much the moon lights the fog
 var look_ambient := Color(0.22, 0.31, 0.50)
 var look_ambient_energy := 0.22
+## Thread "Match night lighting to snowfall" (owner 2026-12-03: "it cant be a bright moonlight sky when its snowing").
+## "overcast": it is snowing, so there is no moon. A low cloud deck lights everything softly from overhead (a dim top
+## light with soft shadows that fall under things), the snow is the brightest surface and props read as darker shapes on
+## it; a faint cold light radius round the hero. "clear": PR 41's moonlit night (look_moon_*), kept for a clear night
+## with no snow falling (look_snow_ratio is 0 then). Visual only.
+var look_sky := "overcast"
+var overcast_light_energy := 0.3    ## the cloud deck's top light (straight down, so upward faces and the snow take most)
+var overcast_light_color := Color(0.80, 0.85, 0.95)
+var overcast_light_pitch := -84.0   ## degrees: nearly overhead, so shadows sit under things
+var overcast_shadow_opacity := 0.55 ## soft contact shadows, never black
+var overcast_shadow_blur := 4.0
+var overcast_ambient := Color(0.34, 0.40, 0.54)  ## the light scattered between the snow and the cloud: less blue than the moon's sky
+var overcast_ambient_energy := 0.36
+var overcast_fog_albedo := Color(0.66, 0.70, 0.80)
+var overcast_fog_inject := 0.45     ## how much the ambient lights the fog (the clear night: 0.25)
+var overcast_backdrop := 0.7        ## the glacier and the wound, dimmed by the falling snow
+var overcast_whiteout_light := 0.2  ## the top light in the Whiteout (the storm thickens the cloud)
+var hero_radius_energy := 0.45      ## a faint cold light round the hero that lights the world (D2's light radius); 0 = off
+var hero_radius_range := 9.0
+var hero_radius_color := Color(0.78, 0.86, 1.0)
 var look_fire_energy := 3.0        ## the fire: the only warm light (§9); it flickers round this
 var look_fire_range := 14.0
 var look_fire_fog := 0.8           ## the fire's glow in the fog

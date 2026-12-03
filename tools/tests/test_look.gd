@@ -178,6 +178,18 @@ func run() -> void:
 	var far_e := dummy(hero.global_position + Vector3(-2, 0, 15))       # 15.1 m
 	await frames(15)
 	check(not NightLook.has_outline(near_e) and not NightLook.has_outline(far_e), "no outlines without the Whiteout")
+	# Match night lighting to snowfall (owner 2026-12-03): while it snows there is no moon, only a soft top light.
+	var moon := look.moon
+	check(look.overcast() and moon.rotation_degrees.x < -80.0 and moon.shadow_opacity < 1.0 and moon.light_volumetric_fog_energy == 0.0,
+		"snowing: no moon, a soft light from nearly overhead (pitch %.0f, shadow opacity %.2f)" % [moon.rotation_degrees.x, moon.shadow_opacity])
+	check(look.hero_radius.visible and look.hero_radius.light_cull_mask != NightLook.HERO_LAYER, "a faint light radius round the hero lights the world")
+	Tuning.look_sky = "clear"
+	look.apply()
+	check(moon.rotation_degrees.x > -70.0 and moon.shadow_opacity == 1.0 and look.snow_fine.amount_ratio == 0.0,
+		"a clear night: the moon is back at its angle and no snow falls")
+	Tuning.look_sky = "overcast"
+	look.apply()
+	check(look.snow_fine.amount_ratio == night.snow, "overcast again: the snow falls")
 	await press("debug_whiteout")
 	await frames(10)
 	var wo := whiteout_state()

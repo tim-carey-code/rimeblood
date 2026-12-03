@@ -37,6 +37,10 @@ the navmesh) are one line each in `AGENTS.md`; this is the detail and the code m
   chimney smoke. No zone's trees or rocks stand past the town gate (`ZoneLayout._own_side`): the town dresses its own
   ground.
   Shots: `tools/capture/capture_town.tscn`.
+- C1's Falls Road (`falls_road_layout.gd`, levels 11-12): the Mill Head gate in the mill's yard is an edge with
+  `opens: <quest id>` (quest 8, `the_drag_marks`): `Overworld.edge_passable()` keeps it shut (no load, no links, a `Bar_`
+  collider across the line that `Zone.set_edge_open` lifts with the cap) until that quest is active or done. Its
+  places: `windlass` (Windlass Head, quest 8's step) and `mine_door` (the Ice Mine's adit). The Mirewold edge is closed (C2).
 - Towns and NPCs: A on a town person opens the talk panel (`scripts/ui/talk_panel.gd`), whose service option calls
   `Overworld.open_keeper` (tests that want the shop at once call that); `systems/items/shared_stash.gd`, `systems/items/healer.gd` (Tova), `systems/items/gambler.gd`
   (Old Hessa); Brannoc is the smith (`systems/items/vendor.gd`).
