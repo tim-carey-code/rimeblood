@@ -122,6 +122,9 @@ Each runs headless (`godot --headless --audio-driver Dummy --fixed-fps 60 --path
   in a test), Video values on the renderer (frame caps, FSR and render scale, AA, shadows, brightness), the audio buses,
   mute in the background, text and HUD size, the page on a pad and with the mouse, the keep-or-go-back box, key and pad
   rebinding (swap, cancel, reset), and the menu at 3440 x 1440.
+- `tools/tests/test_auto_equip.tscn` (auto-equip on pickup, owner 2026-12-03): `CharacterState.auto_equip_slot` (empty
+  slots only, first empty ring slot, level, no two-hander clash, never a swap), the pickup in the world and its "Equipped:"
+  message, the Gameplay option (on by default; off sends gear to the backpack), and `tools/play.sh autoequip`'s start.
 - `tools/tests/test_ui_check.tscn` (UI overhaul): `tools/play.sh ui`'s start: a new, never-saved level 11 hero between
   the stash and Brannoc with points unspent and the kit for every menu pad check; S6 the stash in the frame on the pad (the six
   tabs' order and fit, X to the open tab, material counts and the stored line); S7 the Hearth-Pot panel (the five
@@ -228,4 +231,4 @@ templates (`capture_ui.gd`, `tools/export_ui_slots.gd`) go under `~/.local/share
 ## Practice starts (`tools/play.sh`)
 `tools/play.sh` is the owner's launcher: it opens a window, so agents never run it. Its header lists each start (the
 strip, `square`, `gear`, `hound`, `road`, `quests` (M4f, its own slot), `world`, `mill`, `hound_fight`, `barrows`, `skarrow_fight`, `slush_gorge`, `whiteout`,
-`ui`, `creature`); `test_barrows`, `test_whiteout`, `test_ui_check` and `test_creature` (its swap) cover the starts headless.
+`ui`, `autoequip`, `creature`); `test_barrows`, `test_whiteout`, `test_ui_check`, `test_auto_equip` and `test_creature` (its swap) cover the starts headless.
