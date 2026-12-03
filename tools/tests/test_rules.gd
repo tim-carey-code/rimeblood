@@ -71,6 +71,9 @@ func run() -> void:
 	var champ := ceili(Rules.max_life(1, 18) / Rules.damage_taken(0.05 * 1.7 * Rules.ref_life(1), true, 30.0, 1))
 	var uniq := ceili(Rules.max_life(1, 18) / Rules.damage_taken(0.05 * 2.0 * Rules.ref_life(1), true, 30.0, 1))
 	check(champ >= 9 and champ <= 17 and uniq >= 8 and uniq <= 15, "level 1 champion and unique blows to die sit in their ladder rows (%d in 9-17, %d in 8-15)" % [champ, uniq])
+	check(near(Rules.resistance(100.0, 1), 0.75), "resistance caps at 75%")
+	check(near(Rules.resistance(100.0, 2), 0.70), "the Chapter II penalty applies before the cap")
+	check(near(Rules.resistance(0.0, 3), -0.60), "the Chapter III penalty can make resistance negative")
 	check(near(Rules.damage_taken(10.0, true, 0.0, 1, 0.0, 0.99), 1.5), "total reduction caps at 85%")
 	# --- Skills (§5) ---
 	var rt := GameData.skill("raise_thrall")

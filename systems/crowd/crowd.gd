@@ -567,7 +567,7 @@ func _on_killed(e: Enemy, killer: Node) -> void:
 ## After the death clip: a hostile becomes a static corpse (or, in the bench, comes back at the ring).
 func _finish_death(e: Enemy) -> void:
 	dying.erase(e)
-	if e.team == Enemy.Team.HOSTILE and corpses and not e.def.inert:
+	if e.team == Enemy.Team.HOSTILE and corpses and not e.def.inert and not e.has_meta("no_corpse"):
 		# Physics can reach the deadline before the render tick advances the clip.
 		if e.def.full_death_anim and e.anim_player.has_animation(e.def.death_anim):
 			e.anim_player.play(e.def.death_anim)

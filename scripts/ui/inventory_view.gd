@@ -1588,7 +1588,7 @@ func _draw_status(st: CharacterState) -> void:
 		[GameData.text("stat_defence"), GameData.text("inv_defence_stops") % [int(st.defence()), int(round(100.0 * Rules.defence_reduction(st.defence(), st.level)))]],
 	]
 	for r: String in ["fire", "cold", "blood", "rot"]:
-		cells.append([GameData.text("res_" + r), "%d%%" % int(st.mod(r + "_resist") + st.mod("all_resist"))])
+		cells.append([GameData.text("res_" + r), "%d%%" % roundi(st.resistance(r) * 100.0)])
 	cells.append([GameData.text("opt_filter"), GameData.text("filter_" + st.filter)])
 	# Each cell as wide as its text; at a bigger text size the strip shrinks its type until the cells fit (S10: no overlap).
 	var room := STATUS_RECT.size.x - 56.0

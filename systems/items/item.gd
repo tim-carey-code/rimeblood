@@ -27,6 +27,7 @@ var socketed: Array[Item] = []   ## in the order they went in
 var forging := ""            ## Forging id once formed
 var forging_roll := {}       ## stat -> value rolled when the Forging formed
 var unique_id := ""
+var set_id := ""             ## C1: a set piece's id (items.json "set_items"), quality "set"
 var rare_name: Array = []    ## [index into rare_a, index into rare_b]
 var count := 1               ## stack size (Tinder)
 var frozen := {}             ## Frozen: {"type", "ilvl", "mf", "source"} (the stored values, §6)
@@ -120,6 +121,7 @@ func display_name() -> String:
 		return GameData.text("forging_" + forging)
 	match quality:
 		"unique": return GameData.text("unique_" + unique_id)
+		"set": return GameData.text("setitem_" + set_id) if set_id != "" else base_name()
 		"rare":
 			var a := GameData.text_list("rare_a")
 			var b := GameData.text_list("rare_b")
@@ -142,7 +144,7 @@ func display_name() -> String:
 
 ## Rare, unique and Forging items show the base on a second line.
 func second_line() -> String:
-	if kind == "equip" and (quality == "rare" or quality == "unique" or forging != ""):
+	if kind == "equip" and (quality == "rare" or quality == "unique" or quality == "set" or forging != ""):
 		return base_name()
 	return ""
 
@@ -241,6 +243,31 @@ func mods() -> Dictionary:
 			add.call(k, float(u.mods[k]))
 		if u.has("signature"):
 			add.call(str(u.signature), 1.0)
+	if quality == "set" and items_db().get("set_items", {}).has(set_id):
+		var si: Dictionary = items_db().set_items[set_id]
+		for k: String in si.get("mods", {}):
+			add.call(k, float(si.mods[k]))
+	return out
+
+## C1: the set this piece belongs to ("" for none).
+func set_name() -> String:
+	if quality != "set" or not items_db().get("set_items", {}).has(set_id):
+		return ""
+	return str(items_db().set_items[set_id].set)
+
+## C1: the set bonuses for `worn` pieces of set `sid` (the 2-piece bonus at 2 or more, the full one with every piece).
+static func set_bonus(sid: String, worn: int) -> Dictionary:
+	var sets: Dictionary = items_db().get("sets", {})
+	var out := {}
+	if not sets.has(sid) or worn < 2:
+		return out
+	var st: Dictionary = sets[sid]
+	var parts: Array = [st.get("bonus_2", {})]
+	if worn >= (st.pieces as Array).size():
+		parts.append(st.get("bonus_full", {}))
+	for b: Dictionary in parts:
+		for k: String in b:
+			out[k] = float(out.get(k, 0.0)) + float(b[k])
 	return out
 
 ## Required level: the base's level, any socketed Cinder's, any Forging's.
@@ -344,8 +371,10 @@ func describe(potion_effect_pct := 0) -> Array[String]:
 	if fine > 0:
 		lines.append((GameData.text("mod_enhanced_damage") if b.has("damage") else GameData.text("mod_defence_local")) % fine)
 	var m := mods()
-	m.erase("defence" if defence_value() > 0 else "")
-	m.erase("block")
+	for k: String in ["defence", "block"]:   # the base's own Defence and block have their lines above; show only the rest
+		m[k] = float(m.get(k, 0.0)) - float(defence_value() if k == "defence" else block())
+		if float(m[k]) <= 0.0:
+			m.erase(k)
 	for af: Dictionary in affixes:
 		var st: String = items_db().affixes[af.id].stat
 		if st == "defence_local" or st == "enhanced_damage":
@@ -355,6 +384,16 @@ func describe(potion_effect_pct := 0) -> Array[String]:
 		lines.append(GameData.text("tip_sockets") % [sockets, empty_sockets()])
 		for s in socketed:
 			lines.append("  " + s.display_name())
+	var sn := set_name()
+	if sn != "":
+		var st: Dictionary = items_db().sets[sn]
+		lines.append(GameData.text("tip_set") % GameData.text("set_" + sn))
+		var two := _mod_lines(st.get("bonus_2", {}))
+		if not two.is_empty():
+			lines.append(GameData.text("tip_set_2") % ", ".join(two))
+		var full := _mod_lines(st.get("bonus_full", {}))
+		if not full.is_empty():
+			lines.append(GameData.text("tip_set_full") % [(st.pieces as Array).size(), ", ".join(full)])
 	lines.append(GameData.text("tip_req") % req_level())
 	lines.append(GameData.text("tip_ilvl") % ilvl)
 	return lines
@@ -363,6 +402,8 @@ static func _mod_lines(m: Dictionary) -> Array[String]:
 	var out: Array[String] = []
 	if m.has("adds_fire_min"):
 		out.append(GameData.text("mod_adds_fire") % [int(m.adds_fire_min), int(m.adds_fire_max)])
+	if m.has("adds_physical_min"):
+		out.append(GameData.text("mod_adds_physical") % [int(m.adds_physical_min), int(m.adds_physical_max)])
 	for k: String in m:
 		if k.begins_with("adds_fire"):
 			continue
@@ -370,7 +411,10 @@ static func _mod_lines(m: Dictionary) -> Array[String]:
 		if not GameData.has_text(key):
 			continue
 		var t := GameData.text(key)
-		out.append(t % int(round(float(m[k]))) if t.contains("%d") else t)
+		var v := int(round(float(m[k])))
+		if v < 0 and t.begins_with("+"):
+			t = t.substr(1)                   # "-10% all resistances", not "+-10%"
+		out.append(t % v if t.contains("%d") else t)
 	return out
 
 # --- Saving -------------------------------------------------------------------------------------
@@ -385,6 +429,8 @@ func to_dict() -> Dictionary:
 			d["forging_roll"] = forging_roll.duplicate()
 		if unique_id != "":
 			d["unique"] = unique_id
+		if set_id != "":
+			d["set"] = set_id
 		if not rare_name.is_empty():
 			d["rare_name"] = rare_name.duplicate()
 	elif kind == "frozen":
@@ -431,6 +477,9 @@ static func from_dict(d: Dictionary) -> Item:
 			for k: String in fr:
 				it.forging_roll[k] = int(fr[k])
 			it.unique_id = str(d.get("unique", ""))
+			it.set_id = str(d.get("set", ""))
+			if it.set_id != "" and not db.get("set_items", {}).has(it.set_id):
+				it.set_id = ""
 			it.rare_name = (d.get("rare_name", []) as Array).map(func(v: Variant) -> int: return int(v))
 		"cinder":
 			if not db.cinders.has(it.id) or it.id.begins_with("_"):

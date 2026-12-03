@@ -158,8 +158,8 @@ the treasure-class step, so the roll stays a pure function of its seed.
 | Named unique (Shipped unless new) | Where, level | Signature drop (item level) |
 |---|---|---|
 | Gnawer Saltbrow | Drift Road, ~2 | None (nothing in the plan rolls this low) |
-| Hask the Hollow Woodsman | Blackpine, ~5–7 | The Last Wick (6), Shipped |
-| Mother Ninefrost | Blackpine, ~5–7 | Grandmother's Mitten (5) |
+| Hask the Hollow Woodsman | Blackpine, ~5–7 | Grandmother's Mitten (5) (swapped, Tim 2026-12-03: Hask is level 5) |
+| Mother Ninefrost | Blackpine, ~5–7 | The Last Wick (6), Shipped |
 | **The Sledge-Hound** (mini-boss) | Frostgate Mill, 7 | The Millstone (**7**, from 8: C1-6) |
 | Mother Gravelid | Barrows 1, 8 | A piece of Varn's Letting Kit (6–8) |
 | Old Cairnjaw | Barrows 2, 9 | Saltwife's Bargain (9) |
