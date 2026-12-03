@@ -108,6 +108,9 @@ const AI_KIT := {
 	"ai/rock_tall_a": "nature/rock_tallA", "ai/rock_tall_b": "nature/rock_tallB", "ai/rock_tall_c": "nature/rock_tallC",
 	"ai/cliff_block": "nature/cliff_block_rock", "ai/event_cairn": "nature/stone_tallA",
 }
+## Merged rocks squashed in height (owner review 2026-12-03: the large TRELLIS rocks, twice the old Kenney slabs' height
+## at the same footprint, made the shoulders and the road look bumpy): y scale on the shoulders' and the road's rocks.
+const AI_SQUASH := {"ai/rock_large_a": 0.7, "ai/rock_large_b": 0.7}
 ## The rocks scattered on a zone's shoulder, its passes and Saltwick's cliff lip (index = the layouts' rock model 0-4).
 const ROCK_MODELS := ["ai/rock_large_a", "ai/rock_large_b", "ai/rock_tall_a", "ai/rock_tall_b", "ai/rock_tall_c"]
 
@@ -125,7 +128,8 @@ func ai_material(src: StandardMaterial3D, atlas := "") -> ShaderMaterial:
 	var slot := src.resource_name
 	var key := ("_ai_%s_%s" % [atlas, slot]) if atlas != "" else "_ai_" + str(src.get_instance_id())
 	if not _materials.has(key):
-		var m := _prop_material(Color.WHITE, 0.0 if slot == "kit_snow" else 0.7, 0.72, float(Tuning.ai_prop_gain.get(slot, 1.6)))
+		var gain := float(Tuning.ai_prop_gain.get(slot, 1.6)) * float(Tuning.ai_atlas_gain.get(atlas, 1.0))
+		var m := _prop_material(Color.WHITE, 0.0 if slot == "kit_snow" else 0.7, 0.72, gain)
 		m.set_shader_parameter("use_texture", true)
 		m.set_shader_parameter("albedo_tex", src.albedo_texture)
 		m.set_shader_parameter("desaturate", 0.0)          # the build already graded it cold

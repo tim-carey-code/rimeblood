@@ -63,7 +63,7 @@ const PROPS := [
 	["ai/rock_large_a", 5.6, -58.0, 10.0, 4.0, Vector3.ZERO],
 	["ai/rock_tall_a", 7.0, -63.0, 200.0, 4.2, Vector3.ZERO],
 	["ai/rock_large_b", 12.0, 8.0, 40.0, 3.6, Vector3.ZERO],
-	["nature/stone_tallA", -1.2, -34.0, 0.0, 1.6, Vector3(1.0, 1.4, 1.0)],
+	["ai/standing_stone_b", -1.2, -34.0, 0.0, 0.8, Vector3(1.0, 1.4, 1.0)],   # the owner's carved boulder (batch 1), 1.4 m wide
 ]
 
 ## Packs of the Leeched on the road (20 in all): [name, x, z, count, level, radius].

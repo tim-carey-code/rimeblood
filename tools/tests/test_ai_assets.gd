@@ -116,7 +116,8 @@ func _meshy_props() -> void:
 					var sm := mi.mesh.surface_get_material(k) as BaseMaterial3D
 					night_ok = night_ok and o != null and o.shader.resource_path.ends_with("look/prop.gdshader") \
 						and o.get_shader_parameter("albedo_tex") == sm.albedo_texture \
-						and is_equal_approx(float(o.get_shader_parameter("darken")), float(Tuning.ai_prop_gain.get(sm.resource_name, 1.6))) \
+						and is_equal_approx(float(o.get_shader_parameter("darken")), float(Tuning.ai_prop_gain.get(sm.resource_name, 1.6))
+							* float(Tuning.ai_atlas_gain.get(str(e.texture.get("atlas", "")), 1.0))) \
 						and (mis_b[j] as MeshInstance3D).get_surface_override_material(k) == o
 			a.free()
 			b.free()
@@ -211,7 +212,13 @@ func _batch1(d: ZoneDressing, used: Dictionary) -> void:
 	var kinds := {}
 	for n: Node in ring:
 		kinds[str(n.name).get_slice("standing_stone_", 1).left(1)] = true
-	check(ring.size() == 5 and kinds.size() == 3, "Saltwick's waypoint ring is five of the owner's three standing stones (%d: %s)" % [ring.size(), ", ".join(kinds.keys())])
+	check(ring.size() == 5 and kinds.keys() == ["a", "c"], "Saltwick's waypoint ring is five of the owner's two tall standing stones, a and c (%d: %s)" % [ring.size(), ", ".join(kinds.keys())])
+	var boulder := d.find_children("standing_stone_b*", "Node3D", false, false)
+	check(boulder.size() == 1, "the broad standing stone (b) stands in Saltwick's market as a carved boulder")
+	var squash_ok := true
+	for m: String in ["ai/rock_large_a", "ai/rock_large_b"]:
+		squash_ok = squash_ok and is_equal_approx(float(ZoneDressing.AI_SQUASH.get(m, 1.0)), 0.7)
+	check(squash_ok, "the large rocks merged on the shoulders and the road are squashed to 0.7 of their height")
 	var from_glb := true
 	var mats := {}
 	for id: String in ["standing_stone_a", "standing_stone_b", "standing_stone_c", "rock_large_a", "rock_large_b", "rock_tall_a",

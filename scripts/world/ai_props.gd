@@ -8,10 +8,11 @@ extends RefCounted
 const DIR := "res://assets/art/props/ai/"
 const MANIFEST := DIR + "manifest.json"
 
-## The waypoint's ring of five standing stones (prop plan batch 1, 2026-12-03: the owner's three TRELLIS stones, varied
-## round the ring), from +x round towards +z; each faces out, its carving towards whoever comes to the waypoint. One home
-## for the dressing (the stones) and the builder (their colliders, from the manifest).
-const WARD_RING := ["standing_stone_a", "standing_stone_c", "standing_stone_b", "standing_stone_a", "standing_stone_c"]
+## The waypoint's ring of five standing stones (prop plan batch 1, 2026-12-03: the owner's tall TRELLIS stones, a and c
+## in turn; b, as broad as it is tall, reads as a boulder, so it stands in Saltwick's market instead), from +x round
+## towards +z; each faces out, its carving towards whoever comes to the waypoint. One home for the dressing (the stones)
+## and the builder (their colliders, from the manifest).
+const WARD_RING := ["standing_stone_a", "standing_stone_c", "standing_stone_a", "standing_stone_c", "standing_stone_a"]
 const WARD_RING_R := 1.9              ## m from the ward stone's centre (the waypoint is touched from outside the ring)
 
 static var _rows: Dictionary = {}

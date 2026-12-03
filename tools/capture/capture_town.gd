@@ -36,7 +36,8 @@ const SHOTS := [
 	# Prop plan batch 1 (2026-12-03, the owner's TRELLIS stones and rocks; `shots=b1_*`). A name in place of the spot is
 	# found in the zone's layout (_spot).
 	["b1_drift_waypoint", "drift_road", Vector2(12.0, -226.0), ""],
-	["b1_drift_waypoint_close", "drift_road", Vector2(12.0, -226.0), "close"],
+	["b1_drift_waypoint_close", "drift_road", Vector2(12.0, -225.0), "close"],   # the hero just outside the ring
+	["b1_drift_waypoint_unlit", "drift_road", Vector2(12.0, -226.0), "", "unlit"],
 	["b1_saltwick_waypoint", "saltwick", Vector2(20.0, 1.0), ""],
 	["b1_drift_road_rocks", "drift_road", "rocks", ""],
 	["b1_drift_road_boulder", "drift_road", "boulder", ""],
@@ -105,6 +106,10 @@ func _ready() -> void:
 			await _settle(150)
 		if OS.get_cmdline_user_args().has("probe"):
 			_probe(w.player.global_position)
+		var unlit: bool = s.size() > 4 and s[4] == "unlit"
+		if w.current.dressing.waypoint_fire:
+			w.current.dressing.set_waypoint_lit(not unlit)   # `unlit`: the ward flame not yet found (no settle: a
+			await get_tree().process_frame                      # touch would light it again)
 		await _shot(str(s[0]))
 	get_tree().quit()
 

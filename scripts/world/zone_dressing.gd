@@ -339,9 +339,11 @@ func _merged_cell(models: Array, list: Array, cell: Vector2i, n: String, y := NA
 	var tools := {}                   # material -> SurfaceTool
 	var order: Array[Material] = []
 	for p: Array in list:
-		var t := Transform3D(Basis(Vector3.UP, float(p[4])).scaled(Vector3.ONE * float(p[3])),
+		var model: String = models[int(p[2])]
+		var sq := float(AI_SQUASH.get(model, 1.0))
+		var t := Transform3D(Basis(Vector3.UP, float(p[4])).scaled(Vector3(1.0, sq, 1.0) * float(p[3])),
 				Vector3(float(p[0]) - centre.x, base_y, float(p[1]) - centre.z))
-		for part: Array in kit(models[int(p[2])]):
+		for part: Array in kit(model):
 			var mesh: Mesh = part[0]
 			var xf := t * (part[1] as Transform3D)
 			for si in mesh.get_surface_count():

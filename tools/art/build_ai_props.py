@@ -42,6 +42,7 @@ COL = {
 }
 SLOT_ORDER = list(COL)                 # a prop's slots, in this order (stable material indices)
 CLASSES = ("bright", "warm", "neutral")
+SNOW_WHITE = (0.9, 0.94, 1.0)          # what "snow_lift" moves a TRELLIS prop's snow caps towards (sRGB)
 SAMPLE_PX = 128                        # the base colour is classified on a copy this small (no fine noise)
 
 
@@ -94,9 +95,18 @@ def colour_class(rgb):
     return "neutral"
 
 
-def grade(arr):
+def smoothstep(a, b, x):
+    t = np.clip((x - a) / (b - a), 0.0, 1.0)
+    return t * t * (3.0 - 2.0 * t)
+
+
+def grade(arr, p=None):
     """The source's base colour, graded to the game's cold palette: red pulled down to the other channels (no red in
-    props), saturation halved, a cool cast."""
+    props), saturation halved, a cool cast. TRELLIS's textures come out darker than the owner's images, so two per-prop
+    lifts (ai_props.json): "snow_lift" moves the pale, grey texels (the snow caps) that far towards SNOW_WHITE, so the
+    caps match the ground's snow under the night look (PR 57); "dark_floor" lifts texels darker than it towards the
+    texture's own median stone colour (an unseen back TRELLIS left near-black)."""
+    p = p or {}
     out = arr.copy()
     rgb = out[..., :3]
     gb = np.maximum(rgb[..., 1], rgb[..., 2])
@@ -104,6 +114,19 @@ def grade(arr):
     lum = (0.3 * rgb[..., 0] + 0.59 * rgb[..., 1] + 0.11 * rgb[..., 2])[..., None]
     rgb[:] = lum + (rgb - lum) * 0.5
     rgb *= np.array([0.94, 0.98, 1.06], dtype=np.float32)
+    np.clip(rgb, 0.0, 1.0, out=rgb)
+    lum = 0.3 * rgb[..., 0] + 0.59 * rgb[..., 1] + 0.11 * rgb[..., 2]
+    floor = float(p.get("dark_floor", 0.0))
+    if floor > 0.0:
+        stone = np.median(rgb[lum >= floor], axis=0)
+        k = (1.0 - lum / floor).clip(0.0, 1.0)[..., None] * (lum < floor)[..., None]
+        rgb[:] = rgb + (stone[None, None, :] * 0.8 - rgb) * k
+        lum = 0.3 * rgb[..., 0] + 0.59 * rgb[..., 1] + 0.11 * rgb[..., 2]
+    lift = float(p.get("snow_lift", 0.0))
+    if lift > 0.0:
+        sat = rgb.max(axis=-1) - rgb.min(axis=-1)
+        mask = (smoothstep(0.38, 0.62, lum) * (1.0 - smoothstep(0.12, 0.3, sat)))[..., None]
+        rgb[:] = rgb + (np.array(SNOW_WHITE, dtype=np.float32) - rgb) * mask * lift
     np.clip(rgb, 0.0, 1.0, out=rgb)
     out[..., 3] = 1.0
     return out
@@ -179,6 +202,32 @@ def drop_loose(ob, share):
         bm.to_mesh(ob.data)
     bm.free()
     return len(parts), len(gone)
+
+
+def trim_apron(ob, spec):
+    """Removes a skirt TRELLIS fused round a prop's foot (a snow drift spread on the ground): faces whose centre lies
+    below spec["below"] of the height and outside the footprint of the body above spec["core_above"] of the height
+    (grown by spec["grow"] of its size). Returns the faces removed."""
+    import bmesh
+    lo, hi = bounds(ob)
+    h = hi.z - lo.z
+    core = [v.co for v in ob.data.vertices if v.co.z > lo.z + h * spec["core_above"]]
+    cx0, cx1 = min(c.x for c in core), max(c.x for c in core)
+    cy0, cy1 = min(c.y for c in core), max(c.y for c in core)
+    gx, gy = (cx1 - cx0) * spec["grow"], (cy1 - cy0) * spec["grow"]
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    gone = []
+    for f in bm.faces:
+        c = f.calc_center_median()
+        if c.z < lo.z + h * spec["below"] and not (cx0 - gx <= c.x <= cx1 + gx and cy0 - gy <= c.y <= cy1 + gy):
+            gone.append(f)
+    if gone:
+        bmesh.ops.delete(bm, geom=gone, context="FACES")
+        bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+        bm.to_mesh(ob.data)
+    bm.free()
+    return len(gone)
 
 
 def recentre_uvs(me):
@@ -286,7 +335,7 @@ def build_atlas(name, a, members, src_dirs):
         A.reset()
         src, _ = source_path(p, src_dirs[p.get("tool", "meshy")])
         bpy.ops.import_scene.gltf(filepath=src, merge_vertices=True)
-        tile = grade(pixels(base_colour_image(list(bpy.data.objects)), t))
+        tile = grade(pixels(base_colour_image(list(bpy.data.objects)), t), p)
         c, r = atlas_tile(i, a)
         y0 = (a["rows"] - 1 - r) * t          # Blender's pixel rows run from the bottom
         out[y0:y0 + t, c * t:(c + 1) * t] = tile
@@ -318,7 +367,7 @@ def build_one(p, src_dir, out_dir, atlas=None):
     img = base_colour_image(objs)
     small = pixels(img, SAMPLE_PX)
     tex_px = min(1024, int(p.get("texture_px", 512)))
-    albedo = grade(pixels(img, tex_px)) if atlas is None else atlas[3]
+    albedo = grade(pixels(img, tex_px), p) if atlas is None else atlas[3]
     ob = single_mesh(objs)
     ob.name = "AIProp_" + p["id"]
     ob.data.name = ob.name
@@ -326,6 +375,8 @@ def build_one(p, src_dir, out_dir, atlas=None):
     if p.get("drop_loose"):
         n_parts, n_gone = drop_loose(ob, float(p["drop_loose"]))
         print("build_ai_props: %s: %d loose parts, %d faces dropped" % (p["id"], n_parts, n_gone))
+    if p.get("trim_apron"):
+        print("build_ai_props: %s: apron trimmed, %d faces" % (p["id"], trim_apron(ob, p["trim_apron"])))
     # Height, facing, pivot.
     lo, hi = bounds(ob)
     k = p["height_m"] / (hi.z - lo.z)

@@ -69,8 +69,12 @@ The licensing rules (CC0, CREDITS rows, the AI log) are in `AGENTS.md`; this is 
   stray fragments). Rocks and the cliff block share one 1024 x 512 atlas (`ai_props.json` "atlases"), the standing
   stones another, so a merged cell of them draws one surface per slot. The dressing names them `ai/<id>` wherever a
   Kenney model went (`SquareDressing.kit`, `AI_KIT` maps each to the Kenney model it replaces, the fallback if its glb is
-  missing); each is sized to that Kenney model at scale 1. The waypoint ring is `AIProps.WARD_RING` (the builder takes
-  the ring's colliders from the manifest).
+  missing); each is sized to that Kenney model at scale 1. The waypoint ring is `AIProps.WARD_RING` (stones a and c; the
+  builder takes the ring's colliders from the manifest); b, a broad carved boulder, stands in Saltwick's market. The
+  large rocks merged on the shoulders and the road are squashed to 0.7 high (`SquareDressing.AI_SQUASH`); the standing
+  stones' light is cut by `Tuning.ai_atlas_gain` (they stand by the ward flame). TRELLIS textures come out darker than
+  the images: `snow_lift` and `dark_floor` in `ai_props.json` lift the snow caps and a near-black back; `trim_apron`
+  cuts a snow skirt fused round a foot (rock_tall_b).
 - Meshy creatures (C0, `docs/C0_RESULTS.md`): the owner's rigged and animated Meshy .glb, cleaned by
   `tools/art/build_creature.py` (data: `tools/art/creatures.json`) into `assets/art/creatures/` with Meshy's own rig
   and clips; review frames with `tools/art/render_creature.py`. Budget: a trash monster 6,000 triangles and a 1024 px

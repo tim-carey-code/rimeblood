@@ -66,7 +66,7 @@ const PROPS := [
 	["ai/rock_tall_c", 6.0, -46.0, 140.0, 3.0, Vector3.ZERO],
 	["ai/rock_large_a", 10.8, -57.0, 10.0, 4.0, Vector3.ZERO],
 	["ai/rock_tall_a", 11.2, -63.0, 200.0, 4.2, Vector3.ZERO],
-	["nature/stone_tallA", -1.2, -34.0, 0.0, 1.6, Vector3(1.0, 1.4, 1.0)],
+	["ai/standing_stone_b", -1.2, -34.0, 0.0, 0.8, Vector3(1.0, 1.4, 1.0)],   # the owner's carved boulder (batch 1), 1.4 m wide
 	["nature/log_stack", 29.0, 4.0, 0.0, 3.0, Vector3(1.4, 1.1, 2.2)],
 	["town/stall-bench", 14.0, -7.0, 0.0, 2.4, Vector3(2.4, 0.9, 0.9)],
 	["town/fence", 17.8, -30.0, 90.0, 3.0, Vector3.ZERO],
