@@ -263,9 +263,23 @@ func _solid_dressing(region: Node, lay: ZoneLayout) -> void:
 		# M4e: the waypoint's carved stone is the ward stone (a Meshy prop; zone_dressing.gd _waypoint).
 		var ward: Dictionary = AI_PROPS.collider({"id": "ward_stone", "at": lay.waypoint})
 		_post(region, "WardStone", lay.waypoint, float(ward.get("radius", 0.7)), float(ward.get("height", 1.2)))
-		for k in 5:
-			var a := TAU * k / 5.0
-			_post(region, "WardRing%d" % k, lay.waypoint + Vector2(cos(a), sin(a)) * 1.9, 0.45, 1.2)
+		for k in AI_PROPS.WARD_RING.size():
+			# The ring's standing stones (the owner's TRELLIS stones): each one's manifest collider; the Kenney stone's
+			# post if its glb is missing.
+			var r: Dictionary = AI_PROPS.ward_ring(k)
+			var c: Dictionary = AI_PROPS.collider({"id": r.id, "at": lay.waypoint + (r.at as Vector2), "rot": r.rot})
+			if c.is_empty():
+				_post(region, "WardRing%d" % k, lay.waypoint + (r.at as Vector2).normalized() * 1.9, 0.45, 1.2)
+			elif c.shape == "box":
+				var b := _block(region, "WardRing%d" % k, c.centre, c.size, null)
+				b.rotation.y = float(c.rot)
+			else:
+				_post(region, "WardRing%d" % k, lay.waypoint + (r.at as Vector2), float(c.radius), float(c.height))
+	# Keep the Cairn Lit's cairn (prop plan batch 1, the owner's TRELLIS cairn, waist-high): solid, its manifest collider.
+	if str(lay.event.get("id", "")) == "keep_the_cairn_lit":
+		var cc: Dictionary = AI_PROPS.collider({"id": "event_cairn", "at": lay.event.at})
+		if not cc.is_empty():
+			_post(region, "EventCairn", lay.event.at, float(cc.radius), float(cc.height))
 	for c: Dictionary in lay.cellar_doors:
 		var outv: Vector2 = c.out
 		var at: Vector2 = (c.at as Vector2) + outv * 2.6

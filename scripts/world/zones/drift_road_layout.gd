@@ -86,7 +86,7 @@ func _init() -> void:
 		if i % 3 == 0:
 			obstacles.append({"model": "sledge", "at": Vector2(s[0], s[1]), "rot": s[2], "scale": 1.0, "size": Vector3(1.6, 1.0, 3.4)})
 		elif i % 3 == 1:
-			obstacles.append({"model": "nature/rock_largeA", "at": Vector2(s[0], s[1]), "rot": s[2], "scale": 1.4, "size": Vector3(2.2, 1.6, 2.2)})
+			obstacles.append({"model": "ai/rock_large_a", "at": Vector2(s[0], s[1]), "rot": s[2], "scale": 1.4, "size": Vector3(2.2, 1.6, 2.2)})
 		else:
 			drifts.append([s[0], s[1], s[2], s[3]])
 	for s: Array in S.inside(seed_value + 5, walk, 30, 1.0, 6.0, _keep_clear(), islands):

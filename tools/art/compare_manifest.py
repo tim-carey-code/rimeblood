@@ -81,15 +81,15 @@ def main():
         oa = json.load(open(os.path.join(old_dir, ai_rel)))
         na_path = os.path.join(new_dir, ai_rel)
         na = json.load(open(na_path)) if os.path.exists(na_path) else {}
-        check(sorted(na) == sorted(oa), "the rebuild wrote every Meshy prop (%s)" % ", ".join(sorted(oa)))
+        check(sorted(na) == sorted(oa), "the rebuild wrote every AI prop (%s)" % ", ".join(sorted(oa)))
         for pid, o in sorted(oa.items()):
             n = na.get(pid, {})
             keys = ("source_sha256", "tris", "size_m", "collider", "slots", "texture")
-            check(all(n.get(k) == o[k] for k in keys), "Meshy prop %s: the same triangles (%d), size %s m, collider (%s) and slots (%s)" % (
+            check(all(n.get(k) == o[k] for k in keys), "AI prop %s: the same triangles (%d), size %s m, collider (%s) and slots (%s)" % (
                 pid, o["tris"], "x".join("%.2f" % v for v in o["size_m"]), o["collider"]["shape"], ", ".join(o["slots"])))
-            check(o["tris"] < o["budget"], "Meshy prop %s: %d triangles, inside its %s budget of %d" % (pid, o["tris"], o["kind"], o["budget"]))
+            check(o["tris"] < o["budget"], "AI prop %s: %d triangles, inside its %s budget of %d" % (pid, o["tris"], o["kind"], o["budget"]))
             for f in (pid + ".glb", o["texture"]["file"]):
-                check(os.path.exists(os.path.join(old_dir, "props", "ai", f)), "Meshy prop %s: %s is committed" % (pid, f))
+                check(os.path.exists(os.path.join(old_dir, "props", "ai", f)), "AI prop %s: %s is committed" % (pid, f))
     # C0's Meshy creatures (build_creature.py): the same triangles, vertices, bones, clips and walk speeds, inside the
     # monster budget (docs/C0_RESULTS.md: 6,000 triangles for a trash monster).
     cr_rel = os.path.join("creatures", "manifest.json")

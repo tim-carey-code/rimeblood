@@ -285,6 +285,26 @@
     ]
    }
   },
+  "props/ai/cliff_block.glb": {
+   "animations": {},
+   "joints": [],
+   "meshes": {
+    "AIProp_cliff_block": [
+     "kit_stone",
+     "kit_snow"
+    ]
+   }
+  },
+  "props/ai/event_cairn.glb": {
+   "animations": {},
+   "joints": [],
+   "meshes": {
+    "AIProp_event_cairn": [
+     "kit_stone",
+     "kit_snow"
+    ]
+   }
+  },
   "props/ai/great_hearth.glb": {
    "animations": {},
    "joints": [],
@@ -315,6 +335,56 @@
     ]
    }
   },
+  "props/ai/rock_large_a.glb": {
+   "animations": {},
+   "joints": [],
+   "meshes": {
+    "AIProp_rock_large_a": [
+     "kit_stone",
+     "kit_snow"
+    ]
+   }
+  },
+  "props/ai/rock_large_b.glb": {
+   "animations": {},
+   "joints": [],
+   "meshes": {
+    "AIProp_rock_large_b": [
+     "kit_stone",
+     "kit_snow"
+    ]
+   }
+  },
+  "props/ai/rock_tall_a.glb": {
+   "animations": {},
+   "joints": [],
+   "meshes": {
+    "AIProp_rock_tall_a": [
+     "kit_stone",
+     "kit_snow"
+    ]
+   }
+  },
+  "props/ai/rock_tall_b.glb": {
+   "animations": {},
+   "joints": [],
+   "meshes": {
+    "AIProp_rock_tall_b": [
+     "kit_stone",
+     "kit_snow"
+    ]
+   }
+  },
+  "props/ai/rock_tall_c.glb": {
+   "animations": {},
+   "joints": [],
+   "meshes": {
+    "AIProp_rock_tall_c": [
+     "kit_stone",
+     "kit_snow"
+    ]
+   }
+  },
   "props/ai/smith_anvil.glb": {
    "animations": {},
    "joints": [],
@@ -323,6 +393,36 @@
      "kit_wood",
      "kit_snow",
      "kit_iron"
+    ]
+   }
+  },
+  "props/ai/standing_stone_a.glb": {
+   "animations": {},
+   "joints": [],
+   "meshes": {
+    "AIProp_standing_stone_a": [
+     "kit_stone",
+     "kit_snow"
+    ]
+   }
+  },
+  "props/ai/standing_stone_b.glb": {
+   "animations": {},
+   "joints": [],
+   "meshes": {
+    "AIProp_standing_stone_b": [
+     "kit_stone",
+     "kit_snow"
+    ]
+   }
+  },
+  "props/ai/standing_stone_c.glb": {
+   "animations": {},
+   "joints": [],
+   "meshes": {
+    "AIProp_standing_stone_c": [
+     "kit_stone",
+     "kit_snow"
     ]
    }
   },
