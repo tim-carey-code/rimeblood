@@ -83,9 +83,9 @@ func run() -> void:
 	await _play_modes()
 
 ## `tools/play.sh barrows` (a new slot: a level 8 hero at the mill, the hound slain) and `skarrow_fight` (level 10, in the
-## hall's door, unsaved), as the world starts them (their flags set as the command line would).
+## hall's door, unsaved) and `slush_gorge` (level 9, Barrows floor 1, unsaved), as the world starts them (their flags set as the command line would).
 func _play_modes() -> void:
-	for mode: String in ["barrows_start", "skarrow_fight"]:
+	for mode: String in ["barrows_start", "skarrow_fight", "slush_gorge"]:
 		Tuning.hit_stop = false
 		var w: Overworld = load("res://scenes/main/world.tscn").instantiate()
 		w.save_enabled = mode == "barrows_start"
@@ -102,6 +102,10 @@ func _play_modes() -> void:
 			check(w.current.zone_id == "frostgate_mill" and st.level == 8 and st.quests.get("sledge_hound_slain", false) and st.quests.get("frostgate_relit", false)
 				and st.skill_points == 8 and st.waypoints.has("frostgate_mill") and w.current.place("Barrow Door") != null,
 				"play barrows: a level 8 hero at the lit mill, the hound slain, 8 skill points to place (%d), the Barrow Door behind the fire" % st.skill_points)
+		elif mode == "slush_gorge":
+			check(w.current.zone_id == "barrows_1" and st.level == 9 and st.skill_points == 0 and not w.save_enabled and st.rank("red_slush") == 3
+				and st.rank("gorge") == 1 and st.slots.has("red_slush") and st.slots.has("gorge") and st.slots.has("raise_thrall"),
+				"play slush_gorge: a level 9 hero on Barrows floor 1 with Red Slush and Gorge placed and slotted, never saved")
 		else:
 			check(w.current.zone_id == "gnawing_hall" and st.level == 10 and st.skill_points == 0 and not w.save_enabled and st.waypoints.has("barrows_3"),
 				"play skarrow_fight: a level 10 hero at the Gnawing Hall's door, skills already placed, never saved")

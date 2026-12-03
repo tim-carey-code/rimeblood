@@ -286,6 +286,32 @@ says about 3.2 minutes.
 5. **Do the Barrows feel like burial mounds,** or just grey rooms? (They are grey-box: stone, pillars and torches.)
 6. Any stutter on the stairs or with a swarm on screen? (Your RTX 2070 numbers are the only real ones.)
 
+## Red Slush and Gorge: Act 1's last two skills (about 10 minutes)
+
+Every gate 1 and gate 6 skill in the tree is now built, so all of Act 1's levels have real choices (12 of 30 skills).
+Both are gate 6.
+
+```
+tools/play.sh slush_gorge
+```
+A new level 9 hero (never saved) at the top of Barrows floor 1, with the two skills placed and slotted: **X** Leech
+Bolt, **Y** Raise Thrall, **RB** Red Slush, **LT** Gorge, **RT** Red Thaw (keys 1-4 on keyboard and mouse).
+
+| Skill | Needs | What to look for |
+|---|---|---|
+| **Red Slush** (Clot) | Clot Shell | A glossy red pool, 4 m across, for 6 s, where you aim (your target's feet, else the cursor, else 5 m ahead). Enemies in it are slowed 35% (+1% a rank, up to 55%) and burn for 4 Blood a second (+15% a rank). Two pools on one spot don't stack. Your Thralls join in on whatever burns in it |
+| **Gorge** (Thrall Choir) | Raise Thrall | Each Thrall runs to the nearest corpse within 10 m of you, crouches and eats it (about 1.2 s), heals half its life and hits 20% harder for 8 s (+2% a rank). Fed Thralls look a little swollen. The corpse is used up. Wailers don't eat |
+
+### Try these
+1. Raise two Thralls, let them take some hits, then Gorge. Do they go to the corpses and eat, and does the eating read
+   at the default zoom and in the close view (V / L3)?
+2. Drop Red Slush on a pack coming at you. Can you see the slow? Is 4 a second enough to matter at level 9?
+
+### Questions
+1. Does the eating clip look like eating? (It is made from the skeleton rig's pick-up crouch; a real one comes with the
+   Thralls' own body.)
+2. Is the pool's red too bright or too much like loot or a penalty?
+
 ## M4b: the kit and the Mill (about 30-45 minutes)
 
 This adds the Leechwright's whole first-playable kit: ten skills, with Red Mist as the movement skill. Thralls and the

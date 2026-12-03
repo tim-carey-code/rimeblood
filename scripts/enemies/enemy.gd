@@ -76,6 +76,12 @@ var shards := 0                       ## shards thrown (tests)
 var shields_given := 0                ## shields put on allies (tests)
 var _shield_cd := 0.0
 var brain: RefCounted                 ## M4b: a boss's fight (SledgeHound); its ai_tick runs the brain instead
+# Gorge (a Thrall eating a corpse; LeechwrightSkills runs the feast and its rules): the Thrall walks to `feed_at`,
+# crouches over it while `eating`, then is fed: +`fed_bonus` to its blows for `fed_t` s (Crowd.enemy_strike).
+var feed_at := Vector3.INF            ## the corpse it walks to (INF = not feeding)
+var eating := false
+var fed_t := 0.0
+var fed_bonus := 0.0
 var drive := false                    ## M4b: move at desired_velocity as set (a boss's charge), not the avoidance result
 var _mats: Array = []                 ## [base, tell, hit] shared materials for this family and variant (+ dying, at night)
 var _mat_state := 0
@@ -306,6 +312,10 @@ func ai_tick(dt: float, map: RID) -> int:
 		if shield_t == 0.0:
 			shield = 0.0
 	_shield_cd = maxf(0.0, _shield_cd - dt)
+	if fed_t > 0.0:
+		fed_t = maxf(0.0, fed_t - dt)
+		if fed_t == 0.0:
+			_end_fed()
 	if state == State.DYING or state == State.RISING:
 		desired_velocity = Vector3.ZERO
 		_push_velocity()
@@ -374,6 +384,8 @@ func _ally_tick(dt: float, map: RID) -> int:
 	if to_hero > Tuning.thrall_teleport:
 		crowd.teleport_near_hero(self)
 		return 0
+	if feed_at != Vector3.INF:
+		return _feed_tick(dt, map)
 	retarget_t -= dt
 	if retarget_t <= 0.0 or not _foe_ok(foe) or to_hero > Tuning.thrall_leash:
 		retarget_t = 0.35
@@ -386,6 +398,70 @@ func _ally_tick(dt: float, map: RID) -> int:
 		_stand()
 		return 0
 	return _fight(dt, map)
+
+# --- Gorge ----------------------------------------------------------------------------------------
+
+## Feeding: walk to the corpse (fights wait), then stand over it while the eating clip plays.
+func _feed_tick(dt: float, map: RID) -> int:
+	if eating:
+		desired_velocity = Vector3.ZERO
+		_push_velocity()
+		return 0
+	var to := feed_at - global_position
+	to.y = 0.0
+	if to.length() > FEED_REACH:
+		return _walk_to(feed_at, FEED_REACH - 0.1, dt, map, false, Tuning.player_speed * Tuning.thrall_catchup)
+	if to.length() > 0.01:
+		facing = to.normalized()
+	_stand()
+	return 0
+
+const FEED_REACH := 0.9               ## m from the corpse where a Thrall crouches to eat
+const EAT_CLIP := &"gorge/eat"
+
+## True when a feeding Thrall stands at its corpse.
+func at_feed() -> bool:
+	if feed_at == Vector3.INF:
+		return false
+	return Vector2(feed_at.x - global_position.x, feed_at.z - global_position.z).length() <= FEED_REACH + 0.05
+
+func start_eating() -> void:
+	eating = true
+	_set_state(State.IDLE)
+	desired_velocity = Vector3.ZERO
+	var to := feed_at - global_position
+	to.y = 0.0
+	if to.length() > 0.01:
+		facing = to.normalized()
+		model.rotation.y = atan2(facing.x, facing.z)
+	if not anim_player.has_animation(EAT_CLIP):
+		anim_player.add_animation_library(&"gorge", ThrallEat.library(anim_player, def.model_scene.resource_path))
+	if anim_tree:
+		anim_tree.active = false
+	anim_player.play(EAT_CLIP, 0.25, 1.0)
+
+## Ends the feast (eaten, or called off): back to the fight.
+func stop_feeding() -> void:
+	feed_at = Vector3.INF
+	var was := eating
+	eating = false
+	if anim_tree and alive:
+		anim_tree.active = true
+	if was and alive:
+		_set_state(State.CHASE)
+		_set_anim(_idle_or_walk(), -1.0, 0.25)
+
+## Fed: blows hit harder for `time` s; the body looks gorged (a little swollen) while it lasts.
+func set_fed(bonus: float, time: float) -> void:
+	fed_bonus = bonus
+	fed_t = time
+	model.scale = Vector3.ONE * def.model_scale * _size_mult() * FED_SWELL
+
+const FED_SWELL := 1.12
+
+func _end_fed() -> void:
+	fed_bonus = 0.0
+	model.scale = Vector3.ONE * def.model_scale * _size_mult()
 
 func _foe_ok(f: Node3D) -> bool:
 	if f == null or not is_instance_valid(f):
