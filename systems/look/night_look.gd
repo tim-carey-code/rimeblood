@@ -13,6 +13,10 @@ extends Node3D
 ##   - footprints: the hero's boot prints in the snow, fading (faster in the Whiteout)
 ##   - the Whiteout toggle (F10, Options): heavier, faster snow, denser and paler fog (sight -40%), a dimmer moon,
 ##     enemy outlines within 12 m. Visuals and readability only; its rules are M4.
+##   - the sky (Tuning.look_sky, owner 2026-12-03, look B): while it snows ("overcast", the default) there is no moon.
+##     The Moon node is then the cloud deck's soft top light (nearly overhead, faint shadows, no fog scatter), the
+##     ambient is greyer and stronger, and a faint cold light radius round the hero lights the world. "clear" is
+##     the moonlit night above, with no snow falling.
 
 const SNOW_SHADER := preload("res://systems/look/snow_flake.gdshader")
 const OUTLINE_SHADER := preload("res://systems/look/outline.gdshader")
