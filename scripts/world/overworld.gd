@@ -28,6 +28,7 @@ extends Strip
 ## `-- fresh` starts it over; the M1-M3 hero is not touched), `tools/play.sh world` (the owner's main save, migrated to
 ## v3) or `-- new` (a new hero, never saved).
 
+const NPC_SHADER := preload("res://systems/look/prop.gdshader")
 const PRELOAD_M := 70.0               ## start loading the next zone this far before its edge
 const UNLOAD_M := 90.0                ## free a zone once you are this far back from the edge it shares (beyond PRELOAD_M)
 const SPAWN_M := 55.0                 ## packs spawn within this distance
@@ -904,8 +905,16 @@ func _make_npcs(z: Zone) -> void:
 		model.scale = Vector3.ONE * Tuning.npc_model_scale
 		model.rotation.y = PI * 0.75
 		n.add_child(model)
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = looks[kind]
+		# The kit's night shader (the wrapped moonlight, blue shadow fill, a little snow on the shoulders) and a cold
+		# rim, like the props: under a plain lit material the townsfolk drew as dark shapes (owner playtest 2026-12-03).
+		var mat := ShaderMaterial.new()
+		mat.shader = NPC_SHADER
+		mat.set_shader_parameter("albedo", looks[kind])
+		mat.set_shader_parameter("darken", 1.0)
+		mat.set_shader_parameter("desaturate", 0.2)
+		mat.set_shader_parameter("snow", 0.5)
+		mat.set_shader_parameter("snow_from", 0.8)
+		mat.set_shader_parameter("rim", Tuning.npc_rim)
 		for mi in model.find_children("*", "MeshInstance3D"):
 			(mi as MeshInstance3D).material_override = mat
 		var ap := model.find_children("*", "AnimationPlayer")
