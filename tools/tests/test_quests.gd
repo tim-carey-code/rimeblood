@@ -64,8 +64,8 @@ func _data() -> void:
 				missing.append(l)
 	lines_ok = missing.is_empty()
 	check(lines_ok, "every step has a tracker line, every talk step a conversation, every line its words, every town person a greeting, a service and Act 1's view (%s)" % ", ".join(missing))
-	check(not QuestBook.is_final("brannoc_qp_1") and (QuestBook.talk_data().final as Array).is_empty(),
-		"every line is a DRAFT until Tim signs it off (talk.json 'final' is empty)")
+	check(not QuestBook.is_final("brannoc_qp_1") and QuestBook.is_final("brannoc_ts_4") and (QuestBook.talk_data().final as Array) == ["brannoc_ts_4"],
+		"every line is a DRAFT until Tim signs it off (talk.json 'final': only the Banked Fire line he picked, 2026-12-03)")
 	var st_t := fresh()
 	var before := QuestBook.town_lines(st_t, "tova")
 	st_t.quests["the_relief_sledge"] = true
