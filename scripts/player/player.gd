@@ -65,7 +65,8 @@ var facing := Vector3.FORWARD        ## ground direction the model faces
 var device := Device.PAD             ## who owns facing and aim: the last device used
 var mode := Mode.NORMAL
 var alive := true
-var god := false                     ## bench: hits are computed and shown but do not lower life
+var god := false                     ## bench and tests: hits are computed and shown but do not lower life
+var debug_god := false               ## `-- god` / F11 (DebugFlags, debug builds): also no Warmth spent and no death
 var life := 76.0
 var warmth := 61.0
 var still_time := 0.0                ## s without moving (the Leeched lunge at a target standing still)
@@ -348,6 +349,8 @@ func refill() -> void:
 	_warmth_pool = 0.0
 
 func spend_warmth(cost: float) -> bool:
+	if debug_god:
+		return true
 	if warmth + 0.001 < cost:
 		message.emit(GameData.text("msg_no_warmth"))
 		return false
@@ -1111,6 +1114,9 @@ var knockbacks := 0
 
 func die() -> void:
 	if not alive:
+		return
+	if debug_god:
+		life = max_life()
 		return
 	alive = false
 	if held:

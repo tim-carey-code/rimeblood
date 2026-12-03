@@ -66,7 +66,8 @@ func template(zone_id: String) -> String:
 	return str(cfg(zone_id).get("template", ""))
 
 func can_start(zone_id: String) -> bool:
-	return event_id(zone_id) != "" and running == "" and str(state.get(zone_id, "idle")) in ["idle", "failed"]
+	return not DebugFlags.nomobs_on() and event_id(zone_id) != "" and running == "" \
+		and str(state.get(zone_id, "idle")) in ["idle", "failed"]
 
 func status(zone_id: String) -> String:
 	return str(state.get(zone_id, "idle"))
@@ -77,6 +78,18 @@ func reset() -> void:
 			_show_props(world.zones[zid], true)
 	_stop()
 	state = {}
+
+## F12 has cleared the hostiles. End this attempt without rewards so it can be started again.
+func cancel_for_nomobs() -> void:
+	if running == "":
+		return
+	if template(running) == "rescue":
+		for i in _freed.size():
+			var ice := _ice(i)
+			if ice:
+				ice.visible = true
+				_glow(i, false)
+	_end(false)
 
 func start(zone_id: String) -> bool:
 	if not can_start(zone_id):
@@ -393,24 +406,26 @@ func _set_freed(i: int, on: bool) -> void:
 	_thaw[i] = 0.0
 	_tell[i] = -1.0
 	_glow(i, false)
-	var z: Zone = world.zones.get(running)
-	if z and z.dressing and i < z.dressing.event_nodes.size():
-		var ice := z.dressing.event_nodes[i].get_node_or_null("Ice") as MeshInstance3D
-		if ice:
-			ice.visible = not on
+	var ice := _ice(i)
+	if ice:
+		ice.visible = not on
 	if world.hud:
 		var c := cfg(running)
 		world.hud.show_message(GameData.text(str(c.get("freed_text" if on else "undone_text", ""))) % [freed_count(), _freed.size()], 1.5)
 
-func _glow(i: int, on: bool) -> void:
+func _ice(i: int) -> MeshInstance3D:
 	var z: Zone = world.zones.get(running)
 	if z and z.dressing and i < z.dressing.event_nodes.size():
-		var ice := z.dressing.event_nodes[i].get_node_or_null("Ice") as MeshInstance3D
-		if ice:
-			var m := ice.material_override as StandardMaterial3D
-			m.emission_energy_multiplier = 2.5 if on else 0.3
-			if on:
-				ice.visible = true
+		return z.dressing.event_nodes[i].get_node_or_null("Ice") as MeshInstance3D
+	return null
+
+func _glow(i: int, on: bool) -> void:
+	var ice := _ice(i)
+	if ice:
+		var m := ice.material_override as StandardMaterial3D
+		m.emission_energy_multiplier = 2.5 if on else 0.3
+		if on:
+			ice.visible = true
 
 ## Break: the dressing's stand-ins for the targets (shown while no event body stands there).
 func _show_props(z: Zone, on: bool) -> void:

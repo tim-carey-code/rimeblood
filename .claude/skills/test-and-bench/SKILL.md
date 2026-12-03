@@ -70,6 +70,10 @@ Each runs headless (`godot --headless --audio-driver Dummy --fixed-fps 60 --path
   at the Haul Camp, the gorge drop, every door, place and cache on the ground, the Mill Head gate one line in both zones,
   shut (its bar holds the hero, the zone never loads, no fade) until quest 8 is active, then open and walked through;
   everything reachable from the gate; packs at 11-12; the Cutters' Yard waypoint found
+- `tools/tests/test_debug_flags.tscn`: the test flags (`-- god nomobs unlock`, `DebugFlags`): parse and combine, any of
+  them stops saving, unlock's level 30 hero (gear, waypoints, quests, gates), god (no Warmth spent, no death), nomobs (no
+  packs, events cannot start, and F12 cancels an active event without paying rewards), the F11 / F12 toggles, and the
+  strip and square starts (god mode, pack suppression and restoration, restock and no save)
 - `tools/tests/test_mill.tscn` (M4b): Frostgate Mill: the pass, reachability, 60 trash, the relight, the quest point, Edda
 - `tools/tests/test_hound_fight.tscn` (M4b): the level 8 reference bot beats the Sledge-Hound, every move, bands, tells
 - `tools/tests/test_hound_faint.tscn` (M4b): the hero dies in each of the hound's moves; it resets, the save is valid
@@ -253,3 +257,4 @@ templates (`capture_ui.gd`, `tools/export_ui_slots.gd`) go under `~/.local/share
 `tools/play.sh` is the owner's launcher: it opens a window, so agents never run it. Its header lists each start (the
 strip, `square`, `gear`, `hound`, `road`, `quests` (M4f, its own slot), `world`, `mill`, `hound_fight`, `barrows`, `skarrow_fight`, `slush_gorge`, `whiteout`,
 `ui`, `autoequip`, `creature`, `ice_mine`, `falls_road` (C1: a level 11 hero after Skarrow by the mill's fire, the Mill Head gate open)); `test_ice_mine`, `test_barrows`, `test_whiteout`, `test_ui_check`, `test_auto_equip`, `test_falls_road` (the falls_road start) and `test_creature` (its swap) cover the starts headless.
+Any start also takes the test flags `god`, `nomobs` and `unlock` after `--` (debug builds only, never saved; F11 / F12 flip god and nomobs in play; `test_debug_flags`).
