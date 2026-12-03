@@ -213,12 +213,40 @@ pinnacle, and climb the last levels. More content past this is a future topic (�
   Cache lets you pick its kind.
 - **Core recipes** in the Hearth-Pot (no Frozen involved, so the "never from the Pot" rule holds): three Cores of a depth
   make one a depth deeper; a Cinder added picks one modifier. The Bore can't strand you below the depth you want.
-- **Boss signature drops with a bad-luck counter (PROPOSED; a drop rule, so the owner's call, E6):** each depth boss
-  and the pinnacle has 2–3 signature items. In plain words: every kill that *doesn't* give you one quietly raises the
-  chance on the next kill, and getting one resets it. Example (numbers illustrative): a 5% chance becomes 6%, 7%,
-  8% ... so on average you get it in about 14 kills instead of 20, and the unluckiest players get it by about 30
-  kills instead of 60 or more. Without it, a few players never see the item at all. The counter is saved per hero
-  per boss and comes into `loot.gd` as an argument, so the roll stays a pure function of its seed and inputs.
+- **Boss signature drops with a bad-luck counter (E6; owner 2026-12-03: yes in principle, with a higher ceiling,
+  "still grindy"):** each depth boss and the pinnacle has 2–3 signature items, and each item has its own counter,
+  saved per hero. Every kill that doesn't drop it raises its chance a little; getting it resets the counter.
+  **Proposed curve:** 1% on the first kill, +0.05% for each kill without it, and a sure drop on the 150th.
+
+  | | Rimeblood (proposed) | Diablo IV-style, about 2% a kill, no pity |
+  |---|---|---|
+  | Half of players have it by | 37 kills | 35 kills |
+  | Average | about 41 kills | about 50 kills |
+  | 9 in 10 by | 78 kills | 114 kills |
+  | 99 in 100 by | 117 kills | 228 kills |
+  | Worst case | **150 kills** | none: some never see it |
+
+  A depth-boss kill is a 6–10 minute cave, so a typical signature item is about 5–7 hours of Bore play and the
+  unluckiest player's is about 15–25 hours: a real chase, never D2's "never". The counter comes into `loot.gd` as an
+  argument, so the roll stays a pure function of its seed and inputs. Numbers are the Systems pass's to tune; the
+  shape (low start, slow rise, a hard ceiling) is the decision.
+- **What other games do (researched 2026-12-03; sources below, and aggregator figures disagree, so treat them as
+  approximate):** Diablo IV's Mythic uniques drop at roughly 1.5–2% a boss kill with no pity or guarantee; its
+  safety net is salvaging duplicates into Resplendent Sparks and crafting one (a few Sparks for the one you want).
+  Path of Exile 2 added "unlucky drop protection" in 2025, but it guarantees a Rare from bosses, not a given unique;
+  its developers admitted some items were so rare that "ordinary players will never get" them. Last Epoch gives each
+  Monolith boss a pair of common uniques that one of drops every kill, with its rare uniques at a small chance raised
+  by Corruption and rarity; no pity. Grim Dawn publishes no rates and has no pity; a few one-time chests guarantee an
+  Epic. **Lesson:** nobody guarantees a specific chase item on a counter; Diablo IV comes closest through crafting.
+  A visible, capped counter is a Rimeblood departure that keeps the chase but removes "never".
+  Sources: [Icy Veins, D4 Mythic farming](https://www.icy-veins.com/d4/guides/how-to-farm-uber-uniques/),
+  [AOEAH, D4 Season 11 boss loot](https://www.aoeah.com/news/4231--diablo-4-season-11-boss-loot-table--mythic-unique-drop-rate),
+  [PureDiablo, Mythic uniques](https://www.purediablo.com/diablo4/Mythic_Uniques),
+  [Sportskeeda, PoE2 0.1.0c](https://sportskeeda.com/mmo/path-exile-2-poe2-patch-notes-0-1-0c),
+  [PCGamesN, PoE2 0.2.0g](https://www.pcgamesn.com/path-of-exile-2/update-020g-patch-notes),
+  [Mein-MMO, PoE2 rare items](https://mein-mmo.de/en/path-of-exile-2-admits-that-ordinary-players-will-never-get-certain-items-developers-want-to-change-that-now,1370858),
+  [Maxroll, Last Epoch unique farming](https://maxroll.gg/last-epoch/resources/unique-and-set-item-farming),
+  [Grim Dawn, the hunt for loot](https://www.grimdawn.com/guide/items/the-hunt-for-loot).
 - **The Storm Horn** (the plan's "a horn item that picks the zone could come later"): a Night Cache reward that calls
   the Whiteout to a zone of your choice for one night.
 - **No catch-up for a second hero (owner, E7: no).** Every hero earns its own way to 99; the shared stash already
@@ -285,7 +313,7 @@ asked to explain; E8 monsters stop at about 90.
 | **E3** | How long to 99? Feats and Embers take about a third off the bare curve for varied play; the curve sets the length | **About 100–110 h at your pace for varied play** (about 155 h first time; about 155 h for one-thing farming): the XP thread's curve at about ×1.08 a level with monsters stopping at 90. Shorter: ×1.065 (about 70 h). Longer: ×1.09 (about 135 h) or ×1.10 (about 170 h) | **Longer than 65 h**: "a grind but not the extreme that D2 is". The number is set in the XP thread's X2 |
 | **E4** | Cold Marks: a three-way passive choice every five levels from 65, and at 99? | **Yes**, behind a cut line | **Yes, if it looks right**: the art team designs the look first |
 | **E5** | Old zones: at most one of a night's three Watches, and the Whiteout, as optional? | **Yes** | **Yes** |
-| **E6** | Boss signature drops with a bad-luck counter (§5)? | **Yes** (a drop rule, so yours) | Asked for an explanation; open |
+| **E6** | Boss signature drops with a bad-luck counter (§5)? | **Yes**: 1% a kill, +0.05% per dry kill, sure by kill 150 (average about 41, 9 in 10 by 78) | **Yes in principle, higher ceiling than about 30 kills** (2026-12-03); curve as proposed awaits a yes |
 | **E7** | Catch-up for a second hero? | Was yes | **No**: removed |
 | **E8** | Where do monster levels stop? | Was about 101 | **About 90**: caves 66 + 2 × depth, the pinnacle at depth 12 (level 90), ilvl to 90. Levels 96–99 slow down but never hit the 5% floor |
 
