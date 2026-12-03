@@ -1160,7 +1160,7 @@ func drink_kind(kind: String) -> bool:
 			_warmth_pool += Tuning.small_warmth * pe
 			_warmth_rate = Tuning.small_warmth * pe / Tuning.potion_time
 		"fireside_plain", "fireside_full":
-			var share := (0.35 if kind == "fireside_plain" else 1.0) * pe
+			var share := (Tuning.fireside_plain if kind == "fireside_plain" else Tuning.fireside_full) * pe
 			life = minf(max_life(), life + max_life() * share)
 			warmth = minf(max_warmth(), warmth + max_warmth() * share)
 		_:
