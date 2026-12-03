@@ -150,12 +150,14 @@ func _find_ref(view: String) -> String:
 			return ref_dir + "/" + f
 	return ""
 
-## Falling snow and flames are random each run; footprints fade with time. Hidden for the comparison.
+## Falling snow, blowing snow and flames are random each run (or move with time); footprints fade with time. Hidden for the comparison.
 func _hide_random() -> void:
 	if world.look:
-		for sn: Node3D in [world.look.snow_fine, world.look.snow_big]:
+		for sn: Node3D in [world.look.snow_fine, world.look.snow_big, world.look.snow_near]:
 			if sn:
 				sn.visible = false
+		for mi in world.look.drift_sheets:
+			mi.visible = false
 	for n in world.find_children("*", "GPUParticles3D", true, false):
 		(n as Node3D).visible = false
 	for n in world.find_children("*", "CPUParticles3D", true, false):

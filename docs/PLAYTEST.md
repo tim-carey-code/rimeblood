@@ -2,6 +2,27 @@
 
 Each milestone ends with something for the owner to run. Newest first.
 
+## C1 S1: the Falls Road (about 10-15 minutes)
+
+Act 1's road out ([planning/C1_LAYOUTS.md](planning/C1_LAYOUTS.md) §3, the shape you approved as C1-1). Grey box: the
+props are Kenney stand-ins and every new name and line is a working DRAFT. The built map is `docs/m4e/falls_road.svg`.
+
+```
+tools/play.sh falls_road     # a level 11 hero just after Skarrow, by the mill's fire; never saved
+```
+
+1. Behind the fire, left of the Barrow Door, is the Mill Head gate (a palisade). It is open here (quest 8 is active). In
+   a real save it stays shut until quest 8 starts (C1-3): walk into it and a DRAFT line says "not yet".
+2. Through the gate: the gate road, a champion pack at the first bend, the Drovers' Post spur on the right (a cache).
+3. The Rimewater Fork: the Gorge Rim (left, along the drop) or the Cutters' Track loop (right: sheds, a champion pack, a
+   cache). They meet at the Cutters' Yard: touch the waypoint. The Ice Mine's door is the spur to the right (it does
+   nothing until the Ice Mine lands).
+4. The Narrows' champions, then the junction: right to the Haul Camp (Old Windlass in a ring of sledges), left to
+   Windlass Head on the falls' lip: start the Lowering at the windlass and break the three rope anchors in 60 s.
+5. The Descent's two switchbacks, the Undercliff cellar's door on the left at the foot, then the Mirewold edge (closed).
+
+Questions: does the road read as one road with the gorge on the left? Is 565 m (about 5-6 minutes on the main road) too
+long? The Descent is flat ground for now (C1-4's fallback, see [C1_FALLS_ROAD.md](C1_FALLS_ROAD.md)).
 ## Auto-equip on pickup (about 3 minutes)
 
 Gear you pick up goes straight on when its slot is empty and you can wear it; worn gear is never swapped. `tools/play.sh
@@ -512,7 +533,7 @@ Saltwick Hold; after that it loads him where he last touched a waypoint. To star
    draughts, a free respec below level 15) and **Old Hessa** (gambling: an unknown item for 300 + 150 x your level).
 5. **Read the map on the gamepad.** Press View for the full map, and glance at the corner map while you walk. Can you
    find the next zone, the waypoint and the cellar doors?
-6. **Quit and reload.** Quit anywhere (the menu's Save and quit, or close the window), start `tools/play.sh road` again:
+6. **Quit and reload.** Quit anywhere (the menu's Save game & quit, or close the window), start `tools/play.sh road` again:
    you should be at the last waypoint you touched, with everything you carried.
 7. **The events (optional):** on Drift Road, the cairn: keep its fire lit 60 s against waves (stay close). In Blackpine
    Wood, Free the Frozen: stand by each frozen villager to thaw them while Rime-Callers try to freeze them again (watch
@@ -776,7 +797,7 @@ Everything from M1a stays. New:
 6. **Leech Bolt on the sheet.** On the Character tab, Leech Bolt's line ends with "gear x1.05" with the plain
    lancet. Wield Banked Fire: it reads x1.16 to x1.24 (x1.20 on an average roll), about 15% more damage.
 7. **The stash.** Put something in the stash (the box right of the fire; X moves things across), quit
-   (Start, "Save and quit"), start again: it is still there.
+   (Start, "Save game & quit"), start again: it is still there.
 
 **And the skill slots:** Start, RB to Skills (or K). The top row is your six slots (basic, core, 1-4). Press
 one, then pick a learned skill; a skill already on another slot swaps with it. Try Clot Shards on X (right
@@ -856,7 +877,7 @@ gold "Points to place" line shows at the top left.
 6. **Rest and farm.** Back at the fire, A, a left click on the fire, or F rests: life, Warmth and potions back, the whole road fills
    again, the game saves. Level 4 takes about two runs down the road.
 7. **Die once.** You lose 10% of your gold (shown in the middle of the screen) and wake at the fire.
-8. **Quit and start again** (Start, "Save and quit", then `tools/play.sh`): you should be exactly where you left
+8. **Quit and start again** (Start, "Save game & quit", then `tools/play.sh`): you should be exactly where you left
    off (level, points, skills, belt, gold), standing at the fire.
 9. Optional: F4 then Raise Thrall near several corpses raises up to 16 Thralls (the minion stress case); F3
    shows fps.

@@ -157,6 +157,16 @@ func set_value(section: String, key: String, v: Variant, save := true) -> void:
 		save_file()
 	changed.emit(section, key)
 
+## The Options tab's Apply: several window values (window_mode, resolution, screen) at once, the window changed once,
+## one save, then a signal for each.
+func set_window(changes: Dictionary) -> void:
+	for k: String in changes:
+		values.video[k] = changes[k]
+	apply_window()
+	save_file()
+	for k: String in changes:
+		changed.emit("video", k)
+
 func _matching_preset() -> String:
 	for p: String in PRESETS:
 		var all := true

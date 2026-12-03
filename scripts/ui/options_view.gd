@@ -7,8 +7,13 @@ extends CursorView
 ##
 ## Pad: LT / RT change page, up / down move, left / right change the value (sliders in steps), A steps a choice on or
 ## starts a rebind, Y resets the page, B closes. Mouse: hover moves the cursor, a click on a value's left half steps it
-## back and on its right half on, a click or drag on a slider sets it, a click on a page names it. A window-mode or
-## window-size change asks to be kept and goes back by itself after KEEP_TIME seconds.
+## back and on its right half on, a click or drag on a slider sets it, a click on a page names it.
+##
+## Window mode, window size and screen (the rows marked "keep") are only staged while you browse them (owner
+## 2026-12-03: the keep box popping up at every step was awful): Apply (the footer chip, X / Backspace) sets them all at
+## once, and asks once to be kept (going back by itself after KEEP_TIME seconds) only when the mode or the screen changed,
+## the changes that can leave a blank screen. Leaving the page, the tab or the menu with staged values asks Apply,
+## Discard or Keep editing. Every other row applies at once.
 
 const CAT_W := 300.0
 const DESC_W := 540.0
@@ -17,7 +22,10 @@ const ROW_H := 54.0
 const HEAD_H := 46.0
 const FOOT_H := 64.0
 const KEEP_TIME := 15.0
+const KEEP_GRACE := 0.4             ## Keep does nothing this long after the box opens
 const PAGES: Array[String] = ["video", "audio", "interface", "gameplay", "controls"]
+const LEAVE_KEYS: Array[String] = ["apply", "discard", "stay"]
+const FOOT_TEXT := {"reset": "set_reset", "apply": "set_apply", "resume": "set_resume", "quit": "set_save_quit"}
 
 var page := "video"
 var rows: Array = []                  ## the page's rows in order: {id, kind, ...} (heads have kind "head")
@@ -25,6 +33,9 @@ var scroll := 0.0
 var listening := {}                   ## the bind cell waiting for a press: {action, pad}
 var keep_left := 0.0                  ## > 0 while the keep-or-go-back box shows
 var _keep_before := {}
+var staged := {}                      ## window values chosen but not applied yet: {key: value} ("window_mode", ...)
+var leave_prompt := false             ## the Apply / Discard / Keep editing box shows
+var _after := Callable()              ## what the leave box (and the keep box after it) does next: change page, close...
 var _dragging := false
 var _bound_frame := -1                ## the frame a press was taken for a binding: nothing else acts on it
 
@@ -165,9 +176,16 @@ func desc_rect() -> Rect2:
 func cat_rect(i: int) -> Rect2:
 	return Rect2(0, 84 + i * 62.0, CAT_W, 54)
 
+## The footer's chips: Reset page, Apply (the Video page), Resume, Save game & quit.
+func foot_keys() -> Array[String]:
+	if page == "video":
+		return ["reset", "apply", "resume", "quit"]
+	return ["reset", "resume", "quit"]
+
 func foot_rect(i: int) -> Rect2:
 	var rr := rows_rect()
-	var w := (rr.size.x - 2 * 16.0) / 3.0
+	var n := foot_keys().size()
+	var w := (rr.size.x - (n - 1) * 16.0) / n
 	return Rect2(rr.position.x + i * (w + 16.0), size.y - FOOT_H, w, FOOT_H - 8.0)
 
 func _row_h(r: Dictionary) -> float:
@@ -194,6 +212,10 @@ func build_nodes() -> void:
 		nodes.append({"zone": "keep", "key": "keep", "rect": _keep_chip(0)})
 		nodes.append({"zone": "keep", "key": "revert", "rect": _keep_chip(1)})
 		return
+	if leave_prompt:
+		for i in LEAVE_KEYS.size():
+			nodes.append({"zone": "leave", "key": LEAVE_KEYS[i], "rect": _keep_chip(i, LEAVE_KEYS.size())})
+		return
 	var lay := _layout()
 	var rr := rows_rect()
 	for i in rows.size():
@@ -216,8 +238,9 @@ func build_nodes() -> void:
 		n["shown"] = rr.size.x > 0.0 and rr.size.y > 0.0 and rr.encloses((n.rect as Rect2).abs().grow(-2))
 	for i in PAGES.size():
 		nodes.append({"zone": "cat", "key": PAGES[i], "rect": cat_rect(i), "shown": true})
-	for i in 3:
-		nodes.append({"zone": "foot", "key": ["reset", "resume", "quit"][i], "rect": foot_rect(i), "shown": true})
+	var fk := foot_keys()
+	for i in fk.size():
+		nodes.append({"zone": "foot", "key": fk[i], "rect": foot_rect(i), "shown": true})
 
 ## A bind row's two cells: keyboard and mouse, then the pad.
 func bind_cells(rect: Rect2) -> Array[Rect2]:
@@ -257,6 +280,8 @@ func value(r: Dictionary) -> Variant:
 		"gameplay/thrall_spike": return Tuning.thrall_debug_full
 		"gameplay/crowd": return 0
 	var p := _sk(id)
+	if r.get("keep", false) and staged.has(p[1]):
+		return staged[p[1]]
 	return Settings.get_value(p[0], p[1])
 
 ## Sets a row's value (and applies it).
@@ -281,13 +306,14 @@ func set_value(r: Dictionary, v: Variant) -> void:
 			world.crowd.next_preset()
 		_:
 			var p := _sk(id)
-			var before := {}
-			if r.get("keep", false) and keep_left <= 0.0:
-				for k: String in ["window_mode", "resolution", "screen"]:
-					before[k] = Settings.get_value("video", k)
-			Settings.set_value(p[0], p[1], v)
-			if not before.is_empty() and before[p[1]] != v:
-				_ask_keep(before)
+			if r.get("keep", false):
+				if Settings.get_value(p[0], p[1]) == v:
+					staged.erase(p[1])
+				else:
+					staged[p[1]] = v
+				build_nodes()
+			else:
+				Settings.set_value(p[0], p[1], v)
 	queue_redraw()
 
 func _index(r: Dictionary) -> int:
@@ -368,6 +394,9 @@ func desc_of(r: Dictionary) -> String:
 func set_page(p: String) -> void:
 	if p == page or not p in PAGES:
 		return
+	ask_leave(_set_page.bind(p))
+
+func _set_page(p: String) -> void:
 	page = p
 	scroll = 0.0
 	listening = {}
@@ -377,12 +406,13 @@ func set_page(p: String) -> void:
 		world.ui_sound("ui_tab")
 
 func jump_zone(dir: int) -> void:
-	if keep_left > 0.0 or _eaten():
+	if boxed() or _eaten():
 		return
 	set_page(PAGES[wrapi(PAGES.find(page) + dir, 0, PAGES.size())])
 
 ## Y / the Reset chip: the page's saved values back to their defaults.
 func reset_page() -> void:
+	staged = {}
 	if page == "controls":
 		Settings.reset_bindings()
 	if Settings.DEFAULTS.has(page):
@@ -401,26 +431,120 @@ func reset_page() -> void:
 		menu.show_message(GameData.text("set_msg_reset") % GameData.text("set_page_" + page))
 	build_rows()
 
+# --- Staged window values: Apply, Discard, the leave box -------------------------------------------------------
+
+## True while window values wait for Apply.
+func has_pending() -> bool:
+	return not staged.is_empty()
+
+## True while the keep box or the leave box shows (they hold the buttons).
+func boxed() -> bool:
+	return keep_left > 0.0 or leave_prompt
+
+## Apply: every staged window value at once. Asks to be kept when the mode or the screen changed (a new size in a
+## window cannot blank the screen). Returns true when the keep box shows.
+func apply_staged() -> bool:
+	if staged.is_empty():
+		if menu:
+			menu.show_message(GameData.text("set_msg_nothing"))
+		return false
+	var before := {}
+	for k: String in ["window_mode", "resolution", "screen"]:
+		before[k] = Settings.get_value("video", k)
+	var risky := false
+	for k: String in ["window_mode", "screen"]:
+		if staged.has(k) and staged[k] != before[k]:
+			risky = true
+	var changes := staged
+	staged = {}
+	Settings.set_window(changes)
+	if world:
+		world.ui_sound("ui_select")
+	if menu:
+		menu.show_message(GameData.text("set_msg_applied"))
+	if risky:
+		_ask_keep(before)
+	else:
+		build_nodes()
+	return risky
+
+## Drops the staged window values (the rows show the window as it is again).
+func discard_staged() -> void:
+	staged = {}
+	build_nodes()
+	queue_redraw()
+
+## Runs `then` now, or (with staged window values) first asks Apply, Discard or Keep editing and runs it after Apply
+## or Discard (after the keep box, when Apply shows one).
+func ask_leave(then: Callable) -> void:
+	if boxed():
+		return
+	if staged.is_empty():
+		then.call()
+		return
+	_after = then
+	leave_prompt = true
+	build_nodes()
+	set_cursor("leave", "apply")
+	if world:
+		world.ui_sound("ui_open")
+
+## The leave box's answer: "apply", "discard" or "stay" (Keep editing: nothing happens, the cursor goes to Apply).
+func finish_leave(choice: String) -> void:
+	if not leave_prompt:
+		return
+	leave_prompt = false
+	var then := _after
+	_after = Callable()
+	match choice:
+		"apply":
+			if apply_staged():
+				_after = then           # the keep box answers first, then the page changes or the menu closes
+				return
+			then.call()
+		"discard":
+			discard_staged()
+			then.call()
+		_:
+			build_nodes()
+			set_cursor("foot", "apply")
+
+## The menu closes (from the game, not a choice in the menu): a staged value is dropped, any box closes.
+func menu_closed() -> void:
+	listening = {}
+	if keep_left > 0.0:
+		_after = Callable()
+		finish_keep(false)
+	leave_prompt = false
+	_after = Callable()
+	staged = {}
+
 func _ask_keep(before: Dictionary) -> void:
 	_keep_before = before
 	keep_left = KEEP_TIME
+	_armed = false                     # A must be let go first
 	build_nodes()
 	set_cursor("keep", "keep")
 
 func _keep_box() -> Rect2:
-	var s := Vector2(640, 220)
+	var s := Vector2(760, 230)
 	return Rect2((size - s) * 0.5, s)
 
-func _keep_chip(i: int) -> Rect2:
+## Chip `i` of `n` along the bottom of the keep or leave box.
+func _keep_chip(i: int, n := 2) -> Rect2:
 	var b := _keep_box()
-	return Rect2(b.position.x + 40 + i * 290, b.end.y - 84, 270, 56)
+	var w := (b.size.x - 80.0 - (n - 1) * 20.0) / n
+	return Rect2(b.position.x + 40 + i * (w + 20.0), b.end.y - 84, w, 56)
 
 ## Keep (true) or go back to the window settings from before the change.
 func finish_keep(keep: bool) -> void:
 	if keep_left <= 0.0:
 		return
+	if keep and keep_left > KEEP_TIME - KEEP_GRACE:
+		return                          # the press that applied (a double click, A held) must not also keep it unseen
 	keep_left = 0.0
 	if not keep:
+		_after = Callable()             # Go back (or no answer) means stay: the page change or close asked for is dropped
 		for k: String in _keep_before:
 			Settings.values.video[k] = _keep_before[k]
 		Settings.apply_window()
@@ -430,6 +554,10 @@ func finish_keep(keep: bool) -> void:
 	_keep_before = {}
 	build_rows()
 	set_cursor("rows", "video/window_mode")
+	var then := _after
+	_after = Callable()
+	if then.is_valid():
+		then.call()
 
 # --- Rebinding ----------------------------------------------------------------------------------------------------
 
@@ -494,9 +622,9 @@ func move(dir: Vector2i) -> void:
 	if _eaten():
 		return
 	var zone := str(cursor.get("zone", ""))
-	if zone == "keep" or zone == "foot" or zone == "cat":
+	if zone == "keep" or zone == "leave" or zone == "foot" or zone == "cat":
 		super.move(dir)
-		if str(cursor.get("zone")) == "cat":
+		if str(cursor.get("zone")) == "cat" and not boxed() and not has_pending():
 			set_page(str(cursor.key))
 		return
 	var r := cursor_row()
@@ -567,11 +695,14 @@ func select() -> void:
 	match zone:
 		"keep":
 			finish_keep(cursor.key == "keep")
+		"leave":
+			finish_leave(str(cursor.key))
 		"foot":
 			match str(cursor.key):
 				"reset": reset_page()
-				"resume": if menu: menu.close()
-				"quit": if menu: menu.save_quit()
+				"apply": apply_staged()
+				"resume": if menu: ask_leave(menu.close)
+				"quit": if menu: ask_leave(menu.save_quit)
 		"cat":
 			set_page(str(cursor.key))
 		"rows":
@@ -582,10 +713,14 @@ func select() -> void:
 				"bind":
 					start_listen(str(r.action), str(cursor.key).ends_with("|pad"))
 
+## X / Backspace: Apply (while window values wait for it).
 func quick() -> void:
-	pass
+	if _eaten() or boxed():
+		return
+	if has_pending():
+		apply_staged()
 
-## B: ends a listen or answers the keep box with "go back" first.
+## B: ends a listen, answers the keep box with "go back" or the leave box with "Keep editing" first.
 func back() -> bool:
 	if not listening.is_empty():
 		listening = {}
@@ -594,10 +729,13 @@ func back() -> bool:
 	if keep_left > 0.0:
 		finish_keep(false)
 		return true
+	if leave_prompt:
+		finish_leave("stay")
+		return true
 	return false
 
 func modal() -> bool:
-	return not listening.is_empty() or keep_left > 0.0
+	return not listening.is_empty() or boxed()
 
 func tick(delta: float) -> void:
 	if keep_left > 0.0:
@@ -605,7 +743,7 @@ func tick(delta: float) -> void:
 		if keep_left <= 0.0:
 			keep_left = 0.001
 			finish_keep(false)
-	if Input.is_action_just_pressed("inv_use") and not _eaten() and keep_left <= 0.0:
+	if Input.is_action_just_pressed("inv_use") and not _eaten() and not boxed():
 		reset_page()
 
 func hints() -> Array:
@@ -613,6 +751,8 @@ func hints() -> Array:
 		return []
 	if keep_left > 0.0:
 		return [["inv_select", GameData.text("set_keep")]]
+	if leave_prompt:
+		return [["inv_select", GameData.text("hint_choose")]]
 	var r := cursor_row()
 	var out: Array = []
 	match r.get("kind", ""):
@@ -620,6 +760,8 @@ func hints() -> Array:
 			out.append([["inv_left", "inv_right"], GameData.text("hint_change")])
 		"bind":
 			out.append(["inv_select", GameData.text("hint_rebind")])
+	if has_pending():
+		out.append(["inv_quick", GameData.text("hint_apply")])
 	out.append([["inv_prev_panel", "inv_next_panel"], GameData.text("hint_pages")])
 	out.append(["inv_use", GameData.text("hint_reset_page")])
 	return out
@@ -721,11 +863,17 @@ func _draw() -> void:
 		var ty := rr.position.y + (rr.size.y - th) * (scroll / maxf(1.0, content_h() - rr.size.y))
 		draw_rect(Rect2(rr.end.x + 2, ty, 4, th), Color(UiSkin.DIM, 0.6))
 	# Footer.
-	var foot_names := ["set_reset", "set_resume", "set_save_quit"]
-	for i in 3:
+	var fk := foot_keys()
+	for i in fk.size():
 		var fr := foot_rect(i)
-		UiSkin.draw_chip(self, fr, GameData.text(foot_names[i]), false, fs)
-		if str(cursor.get("zone")) == "foot" and cursor.key == ["reset", "resume", "quit"][i]:
+		var t := GameData.text(FOOT_TEXT[fk[i]])
+		var cfs := _fit(t, fs, fr.size.x - 20.0)
+		if fk[i] == "apply" and not has_pending():
+			draw_style_box(UiSkin.box("chip"), fr)       # nothing to apply: the chip is there, dimmed
+			UiSkin.draw_text(self, Vector2(fr.get_center().x - UiSkin.text_width(t, cfs) * 0.5, fr.get_center().y + cfs * 0.36), t, UiSkin.DIM, cfs)
+		else:
+			UiSkin.draw_chip(self, fr, t, fk[i] == "apply", cfs)
+		if str(cursor.get("zone")) == "foot" and cursor.key == fk[i]:
 			UiSkin.draw_focus(self, fr)
 	# The side panel.
 	var dr := desc_rect()
@@ -739,8 +887,12 @@ func _draw() -> void:
 	if page == "video":
 		var info := "%s  ·  %d fps" % [Settings.describe_window(), int(Engine.get_frames_per_second())]
 		UiSkin.draw_text(self, Vector2(dr.position.x + 28, dr.end.y - 40), info, UiSkin.DIM, UiSkin.fs(16))
+		if has_pending():
+			UiSkin.draw_text(self, Vector2(dr.position.x + 28, dr.end.y - 72), GameData.text("set_pending"), UiSkin.FOCUS, UiSkin.fs(18), dr.size.x - 56)
 	if keep_left > 0.0:
 		_draw_keep(fs)
+	elif leave_prompt:
+		_draw_leave(fs)
 
 func _draw_row(r: Dictionary, rect: Rect2, fs: int, focused: bool) -> void:
 	if focused:
@@ -752,7 +904,10 @@ func _draw_row(r: Dictionary, rect: Rect2, fs: int, focused: bool) -> void:
 			var vr := value_rect(rect)
 			var t := value_text(r, value(r)) if _index(r) >= 0 or r.id == "gameplay/crowd" else GameData.text("setv_custom")
 			var tw := UiSkin.text_width(t, fs)
-			UiSkin.draw_text(self, Vector2(vr.get_center().x - tw * 0.5, ty), t, UiSkin.HEAD, fs)
+			var is_staged: bool = r.get("keep", false) and staged.has(_sk(str(r.id))[1])
+			UiSkin.draw_text(self, Vector2(vr.get_center().x - tw * 0.5, ty), t, UiSkin.FOCUS if is_staged else UiSkin.HEAD, fs)
+			if is_staged:                    # not applied yet: a mark before the label
+				draw_circle(Vector2(rect.position.x + 6, rect.get_center().y), 3.5, UiSkin.FOCUS)
 			var ac := UiSkin.FOCUS if focused else UiSkin.DIM
 			_arrow(Vector2(vr.position.x + 14, rect.get_center().y), -1, ac)
 			_arrow(Vector2(vr.end.x - 14, rect.get_center().y), 1, ac)
@@ -792,6 +947,11 @@ func _draw_row(r: Dictionary, rect: Rect2, fs: int, focused: bool) -> void:
 				if is_cur:
 					UiSkin.draw_focus(self, c)
 
+## The font size at most `fs` that fits `t` in `w` (a long label at 150% text).
+func _fit(t: String, fs: int, w: float) -> int:
+	var tw := UiSkin.text_width(t, fs)
+	return fs if tw <= w else maxi(10, int(floor(fs * w / tw)))
+
 func _arrow(c: Vector2, dir: int, col: Color) -> void:
 	var s := 7.0
 	draw_colored_polygon(PackedVector2Array([c + Vector2(dir * s, 0), c + Vector2(-dir * s, -s), c + Vector2(-dir * s, s)]), col)
@@ -807,4 +967,18 @@ func _draw_keep(fs: int) -> void:
 		var r := _keep_chip(i)
 		UiSkin.draw_chip(self, r, GameData.text(["set_keep", "set_revert"][i]), i == 0, fs)
 		if str(cursor.get("zone")) == "keep" and cursor.key == ["keep", "revert"][i]:
+			UiSkin.draw_focus(self, r)
+
+func _draw_leave(fs: int) -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.55))
+	var b := _keep_box()
+	draw_rect(b.grow(-6), UiSkin.PANEL)
+	UiSkin.draw_panel(self, b, true)
+	UiSkin.draw_header(self, b.position + Vector2(40, 60), GameData.text("set_leave_title"), UiSkin.fs(26))
+	UiSkin.draw_text(self, b.position + Vector2(40, 104), GameData.text("set_leave_body"), UiSkin.TEXT, fs, b.size.x - 80.0)
+	for i in LEAVE_KEYS.size():
+		var r := _keep_chip(i, LEAVE_KEYS.size())
+		var t := GameData.text("set_" + LEAVE_KEYS[i])
+		UiSkin.draw_chip(self, r, t, i == 0, _fit(t, fs, r.size.x - 16.0))
+		if str(cursor.get("zone")) == "leave" and cursor.key == LEAVE_KEYS[i]:
 			UiSkin.draw_focus(self, r)

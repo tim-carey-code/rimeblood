@@ -132,6 +132,13 @@ func _build_zone(zid: String, z: Dictionary, lay: ZoneLayout) -> void:
 	for c: Node in cuts:
 		region.remove_child(c)
 		c.free()
+	# C1: an edge that opens with a quest (the Mill Head gate) has a bar across its line, after the bake (the navmesh runs
+	# on through it, as an open edge's): Zone.set_edge_open lifts it with the cap.
+	for e: Dictionary in lay.edges:
+		if str(e.get("opens", "")) != "":
+			var bside := Vector2(-(e.out as Vector2).y, (e.out as Vector2).x)
+			var bar := _wall(region, "Bar_" + e.id, (e.at as Vector2) - bside * (float(e.half) + 3.0), (e.at as Vector2) + bside * (float(e.half) + 3.0))
+			bar.set_meta("edge", e.id)
 	var baked := region.navigation_mesh.get_polygon_count()
 	region.navigation_mesh = _keep_reachable(region.navigation_mesh, Vector3(lay.hero_start.x, 0.0, lay.hero_start.y))
 	var polys := region.navigation_mesh.get_polygon_count()
@@ -154,6 +161,8 @@ func _build_zone(zid: String, z: Dictionary, lay: ZoneLayout) -> void:
 		for k: String in ["to", "out", "half", "kind"]:
 			m.set_meta(k, e[k])
 		m.set_meta("closed", e.get("closed", ""))
+		if str(e.get("opens", "")) != "":
+			m.set_meta("opens", str(e.opens))
 		edges_node.add_child(m)
 		if e.get("closed", "") == "":
 			# Three short links straight over the line (centre and either side), from this zone's mesh to the
