@@ -1,4 +1,8 @@
-# The pinnacle: Dawn, under Saltwick (PROPOSED, for Tim)
+# The pinnacle: Dawn, under Saltwick (CONCEPT APPROVED, 2026-12-03)
+
+**Approved by Tim, 2026-12-03:** P1 Dawn, P2 yes, P3 the key, P4 yes, P5 yes with a change (a death keeps the Seal, but a
+kill spends it, and every retry starts again from phase 1), P6 yes. Numbers and drop rates stay PROPOSED until the
+Systems & Balance Designer's bench and Tim's sign-off of boss numbers; lines stay DRAFT.
 
 **2026-12-03, the Game Director (moves, phases, rewards), with the Narrative Lead (who he is, DRAFT lines) and notes for
 the World & Level Designer, the Systems & Balance Designer and the Art Director.** Written for Tim's sign-off of the
@@ -36,7 +40,7 @@ damage ladder and telegraph rules), and the approved Act 2 move lists ([ACT2_BOS
 - **After the first kill the hero cannot carry the shard up:** their heart is frozen, and it would thaw them, as it
   thawed the Widow. They leave it in the ice and climb out with nothing, and Saltwick decides the masked one kept it.
   The town lies one last time, and the shard is still down there, so Dawn wakes again. That is why the fight repeats.
-- **Six calls for you** (§6), each with a recommendation.
+- **Six calls** (§6): all decided 2026-12-03, as recommended (P5 with Tim's change).
 
 ---
 
@@ -234,7 +238,8 @@ The council's hidden chamber, cut in the ice nine years ago and sunk with the sh
   at the pace the endgame plan uses.
 - **Death (call P5):** the hero wakes at Saltwick's fire, as always, and loses the chapter's 8% of the next level. The
   Seal stays set: the rig keeps that cave open, with a "Back to the Counting-House" choice, until the hero opens another
-  Core. Dawn is back to full (the boss rule).
+  Core. Dawn is back to full and the fight starts again from phase 1 (the boss rule; Tim, 2026-12-03). **A kill spends
+  the Seal:** every fight you win needs a new one (Tim, 2026-12-03).
 
 ---
 
@@ -261,16 +266,19 @@ they ship):
 
 ---
 
-## 6. Calls for Tim
+## 6. Calls for Tim (decided 2026-12-03)
+
+Tim: "1. dawn 2. yes 3. the key 4. Yes 5. Yes, but once its defeated you need another key. Also the fight starts over
+from phase 1 6. Yes".
 
 | # | Call | Recommendation | Why |
 |---|---|---|---|
-| P1 | **Who the pinnacle is:** Dawn, Saltwick's council-head, woken by the shard (A), or a mindless thing grown on the shard out of the drill crews (B)? | **A, Dawn** | The coal-lords are the spine's human evil, and Saltwick never had one with a face. He is the town's lie made flesh, he can make his case (coal-lords speak), and his title finishes the Cinder ladder. B is cheaper (no voice) but says nothing the Leeched don't |
-| P2 | **His rule and moves as drafted:** warmth on credit (pots, the Tally, the Reckoning), turned round in phase 3 (the Draw), 12 moves in three phases? | **Yes** | A real choice every phase, on every path, and the theme as a mechanic. One named departure: the Draw has no tell (§2.3) |
-| P3 | **How you open it:** the Council's Seal, from three pieces the depth 3, 6 and 9 bosses carry (A), or every depth-12 cave ends at him (B)? | **A, the Seal** | It gives the depth bosses a reason to be fought, makes the pinnacle an event, and stops a 10-minute depth-12 loop from being the one best farm (your anti-Baal rule, E2) |
-| P4 | **The shard after the first kill:** the hero can't carry it (it would thaw their heart), leaves it, comes up with nothing, and Saltwick blames them (A), or the hero sends it home and the days get longer (B)? | **A** | It keeps the locked ending's shape (the hero survives cold, and is blamed), it is why the fight repeats, and it costs nothing. B needs a world-state change and a reason for every later fight |
-| P5 | **A death in the fight:** the Seal stays set until you open another Core (A), or a death spends it (B)? | **A** | A death already costs 8% of a level. Losing 35-45 minutes of keys as well is the kind of punishment that makes a pinnacle a chore |
-| P6 | **A guaranteed Dawn Cinder on the first kill** (the rest at the normal rate)? | **Yes** | The top Cinder from the top coal-lord, once. It lands around hero level 92-95, after 100+ hours, so it does not undercut Dawn's rarity (about 100 h by combining, GAME_PLAN §6) |
+| P1 | **Decided yes.** **Who the pinnacle is:** Dawn, Saltwick's council-head, woken by the shard (A), or a mindless thing grown on the shard out of the drill crews (B)? | **A, Dawn** | The coal-lords are the spine's human evil, and Saltwick never had one with a face. He is the town's lie made flesh, he can make his case (coal-lords speak), and his title finishes the Cinder ladder. B is cheaper (no voice) but says nothing the Leeched don't |
+| P2 | **Decided yes.** **His rule and moves as drafted:** warmth on credit (pots, the Tally, the Reckoning), turned round in phase 3 (the Draw), 12 moves in three phases? | **Yes** | A real choice every phase, on every path, and the theme as a mechanic. One named departure: the Draw has no tell (§2.3) |
+| P3 | **Decided yes.** **How you open it:** the Council's Seal, from three pieces the depth 3, 6 and 9 bosses carry (A), or every depth-12 cave ends at him (B)? | **A, the Seal** | It gives the depth bosses a reason to be fought, makes the pinnacle an event, and stops a 10-minute depth-12 loop from being the one best farm (your anti-Baal rule, E2) |
+| P4 | **Decided yes.** **The shard after the first kill:** the hero can't carry it (it would thaw their heart), leaves it, comes up with nothing, and Saltwick blames them (A), or the hero sends it home and the days get longer (B)? | **A** | It keeps the locked ending's shape (the hero survives cold, and is blamed), it is why the fight repeats, and it costs nothing. B needs a world-state change and a reason for every later fight |
+| P5 | **Decided yes, with a change:** a kill spends the Seal (each kill needs a new one), and a retry after a death starts again from phase 1. **A death in the fight:** the Seal stays set until you open another Core (A), or a death spends it (B)? | **A** | A death already costs 8% of a level. Losing 35-45 minutes of keys as well is the kind of punishment that makes a pinnacle a chore |
+| P6 | **Decided yes.** **A guaranteed Dawn Cinder on the first kill** (the rest at the normal rate)? | **Yes** | The top Cinder from the top coal-lord, once. It lands around hero level 92-95, after 100+ hours, so it does not undercut Dawn's rarity (about 100 h by combining, GAME_PLAN §6) |
 
 Not asked yet (they come with the numbers, from the Systems & Balance Designer): his life and the time-to-kill band,
 each move's damage and cooldown, the Warmed bonus, the Tally rate, the Draw, the XP multiplier, the Feats' size, the
