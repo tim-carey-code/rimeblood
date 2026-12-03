@@ -1,6 +1,10 @@
-"""M4e: the owner's Meshy props (image-to-3D on the owner's paid Meshy plan; owner decision 2026-12-01) cleaned into game
-props. Each source is a Meshy .glb of one or two million triangles with a PBR material (base colour, normal and
-metal-rough textures); this makes it a low-poly prop in the K1 kit's terms (tools/art/build_kit_k1.py):
+"""M4e: the owner's AI props cleaned into game props. Two tools make the sources (ai_props.json "tool"): Meshy
+(image-to-3D on the owner's paid Meshy plan; owner decision 2026-12-01), a .glb of one or two million triangles with a PBR
+material (base colour, normal and metal-rough textures), and TRELLIS (MIT licence, run locally on the owner's PC; the
+2026-12-03 prop plan's batch 1, stone and rock), a .glb of 20k-100k triangles with one 1024 px base colour, read from
+its own folder (one folder per prop, RIMEBLOOD_DOWNLOADS/trellis/batch1/<id>/trellis_local.glb, with the owner's
+ChatGPT image beside it). TRELLIS can leave small loose fragments round a model: "drop_loose" removes every loose part
+under that share of the triangles. This makes each a low-poly prop in the K1 kit's terms (tools/art/build_kit_k1.py):
 
   import (merging the vertices glTF splits at UV seams), apply every transform, scale to the prop's height in metres,
   turn its front to -Y (Blender; +Z in Godot, as the K1 pieces), pivot at the base centre on the ground, decimate to the
@@ -16,7 +20,7 @@ the game can still swap any slot to its flat K1 colour.
 
 Outputs: assets/art/props/ai/<id>.glb and assets/art/props/ai/manifest.json (each prop's source and final triangles,
 size in metres in Godot axes, collider, slots, texture). Deterministic: the same sources give the same manifest.
-Sources: RIMEBLOOD_DOWNLOADS/<source_dir>/ (ai_props.json; the owner's originals, never modified).
+Sources: RIMEBLOOD_DOWNLOADS/<source_dirs[tool]>/ (ai_props.json; the owner's originals, never modified).
 
     blender -b --factory-startup --python tools/art/build_ai_props.py -- <repo>/assets/art [id ...]
 """
@@ -38,6 +42,7 @@ COL = {
 }
 SLOT_ORDER = list(COL)                 # a prop's slots, in this order (stable material indices)
 CLASSES = ("bright", "warm", "neutral")
+SNOW_WHITE = (0.9, 0.94, 1.0)          # what "snow_lift" moves a TRELLIS prop's snow caps towards (sRGB)
 SAMPLE_PX = 128                        # the base colour is classified on a copy this small (no fine noise)
 
 
@@ -90,9 +95,18 @@ def colour_class(rgb):
     return "neutral"
 
 
-def grade(arr):
+def smoothstep(a, b, x):
+    t = np.clip((x - a) / (b - a), 0.0, 1.0)
+    return t * t * (3.0 - 2.0 * t)
+
+
+def grade(arr, p=None):
     """The source's base colour, graded to the game's cold palette: red pulled down to the other channels (no red in
-    props), saturation halved, a cool cast."""
+    props), saturation halved, a cool cast. TRELLIS's textures come out darker than the owner's images, so two per-prop
+    lifts (ai_props.json): "snow_lift" moves the pale, grey texels (the snow caps) that far towards SNOW_WHITE, so the
+    caps match the ground's snow under the night look (PR 57); "dark_floor" lifts texels darker than it towards the
+    texture's own median stone colour (an unseen back TRELLIS left near-black)."""
+    p = p or {}
     out = arr.copy()
     rgb = out[..., :3]
     gb = np.maximum(rgb[..., 1], rgb[..., 2])
@@ -100,6 +114,19 @@ def grade(arr):
     lum = (0.3 * rgb[..., 0] + 0.59 * rgb[..., 1] + 0.11 * rgb[..., 2])[..., None]
     rgb[:] = lum + (rgb - lum) * 0.5
     rgb *= np.array([0.94, 0.98, 1.06], dtype=np.float32)
+    np.clip(rgb, 0.0, 1.0, out=rgb)
+    lum = 0.3 * rgb[..., 0] + 0.59 * rgb[..., 1] + 0.11 * rgb[..., 2]
+    floor = float(p.get("dark_floor", 0.0))
+    if floor > 0.0:
+        stone = np.median(rgb[lum >= floor], axis=0)
+        k = (1.0 - lum / floor).clip(0.0, 1.0)[..., None] * (lum < floor)[..., None]
+        rgb[:] = rgb + (stone[None, None, :] * 0.8 - rgb) * k
+        lum = 0.3 * rgb[..., 0] + 0.59 * rgb[..., 1] + 0.11 * rgb[..., 2]
+    lift = float(p.get("snow_lift", 0.0))
+    if lift > 0.0:
+        sat = rgb.max(axis=-1) - rgb.min(axis=-1)
+        mask = (smoothstep(0.38, 0.62, lum) * (1.0 - smoothstep(0.12, 0.3, sat)))[..., None]
+        rgb[:] = rgb + (np.array(SNOW_WHITE, dtype=np.float32) - rgb) * mask * lift
     np.clip(rgb, 0.0, 1.0, out=rgb)
     out[..., 3] = 1.0
     return out
@@ -144,6 +171,63 @@ def single_mesh(objs):
     ob = bpy.context.view_layer.objects.active
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
     return ob
+
+
+def drop_loose(ob, share):
+    """Removes every loose part (faces joined through shared vertices) holding under `share` of the triangles."""
+    import bmesh
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    bm.faces.ensure_lookup_table()
+    seen = set()
+    parts = []
+    for f0 in bm.faces:
+        if f0.index in seen:
+            continue
+        stack, part = [f0], []
+        seen.add(f0.index)
+        while stack:
+            f = stack.pop()
+            part.append(f)
+            for v in f.verts:
+                for g in v.link_faces:
+                    if g.index not in seen:
+                        seen.add(g.index)
+                        stack.append(g)
+        parts.append(part)
+    total = sum(len(f.verts) - 2 for f in bm.faces)
+    gone = [f for part in parts if sum(len(f.verts) - 2 for f in part) < share * total for f in part]
+    if gone:
+        bmesh.ops.delete(bm, geom=gone, context="FACES")
+        bm.to_mesh(ob.data)
+    bm.free()
+    return len(parts), len(gone)
+
+
+def trim_apron(ob, spec):
+    """Removes a skirt TRELLIS fused round a prop's foot (a snow drift spread on the ground): faces whose centre lies
+    below spec["below"] of the height and outside the footprint of the body above spec["core_above"] of the height
+    (grown by spec["grow"] of its size). Returns the faces removed."""
+    import bmesh
+    lo, hi = bounds(ob)
+    h = hi.z - lo.z
+    core = [v.co for v in ob.data.vertices if v.co.z > lo.z + h * spec["core_above"]]
+    cx0, cx1 = min(c.x for c in core), max(c.x for c in core)
+    cy0, cy1 = min(c.y for c in core), max(c.y for c in core)
+    gx, gy = (cx1 - cx0) * spec["grow"], (cy1 - cy0) * spec["grow"]
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    gone = []
+    for f in bm.faces:
+        c = f.calc_center_median()
+        if c.z < lo.z + h * spec["below"] and not (cx0 - gx <= c.x <= cx1 + gx and cy0 - gy <= c.y <= cy1 + gy):
+            gone.append(f)
+    if gone:
+        bmesh.ops.delete(bm, geom=gone, context="FACES")
+        bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+        bm.to_mesh(ob.data)
+    bm.free()
+    return len(gone)
 
 
 def recentre_uvs(me):
@@ -225,25 +309,74 @@ def collider(spec, lo, hi):
     return {"shape": "box", "size": [round(sx * k, 3), round(h, 3), round(sy * k, 3)], "centre": [0.0, round(h * 0.5, 3), 0.0]}
 
 
-def build_one(p, src_dir, out_dir):
-    A.reset()
+def source_path(p, src_dir):
     src = os.path.join(src_dir, p["source"])
     if not os.path.exists(src):
-        raise SystemExit("pipeline: missing source %s (the owner's Meshy original; see tools/art/README.md)" % src)
+        raise SystemExit("pipeline: missing source %s (the owner's %s original; see tools/art/README.md)" % (
+            src, p.get("tool", "meshy")))
     digest = sha256(src)
     if digest != p["sha256"]:
         raise SystemExit("pipeline: %s is not the logged original (sha256 %s)" % (src, digest))
+    return src, digest
+
+
+def atlas_tile(i, a):
+    """Member i's tile (column, row) in an atlas of a["cols"] columns."""
+    return i % a["cols"], i // a["cols"]
+
+
+def build_atlas(name, a, members, src_dirs):
+    """One texture shared by an atlas's members (props placed in the hundreds and merged per cell: one material per slot
+    for all of them, so a merged cell draws one surface per slot, not one per model): each member's graded base colour
+    at tile_px in its tile, in member order along the rows from the top; empty tiles are mid grey."""
+    t = a["tile_px"]
+    out = np.full((a["rows"] * t, a["cols"] * t, 4), 0.5, dtype=np.float32)
+    for i, p in enumerate(members):
+        A.reset()
+        src, _ = source_path(p, src_dirs[p.get("tool", "meshy")])
+        bpy.ops.import_scene.gltf(filepath=src, merge_vertices=True)
+        tile = grade(pixels(base_colour_image(list(bpy.data.objects)), t), p)
+        c, r = atlas_tile(i, a)
+        y0 = (a["rows"] - 1 - r) * t          # Blender's pixel rows run from the bottom
+        out[y0:y0 + t, c * t:(c + 1) * t] = tile
+    print("build_ai_props: atlas %s: %s" % (name, ", ".join(p["id"] for p in members)))
+    return out
+
+
+def to_tile(me, c, r, a):
+    """Moves the UVs (on the 0-1 tile) into tile (c, r) of the atlas, half a texel in from its edges."""
+    uv = me.uv_layers.active
+    n = len(uv.data)
+    co = np.empty(n * 2, dtype=np.float32)
+    uv.data.foreach_get("uv", co)
+    co = co.reshape(n, 2)
+    pad = 0.5 / a["tile_px"]
+    co = np.clip(co, pad, 1.0 - pad)
+    co[:, 0] = (co[:, 0] + c) / a["cols"]
+    co[:, 1] = (co[:, 1] + (a["rows"] - 1 - r)) / a["rows"]
+    uv.data.foreach_set("uv", co.reshape(-1))
+
+
+def build_one(p, src_dir, out_dir, atlas=None):
+    """atlas: (name, config, tile (c, r), the atlas's pixels) when the prop shares an atlas, else None."""
+    A.reset()
+    src, digest = source_path(p, src_dir)
     before = set(bpy.data.objects)
     bpy.ops.import_scene.gltf(filepath=src, merge_vertices=True)
     objs = [o for o in bpy.data.objects if o not in before]
     img = base_colour_image(objs)
     small = pixels(img, SAMPLE_PX)
     tex_px = min(1024, int(p.get("texture_px", 512)))
-    albedo = grade(pixels(img, tex_px))
+    albedo = grade(pixels(img, tex_px), p) if atlas is None else atlas[3]
     ob = single_mesh(objs)
     ob.name = "AIProp_" + p["id"]
     ob.data.name = ob.name
     source_tris = tri_count(ob)
+    if p.get("drop_loose"):
+        n_parts, n_gone = drop_loose(ob, float(p["drop_loose"]))
+        print("build_ai_props: %s: %d loose parts, %d faces dropped" % (p["id"], n_parts, n_gone))
+    if p.get("trim_apron"):
+        print("build_ai_props: %s: apron trimmed, %d faces" % (p["id"], trim_apron(ob, p["trim_apron"])))
     # Height, facing, pivot.
     lo, hi = bounds(ob)
     k = p["height_m"] / (hi.z - lo.z)
@@ -262,6 +395,8 @@ def build_one(p, src_dir, out_dir):
         poly.use_smooth = True
     me.set_sharp_from_angle(angle=math.radians(40.0))
     slots, counts = assign_slots(ob, small, p["slots"])
+    if atlas is not None:
+        to_tile(me, atlas[2][0], atlas[2][1], atlas[1])
     # The images of the source go; the graded base colour goes on every palette slot and is embedded in the glb.
     for im in list(bpy.data.images):
         bpy.data.images.remove(im)
@@ -288,16 +423,17 @@ def build_one(p, src_dir, out_dir):
         ", ".join("%s %d" % (s, counts[s]) for s in slots), glb))
     return {
         "source": p["source"], "source_sha256": digest, "source_tris": source_tris, "kind": p["kind"],
-        "tris": tris, "budget": 15000 if p["kind"] == "landmark" else 5000,
+        "tool": p.get("tool", "meshy"),
+        "tris": tris, "budget": int(p.get("budget", 15000 if p["kind"] == "landmark" else 5000)),
         "size_m": [round(hi.x - lo.x, 3), round(hi.z - lo.z, 3), round(hi.y - lo.y, 3)],
         "collider": collider(p["collider"], lo, hi), "slots": [s for s in slots if counts[s]],
-        "texture": {"file": os.path.basename(png), "px": tex_px, "embedded": True},
+        "texture": dict({"file": os.path.basename(png), "px": tex_px, "embedded": True}, **({} if atlas is None else {
+            "atlas": atlas[0], "tile": list(atlas[2]), "atlas_px": [atlas[1]["cols"] * tex_px, atlas[1]["rows"] * tex_px]})),
     }
 
 
 def build(art_dir, only=None):
     cfg = A.load_json("ai_props.json")
-    src_dir = os.path.join(A.DOWNLOADS, cfg["source_dir"])
     out_dir = os.path.join(art_dir, cfg["out_dir"])
     os.makedirs(out_dir, exist_ok=True)
     man_path = os.path.join(out_dir, "manifest.json")
@@ -306,10 +442,22 @@ def build(art_dir, only=None):
         with open(man_path) as f:
             man = json.load(f)
     out = []
+    src_dirs = {k: os.path.join(A.DOWNLOADS, v) for k, v in cfg["source_dirs"].items()}
+    atlases = {}
     for p in cfg["props"]:
         if only and p["id"] not in only:
             continue
-        man[p["id"]] = build_one(p, src_dir, out_dir)
+        at = None
+        if p.get("atlas"):
+            name = p["atlas"]
+            a = cfg["atlases"][name]
+            members = [q for q in cfg["props"] if q.get("atlas") == name]
+            if name not in atlases:
+                atlases[name] = build_atlas(name, a, members, src_dirs)
+            if int(p.get("texture_px", 0)) != a["tile_px"]:
+                raise SystemExit("pipeline: %s: texture_px must be its atlas's tile_px (%d)" % (p["id"], a["tile_px"]))
+            at = (name, a, atlas_tile(members.index(p), a), atlases[name])
+        man[p["id"]] = build_one(p, src_dirs[p.get("tool", "meshy")], out_dir, at)
         out.append(os.path.join(out_dir, p["id"] + ".glb"))
     with open(man_path, "w") as f:
         json.dump(man, f, indent=1, sort_keys=True)

@@ -79,6 +79,8 @@ var blood_decal_life := 30.0
 var potion_time := 2.0             ## s a draught takes to work
 var small_blood := 40.0
 var small_warmth := 30.0
+var fireside_plain := 0.35         ## share of max Life and max Warmth a Plain Fireside Draught restores at once
+var fireside_full := 1.0           ## the same for a Full Fireside Draught
 var refill_every_kills := 25
 
 # --- Death (plan §4.1: no XP loss in Chapter I; the chapter of the zone you die in) ---
@@ -184,6 +186,9 @@ var pine_rim := 0.35
 var ai_prop_gain := {"kit_iron": 4.0, "kit_wood": 2.8, "kit_wood_dark": 3.0, "kit_stone": 1.8, "kit_bone": 1.15,
 	"kit_snow": 1.0}
 var ai_prop_rim := 0.3
+## Prop plan batch 1 (owner review 2026-12-03): a further gain on an atlas's props, over their slot's. The standing stones
+## stand within 2 m of the waypoint's lit ward flame and washed out white beside it.
+var ai_atlas_gain := {"standing": 0.6}
 var npc_rim := 0.3                 ## the townsfolk's cold rim, as the props'
 
 ## M4a, the owner's AI images (assets/art/ai/, logged in assets/AI_ASSETS.md): each use has its own switch.

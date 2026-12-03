@@ -182,6 +182,10 @@ func _climb(w: Overworld, z: Zone) -> void:
 	var cache := z.place("Cache_sluice")
 	check(cache != null and str(cache.get_meta("kind", "")) == "cache" and reachable(w, z.start_point(), cache.global_position + Vector3(0, 0, 1.0)),
 		"the cache on the Sluice ledge is reachable (S8)")
+	var cache_look := z.dressing.get_node_or_null("Cache_sluice") as Node3D
+	check(cache_look != null and not cache_look is MeshInstance3D and cache_look.find_children("*", "MeshInstance3D", true, false).size() > 0
+			and cache != null and Vector2(cache_look.global_position.x - cache.global_position.x, cache_look.global_position.z - cache.global_position.z).length() < 0.1,
+		"the Sluice cache is the Meshy chest on its marker (the grey box is gone)")
 	var yard_ok := true
 	for k in range(c.size() - 5, c.size()):
 		yard_ok = yard_ok and Vector2(c[k][0], c[k][1]).distance_to(Vector2(-95.0, c[k][1])) < 0.01

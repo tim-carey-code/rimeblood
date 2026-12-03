@@ -216,6 +216,29 @@ func _materials() -> void:
 		if p.id.begins_with("fireside"):
 			fs += 1
 	check(absf(fs / 20000.0 - 0.035) < 0.005, "potions: 3%% Plain and 0.5%% Full Fireside (%.4f)" % (fs / 20000.0))
+	_potion_tooltips()
+
+## Every draught's tooltip states its effect with Tuning's numbers (the ones Player.drink_kind uses), and counts
+## the hero's +% potion effect.
+func _potion_tooltips() -> void:
+	var secs := str(int(Tuning.potion_time))
+	var want := {
+		"blood_small": GameData.text("tip_potion_life") % [str(int(Tuning.small_blood)), secs],
+		"warmth_small": GameData.text("tip_potion_warmth") % [str(int(Tuning.small_warmth)), secs],
+		"fireside_plain": GameData.text("tip_potion_fireside") % str(int(round(Tuning.fireside_plain * 100.0))),
+		"fireside_full": GameData.text("tip_potion_fireside") % str(int(round(Tuning.fireside_full * 100.0))),
+	}
+	for id: String in want:
+		var lines := Item.make("potion", id).describe()
+		check(lines.has(want[id]) and lines.has(GameData.text("tip_potion")), "%s's tooltip says what it does: \"%s\"" % [id, want[id]])
+		check(lines.size() >= 4 and lines.all(func(l: String) -> bool: return not (l.contains("%s") or l.contains("%d"))), "%s's tooltip has every number filled in (%s)" % [id, str(lines)])
+	var plain := Item.make("potion", "fireside_plain").describe()
+	check(plain.has(GameData.text("tip_potion_full_is") % str(int(round(Tuning.fireside_full * 100.0)))), "the Plain Fireside Draught says what the Full one restores")
+	var boosted := Item.make("potion", "blood_small").describe(20)
+	check(boosted.has(GameData.text("tip_potion_life") % [str(int(round(Tuning.small_blood * 1.2))), secs]) and boosted.has(GameData.text("tip_potion_bonus") % 20),
+		"with +20%% potion effect the Blood Draught shows the boosted heal (%s)" % str(boosted))
+	var full := Item.make("potion", "fireside_full").describe(30)
+	check(full.has(GameData.text("tip_potion_fireside") % "100"), "a Full Fireside Draught never claims more than 100%% (%s)" % str(full))
 
 func _forging() -> void:
 	var r := rng(3)

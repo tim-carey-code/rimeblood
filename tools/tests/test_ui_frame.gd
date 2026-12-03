@@ -481,8 +481,20 @@ func _s4_compare() -> void:
 	st.backpack.place(cinder, Vector2i(9, 3))
 	view.set_cursor("pack", Vector2i(9, 3))
 	await frames(3)
-	check(view.compare and not view.card.showing_compare and view.card.chip_text == GameData.text("cmp_chip_nothing") and _card_has(GameData.text("card_cinder") % 1),
-		"on a Cinder the card stays the plain card with 'Compare: nothing to compare'")
+	check(view.compare and not view.card.showing_compare and view.card.chip_text == "" and _card_has(GameData.text("card_cinder") % 1),
+		"on a Cinder the card stays the plain card, with no compare chip (nothing it could compare with)")
+	# A draught's card says what it does, with the numbers drinking uses, and shows no compare chip either.
+	var draught := st.new_item(Item.make("potion", "fireside_plain"))
+	st.backpack.place(draught, Vector2i(9, 2))
+	view.set_cursor("pack", Vector2i(9, 2))
+	await frames(3)
+	var pct := str(int(round(Tuning.fireside_plain * (1.0 + st.mod("potion_effect") / 100.0) * 100.0)))
+	check(view.card.chip_text == "" and _card_has(GameData.text("tip_potion_fireside") % pct) and _card_has(GameData.text("tip_potion_belt_any")),
+		"a Plain Fireside Draught's card says it restores %s%% of max Life and Warmth at once, and has no compare chip" % pct)
+	var share := Tuning.fireside_plain * (1.0 + st.mod("potion_effect") / 100.0)
+	var now := GameData.text("tip_potion_now") % [int(round(view.world.player.max_life() * share)), int(round(view.world.player.max_warmth() * share))]
+	check(_card_has(now), "and what that is for the hero now (%s)" % now)
+	st.backpack.remove(draught)
 	# C3: push the left stick around for 10 s in the backpack: compare never flips by itself.
 	view.set_cursor("pack", Vector2i(4, 1))
 	var flips := 0

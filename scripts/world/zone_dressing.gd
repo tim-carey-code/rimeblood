@@ -13,7 +13,6 @@ extends SquareDressing
 const S := preload("res://scripts/world/zones/zone_shape.gd")
 const AI_PROPS := preload("res://scripts/world/ai_props.gd")
 const ICE_COLOR := Color(0.16, 0.24, 0.34)
-const ROCK_MODELS := ["nature/rock_largeA", "nature/rock_largeB", "nature/rock_tallA", "nature/rock_tallB", "nature/stone_tallA"]
 
 var zl: ZoneLayout                    ## the zone's layout instance
 var y_offset := 0.0                   ## the snow sits a hair lower in each zone so overlapping grounds never fight
@@ -86,9 +85,10 @@ func steps(w: Node3D, layout: ZoneLayout) -> Array[Callable]:
 		var n_steps := ceili(float(zl.tree_count + zl.near_tree_count) / cell_chunk)
 		for i in n_steps:
 			out.append(_tree_step.bind(cell_chunk, i == n_steps - 1))
+		# The owner's TRELLIS rocks (prop plan batch 1) are about ten times the Kenney rocks' triangles: fewer a step.
 		out.append(func() -> void: _rock_cells = _cells_of(zl.rocks()))
-		for i in ceili(float(zl.rock_count) / cell_chunk):
-			out.append(_rock_step.bind(cell_chunk))
+		for i in ceili(float(zl.rock_count) / ROCK_CHUNK):
+			out.append(_rock_step.bind(ROCK_CHUNK))
 		out.append(_rock_step.bind(1 << 30))
 		for h: Array in zl.huts:
 			out.append(_house.bind(h))
@@ -101,6 +101,9 @@ func steps(w: Node3D, layout: ZoneLayout) -> Array[Callable]:
 			out.append(_sea)
 		if not zl.islands.is_empty():
 			out.append(_islands)
+		if zl.sea_side != 0 or not zl.drops.is_empty() or not zl.islands.is_empty():
+			for i in BLOCK_STEPS:
+				out.append(_block_step.bind(BLOCK_CHUNK, i == BLOCK_STEPS - 1))
 		if not zl.lanterns.is_empty() or zl.guide_rope:
 			out.append(_wayfinding)
 	if zl.kind == "stronghold":
@@ -136,29 +139,19 @@ func _ai_props() -> void:
 	if fire_lit:
 		_light_braziers()
 
-## A Meshy prop in the kit's night look (owner playtest 2026-12-03: under plain lit materials the dark iron and wood
-## went black at night while the kit beside them read): each surface's graded texture through prop.gdshader, the same
-## wrapped moonlight and blue shadow fill as the houses, a little snow on its top faces, lifted by its slot's gain
-## (Tuning.ai_prop_gain) and edged with the pines' cold rim. One material per source material, so instances still batch.
+## An AI prop in the kit's night look (SquareDressing.ai_material): one material per source material (per slot for
+## props that share an atlas), so instances still batch.
 func ai_look(n: Node3D) -> void:
 	for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+		var atlas := ""
+		var id := str(n.get_meta("ai_id", ""))
+		if id != "":
+			atlas = str(AI_PROPS.row(id).get("texture", {}).get("atlas", ""))
 		for k in mi.mesh.get_surface_count():
 			var src := mi.mesh.surface_get_material(k) as StandardMaterial3D
 			if src == null or src.albedo_texture == null:
 				continue
-			var key := "_ai_" + str(src.get_instance_id())
-			if not _materials.has(key):
-				var slot := src.resource_name
-				var m := _prop_material(Color.WHITE, 0.0 if slot == "kit_snow" else 0.7, 0.72,
-						float(Tuning.ai_prop_gain.get(slot, 1.6)))
-				m.set_shader_parameter("use_texture", true)
-				m.set_shader_parameter("albedo_tex", src.albedo_texture)
-				m.set_shader_parameter("desaturate", 0.0)          # the build already graded it cold
-				m.set_shader_parameter("cold_mix", 0.0)
-				m.set_shader_parameter("roughness_value", src.roughness)
-				m.set_shader_parameter("rim", Tuning.ai_prop_rim)
-				_materials[key] = m
-			mi.set_surface_override_material(k, _materials[key])
+			mi.set_surface_override_material(k, ai_material(src, atlas))
 
 ## M4e (plan §3.1 "Life"): a thin plume of smoke from every chimney in town (the great fire keeps the only open flame).
 func _chimney_smoke() -> void:
@@ -188,13 +181,26 @@ func _chimney_smoke() -> void:
 		smoke.emitting = true
 		add_child(smoke)
 
-## M4e (D6): each cache, a small iron-bound chest in the open at a dead end (grey placeholder until the kit; low, so no
-## collider: you stand at it to open it).
+## M4e (D6): each cache, a small iron-bound chest in the open at a dead end (low, so no collider: you stand at it to open
+## it). The owner's Meshy stash chest a size smaller (2026-12-03 prop plan); the grey box only if its glb is missing.
 func _caches() -> void:
 	for c: Dictionary in zl.caches:
 		var at: Vector2 = c.at
-		var chest := _box(self, "Cache_" + str(c.id), Vector3(at.x, 0, at.y), Vector3(1.1, 0.7, 0.75), Color(0.34, 0.23, 0.14))
-		chest.rotation.y = 0.4
+		_chest(self, "Cache_" + str(c.id), at, 0.4, 0.8, Vector3(1.1, 0.7, 0.75))
+
+## A chest you open (a cache, a cellar's chest): the Meshy stash chest, looks only (the builder places the marker), at
+## `scale_f`; the M4e grey box of `fallback` size if the glb is missing.
+func _chest(parent: Node3D, n: String, at: Vector2, rot: float, scale_f: float, fallback: Vector3) -> Node3D:
+	var chest := AI_PROPS.instance("stash_chest", at, rot, scale_f)
+	if chest == null:
+		chest = _box(parent, n, Vector3(at.x, 0, at.y), fallback, Color(0.34, 0.23, 0.14))
+		chest.rotation.y = rot
+		return chest
+	chest.name = n
+	chest.position.y = y_offset
+	ai_look(chest)
+	parent.add_child(chest)
+	return chest
 
 func build_all(w: Node3D, layout: ZoneLayout) -> void:
 	for s in steps(w, layout):
@@ -338,9 +344,11 @@ func _merged_cell(models: Array, list: Array, cell: Vector2i, n: String, y := NA
 	var tools := {}                   # material -> SurfaceTool
 	var order: Array[Material] = []
 	for p: Array in list:
-		var t := Transform3D(Basis(Vector3.UP, float(p[4])).scaled(Vector3.ONE * float(p[3])),
+		var model: String = models[int(p[2])]
+		var sq := float(AI_SQUASH.get(model, 1.0))
+		var t := Transform3D(Basis(Vector3.UP, float(p[4])).scaled(Vector3(1.0, sq, 1.0) * float(p[3])),
 				Vector3(float(p[0]) - centre.x, base_y, float(p[1]) - centre.z))
-		for part: Array in kit(models[int(p[2])]):
+		for part: Array in kit(model):
 			var mesh: Mesh = part[0]
 			var xf := t * (part[1] as Transform3D)
 			for si in mesh.get_surface_count():
@@ -363,6 +371,8 @@ func _merged_cell(models: Array, list: Array, cell: Vector2i, n: String, y := NA
 	return mi
 
 var _rock_cells: Array = []
+const ROCK_CHUNK := 24                ## rocks (or cliff blocks) merged a dressing step: about 2-3 ms
+
 
 ## Builds cells of rocks until about `chunk` rocks are placed.
 func _rock_step(chunk: int) -> void:
@@ -529,10 +539,10 @@ func _sea() -> void:
 			var p := a.lerp(b, (s + rng.randf()) / steps_n) + outv * rng.randf_range(0.6, 1.6)
 			list.append([p.x, p.y, 0, rng.randf_range(1.4, 2.4), rng.randf() * TAU])
 	for c: Array in _cells_of(list):
-		_merged_cell(["nature/cliff_block_rock"], c[1], c[0], "SeaLip_%d_%d" % [(c[0] as Vector2i).x, (c[0] as Vector2i).y])
+		_block_cells.append([c[0], c[1], "SeaLip"])
 
 ## M4e: an island (solid ground inside the walk, that a loop goes round): black rock blocks along its edge and a few
-## inside, merged per cell like the pines. Grey Kenney placeholders until the Rimeblood kit (plan K1/K2).
+## inside, merged per cell like the pines: the owner's TRELLIS cliff block (prop plan batch 1, 2026-12-03).
 const WHEEL_SCALE := 1.5              ## Frostgate Mill's water wheel (M4e: 1.5x)
 const ISLAND_RIM_INSET := 1.8         ## m: the island's edge rocks stand this far inside its walls
 const DROP_DEPTH := {"sea": 14.0, "ravine": 40.0, "gorge": 30.0}   ## m below the road: what lies at the foot of a drop
@@ -574,7 +584,21 @@ func _islands() -> void:
 			_merged_cell(PINE_MODELS, c[1], c[0], "Island_%d_%d_pines" % [(c[0] as Vector2i).x, (c[0] as Vector2i).y])
 		list = list.filter(func(p: Array) -> bool: return rng.randf() < 0.35)
 	for c: Array in _cells_of(list):
-		_merged_cell(["nature/cliff_block_rock"], c[1], c[0], "Island_%d_%d" % [(c[0] as Vector2i).x, (c[0] as Vector2i).y])
+		_block_cells.append([c[0], c[1], "Island"])
+
+## The sea lip's and the islands' cliff blocks (the owner's TRELLIS cliff block, about a hundred times the Kenney cube's
+## triangles), merged per cell over the steps after them: cells until about `chunk` blocks (all that are left when
+## `last`).
+const BLOCK_STEPS := 12
+const BLOCK_CHUNK := 16               ## cliff blocks merged a step (each scaled up 1.4-3.4: about 4 ms)
+var _block_cells: Array = []          ## [[cell, [block...], name], ...] still to build
+
+func _block_step(chunk: int, last: bool) -> void:
+	var placed := 0
+	while not _block_cells.is_empty() and (last or placed < chunk):
+		var c: Array = _block_cells.pop_front()
+		_merged_cell(["ai/cliff_block"], c[1], c[0], "%s_%d_%d" % [c[2], (c[0] as Vector2i).x, (c[0] as Vector2i).y])
+		placed += (c[1] as Array).size()
 
 ## M4e wayfinding (rule 9, rule 13): a warm lantern on a post at each junction (an unshadowed light, kept dimmer than a
 ## fire), and in the Whiteout zone guide-rope posts along the main road. The posts are thin (no collider: you brush past
@@ -796,7 +820,7 @@ func _cellar() -> void:
 				[Color(1.0, 0.85, 0.45, 0.0), Color(1.0, 0.62, 0.2, 0.9), Color(0.6, 0.08, 0.02, 0.0)], 1.5))
 		torches += 1
 	var chest_at: Vector2 = cl.get("chest_at")
-	_box(self, "Chest", Vector3(chest_at.x, 0, chest_at.y), Vector3(1.3, 0.85, 0.85), Color(0.36, 0.24, 0.14))
+	_chest(self, "Chest", chest_at, 0.0, 1.0, Vector3(1.3, 0.85, 0.85))
 	var ex: Vector2 = cl.get("exit_at")
 	var shaft := OmniLight3D.new()
 	shaft.name = "StairLight"
@@ -1105,9 +1129,15 @@ func _waypoint() -> void:
 	waypoint_fire.name = "WaypointFire"
 	waypoint_fire.position = Vector3(at.x, 0, at.y)
 	add_child(waypoint_fire)
-	for k in 5:
-		var a := TAU * k / 5.0
-		place("nature/stone_tallA", Vector3(cos(a) * 1.9, 0, sin(a) * 1.9), a, 1.1, waypoint_fire)
+	for k in AI_PROPS.WARD_RING.size():
+		# The owner's TRELLIS standing stones (prop plan batch 1), varied round the ring; the Kenney stone if one is missing.
+		var r: Dictionary = AI_PROPS.ward_ring(k)
+		var at2: Vector2 = r.at
+		if has_ai(str(r.id)):
+			place("ai/" + str(r.id), Vector3(at2.x, 0, at2.y), float(r.rot), 1.0, waypoint_fire).name = "Ring%d_%s" % [k, r.id]
+		else:
+			var a := TAU * k / AI_PROPS.WARD_RING.size()
+			place("nature/stone_tallA", Vector3(cos(a) * 1.9, 0, sin(a) * 1.9), a, 1.1, waypoint_fire)
 	# The carved stone: the ward stone (M4e, the owner's Meshy prop: a tall carved stone with a cup on top that holds the
 	# flame); its collider is the builder's (tools/build_zones.gd). The old grey plinth stays as the fallback.
 	var ward := AI_PROPS.instance("ward_stone", Vector2.ZERO, 0.6)
@@ -1182,7 +1212,7 @@ func _cellar_doors() -> void:
 		holder.name = "Door_" + str(c.id)
 		holder.position = Vector3(at.x + outv.x * 2.6, 0, at.y + outv.y * 2.6)
 		add_child(holder)
-		place("nature/rock_largeB", Vector3(outv.x * 1.4, -0.2, outv.y * 1.4), 0.0, 3.2, holder)
+		place("ai/rock_large_b", Vector3(outv.x * 1.4, -0.2, outv.y * 1.4), 0.0, 3.2, holder)
 		var door := MeshInstance3D.new()
 		door.name = "Hatch"
 		var bm := BoxMesh.new()
@@ -1229,8 +1259,12 @@ func _event_props() -> void:
 			cairn.name = "Cairn"
 			cairn.position = Vector3(at.x, 0, at.y)
 			add_child(cairn)
-			for k in 4:
-				place("nature/stone_smallA", Vector3(0, k * 0.45, 0), k * 0.8, 2.4 - k * 0.35, cairn)
+			if has_ai("event_cairn"):
+				# The owner's TRELLIS cairn (prop plan batch 1); the event's fire light hangs over it (zone_events.gd).
+				place("ai/event_cairn", Vector3.ZERO, 0.0, 1.0, cairn)
+			else:
+				for k in 4:
+					place("nature/stone_smallA", Vector3(0, k * 0.45, 0), k * 0.8, 2.4 - k * 0.35, cairn)
 			event_nodes.append(cairn)
 		"rescue":
 			for k in spots.size():
