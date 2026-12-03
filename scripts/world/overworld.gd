@@ -685,10 +685,10 @@ func _on_enemy_died(e: Enemy, killer: Node) -> void:
 			if not mem.dead.has(key):
 				mem.dead[key] = []
 			(mem.dead[key] as Array).append(int(e.get_meta("idx")))
-	if e.team == Enemy.Team.HOSTILE:
+	if e.team == Enemy.Team.HOSTILE and not e.def.inert:
 		player.state.play.kills += 1
 	super._on_enemy_died(e, killer)
-	if e.team == Enemy.Team.HOSTILE:
+	if e.team == Enemy.Team.HOSTILE and not e.def.inert:
 		var title := str(e.get_meta("title", ""))
 		if title != "":
 			player.state.quests["slain_" + title] = true   # a named kill is kept, so a quest that reaches it later catches up
@@ -1216,6 +1216,7 @@ func reset_area() -> void:
 	boss_memory.clear()                  # resting at a town fire resets the area's bosses (§10)
 	crowd.clear_hostiles()
 	whiteout_elites.clear()
+	affixes.clear()
 	crowd.corpses.clear()
 	projectiles.clear()
 	_spawn_queue.clear()
