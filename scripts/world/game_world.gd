@@ -140,7 +140,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if hud:
 			hud.show_message(GameData.text("msg_thrall_spike") % (Tuning.thrall_cap if Tuning.thrall_debug_full else 0))
 	elif event.is_action_pressed("toggle_damage_numbers"):
-		Tuning.damage_numbers = not Tuning.damage_numbers
+		Settings.set_value("interface", "damage_numbers", not Tuning.damage_numbers)
 	elif event.is_action_pressed("toggle_labels") and menu:
 		menu.toggle_labels()
 	elif event.is_action_pressed("cycle_filter") and menu:

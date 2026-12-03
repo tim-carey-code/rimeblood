@@ -55,8 +55,12 @@ hearth-witch who banked the sun is **the Widow of Varrow** (never "Mother Rime")
   for 8 s, walk home keeping their health, and reset in full only when the hero dies.
 - No solid dressing stands on the navmesh: anything that looks solid gets a collider and a navmesh cut
   (`test_solids` checks every zone).
+- Player settings (video, audio, interface, gameplay, controls and rebinds) live in the `Settings` autoload
+  (`systems/settings.gd`, `user://settings.cfg`, apart from the saves); the Options tab is `scripts/ui/options_view.gd`.
+  Sounds pick a bus by kind: `SFX`, `Ambience`, `Voice` (recorded NPC lines), `Music`; never `Master`.
 - Agent runs never touch the owner's save (`user://saves/`): tests use `make_strip()` with a `user://test_*` path or
-  none and write only `user://test_*` files, and a direct run of the game takes `-- save=off`.
+  none and write only `user://test_*` files, and a direct run of the game takes `-- save=off` (which also keeps
+  `user://settings.cfg` untouched, as do headless runs and scenes under `res://tools/`).
 - Nothing in the game or the tests may depend on Blender; only the art pipeline uses it (the `art-and-audio` skill).
 
 ## Commands

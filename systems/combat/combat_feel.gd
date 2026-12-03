@@ -98,6 +98,7 @@ func _ready() -> void:
 		sounds = false
 	for i in SFX_PLAYERS:
 		var p := AudioStreamPlayer.new()
+		p.bus = "SFX"                                  # Options: the Effects volume (systems/settings.gd)
 		p.process_mode = Node.PROCESS_MODE_ALWAYS     # menu sounds play while the menu pauses the game (owner 2026-11-30)
 		add_child(p)
 		_players.append(p)

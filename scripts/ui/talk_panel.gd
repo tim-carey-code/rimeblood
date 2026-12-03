@@ -46,6 +46,7 @@ func _ready() -> void:
 	add_child(_root)
 	voice = AudioStreamPlayer.new()
 	voice.name = "Voice"
+	voice.bus = "Voice"                    # Options > Audio > Voices (systems/settings.gd)
 	add_child(voice)
 
 # --- Opening and closing ------------------------------------------------------------------------
