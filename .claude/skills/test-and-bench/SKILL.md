@@ -123,7 +123,7 @@ Each runs headless (`godot --headless --audio-driver Dummy --fixed-fps 60 --path
   it lives but not elsewhere in its zone, and in the practice starts; its sound slots)
 - `tools/tests/test_options.tscn` (Options and the Settings autoload): the store (defaults, the file, never the owner's
   in a test), Video values on the renderer (frame caps, FSR and render scale, AA, shadows, brightness), the audio buses,
-  mute in the background, text and HUD size, the page on a pad and with the mouse, the keep-or-go-back box, key and pad
+  mute in the background, text and HUD size, the page on a pad and with the mouse, window values staged until Apply (one keep box, the Apply / Discard box on leaving), key and pad
   rebinding (swap, cancel, reset), and the menu at 3440 x 1440.
 - `tools/tests/test_auto_equip.tscn` (auto-equip on pickup, owner 2026-12-03): `CharacterState.auto_equip_slot` (empty
   slots only, first empty ring slot, level, no two-hander clash, never a swap), the pickup in the world and its "Equipped:"

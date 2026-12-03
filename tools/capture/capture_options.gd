@@ -1,6 +1,6 @@
 extends Node
 ## Renders the Options tab's pages (owner 2026-12-03) to PNG on a virtual display, never the owner's desktop: Video,
-## Audio, Interface, Gameplay, Controls, a rebind listening, the keep-or-go-back box, and play with the HUD at 130%, in
+## Audio, Interface, Gameplay, Controls, a rebind listening, staged window values, the Apply / Discard box, the keep-or-go-back box, and play with the HUD at 130%, in
 ## Saltwick with the `tools/play.sh ui` hero (never saved). Settings stay in memory (a scene under res://tools/).
 ## Run at the window size you want (1920x1080, or the ultrawide 3440x1440), frames outside the repo:
 ##   xvfb-run -a -s "-screen 0 3440x1440x24" godot --display-driver x11 --audio-driver Dummy --resolution 3440x1440 \
@@ -61,9 +61,20 @@ func _ready() -> void:
 	ov.set_page("video")
 	ov.set_cursor("rows", "video/window_mode")
 	ov.set_value(ov.row("video/window_mode"), "borderless")
+	ov.set_value(ov.row("video/resolution"), "1280x720")
+	await _wait(6)
+	await _shot("options_video_staged")
+	ov.set_page("audio")                 # leaving with values not applied: Apply, Discard or Keep editing
+	await _wait(6)
+	await _shot("options_video_leave")
+	ov.finish_leave("stay")
+	ov.apply_staged()
 	await _wait(6)
 	await _shot("options_video_keep")
 	ov.finish_keep(false)
+	ov.set_cursor("foot", "quit")
+	await _wait(4)
+	await _shot("options_video_quit")
 	world.player.device = Player.Device.KBM
 	ov.set_page("interface")
 	ov.set_cursor("rows", "interface/hud_scale")
