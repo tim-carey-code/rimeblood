@@ -533,7 +533,7 @@ Saltwick Hold; after that it loads him where he last touched a waypoint. To star
    draughts, a free respec below level 15) and **Old Hessa** (gambling: an unknown item for 300 + 150 x your level).
 5. **Read the map on the gamepad.** Press View for the full map, and glance at the corner map while you walk. Can you
    find the next zone, the waypoint and the cellar doors?
-6. **Quit and reload.** Quit anywhere (the menu's Save and quit, or close the window), start `tools/play.sh road` again:
+6. **Quit and reload.** Quit anywhere (the menu's Save game & quit, or close the window), start `tools/play.sh road` again:
    you should be at the last waypoint you touched, with everything you carried.
 7. **The events (optional):** on Drift Road, the cairn: keep its fire lit 60 s against waves (stay close). In Blackpine
    Wood, Free the Frozen: stand by each frozen villager to thaw them while Rime-Callers try to freeze them again (watch
@@ -797,7 +797,7 @@ Everything from M1a stays. New:
 6. **Leech Bolt on the sheet.** On the Character tab, Leech Bolt's line ends with "gear x1.05" with the plain
    lancet. Wield Banked Fire: it reads x1.16 to x1.24 (x1.20 on an average roll), about 15% more damage.
 7. **The stash.** Put something in the stash (the box right of the fire; X moves things across), quit
-   (Start, "Save and quit"), start again: it is still there.
+   (Start, "Save game & quit"), start again: it is still there.
 
 **And the skill slots:** Start, RB to Skills (or K). The top row is your six slots (basic, core, 1-4). Press
 one, then pick a learned skill; a skill already on another slot swaps with it. Try Clot Shards on X (right
@@ -877,7 +877,7 @@ gold "Points to place" line shows at the top left.
 6. **Rest and farm.** Back at the fire, A, a left click on the fire, or F rests: life, Warmth and potions back, the whole road fills
    again, the game saves. Level 4 takes about two runs down the road.
 7. **Die once.** You lose 10% of your gold (shown in the middle of the screen) and wake at the fire.
-8. **Quit and start again** (Start, "Save and quit", then `tools/play.sh`): you should be exactly where you left
+8. **Quit and start again** (Start, "Save game & quit", then `tools/play.sh`): you should be exactly where you left
    off (level, points, skills, belt, gold), standing at the fire.
 9. Optional: F4 then Raise Thrall near several corpses raises up to 16 Thralls (the minion stress case); F3
    shows fps.
