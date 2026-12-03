@@ -57,13 +57,15 @@ Each runs headless (`godot --headless --audio-driver Dummy --fixed-fps 60 --path
 - `tools/tests/test_skills_m4b.tscn` (M4b): §5's data for the five M4b skills, gates and points, each skill's behaviour, the
   minion cap, all ten from a button, the Mixamo hero clips
 - `tools/tests/test_minions.tscn` (M4b): §5's minion rules for Thralls and Wailers
+- `tools/tests/test_slush_gorge.tscn`: Red Slush and Gorge (§5, gate 6): data, tree, the pool's slow, burn, stacking and
+  end, the feast (claims, the eating clip, heal, +damage, called off when the corpse or Thrall goes), both from a button
 - `tools/tests/test_paths.tscn` (M4b): the Drain, Wall and Choir paths at level 10 against §5's table and the bench rule
 - `tools/tests/test_mill.tscn` (M4b): Frostgate Mill: the pass, reachability, 60 trash, the relight, the quest point, Edda
 - `tools/tests/test_hound_fight.tscn` (M4b): the level 8 reference bot beats the Sledge-Hound, every move, bands, tells
 - `tools/tests/test_hound_faint.tscn` (M4b): the hero dies in each of the hound's moves; it resets, the save is valid
 - `tools/tests/test_barrows.tscn` (M4c): the generator (a pure function of its seed, 40 more seeds), every room, stair,
   waypoint and pack of each floor reachable on its baked navmesh, §7's density and levels, the sealed Barrow Door, the
-  stairs down to the Gnawing Hall and back, the floor waypoints and a reload there, the `barrows` and `skarrow_fight` starts
+  stairs down to the Gnawing Hall and back, the floor waypoints and a reload there, the `barrows`, `skarrow_fight` and `slush_gorge` starts
 - `tools/tests/test_barrow_kin.tscn` (M4c): the two families' data against §7, the shield's block by the shot's direction
   (front only; ground skills never), the Rimelice swarm check, both fight in the Crowd's loop
 - `tools/tests/test_skarrow_fight.tscn` (M4c, about 30 s): the level 10 Drain reference bot beats Skarrow; every move and
@@ -198,7 +200,7 @@ env -u WAYLAND_DISPLAY VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json \
   --path . res://tools/capture/capture.tscn -- out=$HOME/.cache/rimeblood-agents/scratch/rimeblood-capture count=150 preset=c
 ```
 `tools/capture/capture_strip.tscn` (M1a), `tools/capture/capture_m1b.tscn` (loot, inventory, slots) and
-`tools/capture/capture_feel.tscn` (a bolt in flight, an impact with the wisp; add `--fixed-fps 60`) take the same
+`tools/capture/capture_feel.tscn` (a bolt in flight, an impact with the wisp; add `--fixed-fps 60`), `tools/capture/capture_slush_gorge.tscn` (a Red Slush pool, Thralls eating under Gorge; `--fixed-fps 60`) take the same
 arguments; `tools/capture/capture_m2.tscn` takes the M2 owner's five screenshots (`shots=` to pick);
 `tools/capture/capture_zoom.tscn` the close view (normal, halfway and close, in Saltwick and on Drift Road; 1920x1080),
 `tools/capture/capture_m4a.tscn` M4a's (each zone, the edge, the waypoint menu, the stash, the map, a cellar),
@@ -216,5 +218,5 @@ templates (`capture_ui.gd`, `tools/export_ui_slots.gd`) go under `~/.local/share
 
 ## Practice starts (`tools/play.sh`)
 `tools/play.sh` is the owner's launcher: it opens a window, so agents never run it. Its header lists each start (the
-strip, `square`, `gear`, `hound`, `road`, `world`, `mill`, `hound_fight`, `barrows`, `skarrow_fight`, `whiteout`,
+strip, `square`, `gear`, `hound`, `road`, `world`, `mill`, `hound_fight`, `barrows`, `skarrow_fight`, `slush_gorge`, `whiteout`,
 `ui`, `creature`); `test_barrows`, `test_whiteout`, `test_ui_check` and `test_creature` (its swap) cover the starts headless.

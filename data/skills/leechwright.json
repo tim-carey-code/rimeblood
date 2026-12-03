@@ -1,9 +1,9 @@
 {
-	"_comment": "Leechwright skills (GAME_PLAN.md §5). Numbers are test values. 'in_m1a' (the name is historical: built) false skills are shown in the tree but cannot take points yet; Open Vein was built in M2; M4b builds the rest of the first-playable ten (Heartburst, Clot Shell, Spine Wall, Red Thaw, Raise Wailer). Synergy sources that are not built yet (Boil, Hardened Blood, Gorge) can take no points, so they add nothing. 'anim' names the hero clip the cast plays (§5's C1-C7: burst C3, ground C4, raise C5, buff C6). damage = [min, max] at rank 1; per_rank = extra fraction per rank after the first.",
+	"_comment": "Leechwright skills (GAME_PLAN.md §5). Numbers are test values. 'in_m1a' (the name is historical: built) false skills are shown in the tree but cannot take points yet; Open Vein was built in M2; M4b builds the rest of the first-playable ten (Heartburst, Clot Shell, Spine Wall, Red Thaw, Raise Wailer); Red Slush and Gorge (gate 6) close Act 1's range (12 built). Synergy sources that are not built yet (Boil, Hardened Blood) can take no points, so they add nothing. Red Slush's 'time_synergy' adds seconds a placed point (§5: +0.2 s a Spine Wall point), not damage. Gorge's 'reach' is how far from the hero a Thrall looks for a corpse; 'eat_time' how long it crouches over it; 'walk_limit' how long it may take to get there. 'anim' names the hero clip the cast plays (§5's C1-C7: burst C3, ground C4, raise C5, buff C6). damage = [min, max] at rank 1; per_rank = extra fraction per rank after the first.",
 	"tabs": [
 		{"id": "vein", "skills": ["leech_bolt", "red_mist", "open_vein", "heartburst"]},
-		{"id": "clot", "skills": ["clot_shell", "clot_shards", "spine_wall"]},
-		{"id": "choir", "skills": ["raise_thrall", "red_thaw", "raise_wailer"]}
+		{"id": "clot", "skills": ["clot_shell", "clot_shards", "red_slush", "spine_wall"]},
+		{"id": "choir", "skills": ["raise_thrall", "red_thaw", "raise_wailer", "gorge"]}
 	],
 	"skills": {
 		"leech_bolt": {"gate": 1, "needs": [], "in_m1a": true, "free_rank": true, "kind": "spell", "type": "blood",
@@ -27,6 +27,9 @@
 		"spine_wall": {"gate": 6, "needs": ["clot_shards"], "in_m1a": true, "kind": "spell", "type": "physical", "anim": "ground",
 			"damage": [14, 20], "per_rank": 0.14, "cost": 15, "rate": 1.0, "length": 6.0, "length_per_rank": 0.25, "time": 5.0,
 			"tick": 0.5, "range": 12.0, "place": 5.0, "thickness": 1.0, "synergy": {"clot_shards": 0.05}},
+		"red_slush": {"gate": 6, "needs": ["clot_shell"], "in_m1a": true, "kind": "spell", "type": "blood", "anim": "ground",
+			"dps": 4, "per_rank": 0.15, "cost": 14, "rate": 1.0, "radius": 4.0, "time": 6.0, "tick": 0.5, "range": 12.0, "place": 5.0,
+			"slow": 0.35, "slow_per_rank": 0.01, "slow_max": 0.55, "slow_linger": 0.6, "time_synergy": {"spine_wall": 0.2}},
 		"raise_thrall": {"gate": 1, "needs": [], "in_m1a": true, "kind": "minion", "type": "physical",
 			"damage": [5, 9], "per_rank": 0.15, "life_share": 0.4, "life_per_rank": 0.12, "cost": 12, "rate": 2.0,
 			"interval": 1.2, "count_by_rank": [[1, 2], [4, 3], [8, 4], [12, 5], [16, 6]]},
@@ -34,7 +37,10 @@
 			"life_share": 0.3, "share_per_rank": 0.02, "radius": 4.0, "cost": 10, "rate": 2.0, "synergy": {"gorge": 0.03}},
 		"raise_wailer": {"gate": 6, "needs": ["raise_thrall"], "in_m1a": true, "kind": "minion", "type": "blood", "anim": "raise",
 			"damage": [8, 12], "per_rank": 0.15, "life_share": 0.3, "life_per_rank": 0.12, "cost": 16, "rate": 2.0,
-			"interval": 1.8, "range": 12.0, "bolt_speed": 18.0, "count_by_rank": [[1, 1], [6, 2], [12, 3], [18, 4]]}
+			"interval": 1.8, "range": 12.0, "bolt_speed": 18.0, "count_by_rank": [[1, 1], [6, 2], [12, 3], [18, 4]]},
+		"gorge": {"gate": 6, "needs": ["raise_thrall"], "in_m1a": true, "kind": "spell", "type": "physical", "anim": "raise",
+			"heal_share": 0.5, "damage_bonus": 0.2, "bonus_per_rank": 0.02, "time": 8.0, "cost": 6, "rate": 1.0,
+			"reach": 10.0, "eat_time": 1.2, "walk_limit": 4.0}
 	},
 	"basic_attack": {"kind": "attack", "type": "physical", "weapon": [2, 5], "weapon_name": "gutting_lancet", "rate": 1.5, "warmth_on_hit": 1}
 }
