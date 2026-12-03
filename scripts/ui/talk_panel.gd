@@ -5,7 +5,9 @@ extends CanvasLayer
 ## (lines ship before voices). Town talk the Diablo II way: if a quest conversation waits for this person it plays first;
 ## then their greeting over a short list: Talk (what they think is happening this act, chosen by the save's act), their
 ## service (Trade, Rest and trade, Gamble), Leave. A line Tim has not signed off (data/quests/talk.json "final") shows a
-## DRAFT tag.
+## DRAFT tag. Brannoc also pulls coals (owner 2026-12-03, a town entry's "pull"): his menu gains Pull coals, which lists
+## every carried item with something in a socket and its fee (Smith); choosing one empties it into the backpack. B / Escape
+## there goes back to his menu.
 ## Gamepad: A turns the page or chooses, d-pad up / down picks, B closes. Mouse: a click turns the page, hover picks, a
 ## click on an option chooses, a click outside closes. Keyboard: Enter / Escape. Opening it takes the buttons from play
 ## (Player.input_locked) and they come back only once every button is let go, so a press that closes the panel never
@@ -21,16 +23,19 @@ const HELD := ["inv_select", "ui_cancel", "interact", "basic_attack", "move_clic
 var world: Overworld
 var is_open := false
 var npc := ""
-var mode := "menu"                  ## "pages" (a conversation) or "menu" (greeting and options)
+var mode := "menu"                  ## "pages" (a conversation), "menu" (greeting and options) or "pull" (Brannoc's coals)
 var pages: Array = []               ## line ids of the conversation being read
 var page := 0
 var quest := ""                     ## the quest whose conversation is on screen ("" for town talk)
-var options: Array[String] = []     ## "talk", "service", "leave"
+var options: Array[String] = []     ## "talk", "service", "pull" (Brannoc), "leave"; in "pull" mode "item" per row, "back"
 var cursor := 0
 var voice: AudioStreamPlayer
 var voice_dir := "res://assets/voice/"   ## <line id>.ogg here is that line's recorded voice (tests point it elsewhere)
 var voice_log: Array[String] = []   ## every line shown, in order, and whether its voice played: "id" or "id:voice" (tests)
 var pages_shown: Array[String] = [] ## line ids shown since the panel opened (tests)
+var pull_items: Array[Item] = []    ## "pull" mode: the items listed, in row order
+var pull_line := ""                 ## "pull" mode: what Brannoc says over the list
+var _top := 0                       ## "pull" mode: the first row on screen
 var _armed := false
 var _unlock_pending := false
 var _root: Control
@@ -61,7 +66,7 @@ func open(who: String) -> void:
 	world.player.input_locked = true
 	world.player.path = PackedVector3Array()
 	_root.visible = true
-	options = ["talk", "service", "leave"]
+	options = menu_options()
 	cursor = 0
 	var qt := QuestBook.talk_for(world.player.state, who)
 	if not qt.is_empty() and not QuestBook.conversation(str(qt.talk)).is_empty():
@@ -132,9 +137,19 @@ func _finish_quest_talk(q: String) -> void:
 	quest = ""
 	conversation_finished.emit(npc, q)
 
+## The menu's options for this person: Talk, their service, Pull coals where they offer it, Leave.
+func menu_options() -> Array[String]:
+	var out: Array[String] = ["talk", "service"]
+	if QuestBook.town(npc).has("pull"):
+		out.append("pull")
+	out.append("leave")
+	return out
+
 func _show_menu() -> void:
 	mode = "menu"
 	pages = []
+	options = menu_options()
+	cursor = clampi(cursor, 0, options.size() - 1)
 	voice.stop()
 	var greet := str(QuestBook.town(npc).get("greet", ""))
 	if greet != "":
@@ -145,6 +160,12 @@ func choose(i: int) -> void:
 	if i < 0 or i >= options.size():
 		return
 	cursor = i
+	if mode == "pull":
+		if options[i] == "back":
+			back_to_menu()
+		else:
+			pull_row(i)
+		return
 	match options[i]:
 		"talk":
 			world.ui_sound("ui_select")
@@ -154,8 +175,78 @@ func choose(i: int) -> void:
 			_start_pages(lines)
 		"service":
 			open_service()
+		"pull":
+			world.ui_sound("ui_select")
+			open_pull()
 		"leave":
 			close()
+
+# --- Pulling coals (Brannoc) ---------------------------------------------------------------------
+
+const PULL_ROWS := 4                ## rows on screen at once; the list scrolls with the cursor
+const PULL_ROW := Vector2(1120, 34)
+const PULL_ROW_GAP := 6.0
+
+## Brannoc's list: every carried item with something in a socket, then Back. `line` is what he says over it.
+func open_pull(line := "brannoc_pull_1") -> void:
+	mode = "pull"
+	pages = []
+	pull_items = Smith.items_with_coals(world.player.state)
+	options = []
+	for i in pull_items.size():
+		options.append("item")
+	options.append("back")
+	pull_line = "brannoc_pull_none" if pull_items.is_empty() and line == "brannoc_pull_1" else line
+	cursor = clampi(cursor, 0, options.size() - 1) if line != "brannoc_pull_1" else 0
+	_top = 0
+	_keep_cursor_shown()
+	pages_shown.append(pull_line)
+	_play_voice(pull_line)
+	_root.queue_redraw()
+
+## A on a row: Brannoc empties that item's sockets into the backpack for his fee (or says why not).
+func pull_row(i: int) -> void:
+	if i < 0 or i >= pull_items.size():
+		return
+	var why := Smith.pull(world.player.state, pull_items[i])
+	match why:
+		"":
+			world.ui_sound("ui_gold")
+			world.after_pull()
+			open_pull("brannoc_pull_done")
+		"no_gold":
+			world.ui_sound("ui_error")
+			open_pull("brannoc_pull_gold")
+		"no_room":
+			world.ui_sound("ui_error")
+			open_pull("brannoc_pull_room")
+
+## B / Escape / Back in the list: back to his menu, on Pull coals.
+func back_to_menu() -> void:
+	world.ui_sound("ui_select")
+	_show_menu()
+	cursor = maxi(options.find("pull"), 0)
+	_root.queue_redraw()
+
+func pull_label(i: int) -> String:
+	if i >= pull_items.size():
+		return GameData.text("talk_back")
+	var it := pull_items[i]
+	var coals: Array[String] = []
+	for s: Item in it.socketed:
+		coals.append(s.display_name())
+	var worn := world.player.state.equipment.values().has(it)
+	return GameData.text("talk_pull_row_worn" if worn else "talk_pull_row") % [it.display_name(), ", ".join(coals), Smith.fee(it)]
+
+func _keep_cursor_shown() -> void:
+	if cursor < _top:
+		_top = cursor
+	elif cursor >= _top + PULL_ROWS:
+		_top = cursor - PULL_ROWS + 1
+	_top = clampi(_top, 0, maxi(options.size() - PULL_ROWS, 0))
+
+func _row_shown(i: int) -> bool:
+	return mode != "pull" or (i >= _top and i < _top + PULL_ROWS)
 
 ## This person's view of what is happening in the hero's act (one entry per act).
 func act_lines() -> Array:
@@ -206,13 +297,15 @@ func _process(_delta: float) -> void:
 	if not _armed:
 		_armed = not (Input.is_action_pressed("inv_select") or Input.is_action_pressed("interact") or Input.is_action_pressed("basic_attack") or Input.is_action_pressed("move_click"))
 		return
-	if mode == "menu":
+	if mode == "menu" or mode == "pull":
 		if Input.is_action_just_pressed("inv_up"):
 			cursor = wrapi(cursor - 1, 0, options.size())
+			_keep_cursor_shown()
 			world.ui_sound("ui_tab")
 			_root.queue_redraw()
 		elif Input.is_action_just_pressed("inv_down"):
 			cursor = wrapi(cursor + 1, 0, options.size())
+			_keep_cursor_shown()
 			world.ui_sound("ui_tab")
 			_root.queue_redraw()
 	if Input.is_action_just_pressed("inv_select"):
@@ -221,17 +314,28 @@ func _process(_delta: float) -> void:
 		else:
 			choose(cursor)
 	elif Input.is_action_just_pressed("ui_cancel"):
-		close()
+		if mode == "pull":
+			back_to_menu()
+		else:
+			close()
 
 func option_rect(i: int) -> Rect2:
+	if mode == "pull":
+		return Rect2(PANEL.position + Vector2(40, 150 + (i - _top) * (PULL_ROW.y + PULL_ROW_GAP)), PULL_ROW)
 	return Rect2(PANEL.position + Vector2(PANEL.size.x - OPTION.x - 36, 92 + i * (OPTION.y + 10)), OPTION)
 
 func _on_gui_input(event: InputEvent) -> void:
 	if not is_open:
 		return
-	if event is InputEventMouseMotion and mode == "menu":
+	if event is InputEventMouseButton and event.pressed and mode == "pull" and PANEL.has_point(event.position) \
+			and (event.button_index == MOUSE_BUTTON_WHEEL_UP or event.button_index == MOUSE_BUTTON_WHEEL_DOWN):
+		cursor = clampi(cursor + (1 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1), 0, options.size() - 1)
+		_keep_cursor_shown()
+		_root.queue_redraw()
+		return
+	if event is InputEventMouseMotion and mode != "pages":
 		for i in options.size():
-			if option_rect(i).has_point(event.position) and cursor != i:
+			if _row_shown(i) and option_rect(i).has_point(event.position) and cursor != i:
 				cursor = i
 				_root.queue_redraw()
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
@@ -241,7 +345,7 @@ func _on_gui_input(event: InputEvent) -> void:
 			next_page()
 		else:
 			for i in options.size():
-				if option_rect(i).has_point(event.position):
+				if _row_shown(i) and option_rect(i).has_point(event.position):
 					choose(i)
 					return
 
@@ -268,6 +372,8 @@ func _draw_panel() -> void:
 	if mode == "pages":
 		id = current_line()
 		who = speaker_name(id)
+	elif mode == "pull":
+		id = pull_line
 	else:
 		id = str(QuestBook.town(npc).get("greet", ""))
 		text_w = PANEL.size.x - OPTION.x - 120
@@ -284,11 +390,23 @@ func _draw_panel() -> void:
 	if mode == "pages":
 		UiSkin.draw_text(ci, Vector2(PANEL.end.x - 120, PANEL.end.y - 24), GameData.text("talk_page") % [page + 1, pages.size()], UiSkin.DIM, 15)
 		help = GameData.text("talk_help_pad" if pad else "talk_help_kbm") % [Bindings.label("inv_select", pad), Bindings.label("ui_cancel", pad)]
+	elif mode == "pull":
+		var gold := GameData.text("talk_gold") % world.player.state.gold
+		UiSkin.draw_text(ci, Vector2(PANEL.end.x - 40 - UiSkin.text_width(gold, 16), y + 22), gold, UiSkin.TEXT, 16)
+		for i in range(_top, mini(_top + PULL_ROWS, options.size())):
+			var r := option_rect(i)
+			UiSkin.draw_chip(ci, r, pull_label(i), i == cursor, 18)
+			if i == cursor:
+				UiSkin.draw_focus(ci, r)
+		if _top > 0 or _top + PULL_ROWS < options.size():
+			var more := GameData.text("talk_pull_more") % [cursor + 1, options.size()]
+			UiSkin.draw_text(ci, Vector2(PANEL.end.x - 40 - UiSkin.text_width(more, 15), PANEL.end.y - 24), more, UiSkin.DIM, 15)
+		help = GameData.text("talk_help_pull_pad" if pad else "talk_help_pull_kbm") % [Bindings.label("inv_select", pad), Bindings.label("ui_cancel", pad)]
 	else:
 		var service := str(QuestBook.town(npc).get("service", "talk_trade"))
 		for i in options.size():
 			var r := option_rect(i)
-			var label := GameData.text({"talk": "talk_talk", "service": service, "leave": "talk_leave"}[options[i]])
+			var label := GameData.text({"talk": "talk_talk", "service": service, "pull": str(QuestBook.town(npc).get("pull", "talk_pull")), "leave": "talk_leave"}[options[i]])
 			UiSkin.draw_chip(ci, r, label, i == cursor, 20)
 			if i == cursor:
 				UiSkin.draw_focus(ci, r)

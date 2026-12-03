@@ -139,6 +139,34 @@ func _tallow_then_soot() -> void:
 	w.menu.open_inventory("pot")
 	await frames(2)
 	var view := w.menu.inventory
+	# Owner 2026-12-03: the wrong order first (Soot, then Tallow) wastes nothing: Brannoc pulls the coals for a fee.
+	view.held = take("cinder", "soot")
+	view._insert(lancet)
+	check(w.tracker.line == GameData.text("quest_tallow_then_soot_forge@wrong_order") and view.last_message == GameData.text("msg_wrong_order"),
+		"Q3: Soot first: the tracker and the menu point to Brannoc, who pulls coals for a fee")
+	view.held = take("cinder", "tallow")
+	view._insert(lancet)
+	check(lancet.forging == "" and lancet.empty_sockets() == 0 and step("tallow_then_soot") == 1, "Q3: Soot then Tallow banks nothing")
+	w.menu.close()
+	await frames(2)
+	st.gold += 100
+	var gold_before := st.gold
+	await talk("brannoc")
+	w.use(w.nearest_use(w.player))
+	await frames(2)
+	check(tp.is_open and tp.mode == "menu" and tp.options.has("pull"), "Q3: Brannoc's menu offers Pull coals")
+	tp.choose(tp.options.find("pull"))
+	check(tp.mode == "pull" and tp.pull_items == [lancet], "Q3: his list shows the lancet")
+	tp.choose(0)
+	check(lancet.socketed.is_empty() and st.gold == gold_before - Smith.fee(lancet) and tp.pull_line == "brannoc_pull_done"
+		and st.backpack.items().any(func(it: Item) -> bool: return it.id == "tallow"),
+		"Q3: he pulls both coals for %d gold, back in the pack" % Smith.fee(lancet))
+	check(w.tracker.line == GameData.text("quest_tallow_then_soot_forge"), "Q3: the tracker asks for Tallow, then Soot again")
+	tp.close()
+	await frames(4)
+	w.menu.open_inventory("pot")
+	await frames(2)
+	view = w.menu.inventory
 	view.held = take("cinder", "tallow")
 	view._insert(lancet)
 	view.held = take("cinder", "soot")

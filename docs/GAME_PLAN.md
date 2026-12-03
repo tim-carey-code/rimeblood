@@ -504,7 +504,7 @@ The weights sum to 4,463. Balefire is 1 in 33, but only at ilvl 10 or more: the 
 
 A Forging forms when all five hold: (1) the base is **Plain or Fine** (never Worn, Magic, Rare, Set, Unique, Smithed or Frozen); (2) the **type** matches; (3) the **socket count matches exactly**; (4) the sockets start **empty**; (5) the Cinders go in **in order**.
 
-It keeps the base's damage or defence (with any Fine bonus), each Cinder's own bonus and the Forging bonus, whose ranges roll once when it forms (PROPOSED: a better roll is worth rebuilding for). A wrong order or base gives only the Cinders' bonuses. Cinders can't be removed in the first playable.
+It keeps the base's damage or defence (with any Fine bonus), each Cinder's own bonus and the Forging bonus, whose ranges roll once when it forms (PROPOSED: a better roll is worth rebuilding for). A wrong order or base gives only the Cinders' bonuses. Cinders don't come out by themselves: Brannoc the smith pulls every Cinder and gem from an item for a small fee and hands them back whole, emptying its sockets (owner 2026-12-03; a formed Forging breaks and rolls afresh when set again).
 
 | Forging | Base, sockets | Order | Req. | Forging bonus (plus each Cinder's own) |
 |---|---|---|---|---|

@@ -124,6 +124,7 @@
 	"msg_need_level": "Requires level %d",
 	"msg_wrong_slot": "That does not go there",
 	"msg_no_socket": "No empty socket",
+	"msg_wrong_order": "Wrong order: these coals won't bank. Brannoc in Saltwick pulls coals for a small fee",
 	"msg_forged": "A Forging takes: %s",
 	"msg_stoke_nothing": "The coals take nothing",
 	"msg_stoked": "The Hearth-Pot gives: %s",

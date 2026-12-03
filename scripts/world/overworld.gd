@@ -730,9 +730,34 @@ func step_line(qid: String) -> String:
 	var id := QuestBook.step_text_id(player.state, qid)
 	if id == "":
 		return ""
+	if GameData.has_text(id + "@wrong_order") and forge_blocked(qid):
+		return GameData.text(id + "@wrong_order")
 	if by_found_waystone() and GameData.has_text(id + "@waystone"):
 		return GameData.text(id + "@waystone")
 	return GameData.text(id)
+
+## True when `qid` waits on a Forging that the hero's coals now block (set in the wrong order): its tracker line then points
+## to Brannoc, who pulls coals for a fee (owner 2026-12-03).
+func forge_blocked(qid: String) -> bool:
+	var s := QuestBook.current_step(player.state, qid)
+	return str(s.get("on", "")) == "forge" and Smith.forging_blocked(player.state, str(s.get("target", "")))
+
+## Any running quest a wrongly set coal now blocks ("" for none).
+func forge_blocked_quest() -> String:
+	for qid in QuestBook.active(player.state):
+		if forge_blocked(qid):
+			return qid
+	return ""
+
+## Brannoc pulled an item's coals: the tracker reads afresh (its "wrong order" line goes) and the hero is saved.
+func after_pull() -> void:
+	if tracker:
+		tracker.refresh()
+	save_game()
+
+func refresh_tracker() -> void:
+	if tracker:
+		tracker.refresh()
 
 func by_found_waystone() -> bool:
 	if current == null or current.is_town() or not player.state.waypoints.has(current.zone_id):
