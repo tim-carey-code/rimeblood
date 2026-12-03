@@ -42,7 +42,7 @@ func _gamble_rules() -> void:
 	var seen := {}
 	for i in 2000:
 		var it := Gambler.roll("gutting_lancet", 10, rng)
-		lv_ok = lv_ok and it.ilvl >= 6 and it.ilvl <= 13 and it.quality in ["magic", "rare", "unique"]
+		lv_ok = lv_ok and it.ilvl >= 6 and it.ilvl <= 13 and it.quality in ["magic", "rare", "set", "unique"]
 		seen[it.ilvl] = true
 	check(lv_ok and seen.has(6) and seen.has(13), "a gamble's item level is your level -4 to +3 (6-13 at level 10), never Plain")
 
