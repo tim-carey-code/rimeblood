@@ -70,7 +70,7 @@
 			"kind": "dungeon", "name": "zone_ice_mine_1", "scene": "res://scenes/zones/ice_mine_1.tscn", "layout": "res://scripts/world/zones/ice_mine_layout.gd",
 			"levels": [12, 12], "edges": [],
 			"families": ["hollowed", "rimelice", "rime_caller"], "density": {"trash": 80, "champion_packs": 0, "uniques": 1},
-			"cellars": [], "event": "", "night_look": true,
+			"cellars": [], "event": "the_sealed_cutters", "night_look": true,
 			"_comment": "C1 (C1_LAYOUTS.md §4, owner C1-2 and C1-5): the Ice Mine, an optional farming dungeon off the Falls Road's Cutters' Yard. Two fixed floors at level 12 on the Barrows generator with the mine's room set; 80 trash and a named unique a floor (Splitmaul here, Mother Seamfast at the Red Seam on floor 2); a waypoint on floor 2 only."
 		},
 		"ice_mine_2": {
@@ -93,6 +93,14 @@
 		"_comment": "M4f (QUESTS_PLAN N6): quest XP is carved out of the events line, so 200 XP moved to The Kept Dead (data/quests/act_1.json): the cairn 260 -> 160, the frozen 520 -> 420 (Act 1's sum on a full clear is unchanged).",
 		"_templates": "C1: each event names a template (defend, rescue, break, hunt); its fields are listed in scripts/world/zone_events.gd. The two rows below keep M4a's numbers.",
 		"keep_the_cairn_lit": {"template": "defend", "zone": "drift_road", "hold": 60.0, "radius": 10.0, "waves": [0.0, 15.0, 30.0, 45.0], "wave_size": 5, "family": "hollowed", "light": true, "start_text": "event_cairn_start", "reward_tc": "cellar", "reward_picks": 2, "xp": 160},
+		"the_sealed_cutters": {
+			"_comment": "C1 (Tim's playtest 2026-12-03: an event with a loot chest in the Ice Mine's first floor's far dead end). The rescue template: thaw three cutters the Rime-Callers sealed in the ice. PLACEHOLDER numbers on Free the Frozen's, scaled to level 12; the reward is a chest (cellar treasure class, 3 picks); XP from the events line, to be balanced with the act's in S6.",
+			"template": "rescue", "zone": "ice_mine_1",
+			"targets": 3, "thaw_time": 2.5, "undo_every": 8.0, "undo_tell": 1.0, "undoers": 3, "undoer_family": "rime_caller",
+			"escort": ["hollowed", 6],
+			"start_text": "event_cutters_start", "freed_text": "event_cutters_freed", "undone_text": "event_cutters_refrozen",
+			"reward_tc": "cellar", "reward_picks": 3, "reward_chest": true, "xp": 300
+		},
 		"free_the_frozen": {"template": "rescue", "zone": "blackpine", "targets": 3, "thaw_time": 2.0, "undo_every": 9.0, "undo_tell": 1.0, "undoers": 3, "undoer_family": "rime_caller", "escort": ["hollowed", 4], "start_text": "event_frozen_start", "freed_text": "event_frozen_freed", "undone_text": "event_frozen_refrozen", "reward_tc": "cellar", "reward_picks": 2, "xp": 420}
 	}
 }

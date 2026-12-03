@@ -42,6 +42,7 @@ func run() -> void:
 		check(w.current.zone_id == "ice_mine_1", "the first floor loads (the Falls Road's Mine Door is not built yet: taken by its stair)")
 	# --- Floor 1 ---
 	await _floor(w, "ice_mine_1")
+	await _sealed_cutters(w)
 	var down := w.current.place("Stair Down")
 	check(down != null and str(down.get_meta("to")) == "ice_mine_2", "ice_mine_1: its stair goes down to the second floor")
 	var up1 := w.current.place("Stair Up")
@@ -228,6 +229,64 @@ func _floor(w: Overworld, fid: String) -> void:
 	w.put_hero(z.start_point())
 	await frames(2)
 
+## Floor 1's event (Tim's playtest, 2026-12-03): The Sealed Cutters in the deepest dead end, the rescue template; done,
+## it leaves a chest that rolls its reward when opened and is then spent.
+func _sealed_cutters(w: Overworld) -> void:
+	var z := w.current
+	var lay = z.layout
+	var ev := z.place("Event")
+	var rooms: Array = lay.gen.rooms
+	var leaf := true
+	for l: Array in lay.gen.links:
+		if int(l[0]) == lay.event_room:
+			leaf = false
+	check(ev != null and lay.event_room >= 0 and leaf and lay.event_room != lay.unique_room and lay.event_room != lay.gen.start and lay.event_room != lay.gen.end
+		and Vector2(ev.global_position.x, ev.global_position.z).distance_to(rooms[lay.event_room].at) < 0.5,
+		"ice_mine_1: The Sealed Cutters stand in a dead end (room %d, a %s)" % [lay.event_room, rooms[lay.event_room].prefab if lay.event_room >= 0 else "-"])
+	if ev == null:
+		return
+	check(reachable(w, z.start_point(), ev.global_position) and z.dressing.event_nodes.size() == 3, "ice_mine_1: the event is reachable, three cutters sealed in ice")
+	var spots_ok := true
+	for n: Node3D in z.dressing.event_nodes:
+		if not _on_nav(w, n.global_position):
+			spots_ok = false
+	check(spots_ok, "ice_mine_1: each sealed cutter stands where the hero can reach")
+	w.crowd.clear_hostiles()
+	w.put_hero(ev.global_position)
+	await frames(2)
+	w.use({"kind": "event"})
+	await frames(2)
+	check(w.events.running == "ice_mine_1", "ice_mine_1: the event starts")
+	for e in w.crowd.enemies.duplicate():
+		if e.get_meta("event", "") == "ice_mine_1":
+			w.crowd.damage_enemy(e, 99999.0, w.player)
+	for k in 3:
+		var v: Node3D = z.dressing.event_nodes[k]
+		w.put_hero(v.global_position + Vector3(1.2, 0, 0))
+		for i in 200:
+			await frames(1)
+			if w.events.running == "" or w.events.freed_count() > k:
+				break
+	for i in 30:
+		await frames(1)
+	var chest := z.place("Cache_event_the_sealed_cutters")
+	check(w.events.status("ice_mine_1") == "done" and chest != null and _on_nav(w, chest.global_position, 1.6),
+		"ice_mine_1: all three thawed and the Callers dead: done, and a chest stands at the event")
+	if chest == null:
+		return
+	w.put_hero(chest.global_position + Vector3(1.0, 0, 0))
+	await frames(2)
+	var kinds := w._places().map(func(p: Dictionary) -> String: return str(p.kind))
+	check(kinds.has("cache"), "ice_mine_1: the chest is a thing to use (A / click)")
+	var before := w.ground.drops
+	w.open_cache(chest)
+	await frames(2)
+	check(z.place("Cache_event_the_sealed_cutters") == null and w.ground.drops > before,
+		"ice_mine_1: opened, the chest drops its reward (%d drops) and is spent" % (w.ground.drops - before))
+	w.crowd.clear_hostiles()
+	w.put_hero(z.start_point())
+	await frames(2)
+
 ## `tools/play.sh ice_mine`: a level 12 hero on the mine's first floor, never saved.
 func _play_mode() -> void:
 	Tuning.hit_stop = false
@@ -250,6 +309,6 @@ func _play_mode() -> void:
 	await frames(2)
 	CharacterState.delete_save(SAVE)
 
-func _on_nav(w: Node3D, p: Vector3) -> bool:
+func _on_nav(w: Node3D, p: Vector3, tol := 0.8) -> bool:
 	var q := NavigationServer3D.map_get_closest_point(w.get_world_3d().navigation_map, p)
-	return Vector2(q.x - p.x, q.z - p.z).length() < 0.8
+	return Vector2(q.x - p.x, q.z - p.z).length() < tol

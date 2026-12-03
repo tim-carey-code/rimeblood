@@ -5,7 +5,8 @@ extends Node
 ## once per area reset (resting at the town fire, or a reload); success drops a reward (`reward_tc`, `reward_picks`, at
 ## the zone's level there) and gives `xp` (from the events line, N6).
 ##
-## The templates and their fields (every row also has zone, reward_tc, reward_picks, xp, and may set `start_text`):
+## The templates and their fields (every row also has zone, reward_tc, reward_picks, xp, and may set `start_text`, and
+## `reward_chest`: the reward is a chest that appears at the event point and rolls when opened, not drops on the ground):
 ## - **defend**: hold a radius for a time against waves. `hold` s, `radius` m, `waves` (s after the start), `wave_size`,
 ##   `family`, `light` (a fire glow at the event point). Fails after AWAY_S away from the radius.
 ##   Keep the Cairn Lit (Drift Road).
@@ -427,10 +428,14 @@ func _end(success: bool) -> void:
 		var c := cfg(zid)
 		var at := _event_point()
 		var lvl := _level_at(z, at)
-		var drops := []
-		for k in int(c.reward_picks):
-			drops.append_array(Loot.roll_source(str(c.reward_tc), lvl, "normal", world.player.state.mod("magic_find"), world.loot_rng, world.frozen_chance("normal", world.whiteout_active())))
-		world.scatter(drops, at + Vector3(0, 0, 2.0))
+		if c.get("reward_chest", false):
+			# C1 (Tim's playtest, 2026-12-03): the reward is a chest that appears at the event; it rolls when opened.
+			world.place_event_chest(z, at, id, str(c.reward_tc), int(c.reward_picks), lvl)
+		else:
+			var drops := []
+			for k in int(c.reward_picks):
+				drops.append_array(Loot.roll_source(str(c.reward_tc), lvl, "normal", world.player.state.mod("magic_find"), world.loot_rng, world.frozen_chance("normal", world.whiteout_active())))
+			world.scatter(drops, at + Vector3(0, 0, 2.0))
 		world.player.gain_xp(float(c.xp))
 		world.xp_gained += float(c.xp)
 		if world.hud:

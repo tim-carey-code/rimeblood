@@ -12,7 +12,8 @@ extends "res://scripts/world/zones/barrow_layout.gd"
 const ICE_FLOORS := {
 	"ice_mine_1": {"origin": Vector2(2400, 0), "seed": 9101, "rooms": 10, "up": "falls_road", "up_arrive": "Mine Door",
 		"down": "ice_mine_2", "waypoint": false, "end_prefab": "store", "mood": "mine",
-		"families": {"pack": "hollowed", "swarm": "rimelice", "unique": "hollowed"}, "unique_affixes": [["swift", "shattering"]]},
+		"families": {"pack": "hollowed", "swarm": "rimelice", "unique": "hollowed"}, "unique_affixes": [["swift", "shattering"]],
+		"event": "the_sealed_cutters"},
 	"ice_mine_2": {"origin": Vector2(2400, 400), "seed": 9202, "rooms": 12, "up": "ice_mine_1", "up_arrive": "Stair Down",
 		"down": "", "waypoint": true, "end_prefab": "seam", "mood": "mine",
 		"families": {"pack": "hollowed", "swarm": "rimelice", "unique": "rime_caller"}, "unique_affixes": [["iceskin", "rime_trail"]]},
@@ -43,6 +44,7 @@ var seam_at := Vector2.INF             ## the Red Seam's glow in the seam room's
 var seam_dir := Vector2.ZERO           ## which way the seam's wall faces out of the room
 var hoists: Array = []                 ## Vector2: each shaft's middle (the hoist's foot; dressing)
 var unique_room := -1                  ## the room the floor's named unique waits in
+var event_room := -1                   ## the room the floor's event is in (floor 1: the sealed cutters)
 
 func _init(floor_id := "ice_mine_1") -> void:
 	super(floor_id, ICE_FLOORS, ICE_SET)
@@ -92,6 +94,32 @@ func _init(floor_id := "ice_mine_1") -> void:
 			unique_room = int(path[mid])
 		if unique_room == int(gen.start) or unique_room == int(gen.end):
 			unique_room = int(end.parent)
+	if floor_data.has("event"):
+		_place_event(str(floor_data.event))
+
+## C1 (Tim's playtest, 2026-12-03: "there should be an event with a loot chest" in floor 1's far dead end): the floor's
+## event goes in the deepest dead end off the way down (a room with no rooms below it, not a stair room, not the
+## unique's). In a cutting its frozen cutters stand along the gallery's middle, between the block stacks; elsewhere on
+## the template's ring.
+func _place_event(event_id: String) -> void:
+	var rooms: Array = gen.rooms
+	var has_child := {}
+	for l: Array in gen.links:
+		has_child[int(l[0])] = true
+	var pick := -1
+	for i in rooms.size():
+		if has_child.has(i) or i == int(gen.start) or i == int(gen.end) or i == unique_room:
+			continue
+		if pick < 0 or int(rooms[i].depth) > int(rooms[pick].depth):
+			pick = i
+	if pick < 0:
+		return
+	event_room = pick
+	var r: Dictionary = rooms[pick]
+	var c: Vector2 = r.at
+	event = {"id": event_id, "at": c}
+	if str(r.prefab) == "cutting":
+		event["targets"] = [c + Vector2(-10.0, 0.0), c + Vector2(0.0, -1.5), c + Vector2(10.0, 0.0)]
 
 ## §4.2: 80 trash and the floor's named unique. The Barrows' rule (a pack in every room but the stair rooms, a swarm in
 ## every third, laps until the total is met exactly), with Rime-Callers joining every other Leeched pack and the unique

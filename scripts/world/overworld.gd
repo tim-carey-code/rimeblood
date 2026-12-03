@@ -981,10 +981,44 @@ func open_cache(m: Marker3D) -> void:
 	mem.caches[cid] = true
 	ui_sound("ui_chest_open")
 	var lvl := current.monster_level(current.layout.progress(Vector2(m.global_position.x, m.global_position.z)))
-	var drops := Loot.roll_source("cache", lvl, "normal", player.state.mod("magic_find"), loot_rng, frozen_chance("normal"))
+	lvl = int(m.get_meta("level", lvl))
+	var drops := []
+	for k in int(m.get_meta("picks", 1)):
+		drops.append_array(Loot.roll_source(str(m.get_meta("tc", "cache")), lvl, "normal", player.state.mod("magic_find"), loot_rng, frozen_chance("normal")))
 	scatter(drops, m.global_position + Vector3(0, 0, 1.2))
+	if m.get_meta("event_chest", false):
+		m.queue_free()                       # an event's chest is spent once opened; the event gives a new one
 	if hud:
 		hud.show_message(GameData.text("msg_cache"))
+
+## C1: an event's reward chest (its row's `reward_chest`): a chest that appears at the event point once the event is
+## done and rolls `picks` drops of `tc` at `level` when opened (open_cache). Spent when opened.
+func place_event_chest(z: Zone, at: Vector3, event_id: String, tc: String, picks: int, level: int) -> Marker3D:
+	var p := crowd.ground(NavigationServer3D.map_get_closest_point(get_world_3d().navigation_map, at + Vector3(0, 0, 2.0)))
+	var cid := "event_" + event_id
+	var old := z.place("Cache_" + cid)
+	if old:
+		old.free()
+	if memory.has(z.zone_id) and (memory[z.zone_id] as Dictionary).has("caches"):
+		(memory[z.zone_id].caches as Dictionary).erase(cid)
+	var m := Marker3D.new()
+	m.name = "Cache_" + cid
+	for k: String in ["kind", "cache", "tc", "picks", "level", "event_chest"]:
+		m.set_meta(k, {"kind": "cache", "cache": cid, "tc": tc, "picks": picks, "level": level, "event_chest": true}[k])
+	z.get_node("Places").add_child(m)
+	m.global_position = p
+	var chest := MeshInstance3D.new()
+	chest.name = "Chest"
+	var bm := BoxMesh.new()
+	bm.size = Vector3(1.1, 0.7, 0.75)
+	chest.mesh = bm
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.36, 0.25, 0.15)
+	chest.material_override = mat
+	chest.position = Vector3(0, 0.35, 0)
+	chest.rotation.y = 0.4
+	m.add_child(chest)
+	return m
 
 ## The cellar's chest: once per area reset, the "cellar" treasure class at the cellar's monster level.
 func open_cellar_chest() -> void:

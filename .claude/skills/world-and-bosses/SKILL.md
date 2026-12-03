@@ -72,7 +72,9 @@ the navmesh) are one line each in `AGENTS.md`; this is the detail and the code m
 - C1's Ice Mine: `scripts/world/zones/ice_mine_layout.gd` extends the generator with the mine's room set (`ICE_SET`)
   and floors (`ICE_FLOORS`, fixed seeds 9101 and 9202, level 12); floor 1 is entered by the Falls Road's `mine_door`
   place, floor 2 ends in the Red Seam (its chest is a cache, `Cache_red_seam`) and has the waypoint. Its look is the
-  "mine" mood in `zone_dressing.gd` (`_mine_floor`, `_mine_walls`, `_mine_props`).
+  "mine" mood in `zone_dressing.gd` (`_mine_floor`, `_mine_walls`, `_mine_props`). Floor 1's event, The Sealed Cutters
+  (rescue template), stands in its deepest dead end; its row's `reward_chest` makes the reward a chest
+  (`Overworld.place_event_chest`, opened by `open_cache`) instead of drops on the ground.
 - Skarrow's fight is `scripts/enemies/skarrow.gd`, its numbers `data/bosses/skarrow.json`. The Overworld keeps the
   hound's brain in `boss_brain` and Skarrow's in `skarrow_brain`.
 - Families: `data/enemies/barrow_kin.tres`, `data/enemies/rimelice.tres`, `data/enemies/skarrow.tres`. Skarrow's model

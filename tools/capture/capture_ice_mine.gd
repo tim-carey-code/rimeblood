@@ -1,12 +1,12 @@
 extends Node
 ## C1: the Ice Mine's evidence on a virtual display (never the owner's desktop), silent: the top of floor 1 (the stair up
-## to the Falls Road), a cutting with its block stacks and a pack, Splitmaul's room, a hall's roof-ice pillars on floor 2,
+## to the Falls Road), a cutting with its block stacks and a pack, Splitmaul's room, the Sealed Cutters event and its chest, a hall's roof-ice pillars on floor 2,
 ## the floor-2 waypoint, and the Red Seam with Mother Seamfast and the chest. A new level 12 hero, never saved. Run:
 ##   env -u WAYLAND_DISPLAY VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json \
 ##     xvfb-run -a -s "-screen 0 1280x720x24" godot --display-driver x11 --audio-driver Dummy --resolution 1280x720 \
 ##     --fixed-fps 60 --path . res://tools/capture/capture_ice_mine.tscn -- out=<absolute dir outside the repo> [shots=a,b]
 
-const ALL := ["stair", "cutting", "splitmaul", "hall", "waypoint", "seam"]
+const ALL := ["stair", "cutting", "splitmaul", "event", "hall", "waypoint", "seam"]
 
 var out_dir := ""
 var shots: Array = ALL
@@ -132,4 +132,29 @@ func _seam() -> void:
 	_put(_v3(seam - dir * 9.0 + Vector2(4.0, 4.0)), _v3(dir))
 	await _wait(60)
 	await _shot("seam")
+	w.crowd.clear_hostiles()
+
+## Floor 1's event, The Sealed Cutters: the three cutters in the ice with the Rime-Callers come, then the chest it leaves.
+func _event() -> void:
+	await _go("ice_mine_1")
+	var ev := w.current.place("Event")
+	_put(ev.global_position + Vector3(2, 0, 3))
+	await _wait(10)
+	w.use({"kind": "event"})
+	await _wait(50)
+	await _shot("event")
+	for e in w.crowd.enemies.duplicate():
+		if e.get_meta("event", "") == "ice_mine_1":
+			w.crowd.damage_enemy(e, 99999.0, w.player)
+	for n: Node3D in w.current.dressing.event_nodes:
+		_put(n.global_position + Vector3(1.2, 0, 0))
+		for i in 220:
+			await _wait(1)
+			if w.events.running == "":
+				break
+	var chest := w.current.place("Cache_event_the_sealed_cutters")
+	if chest:
+		_put(chest.global_position + Vector3(2.5, 0, 2.5))
+		await _wait(60)
+		await _shot("event_chest")
 	w.crowd.clear_hostiles()
