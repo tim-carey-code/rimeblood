@@ -1,6 +1,9 @@
-# Act 2 bosses: move lists for sign-off (DRAFT)
+# Act 2 bosses: move lists (APPROVED, 2026-12-03)
 
-**2026-12-02, the Game Director (with the Art Director on the clip routes).** For Tim's sign-off before any clip is
+**Approved by Tim, 2026-12-03: "Approve as drafted"** (the move lists, the rules, the arenas, and B1-B3 as
+recommended). Numbers stay PROPOSED until the Systems Designer's bench and Tim's sign-off of boss numbers.
+
+**2026-12-02, the Game Director (with the Art Director on the clip routes).** Written for Tim's sign-off before any clip is
 made (content roadmap D6, PIPELINE §2). **Text only: no number here is locked.** Damage is written as a share of R(L)
 on GAME_PLAN §7's ladder so the moves can be read against Act 1's two bosses; the Systems & Balance Designer sets the
 real numbers on the bench, and boss numbers go back to Tim. Names, rules and who they are come from the
@@ -24,7 +27,7 @@ boss), `docs/studio/STATUS.md` (the Game Director's item 2).
 - **Three calls for you** (§3), each with a recommendation: whether the people still roped when he reaches the north gate
   are lost (recommended: yes, the story has weight), where Peatcrown sits (recommended: the last floor of the bog
   barrow), and whether the Drover's dogs are the Frostjaw Hounds (recommended: yes, it ties the wolf body into Act 2).
-- **"Approved as drafted"** is enough. Or strike or change any move; nothing is built from this until you say so.
+- **Approved as drafted** (Tim, 2026-12-03).
 
 ---
 
@@ -160,13 +163,13 @@ run, tied by the same code-drawn ropes.
 
 ---
 
-## 3. Calls for Tim
+## 3. Calls for Tim (decided 2026-12-03: all as recommended)
 
 | # | Call | Recommendation | Why |
 |---|---|---|---|
-| B1 | **The Drover at the gate:** are the people still roped when he reaches the north gate lost (the fight goes on, the stilt town's lines and a small reward follow the count saved)? | **Yes** | It gives the walk weight and the rule a cost, and it fits "the cold has a direction". The fight itself never fails |
-| B2 | **Where Peatcrown sits:** the last floor of the generated barrow under the bog (the Peat Hall)? | **Yes** | The act already has that barrow (roadmap §4); a barrow-lord at its bottom needs no new zone |
-| B3 | **The Drover's dogs are the Frostjaw Hounds?** | **Yes** | He is the Sledge-Hound's master, so drove-dogs fit him, and it gives the real wolf body ([its brief](../../art/frostjaw_hound/README.md)) a place in Act 2. Until the body is in, the grey box uses today's stand-in |
+| B1 | **Decided yes.** **The Drover at the gate:** are the people still roped when he reaches the north gate lost (the fight goes on, the stilt town's lines and a small reward follow the count saved)? | **Yes** | It gives the walk weight and the rule a cost, and it fits "the cold has a direction". The fight itself never fails |
+| B2 | **Decided yes.** **Where Peatcrown sits:** the last floor of the generated barrow under the bog (the Peat Hall)? | **Yes** | The act already has that barrow (roadmap §4); a barrow-lord at its bottom needs no new zone |
+| B3 | **Decided yes.** **The Drover's dogs are the Frostjaw Hounds?** | **Yes** | He is the Sledge-Hound's master, so drove-dogs fit him, and it gives the real wolf body ([its brief](../../art/frostjaw_hound/README.md)) a place in Act 2. Until the body is in, the grey box uses today's stand-in |
 
 Not asked yet (they come with the numbers, from the Systems Designer): each boss's life, each move's damage and
 cooldown, the shield per rope, the pool regrow rate, and the signature drops (treasure classes).

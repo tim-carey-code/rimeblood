@@ -1,4 +1,8 @@
-# The Frostjaw Hound: a real wolf body (DRAFT brief)
+# The Frostjaw Hound: a real wolf body (APPROVED brief, 2026-12-03)
+
+**Approved by Tim, 2026-12-03: "Approve as drafted"** (the look, the prompt, the TRELLIS route on the Quaternius
+Wolf skeleton, the budget and the clip list). The source image itself is still Tim's to make and approve before
+TRELLIS runs.
 
 **2026-12-02, the Art Director (with the Technical Artist on the route).** For Tim's sign-off of the source image
 before anything is generated (PIPELINE §2 and §3; STATUS T10). Nothing here spends Meshy credits or runs a model.
