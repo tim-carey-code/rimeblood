@@ -123,7 +123,7 @@ func _draw_menu() -> void:
 			_root.draw_rect(r.grow(2), Color(1.0, 0.92, 0.6), false, 3.0)
 		_root.draw_circle(r.position + Vector2(30, ROW.y * 0.5), 10.0, Color(1.0, 0.55, 0.16) if lit else Color(0.25, 0.25, 0.28))
 		var name := GameData.text(str(GameData.zone(id).name))
-		var levels: Array = (GameData.zone(id).levels as Dictionary).get("1", [0, 0])
+		var levels: Array = GameData.zone(id).get("levels", [0, 0])
 		var sub := GameData.text("waypoint_town") if int(levels[1]) == 0 else GameData.text("waypoint_levels") % [int(levels[0]), int(levels[1])]
 		if not lit:
 			sub = GameData.text("waypoint_unknown")

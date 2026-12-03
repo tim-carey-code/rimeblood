@@ -235,7 +235,7 @@ func _process(delta: float) -> void:
 	if overlay.visible and _overlay_t <= 0.0:
 		_overlay_t = 0.25
 		var c := world.crowd
-		overlay.text = "%d fps   %.1f ms\n%d enemies: %d skinned, %d far (VAT)\n%d Thralls, %d corpses\ncrowd: %s\nF2 crowd mode  F3 hide  F4 minion spike  F6 numbers  wheel zoom" % [
+		overlay.text = "%d fps   %.1f ms\n%d enemies: %d skinned, %d far (VAT)\n%d Thralls, %d corpses\ncrowd: %s\nF2 crowd mode  F3 hide  F4 minion spike  F6 numbers  wheel zoom  V close view" % [
 			Engine.get_frames_per_second(), 1000.0 / maxf(1.0, Engine.get_frames_per_second()),
 			c.enemies.size(), c.skinned_count, c.vat_count, c.allies.size(), c.corpses.count(), c.describe()]
 

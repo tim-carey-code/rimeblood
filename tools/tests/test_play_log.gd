@@ -22,6 +22,8 @@ func _cleanup() -> void:
 
 func _pure() -> void:
 	check(PlayLog.clock_text(0.0) == "0:00:00" and PlayLog.clock_text(3723.9) == "1:02:03", "the clock reads h:mm:ss")
+	check(is_equal_approx(PlayLog.real_seconds(1.0 / 60.0, 1.0, 0.5), 1.0 / 60.0) and is_equal_approx(PlayLog.real_seconds(0.05 / 60.0, 0.05, 1.0 / 60.0), 1.0 / 60.0)
+			and PlayLog.real_seconds(2.0, 1.0, 2.0) == 0.25, "a frame's real seconds: delta normally, the wall clock under hit-stop, never over 0.25 s")
 	var st := CharacterState.new()
 	st.reset_new(0)
 	check(st.play.play_s == 0.0 and st.play.events.size() == 1 and st.play.events[0].kind == "start", "a new hero's clock starts at 0 with a start mark")
@@ -41,8 +43,10 @@ func _pure() -> void:
 	d.erase("play")
 	var old := CharacterState.new()
 	check(old.from_dict(d) == "" and old.play.play_s == 0.0 and old.play.from_old_save and old.play.events.size() == 1, "a save from before the clock loads, starting at 0 and marked")
+	st.play.tick(30.0, "saltwick", true)
+	check(is_equal_approx(st.play.menu_s, 30.0) and is_equal_approx(st.play.play_s, 120.0), "menu time counts as play and is kept apart")
 	var rep := st.play.report(st.level, st.xp, "test")
-	check(rep.contains("Play time 0:01:30") and rep.contains("level 2") and rep.contains("level 1 -> 2: 1.5 min") and rep.contains("died") and rep.contains("12 kills"),
+	check(rep.contains("Play time 0:02:00 (0:00:30 of it in menus)") and rep.contains("level 2") and rep.contains("level 1 -> 2: 1.5 min") and rep.contains("died") and rep.contains("12 kills"),
 			"the report has the totals, each level's minutes and the deaths")
 	check(old.play.report(1, 0).contains("before it existed"), "an old save's report says its time is partial")
 
@@ -57,7 +61,27 @@ func _in_world() -> void:
 	var t1 := play.play_s
 	await frames(60)
 	get_tree().paused = false
-	check(is_equal_approx(play.play_s, t1), "the clock stops while the game is paused")
+	check(is_equal_approx(play.play_s, t1), "the clock stops while the game is paused with no menu open")
+	# Hit-stop slows Engine.time_scale (and delta); the clock then counts the wall clock (headless frames are faster
+	# than real time, so only that it keeps moving is checked here; the rule itself is checked in _pure).
+	var t2 := play.play_s
+	Engine.time_scale = 0.05
+	await frames(30)
+	Engine.time_scale = 1.0
+	check(play.play_s > t2, "the clock keeps running through hit-stop")
+	# Menu tabs pause the world but count as play (menu time); the Options tab is the pause menu and stops the clock.
+	var t3 := play.play_s
+	var m3 := play.menu_s
+	w.menu.open(GameMenu.TAB_INVENTORY)
+	await frames(60)
+	check(get_tree().paused and play.play_s - t3 > 0.9 and play.menu_s - m3 > 0.9, "the Inventory pauses the world but the clock counts it as menu time (%.2f)" % (play.menu_s - m3))
+	w.menu.open(GameMenu.TAB_OPTIONS)
+	await frames(2)
+	var t4 := play.play_s
+	await frames(60)
+	check(is_equal_approx(play.play_s, t4), "the Options tab (the pause menu) stops the clock")
+	w.menu.close()
+	await frames(2)
 	var k0 := play.kills
 	w.player.state.find_waypoint("drift_road")
 	await w.travel_to("drift_road")

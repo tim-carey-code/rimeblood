@@ -3,7 +3,7 @@ extends CursorView
 ## The Skills tab (UI_OVERHAUL_SPEC §5.4, §4.6 and §9, slice S9): the slot bar (the six slots with their pad glyph and
 ## key), three trees (Vein, Clot, Thrall Choir) of six rows at the gates 1, 6, 12, 18, 24, 30 with up to two nodes a row
 ## and prerequisite arrows, and the detail column. All 30 of the class's skills have a node
-## (data/skills/leechwright_tree.json); the 20 not yet in the game are locked "later" nodes (name, gate, lock).
+## (data/skills/leechwright_tree.json); the 18 not yet in the game are locked "later" nodes (name, gate, lock).
 ## Node states by shape as well as tone: placed (solid border), available (dashed), locked by gate (lock + gate number),
 ## later (dim + lock); passives have round corners, actives square. An unspent-points badge and nothing else (plan §3).
 ##
@@ -296,7 +296,7 @@ func _draw_tree(ti: int, t: Dictionary, st: CharacterState) -> void:
 		var b := GameData.text("skills_unspent") % st.skill_points
 		var bw := UiSkin.text_width(b, UiSkin.fs(16)) + 36
 		var br := Rect2(Vector2(TREES.end.x - bw - 10, TREES.position.y - 6 + 4), Vector2(bw, 30))
-		draw_circle(br.position + Vector2(14, 15), 9.0, UiSkin.RED)
+		UiSkin.draw_notice_dot(self, br.position + Vector2(14, 15))
 		_t(br.position + Vector2(30, 21), b, UiSkin.HEAD, 16)
 	# Gate labels down the tree's left edge.
 	for row in 6:
@@ -436,6 +436,10 @@ func _draw_detail(st: CharacterState) -> void:
 		for src: String in syn:
 			var pts := int(st.ranks.get(src, 0))
 			lines.append([GameData.text("skills_synergy") % [int(round(float(syn[src]) * 100.0)), GameData.skill_name(src), pts, int(round(float(syn[src]) * 100.0 * pts))], 17, UiSkin.TEXT])
+		var tsyn: Dictionary = sd.get("time_synergy", {})      # Red Slush: seconds a placed point, not damage
+		for src: String in tsyn:
+			var pts := int(st.ranks.get(src, 0))
+			lines.append([GameData.text("skills_synergy_time") % [float(tsyn[src]), GameData.skill_name(src), pts, float(tsyn[src]) * pts], 17, UiSkin.TEXT])
 		if sd.get("free_rank", false):
 			lines.append([GameData.text("skills_free_rank"), 16, UiSkin.DIM])
 	var nd := needs(id)
@@ -473,6 +477,12 @@ func rank_lines(id: String, st: CharacterState) -> Array[String]:
 		var now_d := Rules.spell_hit(float(sd.dps), float(sd.per_rank), maxi(r, 1), syn, g)
 		var nxt_d := Rules.spell_hit(float(sd.dps), float(sd.per_rank), r + 1, syn, g)
 		out.append(GameData.text("skills_now_next_s") % ["%.1f" % now_d if r > 0 else "—", "%.1f" % nxt_d])
+	if id == "red_slush":
+		out.append(GameData.text("skills_slow_next") % ["%d%%" % int(round(100.0 * LeechwrightSkills.slush_slow_at(maxi(r, 1)))) if r > 0 else "—",
+			"%d%%" % int(round(100.0 * LeechwrightSkills.slush_slow_at(r + 1)))])
+	elif id == "gorge":
+		out.append(GameData.text("skills_gorge_next") % ["%d%%" % int(round(100.0 * LeechwrightSkills.gorge_bonus_at(maxi(r, 1)))) if r > 0 else "—",
+			"%d%%" % int(round(100.0 * LeechwrightSkills.gorge_bonus_at(r + 1)))])
 	return out
 
 func _draw_prompt() -> void:

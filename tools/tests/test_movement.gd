@@ -31,7 +31,7 @@ func run() -> void:
 	var expect := {"skill_1": [JOY_BUTTON_X, MOUSE_BUTTON_RIGHT], "skill_2": [JOY_BUTTON_Y, KEY_1], "skill_3": [JOY_BUTTON_RIGHT_SHOULDER, KEY_2],
 		"skill_4": [JOY_AXIS_TRIGGER_LEFT, KEY_3], "skill_5": [JOY_AXIS_TRIGGER_RIGHT, KEY_4], "dodge": [JOY_BUTTON_B, KEY_SPACE],
 		"drink": [JOY_BUTTON_LEFT_SHOULDER, KEY_Q], "lock": [JOY_BUTTON_RIGHT_STICK, MOUSE_BUTTON_MIDDLE], "basic_attack": [JOY_BUTTON_A],
-		"stand_still": [KEY_SHIFT], "move_click": [MOUSE_BUTTON_LEFT]}
+		"stand_still": [KEY_SHIFT], "move_click": [MOUSE_BUTTON_LEFT], "zoom_toggle": [JOY_BUTTON_LEFT_STICK, KEY_V]}
 	var layout_ok := true
 	for action: String in expect:
 		var codes: Array = []
@@ -200,3 +200,84 @@ func run() -> void:
 	var stopped := p.global_position
 	await frames(30)
 	check(stopped.distance_to(p.global_position) < 0.05, "releasing the button: the hero stops once it arrives")
+
+	await _close_view(arena)
+
+func _act(action: String) -> void:
+	var ev := InputEventAction.new()
+	ev.action = action
+	ev.pressed = true
+	Input.parse_input_event(ev)
+	await frames(2)
+	var up := ev.duplicate()
+	up.pressed = false
+	Input.parse_input_event(up)
+	await frames(2)
+
+## How far the hero's chest is from the middle of the screen, as a share of the screen's height.
+func _off_centre(arena: Arena, height: float) -> float:
+	var cam := arena.rig.camera
+	var size := cam.get_viewport().get_visible_rect().size
+	var at := cam.unproject_position(arena.player.get_global_transform_interpolated().origin + Vector3(0, height, 0))
+	return (at - size * 0.5).length() / size.y
+
+## The close view (V / L3, Diablo IV style): eases in, stays on the hero, out again; the wheel; menus own the button.
+func _close_view(arena: Arena) -> void:
+	var rig := arena.rig
+	var p := arena.player
+	var cam := rig.camera
+	var right_before := rig.ground_right()
+	var far_d := cam.position.length()
+	await _act("zoom_toggle")
+	var mid := cam.position.length()
+	check(rig.close and not rig.zoom_settled() and mid < far_d - 0.1 and mid > Tuning.camera_close_distance + 0.5,
+		"the close view eases in, not a cut (%.1f m after a frame, from %.1f m)" % [mid, far_d])
+	await get_tree().create_timer(Tuning.camera_zoom_time + 0.1).timeout
+	var aim := rig.global_position + Vector3(0, Tuning.camera_close_aim_height, 0)
+	check(rig.zoom_settled() and absf(cam.global_position.distance_to(aim) - Tuning.camera_close_distance) < 0.05,
+		"in about %.2f s the camera is %.1f m from the hero's chest (Tuning.camera_close_distance)" % [Tuning.camera_zoom_time, cam.global_position.distance_to(aim)])
+	check(is_equal_approx(rad_to_deg(-cam.rotation.x), Tuning.camera_close_pitch_deg), "the close view looks down at Tuning.camera_close_pitch_deg (%.1f deg)" % rad_to_deg(-cam.rotation.x))
+	check(_off_centre(arena, Tuning.camera_close_aim_height) < 0.03, "the hero stays centred in the close view (%.3f of the screen off)" % _off_centre(arena, Tuning.camera_close_aim_height))
+	check(rig.ground_right().is_equal_approx(right_before), "the ground directions (stick and click) are the same in the close view")
+	# Walking keeps him centred.
+	Input.action_press("move_right", 1.0)
+	await frames(45)
+	Input.action_release("move_right")
+	await frames(30)
+	check(_off_centre(arena, Tuning.camera_close_aim_height) < 0.05, "after a walk the hero is still centred (%.3f off)" % _off_centre(arena, Tuning.camera_close_aim_height))
+	# A menu has the buttons: the press does nothing.
+	p.input_locked = true
+	await _act("zoom_toggle")
+	p.input_locked = false
+	check(rig.close, "while a menu has the buttons the zoom button does nothing")
+	# Wheel in while close does nothing; wheel out eases back to the normal view at its old distance.
+	var normal := Tuning.camera_distance
+	await _act("zoom_in")
+	check(rig.close and is_equal_approx(Tuning.camera_distance, normal), "wheel in while close leaves the view as it is (close %s, %.1f m, was %.1f m)" % [rig.close, Tuning.camera_distance, normal])
+	await _act("zoom_out")
+	await get_tree().create_timer(Tuning.camera_zoom_time + 0.1).timeout
+	check(not rig.close and rig.zoom_settled() and is_equal_approx(Tuning.camera_distance, normal) and absf(cam.position.length() - normal) < 0.05,
+		"wheel out while close eases back to the normal view (%.1f m)" % cam.position.length())
+	# The wheel alone reaches the close view: notches in to the nearest wheel zoom, then one more.
+	var notches := 0
+	while Tuning.camera_distance > Tuning.camera_zoom_min + 0.01 and notches < 20:
+		await _act("zoom_in")
+		notches += 1
+	check(not rig.close, "wheeling in to the nearest wheel zoom (%.1f m) is still the normal view" % Tuning.camera_distance)
+	await _act("zoom_in")
+	await get_tree().create_timer(Tuning.camera_zoom_time + 0.1).timeout
+	var aim2 := rig.global_position + Vector3(0, Tuning.camera_close_aim_height, 0)
+	check(rig.close and absf(cam.global_position.distance_to(aim2) - Tuning.camera_close_distance) < 0.05,
+		"one more notch in eases into the close view, as close as V / L3 (%.1f m)" % cam.global_position.distance_to(aim2))
+	await _act("zoom_out")
+	await get_tree().create_timer(Tuning.camera_zoom_time + 0.1).timeout
+	check(not rig.close and absf(cam.position.length() - Tuning.camera_zoom_min) < 0.05, "a notch out returns to the nearest wheel zoom (%.1f m)" % cam.position.length())
+	Tuning.camera_distance = normal
+	rig.apply_tuning()
+	# The toggle again: in and back out, to the normal framing exactly.
+	await _act("zoom_toggle")
+	await get_tree().create_timer(Tuning.camera_zoom_time + 0.1).timeout
+	await _act("zoom_toggle")
+	await get_tree().create_timer(Tuning.camera_zoom_time + 0.1).timeout
+	check(not rig.close and absf(cam.position.length() - normal) < 0.01 and is_equal_approx(rad_to_deg(-cam.rotation.x), Tuning.camera_pitch_deg),
+		"the button again returns to the normal view (%.1f m, %.0f deg)" % [cam.position.length(), rad_to_deg(-cam.rotation.x)])

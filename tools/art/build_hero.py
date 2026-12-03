@@ -1,6 +1,6 @@
 """The Leechwright: a Quaternius Universal Base Character (CC0) dressed by script as the masked Leechwright
-(ART_DIRECTION: dark hood with a near-black inner hood material, the pale mask variant A with one crack through
-the viewer's-right eye, a ragged mantle, a long coat), with hand and head sockets, material slots the game tints
+(ART_DIRECTION: dark hood with a near-black inner hood material, sheet 13's beaked mechanical mask (the owner's Meshy
+model) with the breathing-coal glowing on the beak, a ragged mantle, a long coat), with hand and head sockets, material slots the game tints
 (coat, gloves, boots, belt), and clips retargeted from the Universal Animation Library by tools/art/bonemaps/.
 Output: assets/art/hero/leechwright.glb."""
 import bpy, bmesh, json, math, os, sys
@@ -122,70 +122,99 @@ def hood_bm(head_c, opening_z, peak_z, cowl_z, r_head, r_cowl):
     return bm
 
 
-def mask_bm(c, w, h, d):
-    """Variant A: a smooth bone-white oval, a nose, closed lips, dark eye holes (red depth, no glow), one dominant
-    crack from the crown through the viewer's-right eye (the hero's left, +X) down the cheek, and a short branch.
-    Materials: 0 mask, 1 mask_eye, 2 mask_crack."""
+def meshy_mask(mc, mats):
+    """Sheet 13's beaked mechanical mask (owner, 2026-12-01; STORY_BIBLE "The mask") from the owner's Meshy model
+    (image-to-3D from his ChatGPT source image, 2026-12-02; logged in assets/AI_ASSETS.md): imported, checked by sha256,
+    decimated to its triangle budget, scaled to width_m, placed by its top and back against the head (mc is the old
+    plate's centre), its base colour embedded as one texture on the "mask" slot. The breathing-coal is added on top: a
+    small glowing slit on each side of the beak, laid on the surface where rays from the front hit it ("mask_coal").
+    The lenses are in the texture: dark, never glowing. Returns the object (not yet bound to the rig)."""
+    import build_ai_props as P
+    from mathutils.bvhtree import BVHTree
+    M = CFG["mask"]
+    src = A.source_path(M["source"])
+    if not os.path.exists(src):
+        raise SystemExit("pipeline: missing source %s (the owner's Meshy original; see tools/art/README.md)" % src)
+    digest = P.sha256(src)
+    if digest != M["sha256"]:
+        raise SystemExit("pipeline: %s is not the logged original (sha256 %s)" % (src, digest))
+    before = set(bpy.data.objects)
+    imgs_before = set(bpy.data.images)
+    bpy.ops.import_scene.gltf(filepath=src, merge_vertices=True)
+    objs = [o for o in bpy.data.objects if o not in before]
+    albedo = P.pixels(P.base_colour_image(objs), int(M["texture_px"]))
+    albedo[..., 3] = 1.0
+    ob = P.single_mesh(objs)
+    ob.name = "Mask"
+    ob.data.name = "Mask"
+    source_tris = P.tri_count(ob)
+    lo, hi = P.bounds(ob)
+    k = M["width_m"] / (hi.x - lo.x)
+    ob.data.transform(Matrix.Rotation(math.radians(M.get("pitch_deg", 0.0)), 4, "X") @ Matrix.Scale(k, 4))
+    lo, hi = P.bounds(ob)
+    ob.data.transform(Matrix.Translation((mc.x - (lo.x + hi.x) * 0.5, mc.y + M["back_y"] - hi.y, mc.z + M["top_z"] - hi.z)))
+    mod = ob.modifiers.new("Decimate", "DECIMATE")
+    mod.decimate_type = "COLLAPSE"
+    mod.ratio = min(1.0, M["tris"] / float(max(1, source_tris)))
+    mod.use_collapse_triangulate = True
+    A.apply_modifier(ob, "Decimate")
+    me = ob.data
+    P.recentre_uvs(me)
+    for poly in me.polygons:
+        poly.use_smooth = True
+    me.set_sharp_from_angle(angle=math.radians(40.0))
+    # one material: the hero's "mask" slot with the source's base colour embedded (the source's images go)
+    for im in [i for i in bpy.data.images if i not in imgs_before]:
+        bpy.data.images.remove(im)
+    for m in list(me.materials):
+        if m and m.name != "mask":
+            bpy.data.materials.remove(m)
+    me.materials.clear()
+    me.materials.append(mats["mask"])
+    tmp = os.path.join(os.environ.get("XDG_CACHE_HOME", os.path.expanduser("~/.cache")), "rimeblood-agents", "scratch",
+                       "hero_mask", "mask_albedo.png")         # the exporter names the image after the file
+    P.write_png(albedo, tmp)
+    tex = bpy.data.images.load(tmp)
+    tex.name = "mask_albedo"
+    tex.pack()
+    os.remove(tmp)
+    nodes = mats["mask"].node_tree.nodes
+    node = nodes.new("ShaderNodeTexImage")
+    node.image = tex
+    mats["mask"].node_tree.links.new(node.outputs["Color"], nodes["Principled BSDF"].inputs["Base Color"])
+    # the breathing-coal: a slit on each side of the beak where a ray from the front meets it
+    lo, hi = P.bounds(ob)
+    bvh = BVHTree.FromObject(ob, bpy.context.evaluated_depsgraph_get())
     bm = bmesh.new()
-    nu, nv = 36, 44
-    eye_z = c.z + 0.18 * h
-    eyes = [Vector((0.38 * w, eye_z)), Vector((-0.38 * w, eye_z))]
-    crack = [Vector((0.16 * w, c.z + h)), Vector((0.30 * w, c.z + 0.55 * h)), Vector((0.40 * w, eye_z + 0.05 * h)),
-             Vector((0.42 * w, eye_z - 0.10 * h)), Vector((0.47 * w, c.z - 0.25 * h)), Vector((0.50 * w, c.z - 0.55 * h))]
-    branch = [Vector((-0.10 * w, c.z + h)), Vector((-0.06 * w, c.z + 0.72 * h))]
-
-    def seg_dist(p, a, b):
-        ab = b - a
-        t = max(0.0, min(1.0, (p - a).dot(ab) / ab.length_squared))
-        return (a + ab * t - p).length
-
-    def on_line(p, line, width):
-        return any(seg_dist(p, line[k], line[k + 1]) < width for k in range(len(line) - 1))
-
-    grid = []
-    for j in range(nv + 1):
-        v = -math.pi / 2 + math.pi * j / nv
-        row = []
-        for i in range(nu + 1):
-            u = -math.pi / 2 + math.pi * i / nu
-            x = w * math.sin(u) * math.cos(v)
-            z = h * math.sin(v)
-            y = -d * math.cos(u) * math.cos(v)
-            # the nose: a soft ridge down the middle above the lips
-            nz = (z - (-0.12 * h)) / (0.22 * h)
-            y -= 0.018 * math.exp(-(x / (0.12 * w)) ** 2) * math.exp(-nz * nz)
-            # closed lips: a faint groove
-            y += 0.002 * math.exp(-(x / (0.25 * w)) ** 2) * math.exp(-((z + 0.48 * h) / (0.025 * h)) ** 2)
-            # eye sockets sink a little
-            for e in eyes:
-                ex = (x - e.x) / (0.2 * w)
-                ez = (z - (e.y - c.z)) / (0.1 * h)
-                y += 0.008 * math.exp(-(ex * ex + ez * ez))
-            row.append(bm.verts.new((c.x + x, c.y + y, c.z + z)))
-        grid.append(row)
-    for j in range(nv):
-        for i in range(nu):
-            f = bm.faces.new((grid[j][i], grid[j][i + 1], grid[j + 1][i + 1], grid[j + 1][i]))
-            ctr = f.calc_center_median()
-            p = Vector((ctr.x - c.x, ctr.z))
-            f.material_index = 0
-            for e in eyes:
-                if ((p.x - e.x) / (0.17 * w)) ** 2 + ((p.y - e.y) / (0.075 * h)) ** 2 < 1.0:
-                    f.material_index = 1
-            if f.material_index == 0 and (on_line(p, crack, 0.022 * w) or on_line(p, branch, 0.018 * w)):
-                f.material_index = 2
-    # M4a: a front projection (UVMap) so the game can lay the AI face texture (assets/art/ai/mask_face.png, AI_ASSETS.md)
-    # on the porcelain: the oval fills the image's width, its crown at the top edge, the eyes on the image's eyes.
-    # Unused (and harmless) when the game keeps M3's plain porcelain.
-    uv = bm.loops.layers.uv.new("UVMap")
-    for f in bm.faces:
-        for lp in f.loops:
-            co = lp.vert.co
-            u = 0.5 + 0.475 * (co.x - c.x) / w
-            v_img = 0.549 * (1.0 - (co.z - c.z) / h)
-            lp[uv].uv = (u, 1.0 - v_img)
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    return bm
+    L, W = M["coal_slit"]
+    for xn, zn in M["coal_rays"]:
+        o = Vector((lo.x + (hi.x - lo.x) * xn, lo.y - 0.1, lo.z + (hi.z - lo.z) * zn))
+        hit, nrm, _, _ = bvh.ray_cast(o, Vector((0, 1, 0)))
+        if hit is None:
+            raise SystemExit("pipeline: the coal ray at %s misses the mask's beak" % ((xn, zn),))
+        if nrm.y > 0:
+            nrm = -nrm
+        along = Vector((0, 0, 1))
+        along = (along - nrm * along.dot(nrm)).normalized()     # up the beak's surface
+        across = nrm.cross(along).normalized()
+        c = hit + nrm * 0.0012
+        vs = [bm.verts.new(c + along * (L * 0.5 * sx) + across * (W * 0.5 * sy)) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+        f = bm.faces.new(vs)
+        f.normal_update()
+        if f.normal.dot(nrm) < 0:
+            f.normal_flip()
+    coal = A.new_mesh_object("MaskCoal", bm, [mats["mask_coal"]], None, smooth=False)
+    me.materials.append(mats["mask_coal"])
+    for poly in coal.data.polygons:
+        poly.material_index = 0
+    bpy.ops.object.select_all(action="DESELECT")
+    coal.select_set(True)
+    ob.select_set(True)
+    bpy.context.view_layer.objects.active = ob
+    bpy.ops.object.join()
+    ob = bpy.context.view_layer.objects.active
+    print("hero: mask from %s: %d -> %d triangles" % (M["source"], source_tris, P.tri_count(ob)))
+    return ob
 
 
 def mantle_bm(neck_c, neck_r, hem_z, out_x, out_y, top_z, rng_seed=7):
@@ -351,6 +380,9 @@ def ground_speeds(clips, hip_scale):
 
 
 def build(out_dir):
+    if CFG.get("body") == "meshy":           # the owner's Meshy hero (2026-12-02): tools/art/build_hero_meshy.py
+        import build_hero_meshy
+        return build_hero_meshy.build(out_dir)
     A.reset()
     body_objs = A.import_any(A.source_path(CFG["body_source"]))
     arm = A.armature_of(body_objs)
@@ -362,7 +394,8 @@ def build(out_dir):
     dom = dominant_groups(body)
 
     mats = {k: A.material(k, v, rough=0.9) for k, v in C.items()}
-    mats["mask"] = A.material("mask", C["mask"], rough=0.35)
+    mats["mask"] = A.material("mask", C["mask"], rough=0.6, metal=0.3)
+    mats["mask_coal"] = A.material("mask_coal", C["mask_coal"], rough=0.9, emission=CFG["mask"]["coal_emission"])
     mats["saw"] = A.material("saw", C["saw"], rough=0.45, metal=0.6)
     split_body_slots(body, dom, [mats["coat"], mats["gloves"], mats["boots"], mats["skin_dark"]])
     inflate(body, {"coat": 0.010, "boots": 0.024, "gloves": 0.006})
@@ -396,8 +429,11 @@ def build(out_dir):
     # would otherwise hide it (the 40 px read is the whole point)
     mh = (top_z - head_b.z) * 0.56
     mc = Vector((0.0, front_y + 0.020, head_c.z - 0.010))
-    mask = A.new_mesh_object("Mask", mask_bm(mc, r_head * 0.68, mh, 0.060),
-                             [mats["mask"], mats["mask_eye"], mats["mask_crack"]], arm, weights="Head", thickness=0.006)
+    mask = meshy_mask(mc, mats)
+    mask.parent = arm
+    mod = mask.modifiers.new("Armature", "ARMATURE")
+    mod.object = arm
+    mask.vertex_groups.new(name="Head").add(list(range(len(mask.data.vertices))), 1.0, "REPLACE")
     parts.append(mask)
     # the mantle: one rigid sheet on the upper spine (clavicles carry its sides a little)
     nc = Vector((0.0, neck_b.y + 0.01, 0.0))

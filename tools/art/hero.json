@@ -1,5 +1,118 @@
 {
  "_comment": "The Leechwright (M3). Sources are paths under the downloads folder (RIMEBLOOD_DOWNLOADS, default ~/.local/share/rimeblood-agents/downloads). Clips: game name <- source clip. Colours are linear RGB. Material slot names are what the game tints (coat, gloves, boots, belt) or leaves fixed. M4b: mixamo_clips come from the owner's Mixamo downloads (mixamo_dir, or RIMEBLOOD_MIXAMO), retargeted through mixamo_bonemap; in_place keeps the hips over the feet (the game moves the hero); they are never committed raw.",
+ "body": "meshy",
+ "meshy": {
+  "_comment": "The owner's Meshy hero (2026-12-02; tools/art/build_hero_meshy.py, used while 'body' is 'meshy'; 'ubc' builds the M3 dressed body). source: his rigged original (ai-originals/3d/hero_rigged.glb), copied unchanged to RIMEBLOOD_DOWNLOADS/meshy/ and checked by sha256. tris: the decimate target for the whole hero (its budget), of which mask_tris for the mask ( the beak holds its shape in the close camera). texture_px: the base colour, embedded. extra_bones: Meshy's end bones renamed beside the Mixamo map's inverse. re_rest_bones: turned onto the UBC rest directions (Meshy's A-pose -> the library's T-pose) before the retarget, parents first. slots: each face's tint slot by its main bone (and height in m for the boots and belt); mask_bones are the head: its faces inside the mask_face ellipse (x, z in m; only forward of front_y) or forward of beak_y are the mask, split off as the Mask object, the rest the hood (on the body, untinted). grip_along: the grip's place from the wrist to the middle fingertip; grip_palm: metres off the palm. coal_points: (x, z) in metres where a ray from the front lays a coal slit on the beak (none: no coal).",
+  "source": "meshy/hero_rigged.glb",
+  "sha256": "a85a2d4a0f4bd2a0d8347cc286402cbf2d0bb296a89bc5ceda488f47b71ae9a3",
+  "drop_objects": [
+   "Icosphere"
+  ],
+  "tris": 15000,
+  "mask_tris": 4000,
+  "texture_px": 2048,
+  "extra_bones": {
+   "mixamorig:HeadTop_End": "head_top",
+   "headfront": "head_front",
+   "mixamorig:LeftHandMiddle4": "hand_tip_l",
+   "mixamorig:RightHandMiddle4": "hand_tip_r",
+   "mixamorig:LeftToe_End": "toe_end_l",
+   "mixamorig:RightToe_End": "toe_end_r"
+  },
+  "required_bones": [
+   "pelvis",
+   "spine_01",
+   "spine_02",
+   "spine_03",
+   "neck_01",
+   "Head",
+   "clavicle_l",
+   "upperarm_l",
+   "lowerarm_l",
+   "hand_l",
+   "hand_tip_l",
+   "clavicle_r",
+   "upperarm_r",
+   "lowerarm_r",
+   "hand_r",
+   "hand_tip_r",
+   "thigh_l",
+   "calf_l",
+   "foot_l",
+   "ball_l",
+   "thigh_r",
+   "calf_r",
+   "foot_r",
+   "ball_r"
+  ],
+  "re_rest_bones": [
+   "upperarm_l",
+   "lowerarm_l",
+   "hand_l",
+   "upperarm_r",
+   "lowerarm_r",
+   "hand_r",
+   "thigh_l",
+   "calf_l",
+   "thigh_r",
+   "calf_r"
+  ],
+  "slots": {
+   "mask_bones": [
+    "Head",
+    "head_top",
+    "head_front"
+   ],
+   "glove_bones": [
+    "hand_"
+   ],
+   "boot_bones": [
+    "foot_",
+    "ball_",
+    "toe_end_"
+   ],
+   "boot_top_z": 0.5,
+   "mask_face": {
+    "front_y": -0.06,
+    "beak_y": -0.2,
+    "z": 1.95,
+    "rx": 0.115,
+    "rz": 0.085
+   },
+   "belt_bones": [
+    "pelvis",
+    "spine_01"
+   ],
+   "belt_z": [
+    1.02,
+    1.22
+   ]
+  },
+  "grip_along": 0.45,
+  "grip_palm": 0.03,
+  "head_centre_up": 0.08,
+  "head_radius": 0.13,
+  "coal_points": [
+   [
+    -0.022,
+    2.0
+   ],
+   [
+    0.022,
+    2.0
+   ]
+  ],
+  "coal_slit": [
+   0.022,
+   0.004
+  ],
+  "coal_emission": [
+   1.0,
+   0.36,
+   0.08,
+   2.5
+  ]
+ },
  "body_source": "quaternius_ubc/extracted/Universal Base Characters[Standard]/Base Characters/Godot - UE/Superhero_Male_FullBody.gltf",
  "body_mesh": "SuperHero_Male",
  "drop_objects": [
@@ -116,19 +229,14 @@
    0.045
   ],
   "mask": [
-   0.8,
-   0.78,
-   0.72
+   1.0,
+   1.0,
+   1.0
   ],
-  "mask_eye": [
-   0.035,
-   0.004,
-   0.004
-  ],
-  "mask_crack": [
-   0.06,
-   0.03,
-   0.03
+  "mask_coal": [
+   0.1,
+   0.025,
+   0.008
   ],
   "saw": [
    0.45,
@@ -206,5 +314,36 @@
    "loop": true,
    "in_place": true
   }
- ]
+ ],
+ "mask": {
+  "_comment": "Sheet 13's beaked mechanical mask (owner, 2026-12-01) from the owner's Meshy model (image-to-3D from his ChatGPT source image, 2026-12-02; the original in ai-originals/3d/hero_mask.glb, copied unchanged to RIMEBLOOD_DOWNLOADS/meshy/). tris: the decimate target. pitch_deg: a tilt about the ear-to-ear axis after import (negative lifts the beak). width_m: the mask's full width (filters included) after scaling. top_z, back_y: where the mask's top and back land, in metres from the old plate's centre (Blender: +Y is the back of the head). The coal: rays from the front at (x, z) as fractions of the mask's box, each laying a slit (length, width in m) on the beak; its glow colour and strength here, the breath in the game (Player.mask_coal_material).",
+  "source": "meshy/hero_mask.glb",
+  "sha256": "37386f5d6274c0d772ecb5d52f8b3da0df75d3c1f3e823e2148101244d6c5f17",
+  "tris": 6000,
+  "texture_px": 512,
+  "width_m": 0.175,
+  "top_z": 0.1,
+  "back_y": 0.09,
+  "coal_rays": [
+   [
+    0.44,
+    0.55
+   ],
+   [
+    0.56,
+    0.55
+   ]
+  ],
+  "coal_slit": [
+   0.018,
+   0.0035
+  ],
+  "coal_emission": [
+   1.0,
+   0.36,
+   0.08,
+   2.5
+  ],
+  "pitch_deg": -15
+ }
 }

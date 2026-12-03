@@ -27,9 +27,8 @@ func _ready() -> void:
 		elif a.begins_with("suffix="):
 			shot_suffix = a.trim_prefix("suffix=")
 		elif a == "noai":
-			# M3's look, for before/after: the pipeline's icons, the plain porcelain mask, no wool on the mantle
+			# M3's look, for before/after: the pipeline's icons, no wool on the mantle
 			Tuning.ai_icons = false
-			Tuning.hero_mask_ai = false
 			Tuning.hero_cloth_ai = false
 			tag = "_noai"
 	if out_dir == "" or out_dir.begins_with("res://"):

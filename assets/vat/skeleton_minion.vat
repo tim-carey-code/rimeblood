@@ -1,0 +1,12 @@
+{
+ "model": "res://assets/characters/kaykit_skeletons/Skeleton_Minion.glb",
+ "clips": [
+  "1H_Melee_Attack_Chop",
+  "Unarmed_Melee_Attack_Punch_A",
+  "Walking_A",
+  "Walking_B",
+  "Walking_D_Skeletons"
+ ],
+ "fps": 30.0,
+ "model_sha256": "6ffc003f895bed0b074791e0e490846210a2e2f8fc7da300aba53cc185f95968"
+}

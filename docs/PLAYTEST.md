@@ -5,18 +5,60 @@ Each milestone ends with something for the owner to run. Newest first.
 ## Timed run for the XP curve (about 60-75 minutes)
 
 Measures the real time the XP curve check ([planning/XP_CURVE_CHECK.md](planning/XP_CURVE_CHECK.md)) is built on. The
-game now keeps a play clock: it shows as "Play 0:12:34" at the end of the HUD's top line and on the character sheet, and
-it stops only in the pause menu (Start / Esc) and while the game is shut.
+game keeps a play clock: "Play 0:12:34" at the end of the HUD's top line and "Play time" on the character sheet. It
+counts real time, hit-stop included, and keeps counting with the Inventory, Character or Skills tab open (shown apart as
+menu time, since gear and points are part of play). It stops only on the **Options** tab (the pause menu) and while the
+game is shut.
 
-1. `tools/play.sh road -- fresh` (this starts the road slot, `user://saves/m4a/`, over with a new hero; your other heroes
-   are not touched). Play Saltwick to Skarrow the way you would normally play: side paths, cellars and caches as you
-   like. Don't farm the Whiteout, so the run matches the plan's.
-2. If you step away, open the pause menu first, so the clock stops.
-3. Kill Skarrow (or stop wherever you get to), then quit from the pause menu.
-4. Send back `~/.local/share/godot/app_userdata/Rimeblood/saves/m4a/character_play_log.txt` (paste it, or just say it's
-   done: the file is on your PC). It has the total time, each level's time and minutes, every zone's first visit, the
-   hound and Skarrow, your deaths, kills and the time per zone.
+1. `tools/play.sh timed -- fresh`: a new hero in the timed run's own save slot (`user://saves/timed/`), so your road,
+   mill and Barrows heroes are not touched. Play Saltwick to Skarrow the way you would normally play: side paths, cellars
+   and caches as you like. Don't farm the Whiteout, so the run matches the plan's. To carry on after quitting, run
+   `tools/play.sh timed` without `fresh`.
+2. If you step away, open the Options tab first, so the clock stops.
+3. Kill Skarrow (or stop wherever you get to), then quit from the menu.
+4. Send back `~/.local/share/godot/app_userdata/Rimeblood/saves/timed/character_play_log.txt` (paste it, or just say it's
+   done: the file is on your PC). It has the total time and the menu share, each level's time and minutes, every zone's
+   first visit, the hound and Skarrow, your deaths, kills and the time per zone.
 5. In a line or two: did any level feel slow, and where?
+
+## The Meshy hero: your whole Leechwright (about 5 minutes)
+
+`tools/play.sh gear`: the fire square with a fresh, never-saved hero, your Meshy model at 2.25 m, and the M3 gear in his
+backpack. By eye at the game camera, then with **V** (the close view): the hood, the pale beak, the coal on the beak,
+the run, the attacks, a death. Does he read at night? Armour no longer changes how he looks (your call, 2026-12-02):
+an item's quality shows on its name, label and frame; helmets are not drawn over his hood.
+
+## The close view: a Diablo IV style camera zoom (about 5 minutes)
+
+Press **V** (keyboard) or **L3** (pad) to push the camera in on the hero, and again to pull back. It eases in over about
+a third of a second, drops to a lower angle and aims at the hero's chest so he stays in the middle of the screen. The
+mouse wheel still sets the normal view's distance; one notch in past its nearest zoom (11 m) eases into the close view
+too, and wheeling out while close eases back out first. Walk and fight in it
+in Saltwick and Blackpine Wood. Is 6.5 m close enough, is the lower angle right, and is the speed right? The numbers are
+`camera_close_*` and `camera_zoom_time` in `systems/tuning.gd`.
+
+## The Leeched shamble (about 5 minutes; 2026-12-02)
+
+`tools/play.sh road`: the Leeched now wear your Meshy body by default and shamble like zombies. Leave Saltwick and walk
+at a pack. They notice you at about 9 m, stand half a second to a second and a half, then shamble after you (1.6 m/s, a
+short lurch if you stand still). At night their eyes glow cyan.
+
+1. **Pace**: is 1.6 m/s too slow, too fast or right? Are they still a threat in a pack?
+2. **Feet**: do the feet stay planted on the shamble (no skating), near and past 12 m (the far tier)?
+3. **Night**: do the eyes read at the game camera?
+
+## C0: your Meshy Hollowed in the game (about 5 minutes)
+
+`tools/play.sh creature`: the M1 strip with every Hollowed in your rigged Meshy body (`hollow_rigged.glb`, cleaned to
+6,000 triangles, Meshy's own rig and clips; never saved). It is a cost test, not a final look: the creature may not fit
+the story. The same swap works on any start: `tools/play.sh road -- swap=hollowed:hollowed_meshy`.
+
+1. **By eye** (your sign-off for any monster, PIPELINE.md §2): the idle, the run, the claw (one swipe trimmed out of
+   Meshy's 4 s flurry), the death and the corpse. Does it read at the game camera, at night, beside the hero?
+2. **Far away**: walk back from a pack. Past 12 m the Hollowed switch to the far tier (baked at import now, nothing in
+   git); they should still run and swing, not slide.
+3. **Questions:** keep Meshy's run as their walk, or the slower `walk` or `shamble` clips? Is 6,000 triangles enough
+   detail? How many Meshy credits did the image, rig and animations cost you (C0_RESULTS.md asks)?
 
 ## M4e S9: the whole run, and the bench (about 90 minutes plus 15)
 
@@ -263,6 +305,32 @@ says about 3.2 minutes.
 5. **Do the Barrows feel like burial mounds,** or just grey rooms? (They are grey-box: stone, pillars and torches.)
 6. Any stutter on the stairs or with a swarm on screen? (Your RTX 2070 numbers are the only real ones.)
 
+## Red Slush and Gorge: Act 1's last two skills (about 10 minutes)
+
+Every gate 1 and gate 6 skill in the tree is now built, so all of Act 1's levels have real choices (12 of 30 skills).
+Both are gate 6.
+
+```
+tools/play.sh slush_gorge
+```
+A new level 9 hero (never saved) at the top of Barrows floor 1, with the two skills placed and slotted: **X** Leech
+Bolt, **Y** Raise Thrall, **RB** Red Slush, **LT** Gorge, **RT** Red Thaw (keys 1-4 on keyboard and mouse).
+
+| Skill | Needs | What to look for |
+|---|---|---|
+| **Red Slush** (Clot) | Clot Shell | A glossy red pool, 4 m across, for 6 s, where you aim (your target's feet, else the cursor, else 5 m ahead). Enemies in it are slowed 35% (+1% a rank, up to 55%) and burn for 4 Blood a second (+15% a rank). Two pools on one spot don't stack. Your Thralls join in on whatever burns in it |
+| **Gorge** (Thrall Choir) | Raise Thrall | Each Thrall runs to the nearest corpse within 10 m of you, crouches and eats it (about 1.2 s), heals half its life and hits 20% harder for 8 s (+2% a rank). Fed Thralls look a little swollen. The corpse is used up. Wailers don't eat |
+
+### Try these
+1. Raise two Thralls, let them take some hits, then Gorge. Do they go to the corpses and eat, and does the eating read
+   at the default zoom and in the close view (V / L3)?
+2. Drop Red Slush on a pack coming at you. Can you see the slow? Is 4 a second enough to matter at level 9?
+
+### Questions
+1. Does the eating clip look like eating? (It is made from the skeleton rig's pick-up crouch; a real one comes with the
+   Thralls' own body.)
+2. Is the pool's red too bright or too much like loot or a penalty?
+
 ## M4b: the kit and the Mill (about 30-45 minutes)
 
 This adds the Leechwright's whole first-playable kit: ten skills, with Red Mist as the movement skill. Thralls and the
@@ -387,8 +455,8 @@ block between the "copy" lines back.
 
 **Your AI images are in** (a separate commit): the painted icons in the inventory (Options -> "Painted item icons" to
 compare with the rendered set), two ward banners in Saltwick (one by the fire), and the wool as a faint detail on the
-mantle. The textured mask is built but **off**: it read worse than the plain one at the game camera (see
-[M4A_RESULTS.md](M4A_RESULTS.md)); to see it, set `hero_mask_ai = true` in `systems/tuning.gd`.
+mantle. (The textured porcelain mask that was here, off by default, is retired: the hero now wears sheet 13's beaked
+mask, 2026-12-02.)
 
 ### Please re-check after the playtest fixes (2026-11-29)
 
@@ -416,7 +484,7 @@ mantle. The textured mask is built but **off**: it read worse than the plain one
 ## M3: the art route trial (about 20 minutes)
 
 The Leechwright is a real character now: a CC0 body and rig with hands (Quaternius), dressed by a script as the
-masked Leechwright (dark hood, the old cracked porcelain mask (the target is now sheet 13's beaked mask, not yet built), ragged mantle, long coat, the bone saw on his back), with 9
+masked Leechwright (dark hood, sheet 13's beaked mechanical mask with round dark lenses and a coal breathing in the beak, ragged mantle, long coat, the bone saw on his back), with 9
 clips retargeted from a CC0 animation library. Weapons sit in his fist, the helm on his head, and armour tints his coat,
 gloves, boots and belt. The Sledge-Hound has its first clips and a code-driven chain lash. Everything comes out of one
 scripted Blender pipeline, at $0. What was built and checked: [M3_RESULTS.md](M3_RESULTS.md).
@@ -688,6 +756,7 @@ mouse button.
 | Target lock (ours; Diablo IV has none) | **R3** (again to release; flick the right stick to switch) | Middle mouse |
 | Rest at the fire | A next to it | Left-click the fire, or F next to it |
 | Zoom | | Mouse wheel (11-22 m; 16 m is the plan's camera) |
+| Close view (in and out) | L3 | V, or wheel in past the nearest zoom |
 | Menu: character, skills, options | Start (LB / RB switch tabs, A presses, B closes) | Esc; C character, K skills |
 | Debug | Back: crowd mode | F2 crowd mode, F3 fps overlay, F4 minion spike (16 Thralls), F6 damage numbers |
 

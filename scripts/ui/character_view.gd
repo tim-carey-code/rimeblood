@@ -1,7 +1,7 @@
 class_name CharacterView
 extends CursorView
 ## The Character tab (UI_OVERHAUL_SPEC §5.3 and §8, slice S8), in the order the player decides with it: the header (class,
-## level, XP, tier, unspent points), 1 Survival (Life, Warmth, Defence and what it stops, block, the four resistances as
+## level, XP, unspent points), 1 Survival (Life, Warmth, Defence and what it stops, block, the four resistances as
 ## bars with the 75% cap tick) in the biggest type, 2 Offence (one row per learned skill, the slotted ones first in slot
 ## order with their button, then the rest; then cast speed, run speed, life on hit, magic find, dim), 3 Attributes (base
 ## and gear, what a point gives, the + while points are unspent) and 4 Respec (where it is done; M5 adds Marks).
@@ -167,14 +167,11 @@ func _draw_header(st: CharacterState) -> void:
 	draw_rect(bar, UiSkin.IRON, false, 1.0)
 	_t(Vector2(bx, 76), GameData.text("char_xp") % [have, need], UiSkin.DIM, 16)
 	if world.ticks_play_clock():
-		_t(Vector2(1240, 84), GameData.text("char_play_time") % PlayLog.clock_text(st.play.play_s), UiSkin.DIM, 16)
-	var tier := GameData.text("char_tier") % (Tuning.world_tier + 1)
-	var tw := UiSkin.text_width(tier, UiSkin.fs(18)) + 40
-	UiSkin.draw_chip(self, Rect2(1240, 22, tw, 44), tier, false, UiSkin.fs(18))
+		_t(Vector2(1240, 52), GameData.text("char_play_time") % PlayLog.clock_text(st.play.play_s), UiSkin.DIM, 18)
 	var pts := GameData.text("char_unspent") % st.stat_points
 	var px := HEADER.end.x - 40 - UiSkin.text_width(pts, UiSkin.fs(20)) - 34
 	if st.stat_points > 0:
-		draw_circle(Vector2(px, 44), 10.0, UiSkin.RED)
+		UiSkin.draw_notice_dot(self, Vector2(px, 44))
 	_t(Vector2(px + 20, 52), pts, UiSkin.HEAD if st.stat_points > 0 else UiSkin.DIM, 20)
 
 func _draw_survival(st: CharacterState, p: Player) -> void:
@@ -278,6 +275,10 @@ static func skill_line(id: String, p: Player) -> String:
 			return GameData.text("char_line_shell") % int(p.skills.clot_shell_absorb())
 		"red_thaw":
 			return GameData.text("char_line_thaw") % int(round(100.0 * p.skills.red_thaw_share()))
+		"red_slush":
+			return GameData.text("char_line_slush") % [p.skills.red_slush_dps(), int(round(100.0 * p.skills.red_slush_slow())), p.skills.red_slush_time()]
+		"gorge":
+			return GameData.text("char_line_gorge") % int(round(100.0 * p.skills.gorge_bonus()))
 		"raise_thrall", "raise_wailer":
 			return GameData.text("char_line_minions") % [p.skills.minion_count(id), p.skills.minion_limit(id)]
 	var s := GameData.skill(id)

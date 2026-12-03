@@ -1,0 +1,14 @@
+[remap]
+
+importer="rimeblood.vat"
+type="Resource"
+uid="uid://cbpvj6dxtjiti"
+path="res://.godot/imported/skeleton_minion.vat-e2aafea2f03e46708f23872d84489daa.res"
+
+[deps]
+
+source_file="res://assets/vat/skeleton_minion.vat"
+dest_files=["res://.godot/imported/skeleton_minion.vat-e2aafea2f03e46708f23872d84489daa.res"]
+
+[params]
+

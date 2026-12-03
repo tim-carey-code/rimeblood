@@ -78,6 +78,7 @@ var whiteout_elites: Array[Enemy] = [] ## Whiteout elites alive (tests: no dupli
 var _wo_look := false                 ## the look's Whiteout as last set by the storm (F10 can still flip it by hand)
 var _wo_arg_phase := ""
 var _wo_arg_left := -1.0
+var _play_wall_us := 0                ## the play clock's last tick (wall clock), for frames slowed by hit-stop
 
 func _init() -> void:
 	night_look = true
@@ -96,6 +97,8 @@ func _ready() -> void:
 			hound_fight = true
 		elif a == "skarrow_fight":
 			skarrow_fight = true
+		elif a == "slush_gorge":
+			slush_gorge = true
 		elif a == "barrows_start":
 			barrows_start = true
 		elif a == "whiteout":
@@ -108,9 +111,9 @@ func _ready() -> void:
 			_wo_arg_left = float(a.trim_prefix("whiteout_left="))
 		elif a.begins_with("whiteout_speed="):
 			whiteout_speed = maxf(0.0, float(a.trim_prefix("whiteout_speed=")))
-	if hound_fight or skarrow_fight or whiteout_practice or ui_check:
+	if hound_fight or skarrow_fight or slush_gorge or whiteout_practice or ui_check:
 		new_hero = true                                  # `tools/play.sh hound_fight` / `skarrow_fight`: a practice hero, never saved
-	if fresh and (save_path.begins_with("user://saves/m4a/") or save_path.begins_with("user://saves/m4b/") or save_path.begins_with("user://saves/m4c/")):
+	if fresh and (save_path.begins_with("user://saves/m4a/") or save_path.begins_with("user://saves/m4b/") or save_path.begins_with("user://saves/m4c/") or save_path.begins_with("user://saves/timed/")):
 		CharacterState.delete_save(save_path)          # `tools/play.sh road -- fresh`: start the M4a slot over
 		SharedStash.delete_save(SharedStash.path_for(save_path))
 	if new_hero:
@@ -129,6 +132,8 @@ func _ready() -> void:
 		start = "frostgate_mill"
 	if skarrow_fight:
 		start = "gnawing_hall"
+	if slush_gorge:
+		start = "barrows_1"
 	if whiteout_practice:
 		start = WhiteoutClock.zone_id()
 	# M4c `tools/play.sh barrows`: the M4c slot's first start is a level 8 hero at the mill with the hound slain.
@@ -157,6 +162,8 @@ func _ready() -> void:
 		_setup_hound_fight()
 	if skarrow_fight:
 		_setup_skarrow_fight()
+	if slush_gorge:
+		_setup_slush_gorge()
 	if barrows_new:
 		_setup_barrows_start()
 	if whiteout_practice:
@@ -179,6 +186,7 @@ func _ready() -> void:
 
 var hound_fight := false              ## M4b `tools/play.sh hound_fight`: practise the Sledge-Hound (a level 8 hero, unsaved)
 var skarrow_fight := false            ## M4c `tools/play.sh skarrow_fight`: practise Skarrow (a level 10 hero in the Gnawing Hall, unsaved)
+var slush_gorge := false              ## `tools/play.sh slush_gorge`: try Red Slush and Gorge (a level 9 hero on Barrows floor 1, unsaved)
 var barrows_start := false            ## M4c `tools/play.sh barrows`: a new M4c slot starts at the mill, the hound slain
 var portal: TownPortal                ## the town portal (owner 2026-11-30)
 var ui_check := false                 ## UI overhaul `tools/play.sh ui`: a level 11 hero by Brannoc and the stash with a kit for
@@ -357,7 +365,14 @@ func _process(delta: float) -> void:
 	_tick_loads()
 	_tick_whiteout(delta)
 	if not get_tree().paused:
-		player.state.play.tick(delta, play_zone())   # the play clock: play time only, never the Whiteout's QA speed
+		# The play clock: real seconds (hit-stop slows delta, never the clock), never the Whiteout's QA speed. Menu tabs pause
+		# the world, so GameMenu ticks it while one is open.
+		var now := Time.get_ticks_usec()
+		var wall := (now - _play_wall_us) / 1.0e6 if _play_wall_us > 0 else delta
+		player.state.play.tick(PlayLog.real_seconds(delta, Engine.time_scale, wall), play_zone())
+		_play_wall_us = now
+	else:
+		_play_wall_us = 0
 	portal.tick(delta)
 	if not _busy:
 		_tick_edges()
@@ -553,7 +568,7 @@ func pack_members(z: Zone, m: Marker3D) -> Array:
 	var minion_affix: String = m.get_meta("minion_affix")
 	var radius: float = m.get_meta("radius")
 	var title: String = m.get_meta("title")
-	var level := z.monster_level(float(m.get_meta("progress")), Tuning.world_tier + 1)
+	var level := z.monster_level(float(m.get_meta("progress")))
 	var storm := whiteout_in(z.zone_id)
 	if storm:
 		level = whiteout_level(level)
@@ -861,7 +876,7 @@ func open_cache(m: Marker3D) -> void:
 		return
 	mem.caches[cid] = true
 	ui_sound("ui_chest_open")
-	var lvl := current.monster_level(current.layout.progress(Vector2(m.global_position.x, m.global_position.z)), Tuning.world_tier + 1)
+	var lvl := current.monster_level(current.layout.progress(Vector2(m.global_position.x, m.global_position.z)))
 	var drops := Loot.roll_source("cache", lvl, "normal", player.state.mod("magic_find"), loot_rng, frozen_chance("normal"))
 	scatter(drops, m.global_position + Vector3(0, 0, 1.2))
 	if hud:
@@ -876,7 +891,7 @@ func open_cellar_chest() -> void:
 		return
 	mem.chest = true
 	ui_sound("ui_chest_open")
-	var lvl := current.monster_level(0.5, Tuning.world_tier + 1)
+	var lvl := current.monster_level(0.5)
 	var drops := Loot.roll_source("cellar", lvl, "normal", player.state.mod("magic_find"), loot_rng, frozen_chance("normal"))
 	scatter(drops, current.place("Chest").global_position + Vector3(0, 0, 1.4))
 	if hud:
@@ -901,7 +916,7 @@ func _make_npcs(z: Zone) -> void:
 		n.position = m.position
 		z.add_child(n)
 		var model: Node3D = (load("res://assets/characters/kenney_mini/character-female-a.glb") as PackedScene).instantiate()
-		model.scale = Vector3.ONE * 2.4
+		model.scale = Vector3.ONE * Tuning.npc_model_scale
 		model.rotation.y = PI * 0.75
 		n.add_child(model)
 		var mat := StandardMaterial3D.new()
@@ -1107,6 +1122,9 @@ func respawn_point() -> Vector3:
 func nav_probe_point() -> Vector3:
 	return respawn_point()
 
+func death_chapter() -> int:
+	return current.chapter() if current else 1
+
 func is_navigation_ready() -> bool:
 	if current == null:
 		return false
@@ -1189,7 +1207,7 @@ func spawn_boss(z: Zone) -> Enemy:
 	var map := get_world_3d().navigation_map
 	var at := crowd.ground(NavigationServer3D.map_get_closest_point(map, m.global_position))
 	var def := GameData.enemy_def(str(z.data.boss))
-	var lvl := z.monster_level(1.0, Tuning.world_tier + 1)
+	var lvl := z.monster_level(1.0)
 	boss = crowd.spawn_enemy(def, at, {"level": lvl, "variant": "boss", "aggro": false, "name": GameData.text(def.name_id)})
 	boss.set_meta("zone", z.zone_id)
 	boss_zone = z.zone_id
@@ -1327,6 +1345,28 @@ func _setup_skarrow_fight() -> void:
 	st.gear_changed()
 	player.refill()
 
+## `tools/play.sh slush_gorge`: try Act 1's last two skills on a full floor. A new level 9 hero (stat points placed the
+## reference way) at the top of Barrows floor 1 (level 8 packs, plenty of corpses), with Red Slush 3, Gorge 1, Raise
+## Thrall 2, Clot Shell and Red Thaw 1 placed and slotted: X Leech Bolt, Y Raise Thrall, RB Red Slush, LT Gorge,
+## RT Red Thaw (1-4 on the keyboard). Every waypoint to the Barrows found. Nothing is saved.
+func _setup_slush_gorge() -> void:
+	var st := player.state
+	st.add_xp(Rules.xp_for_level(9) - st.xp)
+	st.stats["vitality"] = int(Rules.BASE_STATS.vitality) + 3 * 8
+	st.stats["spirit"] = int(Rules.BASE_STATS.spirit) + 2 * 8
+	st.stat_points = 0
+	st.quests["sledge_hound_slain"] = true
+	st.quests["frostgate_relit"] = true
+	st.ranks = {"clot_shell": 1, "red_slush": 3, "raise_thrall": 2, "gorge": 1, "red_thaw": 1}
+	st.skill_points = 0
+	st.slots = ["basic_attack", "leech_bolt", "raise_thrall", "red_slush", "gorge", "red_thaw"]
+	for id: String in ["saltwick", "drift_road", "blackpine", "frostgate_mill", "barrows_1"]:
+		st.find_waypoint(id)
+	st.location = "barrows_1"
+	st.belt = ["blood", "blood", "warmth", "warmth", "blood", "blood", "warmth", "warmth"]
+	st.gear_changed()
+	player.refill()
+
 ## `tools/play.sh barrows` the first time (or with `-- fresh`): a level 8 hero just after the hound (slain, the mill
 ## relit, its quest point), stat points placed the reference way, skill points to place, every waypoint to the mill
 ## found, standing by the mill's fire with the Barrow Door behind it. Saved in the M4c slot from then on.
@@ -1356,11 +1396,12 @@ func whiteout_in(zid: String) -> bool:
 func whiteout_active() -> bool:
 	return current != null and whiteout_in(current.zone_id)
 
-## §8: the hero's level + 2, at least `area_level`, at most the tier cap + 2.
+## §8: the hero's level + 2, at least `area_level`, at most the current zone's chapter cap + 2.
 func whiteout_level(area_level: int) -> int:
 	var d := WhiteoutClock.data()
-	var caps: Array = d.get("tier_caps", [40, 62, 70])
-	var cap := int(caps[clampi(Tuning.world_tier, 0, caps.size() - 1)])
+	var caps: Array = d.get("chapter_caps", [40, 52, 62])
+	var ch := current.chapter() if current else 1
+	var cap := int(caps[clampi(ch - 1, 0, caps.size() - 1)])
 	return Rules.whiteout_level(player.state.level, area_level, cap, int(d.get("level_over_hero", 2)), int(d.get("cap_over", 2)))
 
 ## The extra members the storm adds to a pack of `n` (+30%, rounded; at least one for a pack of 2 or more).
@@ -1423,7 +1464,7 @@ func spawn_whiteout_elite() -> Enemy:
 	var fam := str(fams[rng.randi() % fams.size()])
 	var affs: Array = d.get("elite_affixes", [[]])
 	var aff: Array = affs[rng.randi() % affs.size()]
-	var lvl := whiteout_level(z.monster_level(z.layout.progress(Vector2(at.x, at.z)), Tuning.world_tier + 1))
+	var lvl := whiteout_level(z.monster_level(z.layout.progress(Vector2(at.x, at.z))))
 	var opts := {"level": lvl, "variant": "unique", "pack": _pack_counter, "aggro": true, "affixes": aff.duplicate(),
 		"name": GameData.text("whiteout_elite") % GameData.text("enemy_" + fam)}
 	_pack_counter += 1

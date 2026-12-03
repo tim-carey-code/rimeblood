@@ -620,7 +620,7 @@ func _s9_skills() -> void:
 		for n: Dictionary in t.nodes:
 			ids.append(n.id)
 	var later := ids.filter(func(i: String) -> bool: return sv.node_state(i) == "later")
-	check(sv.trees().size() == 3 and ids.size() == 30 and later.size() == 20, "3 trees, 30 nodes, the 20 not yet in the game locked as later")
+	check(sv.trees().size() == 3 and ids.size() == 30 and later.size() == 18, "3 trees, 30 nodes, the 18 not yet in the game locked as later")
 	var rows_ok := true
 	for t: Dictionary in sv.trees():
 		for n: Dictionary in t.nodes:

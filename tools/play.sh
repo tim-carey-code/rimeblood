@@ -19,6 +19,9 @@
 #                                  #   the fire); then he loads. `tools/play.sh barrows -- fresh` starts that slot over.
 #   tools/play.sh skarrow_fight    # M4c: practise Skarrow: a geared level 10 Drain hero with skills already slotted at the
 #                                  #   Gnawing Hall's door; he wakes there after a death; never saved
+#   tools/play.sh slush_gorge      # Red Slush and Gorge (Act 1's last two skills): a new level 9 hero at the top of Barrows
+#                                  #   floor 1 with them placed and slotted (X Leech Bolt, Y Raise Thrall, RB Red Slush,
+#                                  #   LT Gorge, RT Red Thaw; keys 1-4); never saved
 #   tools/play.sh whiteout         # M4d: a new level 6 hero at Blackpine Wood's waypoint with the Whiteout just begun (20
 #                                  #   minutes of storm, then 10 clear); never saved. QA: `tools/play.sh whiteout -- whiteout_left=60
 #                                  #   whiteout_speed=10` ends the storm in a minute, then runs the clock 10x. Any slot also
@@ -27,6 +30,12 @@
 #                                  #   stat and skill points unspent, 5000 gold and a kit for every menu pad check (S1-S7: the
 #                                  #   Balefire lancet, Magic and Rare rings, the staff with a vessel worn, Banked Fire, a Worn
 #                                  #   knife, a unique, 3 Smoor, Tinder, a Frozen block); never saved (docs/PLAYTEST.md)
+#   tools/play.sh creature         # C0: the M1 strip with the Hollowed in Tim's Meshy body (hollow_rigged.glb, cleaned to
+#                                  #   6,000 triangles, Meshy's own rig and clips); never saved. Any start takes the same swap:
+#                                  #   `tools/play.sh road -- swap=hollowed:hollowed_meshy` (docs/C0_RESULTS.md)
+#   tools/play.sh timed            # the timed run for the XP curve: the whole road in its own save slot (user://saves/timed/;
+#                                  #   no other hero is touched). `tools/play.sh timed -- fresh` starts that slot over. The play
+#                                  #   clock's log is written beside it (character_play_log.txt)
 # Extra arguments go to Godot, e.g. `tools/play.sh -- save=off` to play without touching your save.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -40,6 +49,10 @@ case "${1:-}" in
 		if [ "${1:-}" = "--" ]; then shift; extra+=("$@"); fi
 		set -- -- "${extra[@]}" ;;
 	world) scene=(res://scenes/main/world.tscn); shift ;;
+	timed) scene=(res://scenes/main/world.tscn); shift
+		extra=(save_path=user://saves/timed/character.json)
+		if [ "${1:-}" = "--" ]; then shift; extra+=("$@"); fi
+		set -- -- "${extra[@]}" ;;
 	mill) scene=(res://scenes/main/world.tscn); shift
 		extra=(save_path=user://saves/m4b/character.json)
 		if [ "${1:-}" = "--" ]; then shift; extra+=("$@"); fi
@@ -52,6 +65,10 @@ case "${1:-}" in
 		extra=(skarrow_fight save=off)
 		if [ "${1:-}" = "--" ]; then shift; extra+=("$@"); fi
 		set -- -- "${extra[@]}" ;;
+	slush_gorge) scene=(res://scenes/main/world.tscn); shift
+		extra=(slush_gorge save=off)
+		if [ "${1:-}" = "--" ]; then shift; extra+=("$@"); fi
+		set -- -- "${extra[@]}" ;;
 	whiteout) scene=(res://scenes/main/world.tscn); shift
 		extra=(whiteout save=off)
 		if [ "${1:-}" = "--" ]; then shift; extra+=("$@"); fi
@@ -62,6 +79,10 @@ case "${1:-}" in
 		set -- -- "${extra[@]}" ;;
 	hound_fight) scene=(res://scenes/main/world.tscn); shift
 		extra=(hound_fight save=off)
+		if [ "${1:-}" = "--" ]; then shift; extra+=("$@"); fi
+		set -- -- "${extra[@]}" ;;
+	creature) shift
+		extra=(swap=hollowed:hollowed_meshy save=off)
 		if [ "${1:-}" = "--" ]; then shift; extra+=("$@"); fi
 		set -- -- "${extra[@]}" ;;
 esac

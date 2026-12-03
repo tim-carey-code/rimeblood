@@ -4,7 +4,8 @@ extends Node
 ## (volumetric fog, snow, the shadowed fire light), shows a counter, then writes user://bench_gpu.json and
 ## user://bench_gpu.txt (a short summary to paste back) and quits.
 ## User args after "--" (all optional): seconds=8 warmup=2 counts=50,100,150,250 presets=a,b,c out=bench_gpu
-##   quick=1 (agent check: 2 configs, under a second each)
+##   quick=1 (agent check: 2 configs, under a second each) enemy=skeleton_minion (C0: any data/enemies/<family>; a comma
+##   list runs each count and preset with every family in turn, so an A/B shares the GPU's clocks) repeat=1
 
 const COUNTS := [50, 100, 150, 250]
 const PRESETS := ["a", "b", "c"]
@@ -17,6 +18,8 @@ var presets: Array = PRESETS.duplicate()
 ## headless agent checks. Agent checks never write "bench_gpu" (the owner's result).
 var out_name := ""
 var quick := false
+var enemies: Array = [""]     ## C0: families from data/enemies/ in place of the arena's minion ("" = the arena's)
+var repeat := 1               ## C0: run the whole matrix this many times (an A/B on a GPU whose clocks wander)
 const OWNER_OUT := "bench_gpu"
 const CHECK_OUT := "bench_gpu_check"
 var results: Array = []
@@ -41,6 +44,9 @@ var _objects := 0.0
 var _cpu_proc := 0.0
 var _render_cpu := 0.0
 var _gpu := 0.0
+var _gpu_frame := 0.0      ## C0: GPU time from the frame's start (skinning, particles) to the viewport's end
+var _gpu_frame_n := 0
+var _rd: RenderingDevice
 var _vp := RID()
 var _skinned := 0.0
 var _vat := 0.0
@@ -64,9 +70,11 @@ func _ready() -> void:
 	Engine.max_fps = 0
 	AudioServer.set_bus_mute(0, true)
 	Tuning.enemy_health = 160.0
-	for c in counts:
-		for p in presets:
-			_configs.append({"count": int(c), "preset": String(p)})
+	for r in repeat:
+		for c in counts:
+			for p in presets:
+				for e in enemies:
+					_configs.append({"count": int(c), "preset": String(p), "enemy": String(e)})
 	var layer := CanvasLayer.new()
 	layer.layer = 100
 	add_child(layer)
@@ -78,6 +86,9 @@ func _ready() -> void:
 	layer.add_child(_label)
 	_vp = get_viewport().get_viewport_rid()
 	RenderingServer.viewport_set_measure_render_time(_vp, true)
+	if not headless:
+		_rd = RenderingServer.get_rendering_device()
+		RenderingServer.frame_pre_draw.connect(func() -> void: _rd.capture_timestamp("c0_bf"))
 	_started_us = Time.get_ticks_usec()
 	_start_config()
 
@@ -92,6 +103,8 @@ func _parse_args(args: PackedStringArray) -> void:
 			"counts": counts = Array(kv[1].split(",")).map(func(s: String) -> int: return int(s))
 			"presets": presets = Array(kv[1].split(","))
 			"out": out_name = kv[1]
+			"enemy": enemies = Array(kv[1].split(","))
+			"repeat": repeat = maxi(1, int(kv[1]))
 			"quick":
 				if kv[1] == "1":
 					set_quick()
@@ -140,6 +153,8 @@ func _start_config() -> void:
 	Tuning.hit_stop = false
 	_arena.crowd.respawn = true
 	_arena.crowd.spawn_ring = Vector2(3.0, 30.0)   # the mob is there from the first frame, even at low fps
+	if cfg.enemy != "":
+		_arena.crowd.def = load("res://data/enemies/%s.tres" % cfg.enemy)
 	_arena.crowd.set_preset(cfg.preset)
 	_arena.crowd.spawn(cfg.count)
 	_frame_ms = PackedFloat32Array()
@@ -149,6 +164,8 @@ func _start_config() -> void:
 	_cpu_proc = 0.0
 	_render_cpu = 0.0
 	_gpu = 0.0
+	_gpu_frame = 0.0
+	_gpu_frame_n = 0
 	_skinned = 0.0
 	_vat = 0.0
 	_phase = "warm"
@@ -176,6 +193,7 @@ func _process(delta: float) -> void:
 		_cpu_proc += Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
 		_render_cpu += RenderingServer.viewport_get_measured_render_time_cpu(_vp) + RenderingServer.get_frame_setup_time_cpu()
 		_gpu += RenderingServer.viewport_get_measured_render_time_gpu(_vp)
+		_read_gpu_frame()
 		_skinned += _arena.crowd.skinned_count
 		_vat += _arena.crowd.vat_drawn
 	var cfg: Dictionary = _configs[_cfg]
@@ -196,6 +214,22 @@ func _process(delta: float) -> void:
 	else:
 		_finish()
 
+## The last GPU frame read back: our "c0_bf" (before skinning, at frame_pre_draw) to the viewport's end.
+func _read_gpu_frame() -> void:
+	if _rd == null:
+		return
+	var t0 := -1
+	var te := -1
+	for i in _rd.get_captured_timestamps_count():
+		var nm := _rd.get_captured_timestamp_name(i)
+		if nm == "c0_bf":
+			t0 = _rd.get_captured_timestamp_gpu_time(i)
+		elif nm.begins_with("vp_end"):
+			te = _rd.get_captured_timestamp_gpu_time(i)
+	if t0 >= 0 and te > t0:
+		_gpu_frame += (te - t0) / 1e6
+		_gpu_frame_n += 1
+
 func _summarise(cfg: Dictionary) -> Dictionary:
 	var n := maxi(1, _frame_ms.size())
 	var sorted := _frame_ms.duplicate()
@@ -209,14 +243,15 @@ func _summarise(cfg: Dictionary) -> Dictionary:
 		worst_total += sorted[sorted.size() - 1 - i] if sorted.size() > 0 else 0.0
 	var avg_ms := total / n
 	return {
-		"count": cfg.count, "preset": cfg.preset, "frames": _frame_ms.size(),
+		"count": cfg.count, "preset": cfg.preset, "enemy": cfg.enemy, "frames": _frame_ms.size(),
 		"fps_avg": 1000.0 / avg_ms if avg_ms > 0.0 else 0.0,
 		"fps_1pct_low": 1000.0 / (worst_total / worst) if worst_total > 0.0 else 0.0,
 		"frame_ms_avg": avg_ms,
 		"frame_ms_p99": sorted[mini(sorted.size() - 1, int(ceil(n * 0.99)) - 1)] if sorted.size() > 0 else 0.0,
 		"draw_calls_avg": _draws / n, "primitives_avg": _prims / n, "objects_avg": _objects / n,
 		"cpu_process_ms_1s_max_avg": _cpu_proc / n,
-		"render_cpu_ms_avg": _render_cpu / n, "gpu_ms_avg": _gpu / n, "skinned_avg": _skinned / n, "vat_avg": _vat / n,
+		"render_cpu_ms_avg": _render_cpu / n, "gpu_ms_avg": _gpu / n,
+		"gpu_frame_ms_avg": _gpu_frame / maxi(1, _gpu_frame_n), "skinned_avg": _skinned / n, "vat_avg": _vat / n,
 	}
 
 func _finish() -> void:
@@ -246,14 +281,16 @@ func _finish() -> void:
 	lines.append("Display: %s | driver %s | %s | output %s" % [info.display_server, info.gpu_driver,
 		("%.0f Hz" % info.refresh_hz) if info.refresh_hz > 0.0 else "refresh rate unknown", out_name])
 	lines.append("CPU: %s | %s | fog, snow, fire light on | %.1f s per config" % [info.cpu, info.os, seconds])
-	lines.append("%7s %6s %8s %7s %8s %8s %8s %8s %6s %13s" % ["enemies", "preset", "fps avg", "1% low", "ms avg",
-		"ms p99", "rend cpu", "gpu ms", "draws", "skinned/VAT drawn"])
+	lines.append("%7s %6s %8s %7s %8s %8s %8s %8s %9s %6s %13s" % ["enemies", "preset", "fps avg", "1% low", "ms avg",
+		"ms p99", "rend cpu", "gpu ms", "gpu frame", "draws", "skinned/VAT drawn"]
+		+ (" tris(k) enemy" if enemies != [""] else ""))
 	for r: Dictionary in results:
-		lines.append("%7d %6s %8.1f %7.1f %8.2f %8.2f %8.2f %8.2f %6.0f %6.0f/%-6.0f" % [r.count, r.preset, r.fps_avg,
-			r.fps_1pct_low, r.frame_ms_avg, r.frame_ms_p99, r.render_cpu_ms_avg, r.gpu_ms_avg, r.draw_calls_avg,
-			r.skinned_avg, r.vat_avg])
+		lines.append("%7d %6s %8.1f %7.1f %8.2f %8.2f %8.2f %8.2f %9.2f %6.0f %6.0f/%-6.0f" % [r.count, r.preset, r.fps_avg,
+			r.fps_1pct_low, r.frame_ms_avg, r.frame_ms_p99, r.render_cpu_ms_avg, r.gpu_ms_avg, r.gpu_frame_ms_avg,
+			r.draw_calls_avg, r.skinned_avg, r.vat_avg] + (" %7.0f %s" % [r.primitives_avg / 1000.0, r.enemy] if enemies != [""] else ""))
 	lines.append("presets: a = AnimationPlayer per enemy, b = a + LOD, c = b + vertex-animated far tier;")
-	lines.append("rend cpu = Godot's CPU time to build the frame for the GPU; gpu ms = GPU time for the frame")
+	lines.append("rend cpu = Godot's CPU time to build the frame for the GPU; gpu ms = GPU time for the viewport;")
+	lines.append("gpu frame = GPU time from the frame's start to the viewport's end (adds the skinning pass)")
 	summary_text = "\n".join(lines)
 	json_path = "user://%s.json" % out_name
 	txt_path = "user://%s.txt" % out_name

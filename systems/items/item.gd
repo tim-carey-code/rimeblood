@@ -235,7 +235,7 @@ func mods() -> Dictionary:
 			add.call(k, float(forging_roll[k]))
 		for k: String in f.get("fixed", {}):
 			add.call(k, float(f.fixed[k]))
-	if quality == "unique" and unique_id != "":
+	if quality == "unique" and items_db().uniques.has(unique_id):    # a test piece (GearKit "glows") has no entry
 		var u: Dictionary = items_db().uniques[unique_id]
 		for k: String in u.get("mods", {}):
 			add.call(k, float(u.mods[k]))

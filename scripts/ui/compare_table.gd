@@ -49,7 +49,7 @@ static func item_lines(it: Item, prefix := "") -> Array[Dictionary]:
 			fm[k] = float(fm.get(k, 0.0)) + float(f.fixed[k])
 		for k: String in fm:
 			add.call("forg", "forg:" + k, GameData.text("cmp_forging") % stat_label(k), float(fm[k]), fmt(k, float(fm[k])))
-	if it.quality == "unique" and it.unique_id != "":
+	if it.quality == "unique" and GameData.items().uniques.has(it.unique_id):
 		var u: Dictionary = GameData.items().uniques[it.unique_id]
 		for k: String in u.get("mods", {}):
 			add.call("uniq", "uniq:" + k, stat_label(k), float(u.mods[k]), fmt(k, float(u.mods[k])))

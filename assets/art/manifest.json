@@ -1,35 +1,82 @@
 {
  "gait": {
   "run": {
-   "ground_speed": 5.546,
+   "ground_speed": 6.657,
    "length": 0.9333,
    "plants": [
     {
      "foot": "l",
-     "t": 0.0189
+     "t": 0.0169
     },
     {
      "foot": "r",
-     "t": 0.4844
+     "t": 0.4836
     }
    ]
   },
   "walk": {
-   "ground_speed": 1.009,
+   "ground_speed": 1.212,
    "length": 1.3333,
    "plants": [
     {
      "foot": "l",
-     "t": 0.0914
+     "t": 0.0478
     },
     {
      "foot": "r",
-     "t": 0.756
+     "t": 0.7078
     }
    ]
   }
  },
  "glb": {
+  "creatures/hollow_meshy.glb": {
+   "animations": {
+    "attack": 1.2,
+    "death": 1.967,
+    "feast": 5.967,
+    "idle": 2.967,
+    "run": 0.6,
+    "shamble": 2.967,
+    "slash": 3.167,
+    "walk": 1
+   },
+   "joints": [
+    "mixamorig:Hips",
+    "mixamorig:LeftUpLeg",
+    "mixamorig:LeftLeg",
+    "mixamorig:LeftFoot",
+    "mixamorig:LeftToeBase",
+    "mixamorig:LeftToe_End",
+    "mixamorig:RightUpLeg",
+    "mixamorig:RightLeg",
+    "mixamorig:RightFoot",
+    "mixamorig:RightToeBase",
+    "mixamorig:RightToe_End",
+    "mixamorig:Spine",
+    "mixamorig:Spine1",
+    "mixamorig:Spine2",
+    "mixamorig:LeftShoulder",
+    "mixamorig:LeftArm",
+    "mixamorig:LeftForeArm",
+    "mixamorig:LeftHand",
+    "mixamorig:LeftHandMiddle4",
+    "mixamorig:Neck",
+    "mixamorig:Head",
+    "headfront",
+    "mixamorig:HeadTop_End",
+    "mixamorig:RightShoulder",
+    "mixamorig:RightArm",
+    "mixamorig:RightForeArm",
+    "mixamorig:RightHand",
+    "mixamorig:RightHandMiddle4"
+   ],
+   "meshes": {
+    "hollow_meshy": [
+     "hollow_body"
+    ]
+   }
+  },
   "gear/gutting_lancet.glb": {
    "animations": {},
    "joints": [],
@@ -97,7 +144,6 @@
     "walk": 1.333
    },
    "joints": [
-    "root",
     "pelvis",
     "spine_01",
     "spine_02",
@@ -106,94 +152,41 @@
     "upperarm_l",
     "lowerarm_l",
     "hand_l",
-    "index_01_l",
-    "index_02_l",
-    "index_03_l",
-    "index_04_leaf_l",
-    "middle_01_l",
-    "middle_02_l",
-    "middle_03_l",
-    "middle_04_leaf_l",
-    "pinky_01_l",
-    "pinky_02_l",
-    "pinky_03_l",
-    "pinky_04_leaf_l",
-    "ring_01_l",
-    "ring_02_l",
-    "ring_03_l",
-    "ring_04_leaf_l",
+    "hand_tip_l",
     "socket_hand_l",
-    "thumb_01_l",
-    "thumb_02_l",
-    "thumb_03_l",
-    "thumb_04_leaf_l",
     "clavicle_r",
     "upperarm_r",
     "lowerarm_r",
     "hand_r",
-    "index_01_r",
-    "index_02_r",
-    "index_03_r",
-    "index_04_leaf_r",
-    "middle_01_r",
-    "middle_02_r",
-    "middle_03_r",
-    "middle_04_leaf_r",
-    "pinky_01_r",
-    "pinky_02_r",
-    "pinky_03_r",
-    "pinky_04_leaf_r",
-    "ring_01_r",
-    "ring_02_r",
-    "ring_03_r",
-    "ring_04_leaf_r",
+    "hand_tip_r",
     "socket_hand_r",
-    "thumb_01_r",
-    "thumb_02_r",
-    "thumb_03_r",
-    "thumb_04_leaf_r",
     "neck_01",
     "Head",
+    "head_front",
+    "head_top",
     "socket_head",
     "thigh_l",
     "calf_l",
     "foot_l",
     "ball_l",
-    "ball_leaf_l",
+    "toe_end_l",
     "thigh_r",
     "calf_r",
     "foot_r",
     "ball_r",
-    "ball_leaf_r"
+    "toe_end_r"
    ],
    "meshes": {
-    "Belt": [
-     "belt",
-     "pouch"
-    ],
     "Body": [
      "coat",
      "gloves",
      "boots",
-     "skin_dark"
-    ],
-    "BoneSaw": [
-     "saw"
-    ],
-    "CoatTails": [
-     "coat"
-    ],
-    "Hood": [
-     "hood_outer",
-     "hood_inner"
-    ],
-    "Mantle": [
-     "mantle"
+     "belt",
+     "hood"
     ],
     "Mask": [
      "mask",
-     "mask_eye",
-     "mask_crack"
+     "mask_coal"
     ]
    }
   },
