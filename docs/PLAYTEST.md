@@ -2,6 +2,20 @@
 
 Each milestone ends with something for the owner to run. Newest first.
 
+## C1: the Ice Mine (about 10 minutes)
+
+The optional farming dungeon off the Falls Road ([planning/C1_LAYOUTS.md](planning/C1_LAYOUTS.md) §4): two fixed
+floors at level 12, grey-box (placeholder ice, blocks and timber; the art comes in A1). Until the Falls Road lands, start
+inside: `tools/play.sh ice_mine` (a geared level 12 hero at the top of floor 1, never saved), then:
+
+1. Walk floor 1 to its stair down. Halfway, Splitmaul (a Leeched cutter, Swift and Shattering) waits with his pack.
+2. Go down. Floor 2's waypoint is by the stair. Walk to the deepest room: the Red Seam glows in its far wall, Mother
+   Seamfast (a Rime-Caller, Iceskin and Rime-Trail) stands before it, and the chest is beside it.
+3. Take the waypoint menu back to the second floor and say whether a farming run (waypoint, walk, Seamfast) feels short
+   enough.
+4. Say whether the mine reads as cold, pale and quiet, and whether the walls ever hide the hero.
+5. The stair up on floor 1 goes to the Falls Road's Mine Door, which needs the Falls Road (its own build).
+
 ## Walking with the mouse (about 5 minutes)
 
 Holding the left button no longer stutters near the hero or sticks at zone edges (research and causes:

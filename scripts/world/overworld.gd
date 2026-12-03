@@ -109,6 +109,8 @@ func _ready() -> void:
 			slush_gorge = true
 		elif a == "barrows_start":
 			barrows_start = true
+		elif a == "ice_mine":
+			ice_mine_practice = true
 		elif a == "whiteout":
 			whiteout_practice = true
 		elif a == "ui_check":
@@ -119,7 +121,7 @@ func _ready() -> void:
 			_wo_arg_left = float(a.trim_prefix("whiteout_left="))
 		elif a.begins_with("whiteout_speed="):
 			whiteout_speed = maxf(0.0, float(a.trim_prefix("whiteout_speed=")))
-	if hound_fight or skarrow_fight or slush_gorge or whiteout_practice or ui_check:
+	if hound_fight or skarrow_fight or slush_gorge or whiteout_practice or ui_check or ice_mine_practice:
 		new_hero = true                                  # `tools/play.sh hound_fight` / `skarrow_fight`: a practice hero, never saved
 	if fresh and (save_path.begins_with("user://saves/m4a/") or save_path.begins_with("user://saves/m4b/") or save_path.begins_with("user://saves/m4c/") or save_path.begins_with("user://saves/m4f/") or save_path.begins_with("user://saves/timed/")):
 		CharacterState.delete_save(save_path)          # `tools/play.sh road -- fresh`: start the M4a slot over
@@ -142,6 +144,8 @@ func _ready() -> void:
 		start = "gnawing_hall"
 	if slush_gorge:
 		start = "barrows_1"
+	if ice_mine_practice:
+		start = "ice_mine_1"
 	if whiteout_practice:
 		start = WhiteoutClock.zone_id()
 	# M4c `tools/play.sh barrows`: the M4c slot's first start is a level 8 hero at the mill with the hound slain.
@@ -172,6 +176,8 @@ func _ready() -> void:
 		_setup_skarrow_fight()
 	if slush_gorge:
 		_setup_slush_gorge()
+	if ice_mine_practice:
+		_setup_ice_mine()
 	if barrows_new:
 		_setup_barrows_start()
 	if whiteout_practice:
@@ -197,6 +203,7 @@ var hound_fight := false              ## M4b `tools/play.sh hound_fight`: practi
 var skarrow_fight := false            ## M4c `tools/play.sh skarrow_fight`: practise Skarrow (a level 10 hero in the Gnawing Hall, unsaved)
 var slush_gorge := false              ## `tools/play.sh slush_gorge`: try Red Slush and Gorge (a level 9 hero on Barrows floor 1, unsaved)
 var barrows_start := false            ## M4c `tools/play.sh barrows`: a new M4c slot starts at the mill, the hound slain
+var ice_mine_practice := false        ## C1 `tools/play.sh ice_mine`: a level 12 hero at the top of the Ice Mine (unsaved)
 var portal: TownPortal                ## the town portal (owner 2026-11-30)
 var ui_check := false                 ## UI overhaul `tools/play.sh ui`: a level 11 hero by Brannoc and the stash with a kit for
                                       ## every menu check (S1-S7); never saved
@@ -1097,8 +1104,8 @@ func _places() -> Array:
 				continue
 		elif kind == "boss":
 			continue
-		elif kind in ["barrow_door", "stair_up", "stair_down", "hall_door"]:
-			reach = 3.2                   # M4c: the Barrows' doors and stairs
+		elif kind in ["barrow_door", "stair_up", "stair_down", "hall_door", "mine_door"]:
+			reach = 3.2                   # M4c: the Barrows' doors and stairs; C1: the Ice Mine's adit
 		elif (kind == "stash" or kind == "edda") and current.is_stronghold() and not mill_relit():
 			continue
 		elif m.name.begins_with("Door_"):
@@ -1135,7 +1142,7 @@ func use(what: Dictionary) -> bool:
 		"cache": open_cache(what.marker as Marker3D)
 		"brannoc", "tova", "hessa", "edda": talk_to(str(what.kind))
 		"relight": relight_mill()
-		"barrow_door", "stair_up", "stair_down", "hall_door": use_stair(what.marker as Marker3D)
+		"barrow_door", "stair_up", "stair_down", "hall_door", "mine_door": use_stair(what.marker as Marker3D)
 		"waypoint":
 			touch_waypoint(current.zone_id)
 			if waypoint_menu:
@@ -1183,7 +1190,7 @@ const HINTS := {"fire": "msg_rest_hint", "chest": "hint_chest", "stash": "hint_s
 	"item": "hint_pickup", "tova": "hint_tova", "hessa": "hint_hessa", "waypoint": "hint_waypoint",
 	"cellar_door": "hint_cellar", "cellar_exit": "hint_cellar_exit", "cellar_chest": "hint_chest", "cache": "hint_chest", "event": "hint_event",
 	"relight": "hint_relight", "edda": "hint_edda", "barrow_door": "hint_barrow_door", "stair_up": "hint_stair_up",
-	"stair_down": "hint_stair_down", "hall_door": "hint_hall_door", "portal": "hint_portal", "portal_town": "hint_portal_town"}
+	"stair_down": "hint_stair_down", "hall_door": "hint_hall_door", "mine_door": "hint_mine_door", "portal": "hint_portal", "portal_town": "hint_portal_town"}
 
 func _hint_for(kind: String) -> String:
 	return GameData.text(HINTS.get(kind, "hint_pickup"))
@@ -1472,6 +1479,35 @@ func _setup_slush_gorge() -> void:
 	for id: String in ["saltwick", "drift_road", "blackpine", "frostgate_mill", "barrows_1"]:
 		st.find_waypoint(id)
 	st.location = "barrows_1"
+	st.belt = ["blood", "blood", "warmth", "warmth", "blood", "blood", "warmth", "warmth"]
+	st.gear_changed()
+	player.refill()
+
+## C1 `tools/play.sh ice_mine`: walk the Ice Mine (C1_LAYOUTS.md §4). A new level 12 hero (stat points placed the
+## reference way, Skarrow slain) at the top of floor 1 by the adit's stair, geared as the Skarrow practice hero, with every
+## Act 1 waypoint found, the mine's floor 2 included (the waypoint menu takes you to the Red Seam's floor). Nothing is
+## saved.
+func _setup_ice_mine() -> void:
+	var st := player.state
+	st.add_xp(Rules.xp_for_level(12) - st.xp)
+	st.stats["vitality"] = int(Rules.BASE_STATS.vitality) + 3 * 11
+	st.stats["spirit"] = int(Rules.BASE_STATS.spirit) + 2 * 11
+	st.stat_points = 0
+	for q: String in ["sledge_hound_slain", "frostgate_relit", "skarrow_slain"]:
+		st.quests[q] = true
+	st.ranks = {"open_vein": 4, "heartburst": 3, "red_mist": 1, "leech_bolt": 1, "raise_thrall": 2, "red_thaw": 1}
+	st.skill_points = 0
+	st.slots = ["basic_attack", "leech_bolt", "open_vein", "heartburst", "raise_thrall", "red_thaw"]
+	for id: String in WaypointMenu.ORDER:
+		if GameData.zone(id).has("waypoint"):
+			st.find_waypoint(id)
+	st.location = "ice_mine_1"
+	var lancet := Item.make_equip("gutting_lancet", "magic", 12, 2)
+	lancet.affixes = [{"id": "steaming", "rank": 0, "value": 5}]
+	lancet.socketed.append(st.new_item(Item.make("cinder", "flint")))
+	lancet.socketed.append(st.new_item(Item.make("cinder", "char")))
+	st.equipment["main_hand"] = st.new_item(lancet)
+	st.equipment["belt"] = st.new_item(Item.make_equip("rope_belt", "plain", 12))
 	st.belt = ["blood", "blood", "warmth", "warmth", "blood", "blood", "warmth", "warmth"]
 	st.gear_changed()
 	player.refill()

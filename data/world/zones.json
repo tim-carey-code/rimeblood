@@ -66,6 +66,19 @@
 			"families": ["hollowed"], "density": {"trash": 0, "champion_packs": 0, "uniques": 0},
 			"cellars": [], "event": "", "night_look": true, "boss": "skarrow"
 		},
+		"ice_mine_1": {
+			"kind": "dungeon", "name": "zone_ice_mine_1", "scene": "res://scenes/zones/ice_mine_1.tscn", "layout": "res://scripts/world/zones/ice_mine_layout.gd",
+			"levels": [12, 12], "edges": [],
+			"families": ["hollowed", "rimelice", "rime_caller"], "density": {"trash": 80, "champion_packs": 0, "uniques": 1},
+			"cellars": [], "event": "", "night_look": true,
+			"_comment": "C1 (C1_LAYOUTS.md §4, owner C1-2 and C1-5): the Ice Mine, an optional farming dungeon off the Falls Road's Cutters' Yard. Two fixed floors at level 12 on the Barrows generator with the mine's room set; 80 trash and a named unique a floor (Splitmaul here, Mother Seamfast at the Red Seam on floor 2); a waypoint on floor 2 only."
+		},
+		"ice_mine_2": {
+			"kind": "dungeon", "name": "zone_ice_mine_2", "scene": "res://scenes/zones/ice_mine_2.tscn", "layout": "res://scripts/world/zones/ice_mine_layout.gd",
+			"levels": [12, 12], "edges": [], "waypoint": "ice_mine_2",
+			"families": ["hollowed", "rimelice", "rime_caller"], "density": {"trash": 80, "champion_packs": 0, "uniques": 1},
+			"cellars": [], "event": "", "night_look": true
+		},
 		"cellar_drift_1": {"kind": "cellar", "name": "zone_cellar_drift_1", "scene": "res://scenes/zones/cellar_drift_1.tscn", "layout": "res://scripts/world/zones/cellar_layout.gd", "parent": "drift_road", "levels": [2, 2], "families": ["hollowed"], "night_look": true},
 		"cellar_drift_2": {"kind": "cellar", "name": "zone_cellar_drift_2", "scene": "res://scenes/zones/cellar_drift_2.tscn", "layout": "res://scripts/world/zones/cellar_layout.gd", "parent": "drift_road", "levels": [3, 3], "families": ["frostjaw_hound", "hollowed"], "night_look": true},
 		"cellar_blackpine_1": {"kind": "cellar", "name": "zone_cellar_blackpine_1", "scene": "res://scenes/zones/cellar_blackpine_1.tscn", "layout": "res://scripts/world/zones/cellar_layout.gd", "parent": "blackpine", "levels": [5, 5], "families": ["hollowed", "rime_caller"], "night_look": true},

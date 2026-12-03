@@ -70,6 +70,11 @@ Each runs headless (`godot --headless --audio-driver Dummy --fixed-fps 60 --path
 - `tools/tests/test_barrows.tscn` (M4c): the generator (a pure function of its seed, 40 more seeds), every room, stair,
   waypoint and pack of each floor reachable on its baked navmesh, §7's density and levels, the sealed Barrow Door, the
   stairs down to the Gnawing Hall and back, the floor waypoints and a reload there, the `barrows`, `skarrow_fight` and `slush_gorge` starts
+- `tools/tests/test_ice_mine.tscn` (C1): the mine's room set over 80 seeds (pure, one polygon, the store at the stair,
+  the end prefab deepest), the furniture clear of walls and passages, both fixed floors as built, every room, stair,
+  waypoint, chest and pack reachable, 80 trash and the named unique a floor (Splitmaul halfway down floor 1, Mother
+  Seamfast at the Red Seam), level 12, the stairs (and the Falls Road's Mine Door once that zone exists), floor 2's
+  waypoint and a reload there, the mine's look, the `ice_mine` start
 - `tools/tests/test_barrow_kin.tscn` (M4c): the two families' data against §7, the shield's block by the shot's direction
   (front only; ground skills never), the Rimelice swarm check, both fight in the Crowd's loop
 - `tools/tests/test_skarrow_fight.tscn` (M4c, about 30 s): the level 10 Drain reference bot beats Skarrow; every move and
@@ -216,6 +221,7 @@ arguments; `tools/capture/capture_m2.tscn` takes the M2 owner's five screenshots
 `tools/capture/capture_zoom.tscn` the close view (normal, halfway and close, in Saltwick and on Drift Road; 1920x1080),
 `tools/capture/capture_m4a.tscn` M4a's (each zone, the edge, the waypoint menu, the stash, the map, a cellar),
 `tools/capture/capture_m4c.tscn` M4c's (the Barrow Door, each floor, the hall, each of Skarrow's tells, a burning corpse),
+`tools/capture/capture_ice_mine.tscn` C1's Ice Mine (floor 1's stair, a cutting, Splitmaul, a hall, floor 2's waypoint, the Red Seam; `--fixed-fps 60`),
 `tools/capture/capture_ui.tscn` the UI overhaul's menu screens (run it at 1920x1080), `tools/capture/capture_notice_dot.tscn`
 the notice dot (the pulsing ember on tabs with unspent points: stills, look variants, one pulse's frames; 1920x1080), `tools/capture/capture_m3.tscn` M3's
 (the hero at night bare and in gear, the inventory's icons, a frame per hound clip; `shots=face` the mask up close,
@@ -230,4 +236,4 @@ templates (`capture_ui.gd`, `tools/export_ui_slots.gd`) go under `~/.local/share
 ## Practice starts (`tools/play.sh`)
 `tools/play.sh` is the owner's launcher: it opens a window, so agents never run it. Its header lists each start (the
 strip, `square`, `gear`, `hound`, `road`, `quests` (M4f, its own slot), `world`, `mill`, `hound_fight`, `barrows`, `skarrow_fight`, `slush_gorge`, `whiteout`,
-`ui`, `creature`); `test_barrows`, `test_whiteout`, `test_ui_check` and `test_creature` (its swap) cover the starts headless.
+`ui`, `creature`, `ice_mine`); `test_ice_mine`, `test_barrows`, `test_whiteout`, `test_ui_check` and `test_creature` (its swap) cover the starts headless.
