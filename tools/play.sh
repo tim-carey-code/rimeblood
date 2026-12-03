@@ -32,6 +32,9 @@
 #                                  #   stat and skill points unspent, 5000 gold and a kit for every menu pad check (S1-S7: the
 #                                  #   Balefire lancet, Magic and Rare rings, the staff with a vessel worn, Banked Fire, a Worn
 #                                  #   knife, a unique, 3 Smoor, Tinder, a Frozen block); never saved (docs/PLAYTEST.md)
+#   tools/play.sh autoequip        # auto-equip on pickup: a new level 2 hero in Saltwick Hold with only the starting lancet
+#                                  #   and gear on the ground; what fits an empty slot goes straight on (Options > Gameplay >
+#                                  #   Auto-equip pickups turns it off); never saved
 #   tools/play.sh creature         # C0: the M1 strip with the Hollowed in Tim's Meshy body (hollow_rigged.glb, cleaned to
 #                                  #   6,000 triangles, Meshy's own rig and clips); never saved. Any start takes the same swap:
 #                                  #   `tools/play.sh road -- swap=hollowed:hollowed_meshy` (docs/C0_RESULTS.md)
@@ -80,6 +83,10 @@ case "${1:-}" in
 		set -- -- "${extra[@]}" ;;
 	whiteout) scene=(res://scenes/main/world.tscn); shift
 		extra=(whiteout save=off)
+		if [ "${1:-}" = "--" ]; then shift; extra+=("$@"); fi
+		set -- -- "${extra[@]}" ;;
+	autoequip) scene=(res://scenes/main/world.tscn); shift
+		extra=(auto_equip_check save=off)
 		if [ "${1:-}" = "--" ]; then shift; extra+=("$@"); fi
 		set -- -- "${extra[@]}" ;;
 	ui) scene=(res://scenes/main/world.tscn); shift

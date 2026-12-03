@@ -9,6 +9,13 @@ extends ZoneLayout
 ## first room, the stair down (on the last floor: the Gnawing Hall's door) in the room deepest down the tree.
 ## tools/build_zones.gd builds each floor into scenes/zones/<id>.tscn with its navmesh baked (deterministic: a rebuild
 ## of an unchanged seed is byte-identical); zone_dressing.gd builds the stone, torches and stairs at run time.
+##
+## C1: the room set is a parameter. Another generated dungeon (the Ice Mine) extends this script and passes its own
+## floors and room set to `_init` (`super(floor_id, MY_FLOORS, MY_SET)`); `generate()` takes the set too. A room set is
+## {"prefabs": {name: prefab}, "big": [names the middle rooms pick from], "start": the stair room's prefab, "end": the
+## deepest room's prefab, optional "cell" (m), "grid" (Vector2i), "passage_half" (m)}. A floor's row may override the set's
+## "end" with "end_prefab", and may set "mood" and "families" ({"pack", "swarm", "unique"}: the families packs() uses).
+## The Barrows pass BARROW_SET, and with it every Barrows floor is byte-identical to before (test_barrows).
 
 const CELL_M := 32.0                   ## m between cell centres (rooms are at most 24 m across: passages 8 m or more long)
 const GRID := Vector2i(5, 4)
@@ -29,22 +36,31 @@ const PREFABS := {
 	"round": {"size": Vector2(20, 20), "shape": "octagon", "pillars": [[-4.0, -4.0], [4.0, -4.0], [-4.0, 4.0], [4.0, 4.0]]},
 }
 const BIG := ["crypt", "gallery", "barrow", "round"]
+## The Barrows' room set (see the header): the default for generate() and _init().
+const BARROW_SET := {"prefabs": PREFABS, "big": BIG, "start": "vault", "end": "vault"}
+## The families packs() uses when a floor's row names none (the Barrows').
+const BARROW_FAMILIES := {"pack": "barrow_kin", "swarm": "rimelice", "unique": "barrow_kin"}
 
 var origin := Vector2.ZERO
 var floor_data: Dictionary = {}
+var room_set: Dictionary = {}          ## the room set this floor was generated from
 var gen: Dictionary = {}               ## generate()'s result: rooms, links, start, end
 var torches: Array = []                ## Vector2: torch places (dressing)
 var stair_up := Vector2.ZERO
 var stair_down := Vector2.ZERO
 
-func _init(floor_id := "barrows_1") -> void:
+func _init(floor_id := "barrows_1", floors: Dictionary = FLOORS, rset: Dictionary = BARROW_SET) -> void:
 	id = floor_id
 	kind = "dungeon"
-	mood = "barrow"
-	floor_data = FLOORS[floor_id]
+	floor_data = floors[floor_id]
+	mood = str(floor_data.get("mood", "barrow"))
+	room_set = rset
+	if floor_data.has("end_prefab"):
+		room_set = rset.duplicate()
+		room_set.end = floor_data.end_prefab
 	origin = floor_data.origin
 	seed_value = int(floor_data.seed)
-	gen = generate(seed_value, int(floor_data.rooms), origin)
+	gen = generate(seed_value, int(floor_data.rooms), origin, room_set)
 	walk = gen.walk
 	shoulder = Geometry2D.offset_polygon(walk, 4.0)[0]
 	var rooms: Array = gen.rooms
@@ -77,10 +93,14 @@ func _init(floor_id := "barrows_1") -> void:
 ## The floor from a seed: a random tree of `count` rooms on the grid (a pure function: no autoloads, no global RNG).
 ## Returns {rooms: [{cell: Vector2i, at: Vector2, prefab, size, pillars, parent, depth, shape}], start, end, path: [room
 ## indices from the start to the end], walk: PackedVector2Array (one polygon), links: [[a, b]]}.
-static func generate(seed_v: int, count: int, at: Vector2) -> Dictionary:
+static func generate(seed_v: int, count: int, at: Vector2, rset: Dictionary = BARROW_SET) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_v
-	var start_cell := Vector2i(0, rng.randi_range(0, GRID.y - 1))
+	var grid: Vector2i = rset.get("grid", GRID)
+	var cell_m := float(rset.get("cell", CELL_M))
+	var passage_half := float(rset.get("passage_half", PASSAGE_HALF))
+	var prefabs: Dictionary = rset.prefabs
+	var start_cell := Vector2i(0, rng.randi_range(0, grid.y - 1))
 	var cells: Array[Vector2i] = [start_cell]
 	var parent := {start_cell: Vector2i(-1, -1)}
 	var dirs: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
@@ -92,7 +112,7 @@ static func generate(seed_v: int, count: int, at: Vector2) -> Dictionary:
 		var free: Array[Vector2i] = []
 		for d in dirs:
 			var n := from + d
-			if n.x >= 0 and n.y >= 0 and n.x < GRID.x and n.y < GRID.y and not parent.has(n):
+			if n.x >= 0 and n.y >= 0 and n.x < grid.x and n.y < grid.y and not parent.has(n):
 				free.append(n)
 		if free.is_empty():
 			continue
@@ -106,7 +126,7 @@ static func generate(seed_v: int, count: int, at: Vector2) -> Dictionary:
 	for i in cells.size():
 		var cell := cells[i]
 		var pid: int = index[parent[cell]] if i > 0 else -1
-		rooms.append({"cell": cell, "at": at + Vector2(cell) * CELL_M, "parent": pid, "depth": 0})
+		rooms.append({"cell": cell, "at": at + Vector2(cell) * cell_m, "parent": pid, "depth": 0})
 	for i in rooms.size():
 		if i > 0:
 			rooms[i].depth = int(rooms[rooms[i].parent].depth) + 1
@@ -114,10 +134,10 @@ static func generate(seed_v: int, count: int, at: Vector2) -> Dictionary:
 	for i in rooms.size():
 		if int(rooms[i].depth) > int(rooms[end].depth):
 			end = i
-	var names: Array = BIG
+	var names: Array = rset.big
 	for i in rooms.size():
-		var pf: String = "vault" if (i == 0 or i == end) else str(names[rng.randi_range(0, names.size() - 1)])
-		var p: Dictionary = PREFABS[pf]
+		var pf: String = str(rset.start) if i == 0 else (str(rset.end) if i == end else str(names[rng.randi_range(0, names.size() - 1)]))
+		var p: Dictionary = prefabs[pf]
 		rooms[i].prefab = pf
 		rooms[i].shape = p.shape
 		rooms[i].size = p.size
@@ -137,7 +157,7 @@ static func generate(seed_v: int, count: int, at: Vector2) -> Dictionary:
 			var a: Vector2 = rooms[rooms[i].parent].at
 			var b: Vector2 = rooms[i].at
 			links.append([rooms[i].parent, i])
-			pieces.append(_passage(a, b))
+			pieces.append(_passage(a, b, passage_half))
 		pieces.append(room_polygon(rooms[i]))
 	var walk_poly: PackedVector2Array = _ccw(pieces[0])
 	var holes := 0
@@ -181,9 +201,9 @@ static func room_polygon(r: Dictionary) -> PackedVector2Array:
 			return out
 	return PackedVector2Array([c + Vector2(-h.x, -h.y), c + Vector2(h.x, -h.y), c + Vector2(h.x, h.y), c + Vector2(-h.x, h.y)])
 
-static func _passage(a: Vector2, b: Vector2) -> PackedVector2Array:
+static func _passage(a: Vector2, b: Vector2, half := PASSAGE_HALF) -> PackedVector2Array:
 	var d := (b - a).normalized()
-	var s := Vector2(-d.y, d.x) * PASSAGE_HALF
+	var s := Vector2(-d.y, d.x) * half
 	return PackedVector2Array([a + s, b + s, b - s, a - s])
 
 ## Drops points closer than 5 cm to the one before (merge_polygons leaves a few) so no wall is a sliver.
@@ -225,7 +245,7 @@ func room_points() -> Array:
 	return out
 
 ## §7: 80 trash and 1 unique a floor. Every room but the two with stairs holds a pack, in tree order: a swarm of
-## Rimelice (15-25) in every third, Barrow-Kin (3-5) in the rest, until the floor's trash total is met exactly (a second
+## Rimelice (15-25) in every third, Barrow-Kin (3-5) in the rest (another dungeon: its floor row's "families"), until the floor's trash total is met exactly (a second
 ## lap puts more packs in the same rooms, beside the first). The unique (a Barrow-Kin with 4-6 minions) waits in the
 ## room before the deepest one.
 func packs(zone: Dictionary, rules: Dictionary) -> Array:
@@ -233,6 +253,7 @@ func packs(zone: Dictionary, rules: Dictionary) -> Array:
 	var want := int(density.get("trash", 0))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value * 31 + 7
+	var fams: Dictionary = floor_data.get("families", BARROW_FAMILIES)
 	var rooms: Array = gen.rooms
 	var order: Array = []
 	for i in rooms.size():
@@ -246,22 +267,22 @@ func packs(zone: Dictionary, rules: Dictionary) -> Array:
 		var ri: int = order[n % order.size()]
 		var lap := n / order.size()
 		var r: Dictionary = rooms[ri]
-		var fam := "rimelice" if n % 3 == 1 else "barrow_kin"
+		var fam: String = str(fams.swarm) if n % 3 == 1 else str(fams.pack)
 		var span: Array = rules[fam]
 		var cnt := rng.randi_range(int(span[0]), int(span[1]))
 		cnt = mini(cnt, want - made)
 		var off := Vector2(-3.0, 0.0) if lap % 2 == 0 else Vector2(3.0, 0.0)
 		out.append({"name": "Pack%02d" % out.size(), "at": (r.at as Vector2) + off, "mix": {fam: cnt}, "variant": "normal",
-				"affixes": [], "minions": 0, "radius": 2.0 + (0.12 if fam == "rimelice" else 0.3) * cnt})
+				"affixes": [], "minions": 0, "radius": 2.0 + (0.12 if n % 3 == 1 else 0.3) * cnt})
 		made += cnt
 		n += 1
 	var uniques := int(density.get("uniques", 0))
 	var u_room: int = int(rooms[gen.end].parent)
-	var affix_sets := [["iceskin", "swift"], ["shattering", "iceskin"], ["heatless", "swift"]]
+	var affix_sets: Array = floor_data.get("unique_affixes", [["iceskin", "swift"], ["shattering", "iceskin"], ["heatless", "swift"]])
 	for k in uniques:
 		var aff: Array = affix_sets[(seed_value + k) % affix_sets.size()]
 		var mins: Array = rules.unique_minions
-		out.append({"name": "Unique%d" % k, "at": (rooms[u_room].at as Vector2) + Vector2(0, 3.0), "mix": {"barrow_kin": 1},
+		out.append({"name": "Unique%d" % k, "at": (rooms[u_room].at as Vector2) + Vector2(0, 3.0), "mix": {str(fams.unique): 1},
 				"variant": "unique", "affixes": aff, "minions": rng.randi_range(int(mins[0]), int(mins[1])), "minion_affix": aff[0],
 				"radius": 3.4, "title": "unique_%s_%d" % [id, k]})
 	return out

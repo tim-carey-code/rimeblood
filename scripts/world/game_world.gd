@@ -17,6 +17,8 @@ var rig: ArpgCamera
 var crowd: Crowd
 var projectiles: Projectiles
 var feedback: Feedback
+var affixes := EliteAffixes.new()     ## C1: Kin-Called and Rime-Trail, ticked once a frame
+var barks := Barks.new()               ## C1: the Leeched's last words, ticked once a frame
 var hud: GameHud
 var menu: GameMenu
 var sun: DirectionalLight3D
@@ -83,6 +85,8 @@ func _ready() -> void:
 	player.projectiles = projectiles
 	player.feedback = feedback
 	player.world = self
+	affixes.world = self
+	barks.world = self
 	crowd.enemy_died.connect(_on_enemy_died)
 	crowd.enemy_damaged.connect(_on_enemy_damaged)
 	player.died.connect(_on_hero_died)
@@ -220,6 +224,8 @@ func _on_enemy_damaged(e: Enemy, amount: float, source: Node) -> void:
 	feedback.number(e.global_position, amount, color)
 
 func _on_enemy_died(e: Enemy, killer: Node) -> void:
+	if e.def.inert:
+		return                            # C1: an event's object (EnemyDef.inert): no blood, XP, loot or kill
 	if feedback:
 		feedback.blood(e.global_position, 2.0 if e.is_elite() else 1.4)
 	if e.team != Enemy.Team.HOSTILE:
@@ -355,6 +361,7 @@ func _shatter(at: Vector3, damage: float) -> void:
 
 func _on_hero_died() -> void:
 	deaths += 1
+	affixes.trail.clear()
 	player.state.play.note("death", play_zone(), player.state.level)
 	crowd.calm_all()
 	var lost := player.state.apply_death_penalty(Tuning.death_gold_loss, death_xp_loss())
@@ -403,6 +410,8 @@ func save_game() -> void:
 # --- Per frame ----------------------------------------------------------------------------------
 
 func _process(delta: float) -> void:
+	affixes.tick(delta)
+	barks.tick(delta)
 	_occluder_t -= delta
 	if Tuning.occluder_fade and _occluder_t <= 0.0:
 		_occluder_t = 0.1

@@ -5,7 +5,7 @@
 		"zone": "blackpine", "on_s": 1200, "off_s": 600, "first_phase": "off",
 		"level_over_hero": 2, "chapter_caps": [40, 52, 62], "cap_over": 2,
 		"density": 1.3, "xp": 1.25, "cinders": 1.5,
-		"elite_every_s": 120, "elite_ring": [18, 28], "elite_affixes": [["swift", "shattering"], ["iceskin", "swift"], ["shattering", "iceskin"], ["heatless", "swift"]],
+		"elite_every_s": 120, "elite_ring": [18, 28], "elite_affixes": [["swift", "shattering"], ["iceskin", "swift"], ["shattering", "iceskin"], ["heatless", "swift"], ["kin_called", "iceskin"], ["rime_trail", "swift"]],
 		"elite_families": ["hollowed", "frostjaw_hound"]
 	},
 	"zones": {
@@ -84,11 +84,12 @@
 	"packs": {
 		"_comment": "Pack sizes per family (§7 'Five families': the Leeched 6-10, Frostjaw Hounds 4-6, Rime-Callers 1-2 per pack, joining a Leeched pack; M4c: Barrow-Kin 3-5, Rimelice 15-25). spacing: a pack every 15-20 m (§7 Density). champion: 3 champions. unique: one unique with 4-6 minions that share one of its affixes; it has 2 affixes in Tier I.",
 		"hollowed": [6, 10], "frostjaw_hound": [4, 6], "rime_caller": [1, 2], "barrow_kin": [3, 5], "rimelice": [15, 25], "spacing": [15, 20], "champion": 3, "unique_minions": [4, 6], "unique_affixes": 2,
-		"affixes_built": ["swift", "shattering", "iceskin", "heatless"]
+		"affixes_built": ["swift", "shattering", "iceskin", "heatless", "kin_called", "rime_trail"]
 	},
 	"events": {
 		"_comment": "M4f (QUESTS_PLAN N6): quest XP is carved out of the events line, so 200 XP moved to The Kept Dead (data/quests/act_1.json): the cairn 260 -> 160, the frozen 520 -> 420 (Act 1's sum on a full clear is unchanged).",
-		"keep_the_cairn_lit": {"zone": "drift_road", "hold": 60.0, "radius": 10.0, "waves": [0.0, 15.0, 30.0, 45.0], "wave_size": 5, "family": "hollowed", "reward_tc": "cellar", "reward_picks": 2, "xp": 160},
-		"free_the_frozen": {"zone": "blackpine", "villagers": 3, "thaw_time": 2.0, "refreeze_every": 9.0, "refreeze_tell": 1.0, "callers": 3, "reward_tc": "cellar", "reward_picks": 2, "xp": 420}
+		"_templates": "C1: each event names a template (defend, rescue, break, hunt); its fields are listed in scripts/world/zone_events.gd. The two rows below keep M4a's numbers.",
+		"keep_the_cairn_lit": {"template": "defend", "zone": "drift_road", "hold": 60.0, "radius": 10.0, "waves": [0.0, 15.0, 30.0, 45.0], "wave_size": 5, "family": "hollowed", "light": true, "start_text": "event_cairn_start", "reward_tc": "cellar", "reward_picks": 2, "xp": 160},
+		"free_the_frozen": {"template": "rescue", "zone": "blackpine", "targets": 3, "thaw_time": 2.0, "undo_every": 9.0, "undo_tell": 1.0, "undoers": 3, "undoer_family": "rime_caller", "escort": ["hollowed", 4], "start_text": "event_frozen_start", "freed_text": "event_frozen_freed", "undone_text": "event_frozen_refrozen", "reward_tc": "cellar", "reward_picks": 2, "xp": 420}
 	}
 }

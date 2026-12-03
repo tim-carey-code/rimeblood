@@ -393,7 +393,7 @@ func is_in_combat() -> bool:
 		return true
 	if crowd:
 		for e in crowd.enemies:
-			if e.team == Enemy.Team.HOSTILE and e.aggro and e.alive and e.global_position.distance_squared_to(global_position) < 225.0:
+			if e.team == Enemy.Team.HOSTILE and e.aggro and e.alive and not e.def.inert and e.global_position.distance_squared_to(global_position) < 225.0:
 				return true
 	return false
 

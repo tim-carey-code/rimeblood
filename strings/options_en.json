@@ -82,6 +82,8 @@
 	"setd_gameplay_hit_stop": "A tiny pause on heavy hits, so they land.",
 	"set_gameplay_lock_jump_on_kill": "Lock jumps on a kill",
 	"setd_gameplay_lock_jump_on_kill": "When the locked enemy dies, the lock moves to the next one near it.",
+	"set_gameplay_auto_equip": "Auto-equip pickups",
+	"setd_gameplay_auto_equip": "Gear you pick up goes straight on when its slot is empty and you can wear it. Worn gear is never swapped.",
 	"set_gameplay_filter": "Loot filter",
 	"setd_gameplay_filter": "Which drops show a label (Z).",
 	"set_gameplay_combat_feel": "Combat feel",
