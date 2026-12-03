@@ -11,6 +11,7 @@ extends CanvasLayer
 ## Everything comes from ZoneEvents.objectives() and ZoneEvents.banner, so a new template needs no HUD code.
 
 const BOX := Rect2(-440, 372, 420, 92)     ## the quest tracker's box (anchored top right, under the corner map)
+const TEXT_WIDTH := BOX.size.x - 28.0
 const BANNER_Y := 150.0
 const PULSE_S := 0.6
 
@@ -78,14 +79,19 @@ func _filled(o: Dictionary, pad: bool) -> Dictionary:
 	out.lines = lines
 	return out
 
+func _line_height(line: String, size: int) -> float:
+	return maxf(26.0, UiSkin.font().get_multiline_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, TEXT_WIDTH, size).y + 4.0)
+
 func _box_height() -> float:
-	var h: float = 50.0 + 26.0 * (shown.lines as Array).size()
+	var h := 50.0
+	for i in shown.lines.size():
+		h += _line_height(shown.lines[i], UiSkin.fs(16 if i == 0 else 14))
 	if float(shown.bar) >= 0.0:
 		h += 16.0
 	if not (shown.bonus as Dictionary).is_empty():
 		h += 26.0
 	if str(shown.warn) != "":
-		h += 26.0
+		h += _line_height(shown.warn, UiSkin.fs(15))
 	return h + 8.0
 
 func _draw_box() -> void:
@@ -113,8 +119,9 @@ func _draw_box() -> void:
 	var y := 68.0
 	var first := true
 	for l: String in shown.lines:
-		_root.draw_string(font, Vector2(14, y), l, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 28, UiSkin.fs(16 if first else 14), UiSkin.TEXT if first else UiSkin.DIM)
-		y += 26.0
+		var size := UiSkin.fs(16 if first else 14)
+		_root.draw_multiline_string(font, Vector2(14, y), l, HORIZONTAL_ALIGNMENT_LEFT, TEXT_WIDTH, size, -1, UiSkin.TEXT if first else UiSkin.DIM)
+		y += _line_height(l, size)
 		first = false
 	if float(shown.bar) >= 0.0:
 		var bar := Rect2(14, y - 12, r.size.x - 28, 8)
@@ -133,7 +140,7 @@ func _draw_box() -> void:
 		y += 26.0
 	if str(shown.warn) != "":
 		var a := 0.6 + 0.4 * sin(Time.get_ticks_msec() / 120.0)
-		_root.draw_string(font, Vector2(14, y), str(shown.warn), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 28, UiSkin.fs(15), Color(UiSkin.RED.lightened(0.35), a))
+		_root.draw_multiline_string(font, Vector2(14, y), str(shown.warn), HORIZONTAL_ALIGNMENT_LEFT, TEXT_WIDTH, UiSkin.fs(15), -1, Color(UiSkin.RED.lightened(0.35), a))
 
 func _draw_banner() -> void:
 	if banner_shown.is_empty():
