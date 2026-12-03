@@ -107,7 +107,8 @@ func template(zone_id: String) -> String:
 	return str(cfg(zone_id).get("template", ""))
 
 func can_start(zone_id: String) -> bool:
-	return event_id(zone_id) != "" and running == "" and str(state.get(zone_id, "idle")) in ["idle", "failed"]
+	return not DebugFlags.nomobs_on() and event_id(zone_id) != "" and running == "" \
+		and str(state.get(zone_id, "idle")) in ["idle", "failed"]
 
 func status(zone_id: String) -> String:
 	return str(state.get(zone_id, "idle"))
@@ -157,6 +158,18 @@ func start_point(zone_id: String) -> Vector3:
 		return Vector3.INF
 	z.set_meta("event_start", m.global_position)
 	return m.global_position
+
+## The test flags' F12 "monsters off" (debug builds) has cleared the hostiles: this run ends quietly, with no reward,
+## no fail banner and no reason, and the event can be started again (the figures back in the ice, the allies, the
+## leader and the event's own bodies gone).
+func cancel_for_nomobs() -> void:
+	if running == "":
+		return
+	var zid := running
+	_cleanup(false)
+	_clear_bodies(zid)
+	state[zid] = "failed"                 # can start again, as after a fail (but no banner, no reason, no result card)
+	_stop()
 
 func start(zone_id: String) -> bool:
 	if not can_start(zone_id):

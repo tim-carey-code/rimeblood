@@ -138,6 +138,9 @@ func _actions() -> Dictionary:
 		# M2's look test: the Whiteout's look on / off (heavier snow and fog, sight -40%, enemy outlines within 12 m).
 		# Also in Options (for the gamepad).
 		"debug_whiteout": [_key(KEY_F10)],
+		# Test flags in play (debug builds only; DebugFlags): god mode and no monsters on / off. Either one stops saving.
+		"debug_god": [_key(KEY_F11)],
+		"debug_nomobs": [_key(KEY_F12)],
 		# M3's hound viewer (tools/play.sh hound): one key per clip, and the d-pad / arrows step through them; A or
 		# Enter replays the clip. Only the viewer reads these.
 		"viewer_next": [_pad_button(JOY_BUTTON_DPAD_RIGHT), _key(KEY_RIGHT)],

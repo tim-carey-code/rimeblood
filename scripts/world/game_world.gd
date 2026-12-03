@@ -24,6 +24,7 @@ var menu: GameMenu
 var sun: DirectionalLight3D
 var env: WorldEnvironment
 var xp_gained := 0.0
+var debug_run := false              ## a test flag is or was on this run (DebugFlags, F11 / F12): nothing is written to a save
 var refills := 0
 var deaths := 0
 var feel: CombatFeel
@@ -191,6 +192,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		look.set_whiteout(not Tuning.whiteout)
 		if hud:
 			hud.show_message("Whiteout: %s" % ("on" if Tuning.whiteout else "off"))
+	elif event.is_action_pressed("debug_god") and DebugFlags.allowed() and debug_key_free(event):
+		toggle_debug("god")
+	elif event.is_action_pressed("debug_nomobs") and DebugFlags.allowed() and debug_key_free(event):
+		toggle_debug("nomobs")
 	elif event.is_action_pressed("debug_drop_unique"):
 		debug_drop("unique")
 	elif event.is_action_pressed("debug_drop_cinders"):
@@ -208,6 +213,41 @@ func _unhandled_input(event: InputEvent) -> void:
 		var step := -Tuning.camera_zoom_step if event.is_action_pressed("zoom_in") else Tuning.camera_zoom_step
 		Tuning.camera_distance = clampf(Tuning.camera_distance + step, Tuning.camera_zoom_min, Tuning.camera_zoom_max)
 		rig.apply_tuning()
+
+## F11 / F12 are the test flags' keys only while no game action uses the same key: a player may rebind any rebindable
+## action to them (Settings swaps only among rebindable actions), and then the key is that action's alone. Checked on the
+## live InputMap, so saved rebinds count too.
+func debug_key_free(event: InputEvent) -> bool:
+	for r: Dictionary in Settings.REBINDABLE:
+		var action := str(r.action)
+		if InputMap.has_action(action) and event.is_action(action, true):
+			return false
+	return true
+
+## Test flags in play (DebugFlags; F11 god, F12 nomobs; debug builds only). Either one turns saving off for the rest of
+## the run, so a test hero never reaches a real save. Turning nomobs on clears the hostiles about.
+func toggle_debug(which: String) -> void:
+	if not DebugFlags.allowed():
+		return
+	DebugFlags.ensure_parsed()
+	var on := false
+	if which == "god":
+		DebugFlags.god = not DebugFlags.god
+		on = DebugFlags.god
+		player.god = on
+		player.debug_god = on
+		if on:
+			player.refill()
+	elif which == "nomobs":
+		DebugFlags.nomobs = not DebugFlags.nomobs
+		on = DebugFlags.nomobs
+		if on:
+			crowd.clear_hostiles()
+	else:
+		return
+	debug_run = true
+	if hud:
+		hud.show_message("%s: %s (this run is not saved)" % [which, "on" if on else "off"], 2.5)
 
 # --- Rules the world applies --------------------------------------------------------------------
 

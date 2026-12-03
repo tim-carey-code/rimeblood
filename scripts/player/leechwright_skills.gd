@@ -339,7 +339,7 @@ func open_vein_dps() -> float:
 func _open_vein() -> bool:
 	var s := GameData.skill("open_vein")
 	var tick := float(s.get("tick", 0.25))
-	if hero.warmth + 0.001 < float(s.cost_per_s) * tick:
+	if hero.warmth + 0.001 < float(s.cost_per_s) * tick and not hero.debug_god:
 		last_fail = "warmth"
 		hero.message.emit(GameData.text("msg_no_warmth"))
 		return false
@@ -431,11 +431,12 @@ func _channel_step(delta: float) -> void:
 	while _channel_acc >= tick - 0.0001 and channel != "":
 		_channel_acc -= tick
 		var cost_tick := float(s.cost_per_s) * tick
-		if hero.warmth + 0.001 < cost_tick:
+		if hero.warmth + 0.001 < cost_tick and not hero.debug_god:
 			hero.message.emit(GameData.text("msg_no_warmth"))
 			end_channel("warmth")
 			return
-		hero.warmth -= cost_tick
+		if not hero.debug_god:
+			hero.warmth -= cost_tick
 		channel_warmth += cost_tick
 		var dmg := open_vein_dps() * tick
 		hero.in_combat()

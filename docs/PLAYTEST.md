@@ -2,6 +2,15 @@
 
 Each milestone ends with something for the owner to run. Newest first.
 
+## Exploring with everything open (test flags; 2026-12-03)
+
+`tools/play.sh road -- god nomobs unlock`: a new level 30 hero in Rare gear in Saltwick, every waypoint found, every quest
+and boss done (the mill relit, the Barrow Door and the Mill Head gate open), no monsters, and he cannot die or run out of
+Warmth. The unlocked hero has 18 unspent skill points. Use any of the three alone or together on the strip, square, or Overworld starts. Quest and waypoint unlocks apply in the Overworld. With only `god` or `nomobs`, the slot's hero loads as usual (read-only); `unlock` starts a fresh one. **Nothing is ever saved** while a flag is on, so your
+heroes are safe. In play, **F11** flips god mode and **F12** flips `nomobs`. Turning `nomobs` on clears nearby enemies and
+ends any active world event. Turn it off to retry the event. The flags work in debug builds (the editor and
+`tools/play.sh`), and release exports ignore them.
+
 ## C1: run speed and elemental resistance (about 5 minutes once geared)
 
 Try this on an Act 1 hero after finding Sunless Path, Grandmother's Mitten or Saltwife's Bargain. Compare one gear
