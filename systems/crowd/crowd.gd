@@ -869,7 +869,7 @@ func shield_ally(e: Enemy) -> bool:
 	var best: Enemy = null
 	var best_share := 2.0
 	for o in enemies:
-		if o == e or not o.alive or o.has_shield() or not o.aggro:
+		if o == e or not o.alive or o.has_shield() or not o.aggro or o.def.inert:
 			continue
 		if o.global_position.distance_squared_to(e.global_position) > 81.0:
 			continue

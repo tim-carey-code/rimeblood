@@ -16,6 +16,19 @@ inside: `tools/play.sh ice_mine` (a geared level 12 hero at the top of floor 1, 
 4. Say whether the mine reads as cold, pale and quiet, and whether the walls ever hide the hero.
 5. The stair up on floor 1 goes to the Falls Road's Mine Door, which needs the Falls Road (its own build).
 
+## Auto-equip on pickup (about 3 minutes)
+
+Gear you pick up goes straight on when its slot is empty and you can wear it; worn gear is never swapped. `tools/play.sh
+autoequip` (a new level 2 hero by Brannoc, never saved, wearing only the lancet, gear on the ground in front), then:
+
+1. Pick up the hood, coat, mittens, boots, clay vessel and amulet: each goes on, with "Equipped: <name>" in the middle
+   of the screen, and the backpack stays empty.
+2. Pick up both rings: left, then right.
+3. Pick up the rope belt (level 3), the staff (two-handed, and the main hand is full) and the lancet: all three go to
+   the backpack.
+4. Options > Gameplay > Auto-equip pickups off, take something off, drop it, pick it up: it goes to the backpack.
+5. Say if the message is too quiet or too loud, or if anything should not have gone on.
+
 ## Walking with the mouse (about 5 minutes)
 
 Holding the left button no longer stutters near the hero or sticks at zone edges (research and causes:

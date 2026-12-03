@@ -319,7 +319,8 @@ func hover_target(screen_pos: Vector2, ground_point: Vector3) -> Dictionary:
 func no_room_text() -> String:
 	return GameData.text("msg_no_room")
 
-## Picks up a drop: gold to the purse, a potion to the belt (else the backpack), anything else to the backpack.
+## Picks up a drop: gold to the purse, a potion to the belt (else the backpack), gear the hero can wear into its empty
+## slot when auto-equip is on (`CharacterState.auto_equip_slot`), anything else to the backpack.
 func pick_up(e: Dictionary) -> bool:
 	if e.is_empty():
 		return false
@@ -336,6 +337,16 @@ func pick_up(e: Dictionary) -> bool:
 		ui_sound("ui_pickup")
 		return true
 	st.new_item(it)
+	var slot := st.auto_equip_slot(it) if Tuning.auto_equip else ""
+	if slot != "":
+		st.equip(it, slot)
+		place_belt_spill()
+		ground.remove_entry(e)
+		ui_sound("ui_equip")
+		if hud:
+			hud.show_message(GameData.text("msg_auto_equipped") % it.display_name())
+		quest_event("pickup", QuestBook.item_tags(it))
+		return true
 	if not st.backpack.add(it):
 		if hud:
 			hud.show_message(no_room_text())

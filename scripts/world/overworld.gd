@@ -115,13 +115,15 @@ func _ready() -> void:
 			whiteout_practice = true
 		elif a == "ui_check":
 			ui_check = true
+		elif a == "auto_equip_check":
+			auto_equip_check = true
 		elif a.begins_with("whiteout="):
 			_wo_arg_phase = a.trim_prefix("whiteout=")
 		elif a.begins_with("whiteout_left="):
 			_wo_arg_left = float(a.trim_prefix("whiteout_left="))
 		elif a.begins_with("whiteout_speed="):
 			whiteout_speed = maxf(0.0, float(a.trim_prefix("whiteout_speed=")))
-	if hound_fight or skarrow_fight or slush_gorge or whiteout_practice or ui_check or ice_mine_practice:
+	if hound_fight or skarrow_fight or slush_gorge or whiteout_practice or ui_check or auto_equip_check or ice_mine_practice:
 		new_hero = true                                  # `tools/play.sh hound_fight` / `skarrow_fight`: a practice hero, never saved
 	if fresh and (save_path.begins_with("user://saves/m4a/") or save_path.begins_with("user://saves/m4b/") or save_path.begins_with("user://saves/m4c/") or save_path.begins_with("user://saves/m4f/") or save_path.begins_with("user://saves/timed/")):
 		CharacterState.delete_save(save_path)          # `tools/play.sh road -- fresh`: start the M4a slot over
@@ -184,14 +186,18 @@ func _ready() -> void:
 		_setup_whiteout_practice()
 	if ui_check:
 		setup_ui_check()
+	if auto_equip_check:
+		setup_auto_equip_check()
 	_start_quests()
 	if _wo_arg_phase != "" or _wo_arg_left > 0.0:
 		var wc := player.state.whiteout
 		wc.set_phase(_wo_arg_phase if _wo_arg_phase != "" else wc.phase, _wo_arg_left)
-	player.revive_at(ui_check_point() if ui_check else respawn_point())
+	player.revive_at(ui_check_point() if ui_check or auto_equip_check else respawn_point())
 	rig.snap()
 	_open_neighbours_now()
 	await navigation_ready()
+	if auto_equip_check:
+		_place_auto_equip_drops()
 	_light_waypoints()
 	_sync_whiteout_look()
 	_note_town(current)
@@ -205,6 +211,7 @@ var slush_gorge := false              ## `tools/play.sh slush_gorge`: try Red Sl
 var barrows_start := false            ## M4c `tools/play.sh barrows`: a new M4c slot starts at the mill, the hound slain
 var ice_mine_practice := false        ## C1 `tools/play.sh ice_mine`: a level 12 hero at the top of the Ice Mine (unsaved)
 var portal: TownPortal                ## the town portal (owner 2026-11-30)
+var auto_equip_check := false         ## `tools/play.sh autoequip`: a level 2 hero by Brannoc with gear on the ground (unsaved)
 var ui_check := false                 ## UI overhaul `tools/play.sh ui`: a level 11 hero by Brannoc and the stash with a kit for
                                       ## every menu check (S1-S7); never saved
 var stairs_taken := 0                 ## M4c: stairs and barrow doors taken (tests)
@@ -1221,6 +1228,7 @@ func reset_area() -> void:
 	boss_memory.clear()                  # resting at a town fire resets the area's bosses (§10)
 	crowd.clear_hostiles()
 	whiteout_elites.clear()
+	affixes.clear()
 	crowd.corpses.clear()
 	projectiles.clear()
 	_spawn_queue.clear()
@@ -1688,6 +1696,40 @@ func setup_ui_check() -> void:
 	st.backpack.place(st.new_item(Item.make("potion", CharacterState.potion_item_id("blood"))), Vector2i(9, 1))
 	st.gear_changed()
 	player.refill()
+
+## `tools/play.sh autoequip` (auto-equip on pickup, owner 2026-12-03): a new level 2 hero, never saved, wearing only the
+## starting lancet, between the stash and Brannoc with gear on the ground around him. Picked up with auto-equip on
+## (Options > Gameplay): the hood, coat, mittens, boots, clay vessel, amulet and both rings go straight on; the rope belt
+## (level 3), the two-handed staff and the second lancet (the main hand is full) go to the backpack.
+func setup_auto_equip_check() -> void:
+	var st := player.state
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1203
+	st.add_xp(Rules.xp_for_level(2) - st.xp)
+	st.location = CharacterState.TOWN
+	st.find_waypoint("saltwick")
+	var drops := []
+	for row: Array in [["wool_hood", "magic"], ["quilted_coat", "plain"], ["mittens", "magic"], ["fur_boots", "plain"],
+			["clay_vessel", "plain"], ["amulet", "magic"], ["ring", "magic"], ["ring", "plain"], ["rope_belt", "plain"],
+			["driftwood_staff", "plain"], ["gutting_lancet", "magic"]]:
+		var it: Item = Loot.make_item(str(row[0]), str(row[1]), 2, rng) if row[1] == "magic" else Item.make_equip(str(row[0]), "plain", 2)
+		drops.append(it)
+	_auto_equip_drops = drops
+	st.gear_changed()
+	player.refill()
+
+var _auto_equip_drops: Array = []
+
+## The autoequip start's gear, once the navmesh is in: a fixed ring round the hero, each piece snapped onto the navmesh.
+func _place_auto_equip_drops() -> void:
+	ground.hero_level = player.state.level
+	var map := get_world_3d().navigation_map
+	var centre := player.global_position
+	for i in _auto_equip_drops.size():
+		var a := TAU * i / _auto_equip_drops.size()
+		var p := NavigationServer3D.map_get_closest_point(map, centre + Vector3(cos(a), 0.0, sin(a)) * 2.2)
+		ground.drop(_auto_equip_drops[i], 0, crowd.ground(p))
+	_auto_equip_drops.clear()
 
 func whiteout_status() -> String:
 	var wc := player.state.whiteout

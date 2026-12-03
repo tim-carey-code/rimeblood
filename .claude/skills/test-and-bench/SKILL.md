@@ -51,6 +51,7 @@ Each runs headless (`godot --headless --audio-driver Dummy --fixed-fps 60 --path
 - `tools/tests/test_town_events.tscn` (M4a): Brannoc, Tova (healing, draughts, respec) and Old Hessa (gamble odds over a seeded sample, item level, prices); Keep the Cairn Lit and Free the Frozen
 - `tools/tests/test_event_templates.tscn` (C1): every event row names a template; the break template (inert targets, any damage counts, a wave body re-stakes a broken one, done and failed) and the hunt template (the quarry walks spot to spot, the map marker after its delay, killed or got away), on Drift Road with test rows swapped in
 - `tools/tests/test_affixes.tscn` (C1): Kin-Called (3 summoned Leeched every 10 s while it fights, the cap, none in town or once dead) and Rime-Trail (cold patches while it moves slow the hero, then fade)
+- `tools/tests/test_barks.tscn` (C1): the Leeched's bark lines exist; one bark on screen over the speaker for 2 s, 12 s per family, none in town, while a boss fights or beyond 16 m
 - `tools/tests/test_road_bot.tscn` (M4a, about 1 minute): a new hero walks Saltwick -> Drift Road (both cellars, the cairn) -> Blackpine Wood's waypoint -> home, fighting; prints level and time per zone against §7 (a zone's clock runs from its first entry
   to its last exit; the bot steps back over the bridge once on purpose to check that)
 - `tools/tests/test_ai_assets.tscn` (M4a): the owner's AI files (assets/art/ai/) load and are keyed, the icon switch both ways, the mask texture and its switch, the wool on the mantle, the ward banner on the navmesh without blocking it
@@ -129,6 +130,9 @@ Each runs headless (`godot --headless --audio-driver Dummy --fixed-fps 60 --path
   in a test), Video values on the renderer (frame caps, FSR and render scale, AA, shadows, brightness), the audio buses,
   mute in the background, text and HUD size, the page on a pad and with the mouse, the keep-or-go-back box, key and pad
   rebinding (swap, cancel, reset), and the menu at 3440 x 1440.
+- `tools/tests/test_auto_equip.tscn` (auto-equip on pickup, owner 2026-12-03): `CharacterState.auto_equip_slot` (empty
+  slots only, first empty ring slot, level, no two-hander clash, never a swap), the pickup in the world and its "Equipped:"
+  message, the Gameplay option (on by default; off sends gear to the backpack), and `tools/play.sh autoequip`'s start.
 - `tools/tests/test_ui_check.tscn` (UI overhaul): `tools/play.sh ui`'s start: a new, never-saved level 11 hero between
   the stash and Brannoc with points unspent and the kit for every menu pad check; S6 the stash in the frame on the pad (the six
   tabs' order and fit, X to the open tab, material counts and the stored line); S7 the Hearth-Pot panel (the five
@@ -236,4 +240,4 @@ templates (`capture_ui.gd`, `tools/export_ui_slots.gd`) go under `~/.local/share
 ## Practice starts (`tools/play.sh`)
 `tools/play.sh` is the owner's launcher: it opens a window, so agents never run it. Its header lists each start (the
 strip, `square`, `gear`, `hound`, `road`, `quests` (M4f, its own slot), `world`, `mill`, `hound_fight`, `barrows`, `skarrow_fight`, `slush_gorge`, `whiteout`,
-`ui`, `creature`, `ice_mine`); `test_ice_mine`, `test_barrows`, `test_whiteout`, `test_ui_check` and `test_creature` (its swap) cover the starts headless.
+`ui`, `autoequip`, `creature`, `ice_mine`); `test_ice_mine`, `test_barrows`, `test_whiteout`, `test_ui_check`, `test_auto_equip` and `test_creature` (its swap) cover the starts headless.

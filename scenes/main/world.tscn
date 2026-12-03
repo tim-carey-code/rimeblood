@@ -1,14 +1,13 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/world/overworld.gd" id="1_1r2wy"]
-[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="2_7te0o"]
-[ext_resource type="Script" path="res://scripts/player/player.gd" id="3_smv1n"]
-[ext_resource type="PackedScene" path="res://assets/art/hero/leechwright.glb" id="4_ays12"]
-[ext_resource type="Script" path="res://scripts/camera/arpg_camera.gd" id="5_3c7vn"]
-[ext_resource type="Script" path="res://systems/crowd/crowd.gd" id="6_xwd6a"]
-[ext_resource type="Resource" path="res://data/enemies/hollowed.tres" id="7_sag5l"]
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="1_yshnf"]
+[ext_resource type="Script" path="res://scripts/player/player.gd" id="2_1r2wy"]
+[ext_resource type="PackedScene" path="res://assets/art/hero/leechwright.glb" id="3_7te0o"]
+[ext_resource type="Script" path="res://scripts/camera/arpg_camera.gd" id="4_smv1n"]
+[ext_resource type="Script" path="res://systems/crowd/crowd.gd" id="5_ays12"]
+[ext_resource type="Resource" path="res://data/enemies/hollowed.tres" id="6_3c7vn"]
 
-[sub_resource type="Environment" id="Environment_2p2jg"]
+[sub_resource type="Environment" id="Environment_xwd6a"]
 background_mode = 1
 background_color = Color(0.043, 0.059, 0.09, 1)
 ambient_light_source = 2
@@ -16,11 +15,9 @@ ambient_light_color = Color(0.22, 0.31, 0.5, 1)
 volumetric_fog_enabled = true
 
 [node name="World" type="Node3D" unique_id=241444173]
-script = ExtResource("1_1r2wy")
-night_look = true
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=632283839]
-environment = SubResource("Environment_2p2jg")
+environment = SubResource("Environment_xwd6a")
 
 [node name="Moon" type="DirectionalLight3D" parent="." unique_id=1990914427]
 transform = Transform3D(0.49999997, -0.76465505, 0.40657437, 0, 0.4694716, 0.88294756, -0.86602545, -0.44147375, 0.23473579, 0, 0, 0)
@@ -37,17 +34,17 @@ omni_range = 14.0
 
 [node name="Zones" type="Node3D" parent="." unique_id=1291082353]
 
-[node name="Player" type="CharacterBody3D" parent="." unique_id=1408170895 instance=ExtResource("2_7te0o")]
-script = ExtResource("3_smv1n")
-model_scene = ExtResource("4_ays12")
+[node name="Player" type="CharacterBody3D" parent="." unique_id=1408170895 instance=ExtResource("1_yshnf")]
+script = ExtResource("2_1r2wy")
+model_scene = ExtResource("3_7te0o")
 
 [node name="CameraRig" type="Node3D" parent="." unique_id=1542497741]
-script = ExtResource("5_3c7vn")
+script = ExtResource("4_smv1n")
 
 [node name="Camera3D" type="Camera3D" parent="CameraRig" unique_id=1345443103]
 current = true
 far = 900.0
 
 [node name="Crowd" type="Node3D" parent="." unique_id=1263915649]
-script = ExtResource("6_xwd6a")
-def = ExtResource("7_sag5l")
+script = ExtResource("5_ays12")
+def = ExtResource("6_3c7vn")

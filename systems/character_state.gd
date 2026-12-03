@@ -249,6 +249,25 @@ func unequip(slot: String) -> Item:
 		gear_changed()
 	return it
 
+## Auto-equip on pickup (owner 2026-12-03): the empty slot a picked-up item would be worn in, or "" when it must go to
+## the backpack. Only into an empty slot (the first empty ring slot for a ring), never swapping worn gear, only when the
+## hero meets its level, and never when a two-hander and an off-hand would clash (nothing is moved to make room).
+func auto_equip_slot(it: Item) -> String:
+	if it == null or not it.is_equipment():
+		return ""
+	var slot := ""
+	for s in slot_for(it):
+		if not equipment.has(s):
+			slot = s
+			break
+	if slot == "" or can_equip(it, slot) != "":
+		return ""
+	if it.base().get("two_handed", false) and equipment.has("off_hand"):
+		return ""
+	if slot == "off_hand" and equipment.has("main_hand") and (equipment.main_hand as Item).base().get("two_handed", false):
+		return ""
+	return slot
+
 ## Where an item from the backpack would go with one press (a free ring slot first).
 func best_slot(it: Item) -> String:
 	var options := slot_for(it)
@@ -613,6 +632,10 @@ func from_dict(d: Dictionary) -> String:
 	ui_folds = _strings(data.get("ui_folds", []))
 	whiteout = WhiteoutClock.from_dict(data.get("whiteout", {}))
 	play = PlayLog.from_dict(data.get("play", null), level)
+	# The XP curve got cheaper from level 12 (owner, 2026-12-03): a hero saved under the old curve may already hold the
+	# XP for later levels, so take them now (with their points) rather than at the next kill.
+	if xp >= Rules.xp_for_level(level + 1):
+		add_xp(0)
 	explored = {}
 	var ex: Variant = data.get("explored", {})
 	if ex is Dictionary:
