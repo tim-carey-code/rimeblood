@@ -58,7 +58,9 @@ var npcs := {}                        ## kind -> Node3D (Brannoc, Tova, Hessa)
 var talk: TalkPanel                   ## M4f: people speak (the talk panel); its service opens their shop
 var tracker: QuestTracker             ## M4f: the tracked quest's step, under the corner map
 var event_tracker: EventTracker       ## World events: the running event's tracker (in the quest tracker's place) and banners
-var quest_log: Array[String] = []     ## M4f: quest changes as they happened, "start:id", "step:id:n", "done:id" (tests, the bot)
+var card: ActCard                     ## C1: the act card (a quest reward's "card"; the Journal's Cards page replays it)
+var _card_waiting := ""               ## C1: an act card earned while another screen was open, shown once it closes
+var quest_log: Array[String] = []     ## M4f: quest changes as they happened, "start:id", "step:id:n", "line:id:line", "done:id" (tests, the bot)
 var _quest_place_t := 0.0
 const QUEST_NEAR_M := 6.0             ## a quest place (Drift Road's wrecked sledges) counts within this
 var new_hero := false                 ## `-- new`: a fresh hero, never saved
@@ -241,6 +243,10 @@ func _make_ui() -> void:
 	talk.world = self
 	talk.conversation_finished.connect(_on_talk_finished)
 	add_child(talk)
+	card = ActCard.new()
+	card.name = "ActCard"
+	card.world = self
+	add_child(card)
 	if with_ui:
 		tracker = QuestTracker.new()
 		tracker.name = "QuestTracker"
@@ -1958,6 +1964,11 @@ func _start_quests() -> void:
 	if hero_is_new:
 		st.chest_opened = true
 	_apply_quest_changes(QuestBook.refresh(st))
+	# A card earned but never shown (the game quit before it could, the hero dead on that tick) plays on the next start.
+	for qid in QuestBook.done_ids(st):
+		var cid := str(QuestBook.quest(qid).get("reward", {}).get("card", ""))
+		if cid != "" and not st.cards_seen.has(cid):
+			_card_waiting = cid
 	if current:
 		quest_event("reach", [current.zone_id])
 	_update_npc_marks()
@@ -1993,6 +2004,10 @@ func _apply_quest_changes(changes: Array) -> void:
 				# now, so an event that completes several steps says one line.
 				if QuestBook.step_index(player.state, qid) == int(c.step):
 					_say_quest(GameData.text("msg_quest_step") % [title, step_line(qid)])
+			"line":
+				var ln := str(c.line)
+				quest_log.append("line:%s:%s" % [qid, ln])
+				_say_quest(GameData.text("msg_quest_line") % [talk.speaker_name(ln) if talk else ln, GameData.text(ln)])
 			"give":
 				var names: Array[String] = []
 				for it: Item in c.items:
@@ -2012,6 +2027,8 @@ func _apply_quest_changes(changes: Array) -> void:
 					player.refill()
 					player.leveled.emit(player.state.level)
 				ui_sound("fire_relit")
+				if str((c.reward as Dictionary).get("card", "")) != "":
+					_card_waiting = str(c.reward.card)
 	if not changes.is_empty():
 		_update_npc_marks()
 		if tracker:
@@ -2041,6 +2058,8 @@ func _tick_quest_places(delta: float) -> void:
 		hud.show_message(_quest_msgs.pop_front(), 3.5)
 	if current == null or player == null or not ready_done or not player.alive:
 		return
+	if _card_waiting != "" and not screen_open():
+		show_card(_card_waiting)
 	_quest_place_t -= delta
 	if _quest_place_t > 0.0:
 		return
@@ -2048,12 +2067,51 @@ func _tick_quest_places(delta: float) -> void:
 	if not QuestBook.wants(player.state, "near"):
 		return
 	var at := Vector2(player.global_position.x, player.global_position.z)
-	for o: Dictionary in current.layout.obstacles:
-		if str(o.get("model", "")) == "sledge":
-			var p := current.to_global(Vector3((o.at as Vector2).x, 0.0, (o.at as Vector2).y))
+	for tag in near_targets():
+		for p in _near_points(tag):
 			if at.distance_to(Vector2(p.x, p.z)) <= QUEST_NEAR_M:
-				quest_event("near", ["sledge"])
+				quest_event("near", [tag])
 				return
+
+## The things the running quests' current "near" steps wait on ("sledge", C1's "windlass" and "mirewold_edge").
+func near_targets() -> Array[String]:
+	var out: Array[String] = []
+	for qid in QuestBook.active(player.state):
+		var s := QuestBook.current_step(player.state, qid)
+		if QuestBook._kinds(s).has("near") and not out.has(str(s.get("target", ""))):
+			out.append(str(s.get("target", "")))
+	return out
+
+## Where a near target is in this zone: every obstacle of that model (Drift Road's sledges), the Places markers with that
+## name or kind (the Windlass Head), and the edge marker with that id (the Mirewold edge).
+func _near_points(tag: String) -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for o: Dictionary in current.layout.obstacles:
+		if str(o.get("model", "")) == tag:
+			out.append(current.to_global(Vector3((o.at as Vector2).x, 0.0, (o.at as Vector2).y)))
+	for m in current.places():
+		if m.name == tag or str(m.get_meta("kind", "")) == tag:
+			out.append(m.global_position)
+	for e in current.edge_markers():
+		if e.name == tag:
+			out.append(e.global_position)
+	return out
+
+## True while a screen holds the buttons (the menu, the talk panel, the waystones, an act card, the full map).
+func screen_open() -> bool:
+	return (menu != null and menu.is_open()) or (talk != null and talk.is_open) \
+		or (waypoint_menu != null and waypoint_menu.is_open) or (card != null and card.is_open) \
+		or (world_map != null and world_map.full)
+
+## C1: shows an act card (a quest's reward, or the Journal's replay) and marks it seen (the Cards page lists it).
+func show_card(id: String) -> bool:
+	_card_waiting = ""
+	if card == null or not card.show_card(id):
+		return false
+	if not player.state.cards_seen.has(id):
+		player.state.cards_seen.append(id)
+		save_game()
+	return true
 
 ## A or a click on a town person: the talk panel (their quest conversation first, then talk, their service, leave).
 func talk_to(kind: String) -> void:
@@ -2181,6 +2239,9 @@ func _marker_point(w: Dictionary) -> Vector3:
 		for m in current.places():
 			if m.name == str(w.place) or str(m.get_meta("kind", "")) == str(w.place):
 				return m.global_position
+		for e in current.edge_markers():
+			if e.name == str(w.place):
+				return e.global_position       # C1: a gate the step goes through (the Mill Head gate), or an edge it reaches
 	elif w.has("obstacle"):
 		var best := Vector3.INF
 		for o: Dictionary in current.layout.obstacles:

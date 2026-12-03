@@ -159,6 +159,12 @@ Each runs headless (`godot --headless --audio-driver Dummy --fixed-fps 60 --path
   line, every conversation and line, all lines DRAFT), each event kind, the rules (a later step completes the ones before
   it, a talk is never skipped and counts only when current, flags caught up, once per character), what quests give and
   pay (a full backpack spills), the points and the XP carved from the events line, Brannoc giving the lancet, save v7's round trip
+- `tools/tests/test_drag_marks.tscn` (C1 S3): quest 8, The Drag Marks, and Act 1's act card: the data (locked title,
+  steps and markers, DRAFT talk, reward: 150 XP, act 2, the card), running as soon as Skarrow's Table is done (the Mill
+  Head gate opens on it), the talk never skipped, the hero's step line, the act only moving on, town talk keeping Act 1's
+  lines in act 2, the save; in the world Tova's rune and give, the marker, "near" steps found by a Places marker's kind or
+  name and an edge marker's id, the card (paused, buttons held, A and a click turn the line, B skips, nothing under it
+  acts, marked seen) and the Journal's Cards page (A replays it over the Journal; B ends it, the menu stays)
 - `tools/tests/test_saves_v7.tscn` (M4f): save version 7: the v6 fixtures (`save_v6_*.json`, one per Shipped flag case)
   infer Act 1's progress and pay only points; the old chest marks its kit (the wreck's coals, Brannoc's amber) given; the world loads a migrated hero
   with his tracker and saves v7

@@ -1,5 +1,5 @@
 {
-	"_comment": "Who says what, in what order (docs/planning/QUESTS_PLAN.md §7-§8.1, story bible §11-§12). The words are in strings/talk_en.json, one line id per page; a line's speaker is its id's first word (brannoc_, tova_, hessa_, edda_, hero_). A class line, <id>@<class> (hero_qp_1@hearthkeeper), replaces <id> for that class when it exists. A recorded voice is assets/voice/<line id>.ogg; with no file the page is silent. 'conversations': a quest step's talk. 'town': each town person's greeting (the panel's head line), their view of what is happening, one entry per act ('act_1': the line ids) and optionally 'after' a quest is done ({quest id: line ids}; the latest done quest's win), their service, and optionally 'pull' (Brannoc: the label of his Pull coals option, which empties sockets for a fee). 'final': the line ids Tim has written or signed off; every other line shows a DRAFT tag in the panel. Tim owns every word: all of these are placeholders drafted from the bible's voice guide.",
+	"_comment": "Who says what, in what order (docs/planning/QUESTS_PLAN.md §7-§8.1, story bible §11-§12). The words are in strings/talk_en.json, one line id per page; a line's speaker is its id's first word (brannoc_, tova_, hessa_, edda_, hero_). A class line, <id>@<class> (hero_qp_1@hearthkeeper), replaces <id> for that class when it exists. A recorded voice is assets/voice/<line id>.ogg; with no file the page is silent. 'conversations': a quest step's talk. 'town': each town person's greeting (the panel's head line), their view of what is happening, one entry per act ('act_1': the line ids) and optionally 'after' a quest is done ({quest id: line ids}; the latest done quest's win), their service, and optionally 'pull' (Brannoc: the label of his Pull coals option, which empties sockets for a fee); a person with no lines for the hero's act keeps the latest act's. 'cards': the act cards (story bible §11, C1): each a title, a picture (a file; a code-drawn stand-in until the Art Director's) and its lines, spoken by an unnamed Saltwick voice (line ids card_*; their voices assets/voice/<line id>.ogg like any line). 'final': the line ids Tim has written or signed off; every other line shows a DRAFT tag in the panel. Tim owns every word: all of these are placeholders drafted from the bible's voice guide.",
 	"final": ["brannoc_ts_4"],
 	"conversations": {
 		"quay_pot_give": ["brannoc_qp_1", "hero_qp_1", "brannoc_qp_2", "brannoc_qp_3"],
@@ -11,7 +11,12 @@
 		"sledge_north_done": ["edda_sn_1", "hero_sn_1", "edda_sn_2", "edda_sn_3", "edda_sn_4"],
 		"ice_keeps_give": ["hessa_ik_1", "hessa_ik_2", "hero_ik_1", "hessa_ik_3"],
 		"ice_keeps_done": ["hessa_ik_4", "hero_ik_2", "hessa_ik_5"],
-		"skarrows_table_done": ["hero_st_1", "tova_st_1", "hero_st_2", "tova_st_2"]
+		"skarrows_table_done": ["hero_st_1", "tova_st_1", "hero_st_2", "tova_st_2"],
+		"drag_marks_give": ["tova_dm_1", "hero_dm_1", "tova_dm_2", "tova_dm_3", "hero_dm_2"]
+	},
+	"cards": {
+		"act_1": {"title": "card_act_1_title", "picture": "res://assets/ui/cards/act_1.png",
+			"lines": ["card_act_1_1", "card_act_1_2", "card_act_1_3", "card_act_1_4", "card_act_1_5"]}
 	},
 	"town": {
 		"brannoc": {"greet": "brannoc_greet", "service": "talk_trade", "pull": "talk_pull", "act_1": ["brannoc_act_1_1", "brannoc_act_1_2"]},
