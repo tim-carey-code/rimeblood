@@ -141,3 +141,139 @@ func from_list(list: Array) -> Array:
 		if not place(it, Vector2i(int(d.get("x", -1)), int(d.get("y", -1)))):
 			spill.append(it)
 	return spill
+
+# --- Sort (owner 2026-12-03: Diablo IV's sort button) --------------------------------------------
+
+## Equipment types in the order a sort lays them out: the biggest pieces first (body armour, weapons, the 2 x 2s), then
+## belts and jewellery, so the small pieces fill the gaps the big ones leave.
+const SORT_TYPES := ["body", "staff", "axe", "lancet", "dagger", "shield", "vessel", "helm", "gloves", "boots", "belt",
+	"amulet", "ring"]
+## Kinds in sort order: gear, Frozen blocks, gems, Cinders, Tinder, potions.
+const SORT_KINDS := ["equip", "frozen", "gem", "cinder", "tinder", "potion"]
+## Rarity, best first (Item.colour_id).
+const SORT_RARITY := ["unique", "set", "forging", "smithed", "rare", "magic", "socketed", "fine", "plain", "worn"]
+
+## The key a sort orders an item by: kind, then type, then rarity (best first), then size (larger first), then item
+## level (higher first), then id. Pure: the same items always sort the same way.
+static func sort_key(it: Item) -> Array:
+	var kind_rank := SORT_KINDS.find(it.kind)
+	if kind_rank < 0:
+		kind_rank = SORT_KINDS.size()
+	var type_rank := 0
+	var rarity := 0
+	var ilvl := it.ilvl
+	match it.kind:
+		"equip":
+			type_rank = SORT_TYPES.find(it.type())
+			if type_rank < 0:
+				type_rank = SORT_TYPES.size()
+			rarity = SORT_RARITY.find(it.colour_id())
+		"frozen":
+			type_rank = SORT_TYPES.find(it.id)
+			ilvl = int(it.frozen.get("ilvl", it.ilvl))
+		"gem":
+			type_rank = (Item.items_db().gems.types as Dictionary).keys().find(it.gem_type())
+			rarity = -it.gem_grade()
+		"cinder":
+			rarity = -(Item.items_db().cinder_order as Array).find(it.id)
+	var s := it.size()
+	return [kind_rank, type_rank, rarity, -s.x * s.y, -s.y, -ilvl, it.id, -it.count, it.uid]
+
+static func _key_less(a: Array, b: Array) -> bool:
+	for i in a.size():
+		if a[i] != b[i]:
+			return a[i] < b[i]
+	return false
+
+## Where each item goes when `items` is sorted into a `w` x `h` grid: [{"item", "pos"}], or [] when they do not all fit.
+## Packs tightly: each item in sort order takes the first free spot column by column (find_space), so later small
+## items fill the holes earlier big ones leave. When the sorted order does not fit (rare: a nearly full grid of awkward
+## shapes), the items are tried biggest first, then tallest first. Pure.
+static func arranged(items: Array, w: int, h: int) -> Array:
+	var keys := {}
+	for i in items.size():
+		keys[items[i]] = sort_key(items[i]) + [i]   # ties keep the order given (stable: a second sort moves nothing)
+	var by_group := items.duplicate()
+	by_group.sort_custom(func(a: Item, b: Item) -> bool: return _key_less(keys[a], keys[b]))
+	var by_area := by_group.duplicate()
+	by_area.sort_custom(func(a: Item, b: Item) -> bool:
+		var sa := a.size().x * a.size().y
+		var sb := b.size().x * b.size().y
+		if sa != sb:
+			return sa > sb
+		return _key_less(keys[a], keys[b]))
+	var by_height := by_group.duplicate()
+	by_height.sort_custom(func(a: Item, b: Item) -> bool:
+		if a.size().y != b.size().y:
+			return a.size().y > b.size().y
+		if a.size().x != b.size().x:
+			return a.size().x > b.size().x
+		return _key_less(keys[a], keys[b]))
+	for order: Array in [by_group, by_area, by_height]:
+		var out := _first_fit(order, w, h)
+		if not out.is_empty() or order.is_empty():
+			return out
+	return []
+
+## Each item in turn at the first free spot, column by column from the top left (find_space's order), on a cell map so a
+## full 10 x 10 stash tab sorts in a few milliseconds. [] when one does not fit.
+static func _first_fit(order: Array, w: int, h: int) -> Array:
+	var used := PackedByteArray()
+	used.resize(w * h)
+	var out: Array = []
+	for it: Item in order:
+		var s := it.size()
+		var spot := Vector2i(-1, -1)
+		for x in range(0, w - s.x + 1):
+			for y in range(0, h - s.y + 1):
+				var free := true
+				for dx in s.x:
+					for dy in s.y:
+						if used[(y + dy) * w + x + dx]:
+							free = false
+							break
+					if not free:
+						break
+				if free:
+					spot = Vector2i(x, y)
+					break
+			if spot.x >= 0:
+				break
+		if spot.x < 0:
+			return []
+		for dx in s.x:
+			for dy in s.y:
+				used[(spot.y + dy) * w + spot.x + dx] = 1
+		out.append({"item": it, "pos": spot})
+	return out
+
+## Sorts the grid in place (Diablo IV's sort): part stacks of the same thing merge, then every item is laid out in
+## sort order (arranged()). Returns false and leaves the grid exactly as it was when the items would not all fit.
+func arrange() -> bool:
+	var counts := {}
+	for e: Dictionary in _entries:
+		counts[e.item] = (e.item as Item).count
+	# In reading order (column by column), so items that sort the same keep their order and a second sort moves nothing.
+	var now := _entries.duplicate()
+	now.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.pos.x < b.pos.x or (a.pos.x == b.pos.x and a.pos.y < b.pos.y))
+	var keep: Array = []
+	for e: Dictionary in now:
+		var it: Item = e.item
+		if it.stack_max() > 1:
+			for o: Item in keep:
+				if o.kind == it.kind and o.id == it.id and o.count < o.stack_max():
+					var moved := mini(o.stack_max() - o.count, it.count)
+					o.count += moved
+					it.count -= moved
+				if it.count <= 0:
+					break
+			if it.count <= 0:
+				continue
+		keep.append(it)
+	var out := arranged(keep, width, height)
+	if out.is_empty() and not keep.is_empty():
+		for it: Item in counts:
+			it.count = counts[it]
+		return false
+	_entries = out
+	return true

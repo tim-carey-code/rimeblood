@@ -36,6 +36,7 @@ Each runs headless (`godot --headless --audio-driver Dummy --fixed-fps 60 --path
 - `tools/tests/test_items.tscn`: every step of the drop roll, sockets and the Forging matcher, the Hearth-Pot, the grid, the filter presets, Brannoc, gear numbers, saves with items (and the v1 migration), the drop sounds differ
 - `tools/tests/test_loot_stats.tscn`: the statistics test (large seeded samples against §6's weights; 4 standard errors, chi-square at p = 0.001)
 - `tools/tests/test_inventory.tscn`: the grid on a gamepad by real joypad events (move, pick up, place, equip, socket, stash, sell, buy, stoke, drop, tabs) and with the mouse
+- `tools/tests/test_sort.tscn`: the inventory's sort (InventoryGrid.arrange: grouped by kind and type, best rarity and larger first, packed tight, stacks merged, nothing lost over 300 random grids, a second sort moves nothing, refused untouched when it cannot fit) and its button: R3 (Back still folds the recipes), O, the Sort chips, the stash tab, never while holding, never the doll or the pot
 - `tools/tests/test_loot_loop.tscn`: the M1b owner checks 1-7 on the strip with drops, the skill-slot screen, and a reload
 - `tools/tests/test_feel.tscn`: the Leech Bolt feel pass (wisp per hit, pools under a long split hold, the F9 switch, each action's sound slot, a file overriding a slot, balance unmoved)
 - `tools/tests/test_smoke.tscn`: the main scene as the game starts it, 900 frames through the real input actions

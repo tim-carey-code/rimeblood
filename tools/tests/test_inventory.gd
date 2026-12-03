@@ -36,9 +36,12 @@ func bind_test_pad() -> void:
 				c.device = DEVICE
 				InputMap.action_add_event(action, c)
 
-func pad(button: String, times := 1) -> void:
+## `hold` frames between the press and the release (a hold of X drops).
+func pad(button: String, times := 1, hold := 0) -> void:
 	for t in times:
 		for pressed in [true, false]:
+			if not pressed and hold > 0:
+				await frames(hold)
 			var e: InputEvent
 			if AXES.has(button):
 				var m := InputEventJoypadMotion.new()
@@ -263,8 +266,8 @@ func run() -> void:
 	await _mouse()
 	CharacterState.delete_save(SAVE)
 
-## M4a owner playtest: no pad button dropped an item. R3 (twice: the first asks) drops the held or focused item at the
-## hero's feet; it lands on the navmesh, is never faded by the ground's cap or hidden by the filter, and A picks it up.
+## M4a owner playtest: no pad button dropped an item. Owner 2026-12-03: R3 now sorts, so a hold of X drops the held or
+## focused item at the hero's feet (a tap of X is still the quick move); it lands on the navmesh and shows whatever the filter.
 func _pad_drop() -> void:
 	var st := hero.state
 	var junk := st.new_item(Item.make_equip("wool_hood", "plain", 1))
@@ -274,20 +277,20 @@ func _pad_drop() -> void:
 	strip.ground.preset = st.filter
 	check(not LootFilter.decide(st.filter, junk, st.level).show, "(setup) the Very strict filter would hide this plain hood on the ground")
 	var n0 := strip.ground.count()
-	await pad("R3", 2)
-	check(st.backpack.has(junk) and strip.ground.count() == n0, "R3 with the inventory closed drops nothing")
 	await pad("Start")
 	await _walk_to_pack(Vector2i(6, 1))
 	check(view.cursor_item() == junk, "(setup) the cursor is on the hood")
-	await pad("R3")
-	check(st.backpack.has(junk) and strip.ground.count() == n0 and view.drop_armed == junk and view.last_message.begins_with("R3 again"),
-		"the first R3 only asks (%s)" % view.last_message)
-	await pad("right")
-	await pad("left")
-	check(view.drop_armed == null, "moving the cursor cancels the question")
-	await pad("R3")
-	await pad("R3")
-	check(not st.backpack.has(junk) and view.held == null and strip.ground.count() == n0 + 1, "R3 twice drops the focused item from the backpack")
+	var prev_helm: Item = st.equipment.get("helm", null)
+	await pad("X", 1, 20)
+	check(strip.ground.count() == n0 and st.equipment.get("helm") == junk, "letting go of X before the bar fills drops nothing: it is the quick move (equip)")
+	st.unequip("helm")
+	if prev_helm:
+		st.backpack.remove(prev_helm)
+		st.equip(prev_helm, "helm")
+	check(st.backpack.place(junk, Vector2i(6, 1)) and st.backpack.count() == 1, "(setup) the hood back in the backpack, alone")
+	await _walk_to_pack(Vector2i(6, 1))
+	await pad("X", 1, 45)
+	check(not st.backpack.has(junk) and view.held == null and strip.ground.count() == n0 + 1, "holding X drops the focused item from the backpack")
 	var e: Dictionary = {}
 	for x: Dictionary in strip.ground._entries:
 		if x.item == junk:
@@ -297,13 +300,40 @@ func _pad_drop() -> void:
 	check(not e.is_empty() and Strip._flat_dist(e.pos, hero.global_position) < 1.2 and Strip._flat_dist(on_nav, e.pos) < 0.05,
 		"it lands at the hero's feet, on the navmesh")
 	check(not e.is_empty() and (e.node as Node3D).visible, "a drop by hand shows even where the filter hides that item")
-	# Held: A picks up, R3 R3 drops.
+	# Held: A picks up, holding X drops.
 	var held_it := st.new_item(Item.make_equip("gutting_lancet", "plain", 1, 0))
 	st.backpack.place(held_it, Vector2i(0, 0))
 	await _walk_to_pack(Vector2i(0, 0))
 	await pad("A")
-	await pad("R3", 2)
-	check(view.held == null and not st.backpack.has(held_it) and strip.ground.count() == n0 + 2, "R3 twice drops a held item too")
+	await pad("X", 1, 45)
+	check(view.held == null and not st.backpack.has(held_it) and strip.ground.count() == n0 + 2, "holding X drops a held item too")
+	# Owner 2026-12-03 (PR 42 review): a hold of X never drops worn gear: on the doll it is only the quick move.
+	var worn: Item = st.equipment.get("main_hand", null)
+	if worn == null:
+		worn = st.new_item(Item.make_equip("gutting_lancet", "plain", 1, 0))
+		st.equip(worn, "main_hand")
+	st.backpack.clear()
+	var n_worn := strip.ground.count()
+	view.set_cursor("doll", "main_hand")
+	await frames(2)
+	check(view.hold_drop_target() == null and not view.hints().any(func(h: Array) -> bool: return str(h[1]) == GameData.text("hint_drop_feet_hold")),
+		"on worn gear a hold of X offers no drop")
+	await pad("X", 1, 45)
+	check(strip.ground.count() == n_worn and st.backpack.has(worn) and st.equipment.get("main_hand", null) == null,
+		"holding X on the worn lancet never drops it: it only goes to the backpack (the quick move)")
+	st.backpack.remove(worn)
+	st.equip(worn, "main_hand")
+	# The keyboard: G twice (the first asks).
+	var kb := st.new_item(Item.make_equip("mittens", "plain", 1))
+	st.backpack.place(kb, Vector2i(4, 0))
+	view.set_cursor("pack", Vector2i(4, 0))
+	view.drop_action()
+	check(st.backpack.has(kb) and view.drop_armed == kb and view.last_message.begins_with("G again"), "G once only asks (%s)" % view.last_message)
+	view.drop_action()
+	check(not st.backpack.has(kb) and strip.ground.count() == n0 + 3, "G twice drops it")
+	for x: Dictionary in strip.ground._entries.duplicate():
+		if x.item == kb:
+			strip.ground.remove_entry(x)
 	# The cap: 200 more drops fade the oldest, never the ones put down by hand.
 	for i in 200:
 		strip.ground.drop(null, 1, hero.global_position + Vector3(30, 0, 30), false)
