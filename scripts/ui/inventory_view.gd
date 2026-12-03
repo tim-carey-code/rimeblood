@@ -78,6 +78,12 @@ var _ring_choice := ""                  ## "ring_l" / "ring_r" chosen with RS; f
 const SCROLL_SPEED := 700.0             ## px a second while RS is held over the card
 const MAT_COLS := 8                 ## the material tab: one slot per material, 8 a row (M4a)
 var _mat_grid := InventoryGrid.new(MAT_COLS, 3)   ## empty: the cursor walks it; the counts live in the shared stash
+## Owner 2026-12-03: Diablo IV's sort, on View / Back. With the Hearth-Pot open Back also folds the recipes (owner
+## 2026-12-01), so there a tap (released before SORT_HOLD) sorts and a hold folds the recipes; elsewhere Back sorts at
+## once. -1 while Back is not being held beside the pot.
+const SORT_HOLD := 0.45
+const SORT_SIDES := ["stash", "shared_1", "shared_2", "shared_3"]
+var _sort_hold := -1.0
 var _armed := false                 ## A / X / Y act only after being released once since opening (the A that
                                     ## opened the smith or the stash must not also pick something up)
 
@@ -404,8 +410,7 @@ func _process(delta: float) -> void:
 	if Input.is_action_just_pressed("inv_drop"):
 		_mouse_mode = false
 		drop_action()
-	if side == "pot" and Input.is_action_just_pressed("inv_recipes"):
-		toggle_recipes()
+	_sort_input(delta)
 	if Input.is_action_just_pressed("inv_prev_panel"):
 		panel_trigger(-1)
 	if Input.is_action_just_pressed("inv_next_panel"):
@@ -431,6 +436,12 @@ func _gui_input(event: InputEvent) -> void:
 		if event.button_index == MOUSE_BUTTON_LEFT and card_click(event.position):
 			accept_event()
 			return
+		if event.button_index == MOUSE_BUTTON_LEFT:
+			for area: String in sort_chips():
+				if sort_chip_rect(area).has_point(event.position):
+					sort_grid(area)
+					accept_event()
+					return
 		if event.button_index == MOUSE_BUTTON_LEFT and side == "pot" and recipes_header_rect().has_point(event.position):
 			toggle_recipes()
 			accept_event()
@@ -453,6 +464,111 @@ func _gui_input(event: InputEvent) -> void:
 		accept_event()
 	elif event.is_action("ui_left") or event.is_action("ui_right") or event.is_action("ui_up") or event.is_action("ui_down") or event.is_action("ui_accept"):
 		accept_event()   # keep focus here: the cursor, not Godot's focus, moves
+
+## Sort and the recipes share View / Back on a pad (O and R on the keyboard are separate keys, each acting at once).
+## Beside the Hearth-Pot a tap of Back sorts on release and a hold of SORT_HOLD folds the recipes; elsewhere Back sorts
+## on the press.
+func _sort_input(delta: float) -> void:
+	var back := Input.is_action_pressed("inv_sort") and Input.is_action_pressed("inv_recipes")
+	if Input.is_action_just_pressed("inv_sort"):
+		if side == "pot" and back:
+			_sort_hold = 0.0
+		else:
+			sort_grid()
+	elif side == "pot" and Input.is_action_just_pressed("inv_recipes") and not back:
+		toggle_recipes()
+	if _sort_hold < 0.0:
+		return
+	if side != "pot":
+		_sort_hold = -1.0
+	elif Input.is_action_pressed("inv_sort"):
+		_sort_hold += delta
+		if _sort_hold >= SORT_HOLD:
+			_sort_hold = -1.0
+			toggle_recipes()
+	else:
+		_sort_hold = -1.0
+		sort_grid()
+
+## True when Back on a pad is shared by the sort and the recipes now (the pot's panel is open).
+func back_shared() -> bool:
+	return side == "pot" and _pad()
+
+## The grids a sort can tidy: the backpack and the stash tabs (personal and shared). Not the Hearth-Pot (its 3 x 4 is a
+## recipe's ingredients), the shop or buyback (the vendor's), or the material tab (fixed slots).
+func sortable(area: String) -> bool:
+	return area == "pack" or (area == "side" and SORT_SIDES.has(side) and grid("side") != null)
+
+## The grid Back / O sorts: the stash tab when the cursor is on it, else the backpack (Diablo IV's).
+func sort_area() -> String:
+	return "side" if cursor.area == "side" and sortable("side") else "pack"
+
+## Sorts a grid (default: sort_area()): part stacks merge, then everything packs tight from the top left, grouped by kind
+## and type, best rarity first, larger items first (InventoryGrid.arrange). Equipped gear never moves. Refused while an
+## item is held, so nothing can be lost between grids.
+func sort_grid(area := "") -> bool:
+	if area == "":
+		area = sort_area()
+	if not sortable(area):
+		return false
+	if held:
+		say("msg_sort_held")
+		return false
+	var g := grid(area)
+	if not g.arrange():
+		say("msg_sort_failed")
+		return false
+	drop_armed = null
+	sound("ui_place")
+	state().changed.emit()
+	if area == "side" and side.begins_with("shared_") and shared():
+		shared().changed.emit()
+	queue_redraw()
+	return true
+
+## The Sort chip for the mouse: in the backpack's header, and under a stash tab's grid.
+func sort_chip_rect(area: String) -> Rect2:
+	var w := maxf(110.0, UiSkin.text_width(GameData.text("inv_sort"), 17) + 28.0)
+	if area == "pack":
+		var info_x := PACK_RECT.end.x - 20.0 - UiSkin.text_width(_pack_info(), 17)
+		return Rect2(Vector2(info_x - 16.0 - w - (_glyph_room() if _pad() else 0.0), PACK_RECT.position.y + 6.0), Vector2(w + (_glyph_room() if _pad() else 0.0), 30.0))
+	var g := grid("side")
+	if g == null:
+		return Rect2()
+	var bottom := cell_rect("side", Vector2i(0, g.height - 1)).end.y
+	return Rect2(Vector2(SIDE_RECT.end.x - 20.0 - w - (_glyph_room() if _pad() else 0.0), bottom + 14.0), Vector2(w + (_glyph_room() if _pad() else 0.0), 34.0))
+
+func _pad() -> bool:
+	return world != null and world.player.device == Player.Device.PAD
+
+func _glyph_room() -> float:
+	return UiSkin.glyph_width(Bindings.label("inv_sort", true), 24.0) + 8.0
+
+func _pack_info() -> String:
+	var st := state()
+	var free := st.backpack.width * st.backpack.height
+	for e: Dictionary in st.backpack.entries():
+		free -= (e.item as Item).size().x * (e.item as Item).size().y
+	return GameData.text("inv_pack_info") % [st.gold, free]
+
+## The Sort chips shown now: the backpack's always, a stash tab's while one is open.
+func sort_chips() -> Array[String]:
+	var out: Array[String] = ["pack"]
+	if sortable("side"):
+		out.append("side")
+	return out
+
+func _draw_sort_chip(area: String) -> void:
+	var r := sort_chip_rect(area)
+	var lit := sort_area() == area
+	UiSkin.draw_chip(self, r, "", lit, 17)
+	var x := r.position.x + 12.0
+	if _pad():
+		if lit:
+			x += UiSkin.draw_glyph(self, Vector2(x - 4.0, r.position.y + (r.size.y - 24.0) * 0.5), Bindings.label("inv_sort", true), 24.0) + 4.0
+		else:
+			x += _glyph_room()
+	_text(Vector2(x + 4.0, r.get_center().y + 6.0), GameData.text("inv_sort"), UiSkin.HEAD if lit else UiSkin.DIM, 17)
 
 ## A click outside the panel (on the menu's shade).
 func outside_click() -> void:
@@ -998,13 +1114,12 @@ func _draw() -> void:
 	if sides.has("shop") and world.player.device == Player.Device.PAD:
 		hx += UiSkin.draw_glyph(self, PACK_RECT.position + Vector2(20, 7), Bindings.label("inv_prev_panel", true), 28.0) + 10.0
 	UiSkin.draw_header(self, PACK_RECT.position + Vector2(hx, 28), GameData.text("panel_backpack"), 22)
-	var free := st.backpack.width * st.backpack.height
-	for e: Dictionary in st.backpack.entries():
-		free -= (e.item as Item).size().x * (e.item as Item).size().y
-	var info := GameData.text("inv_pack_info") % [st.gold, free]
+	var info := _pack_info()
 	_text(Vector2(PACK_RECT.end.x - 20 - UiSkin.text_width(info, 17), PACK_RECT.position.y + 27), info, UiSkin.DIM, 17)
 	_draw_grid("pack")
 	_draw_side()
+	for area: String in sort_chips():
+		_draw_sort_chip(area)
 	_draw_status(st)
 	# The cursor and the held item.
 	var other := other_cursor()
@@ -1130,8 +1245,12 @@ func _draw_pot_panel() -> void:
 	var pad := world != null and world.player.device == Player.Device.PAD
 	var head := GameData.text("pot_recipes_count") % rows.size()
 	UiSkin.draw_header(self, Vector2(rx, ry), ("▾ " if recipes_open else "▸ ") + head, 20)
-	var hint := GameData.text("pot_recipes_hide" if recipes_open else "pot_recipes_show") % Bindings.label("inv_recipes", pad)
+	var hint_id := "pot_recipes_hide" if recipes_open else "pot_recipes_show"
+	var hint := GameData.text(hint_id + ("_hold" if back_shared() else "")) % Bindings.label("inv_recipes", pad)
 	draw_string(_font(), Vector2(rx, ry + 30), hint, HORIZONTAL_ALIGNMENT_LEFT, w, UiSkin.fs(14), UiSkin.DIM)
+	if _sort_hold > 0.0:
+		var f := clampf(_sort_hold / SORT_HOLD, 0.0, 1.0)
+		draw_rect(Rect2(Vector2(rx, ry + 36), Vector2(w * f, 3)), UiSkin.FOCUS)
 	ry += 42
 	var pv := pot_preview()
 	var shown: Array = rows if recipes_open else []
@@ -1487,7 +1606,8 @@ func hints() -> Array:
 	if not held and side == "pot" and not h.any(func(e: Array) -> bool: return str(e[0]) == "inv_use"):
 		h.append(["inv_use", t.call("hint_stoke")])
 	if side == "pot":
-		h.append(["inv_recipes", t.call("hint_recipes_hide" if recipes_open else "hint_recipes"), "Click Recipes"])
+		var rid := "hint_recipes_hide" if recipes_open else "hint_recipes"
+		h.append(["inv_recipes", t.call(rid + ("_hold" if back_shared() else "")), "Click Recipes"])
 	elif in_vendor():
 		h.append(["inv_use", t.call("panel_pot")])
 	if sides.has("shop"):
@@ -1525,6 +1645,7 @@ func global_hints() -> Array:
 		g.append(["menu_compare", GameData.text("hint_compare"), "Click the chip"])
 	if card and card.max_scroll() > 0.0:
 		g.append([["menu_scroll_up", "menu_scroll_down"], GameData.text("hint_scroll"), "Wheel"])
+	g.append(["inv_sort", GameData.text("hint_sort"), "Click Sort"])
 	return g
 
 

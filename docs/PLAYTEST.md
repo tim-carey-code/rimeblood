@@ -186,7 +186,8 @@ On the pad:
 11. **S7 Hearth-Pot.** Put the 3 Smoor in (X): Kindle Up lights and the line says "Stoke gives: Balefire Cinder". Y
    stokes. Take it out, put the Frozen block and the Tinder in: Thaw lights and the line says "a random roll".
    Since the owner's 2026-12-01 calls, the recipe list shows only recipes you have found (stoked once). It is folded
-   under "Recipes found: n": View / Back (R, or a click on it) opens and folds it.
+   under "Recipes found: n": hold View / Back (R, or a click on it) to open and fold it (a tap of Back sorts the
+   backpack since 2026-12-03).
 12. **S8 Character.** Life, Warmth, Defence and the four resistances should read from the sofa. Hold A on Vitality:
     points go in steadily, pause at every 5 (press A again) and stop at 0. LT / RT jump between Attributes and Offence.
 13. **S9 Skills.** LT / RT jump between the three trees and come back to the same node. Place a point in Heartburst (A),
@@ -377,6 +378,7 @@ Saltwick Hold; after that it loads him where he last touched a waypoint. To star
 | Start an event | A at the cairn / at the frozen villagers' clearing | F, or click |
 | Stash tabs (at the stash) | LT / RT | click the tab names |
 | Material tab: put in / take out | A on a held item / A on a slot; X takes one to the backpack | click; right click |
+| Sort the backpack or a stash tab (2026-12-03) | **View** (Back) sorts the grid the cursor is on (the backpack otherwise); beside the Hearth-Pot a tap sorts and a hold folds the recipes | **O**, or the Sort chip |
 
 ### Try these
 

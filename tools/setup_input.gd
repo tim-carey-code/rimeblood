@@ -109,6 +109,10 @@ func _actions() -> Dictionary:
 		# Owner 2026-12-01: the Hearth-Pot's found recipes fold open and shut: View / Back (the map only outside menus), R
 		# on the keyboard, or a click on the list's header.
 		"inv_recipes": [_pad_button(JOY_BUTTON_BACK), _key(KEY_R)],
+		# Owner 2026-12-03: Diablo IV's sort button. View / Back sorts the backpack (or the stash tab the cursor is on);
+		# beside the Hearth-Pot a tap of Back sorts and a hold folds the recipes (InventoryView._sort_input). O on the
+		# keyboard (no WASD), or the Sort chip with the mouse.
+		"inv_sort": [_pad_button(JOY_BUTTON_BACK), _key(KEY_O)],
 		# UI overhaul S3: the right stick (up / down) scrolls the detail card; PageUp / PageDown and the mouse wheel too.
 		"menu_scroll_up": [_axis(JOY_AXIS_RIGHT_Y, -1.0), _key(KEY_PAGEUP)],
 		"menu_scroll_down": [_axis(JOY_AXIS_RIGHT_Y, 1.0), _key(KEY_PAGEDOWN)],
