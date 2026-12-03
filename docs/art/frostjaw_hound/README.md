@@ -93,8 +93,9 @@ row in `assets/AI_ASSETS.md` and `assets/CREDITS.md` ("AI-generated") goes with 
    pose-match the TRELLIS mesh to the wolf's rest pose, bind it with automatic weights, and clean the weights at the
    jaw, the tail and the ruff. The clips then come through the same rest-aware retarget as the Sledge-Hound's
    (`tools/art/bonemaps/wolf_to_hound.json`).
-3. **Eyes:** two small emissive eye pieces on the head bone, made in the script (as the hero's mask coal is), so the
-   night look's cold eye glow works without an atlas cell (the lesson from the Leeched's Meshy body).
+3. **Eyes:** the night look's eye mask, the route now on `main` for creatures with painted eyes: an `"eyes"` entry in
+   `tools/art/creatures.json` and `tools/bake_eye_mask.gd`, which writes `assets/art/creatures/<id>_eyes.png`. This is
+   why the source image needs the eyes open and clear.
 4. **Rigify only where needed:** Blender's Rigify wolf metarig for the clips the library lacks (below), keyed by hand
    and retargeted onto the same skeleton; or as the whole rig if the mesh's proportions will not sit on the
    Quaternius skeleton.
