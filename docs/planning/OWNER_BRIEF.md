@@ -199,3 +199,13 @@ Tim: "Approve as drafted" to PR #36:
    saved changes. B2: Peatcrown sits on the last floor of the bog barrow. B3: the Drover's dogs are the Frostjaw Hounds.
 3. The Frostjaw wolf brief (`docs/art/frostjaw_hound/README.md`): local TRELLIS, fitted onto the Quaternius Wolf
    skeleton, Rigify only for missing clips; 6,000 triangles, 1024 px. Tim still approves the source image first.
+
+## Decisions on 2026-12-03 (C1, Act 1 complete)
+Tim: "C1-1 to C1-6 approved" (`docs/planning/briefs/C1_BRIEF.md` §2, PR #38):
+1. C1-1: the Falls Road's shape as drawn (`docs/planning/C1_LAYOUTS.md` §3).
+2. C1-2: the Ice Mine's shape: its room set, 2 floors at level 12, a waypoint on floor 2 (§4).
+3. C1-3: the Mill Head gate opens with quest 8, after Skarrow's Table.
+4. C1-4: try real height on the Descent as a spike; fall back to flat ground with drops if the tests fight it.
+5. C1-5: the Ice Mine's floors are fixed (built once from a seed); rerolling waits for E1.
+6. C1-6: signature drops as the brief's §4.4 table, with The Millstone at item level 7 so the Sledge-Hound carries it.
+   The drop rates still come to Tim as a table from the Systems Designer.
