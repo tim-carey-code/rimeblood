@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ccptq5jn5av6k"
-path="res://.godot/imported/leechwright_mask_albedo.png-fca15fe8a7913e97056649c0f449c6e7.ctex"
+uid="uid://chofyau6xxf05"
+path="res://.godot/imported/leechwright_albedo.png-7874b6618452873df53b1c19cd8a3238.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "d02b3f5279d84510b1836332a7162ad7"
+"md5": "2d273b5c005b8a32d555ff4b7cc387b1"
 }
 
 [deps]
 
-source_file="res://assets/art/hero/leechwright_mask_albedo.png"
-dest_files=["res://.godot/imported/leechwright_mask_albedo.png-fca15fe8a7913e97056649c0f449c6e7.ctex"]
+source_file="res://assets/art/hero/leechwright_albedo.png"
+dest_files=["res://.godot/imported/leechwright_albedo.png-7874b6618452873df53b1c19cd8a3238.ctex"]
 
 [params]
 

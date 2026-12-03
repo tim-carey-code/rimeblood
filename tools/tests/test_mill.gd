@@ -17,7 +17,7 @@ func run() -> void:
 	CharacterState.delete_save(SAVE)
 	SharedStash.delete_save(SharedStash.path_for(SAVE))
 	var d := GameData.zone("frostgate_mill")
-	check(d.kind == "stronghold" and d.levels["1"] == [7.0, 7.0] and int(d.density.trash) == 60 and d.boss == "sledge_hound",
+	check(d.kind == "stronghold" and d.levels == [7.0, 7.0] and int(d.density.trash) == 60 and d.boss == "sledge_hound",
 		"the data: a stronghold, level 7, 60 trash, the Sledge-Hound (§2, §7)")
 	check(GameData.zone("blackpine").edges[1].get("closed", "") == "", "Blackpine Wood's pass is open (M4b)")
 	var w := await make_world(SAVE)
@@ -66,7 +66,7 @@ func run() -> void:
 	check(trash == 60 and in_yard == 0, "60 trash on the climb (§7), none in the yard (%d, %d in the yard)" % [trash, in_yard])
 	var lv_ok := true
 	for m in z.spawn_markers():
-		if z.monster_level(float(m.get_meta("progress")), 1) != 7:
+		if z.monster_level(float(m.get_meta("progress"))) != 7:
 			lv_ok = false
 	check(lv_ok, "every pack is level 7")
 	check(z.place("Mill Fire") != null and z.place("Boss") != null and z.place("Edda") != null and z.place("Stash") != null and z.place("Waypoint") != null,

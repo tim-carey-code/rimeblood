@@ -39,6 +39,7 @@ var state := State.CHASE
 var aggro := true                     ## false: waits at home until the hero comes close
 var home := Vector3.ZERO
 var returning := false                ## walking home after the hero died
+var react_t := 0.0                    ## s left before a woken body starts moving (EnemyDef.wake_delay)
 var foe: Node3D                       ## what it attacks (hero, Thrall or, for Thralls, a hostile)
 var agent := RID()                    ## NavigationServer3D avoidance agent
 var path := PackedVector3Array()
@@ -75,6 +76,12 @@ var shards := 0                       ## shards thrown (tests)
 var shields_given := 0                ## shields put on allies (tests)
 var _shield_cd := 0.0
 var brain: RefCounted                 ## M4b: a boss's fight (SledgeHound); its ai_tick runs the brain instead
+# Gorge (a Thrall eating a corpse; LeechwrightSkills runs the feast and its rules): the Thrall walks to `feed_at`,
+# crouches over it while `eating`, then is fed: +`fed_bonus` to its blows for `fed_t` s (Crowd.enemy_strike).
+var feed_at := Vector3.INF            ## the corpse it walks to (INF = not feeding)
+var eating := false
+var fed_t := 0.0
+var fed_bonus := 0.0
 var drive := false                    ## M4b: move at desired_velocity as set (a boss's charge), not the avoidance result
 var _mats: Array = []                 ## [base, tell, hit] shared materials for this family and variant (+ dying, at night)
 var _mat_state := 0
@@ -305,6 +312,10 @@ func ai_tick(dt: float, map: RID) -> int:
 		if shield_t == 0.0:
 			shield = 0.0
 	_shield_cd = maxf(0.0, _shield_cd - dt)
+	if fed_t > 0.0:
+		fed_t = maxf(0.0, fed_t - dt)
+		if fed_t == 0.0:
+			_end_fed()
 	if state == State.DYING or state == State.RISING:
 		desired_velocity = Vector3.ZERO
 		_push_velocity()
@@ -320,7 +331,8 @@ func _hostile_tick(dt: float, map: RID) -> int:
 	if not aggro:
 		if returning:
 			return _walk_to(home, 0.8, dt, map, true)
-		if hero and crowd.hero_alive() and not crowd.hero_in_town() and global_position.distance_squared_to(hero.global_position) < Tuning.aggro_radius * Tuning.aggro_radius:
+		var sight := def.get_sight()
+		if hero and crowd.hero_alive() and not crowd.hero_in_town() and global_position.distance_squared_to(hero.global_position) < sight * sight:
 			crowd.wake(self)
 		else:
 			_stand()
@@ -333,6 +345,17 @@ func _hostile_tick(dt: float, map: RID) -> int:
 	if Tuning.hostile_leash_m > 0.0 and pack >= 0 and global_position.distance_squared_to(home) > Tuning.hostile_leash_m * Tuning.hostile_leash_m:
 		give_up()
 		return _walk_to(home, 0.8, dt, map, true)
+	if react_t > 0.0:
+		# Slow on the uptake: it has noticed, and stands a moment (turning towards the hero) before it shambles off.
+		react_t -= dt
+		_stand()
+		if hero:
+			var to := hero.global_position - global_position
+			to.y = 0.0
+			if to.length() > 0.1:
+				facing = facing.lerp(to.normalized(), clampf(def.turn_rate * 0.5 * dt, 0.0, 1.0)).normalized()
+				model.rotation.y = atan2(facing.x, facing.z)
+		return 0
 	retarget_t -= dt
 	if retarget_t <= 0.0 or not _foe_ok(foe):
 		retarget_t = 0.5
@@ -347,6 +370,7 @@ func give_up() -> void:
 	aggro = false
 	returning = true
 	foe = null
+	react_t = 0.0
 	if state == State.WINDUP or state == State.RECOVER:
 		set_glow(0)
 		state = State.CHASE
@@ -360,6 +384,8 @@ func _ally_tick(dt: float, map: RID) -> int:
 	if to_hero > Tuning.thrall_teleport:
 		crowd.teleport_near_hero(self)
 		return 0
+	if feed_at != Vector3.INF:
+		return _feed_tick(dt, map)
 	retarget_t -= dt
 	if retarget_t <= 0.0 or not _foe_ok(foe) or to_hero > Tuning.thrall_leash:
 		retarget_t = 0.35
@@ -372,6 +398,70 @@ func _ally_tick(dt: float, map: RID) -> int:
 		_stand()
 		return 0
 	return _fight(dt, map)
+
+# --- Gorge ----------------------------------------------------------------------------------------
+
+## Feeding: walk to the corpse (fights wait), then stand over it while the eating clip plays.
+func _feed_tick(dt: float, map: RID) -> int:
+	if eating:
+		desired_velocity = Vector3.ZERO
+		_push_velocity()
+		return 0
+	var to := feed_at - global_position
+	to.y = 0.0
+	if to.length() > FEED_REACH:
+		return _walk_to(feed_at, FEED_REACH - 0.1, dt, map, false, Tuning.player_speed * Tuning.thrall_catchup)
+	if to.length() > 0.01:
+		facing = to.normalized()
+	_stand()
+	return 0
+
+const FEED_REACH := 0.9               ## m from the corpse where a Thrall crouches to eat
+const EAT_CLIP := &"gorge/eat"
+
+## True when a feeding Thrall stands at its corpse.
+func at_feed() -> bool:
+	if feed_at == Vector3.INF:
+		return false
+	return Vector2(feed_at.x - global_position.x, feed_at.z - global_position.z).length() <= FEED_REACH + 0.05
+
+func start_eating() -> void:
+	eating = true
+	_set_state(State.IDLE)
+	desired_velocity = Vector3.ZERO
+	var to := feed_at - global_position
+	to.y = 0.0
+	if to.length() > 0.01:
+		facing = to.normalized()
+		model.rotation.y = atan2(facing.x, facing.z)
+	if not anim_player.has_animation(EAT_CLIP):
+		anim_player.add_animation_library(&"gorge", ThrallEat.library(anim_player, def.model_scene.resource_path))
+	if anim_tree:
+		anim_tree.active = false
+	anim_player.play(EAT_CLIP, 0.25, 1.0)
+
+## Ends the feast (eaten, or called off): back to the fight.
+func stop_feeding() -> void:
+	feed_at = Vector3.INF
+	var was := eating
+	eating = false
+	if anim_tree and alive:
+		anim_tree.active = true
+	if was and alive:
+		_set_state(State.CHASE)
+		_set_anim(_idle_or_walk(), -1.0, 0.25)
+
+## Fed: blows hit harder for `time` s; the body looks gorged (a little swollen) while it lasts.
+func set_fed(bonus: float, time: float) -> void:
+	fed_bonus = bonus
+	fed_t = time
+	model.scale = Vector3.ONE * def.model_scale * _size_mult() * FED_SWELL
+
+const FED_SWELL := 1.12
+
+func _end_fed() -> void:
+	fed_bonus = 0.0
+	model.scale = Vector3.ONE * def.model_scale * _size_mult()
 
 func _foe_ok(f: Node3D) -> bool:
 	if f == null or not is_instance_valid(f):
@@ -600,7 +690,7 @@ func move_tick(dt: float, physics: bool) -> void:
 		NavigationServer3D.agent_set_position(agent, global_position)
 	var flat := v
 	if flat.length() > 0.2:
-		facing = facing.lerp(flat.normalized(), clampf(10.0 * dt, 0.0, 1.0)).normalized()
+		facing = facing.lerp(flat.normalized(), clampf(def.turn_rate * dt, 0.0, 1.0)).normalized()
 	model.rotation.y = atan2(facing.x, facing.z)
 
 func _hero_close() -> bool:
@@ -700,6 +790,7 @@ func respawn_at(pos: Vector3) -> void:
 	if anim_tree:
 		anim_tree.active = true
 	_set_state(State.CHASE if aggro else State.IDLE)
+	react_t = 0.0
 	path = PackedVector3Array()
 	repath_timer = 0.0
 	attack_cd = 0.0

@@ -2,13 +2,96 @@
 
 Each milestone ends with something for the owner to run. Newest first.
 
+## Timed run for the XP curve (about 60-75 minutes)
+
+Measures the real time the XP curve check ([planning/XP_CURVE_CHECK.md](planning/XP_CURVE_CHECK.md)) is built on. The
+game keeps a play clock: "Play 0:12:34" at the end of the HUD's top line and "Play time" on the character sheet. It
+counts real time, hit-stop included, and keeps counting with the Inventory, Character or Skills tab open (shown apart as
+menu time, since gear and points are part of play). It stops only on the **Options** tab (the pause menu) and while the
+game is shut.
+
+1. `tools/play.sh timed -- fresh`: a new hero in the timed run's own save slot (`user://saves/timed/`), so your road,
+   mill and Barrows heroes are not touched. Play Saltwick to Skarrow the way you would normally play: side paths, cellars
+   and caches as you like. Don't farm the Whiteout, so the run matches the plan's. To carry on after quitting, run
+   `tools/play.sh timed` without `fresh`.
+2. If you step away, open the Options tab first, so the clock stops.
+3. Kill Skarrow (or stop wherever you get to), then quit from the menu.
+4. Send back `~/.local/share/godot/app_userdata/Rimeblood/saves/timed/character_play_log.txt` (paste it, or just say it's
+   done: the file is on your PC). It has the total time and the menu share, each level's time and minutes, every zone's
+   first visit, the hound and Skarrow, your deaths, kills and the time per zone.
+5. In a line or two: did any level feel slow, and where?
+
+## M4f: Act 1's quests and the talk panel (about 60-90 minutes)
+
+People speak now, and Act 1 is told through seven quests: The Quay Pot, The Relief Sledge, What the Ice Keeps, Tallow,
+Then Soot, The Sledge Going North, The Kept Dead and Skarrow's Table (The Drag Marks comes with Weeping Falls, C1). **Every
+line is a placeholder** drafted from the story bible's voice guide and shows a red DRAFT tag: the words are yours to
+rewrite (`strings/talk_en.json`). No voices are recorded yet, so the panel is silent. Results: `docs/M4F_RESULTS.md`.
+
+```
+tools/play.sh quests -- fresh   # its own slot (saves/m4f/); plain `tools/play.sh quests` carries on
+```
+
+1. **A new hero, the road first.** There is no start chest now: Tova has an ember rune over her head (a placeholder
+   until the Art Director's), and the corner map marks her with it. Talk to her (A, F or a click). Her conversation
+   plays first, page by page (A or a click turns the page, B closes); then her greeting over Talk, her service and
+   Leave. The tracker under the corner map says what to do next, and fades after 10 seconds (the map button brings it
+   back). The Relief Sledge: the wrecked sledges on Drift Road (their coals: 4 Soot and a Tallow), the Whale Strand
+   waystone, home (a town portal is quickest, but the waystone or the road count too), and Tova. Her last words start
+   The Sledge Going North: once the lancet is done, the tracker and the map's rune lead up the road to the mill.
+2. **The Quay Pot, then the lancet.** Brannoc has the rune now: he adds 3 Rough Amber and teaches the pot. Open it,
+   stoke 3 Soot, then 3 Rough Amber, and show him; the step news shows on the menu's line, over the pot. Before you
+   stoke Kindle Up the "Stoke gives" line says "Stoke to find out". Open the recipe book (View / Back or R): two groups,
+   Hearth-Pot and Forgings; X on a group's header (or a click) folds it. Straight after, Brannoc gives his 2-socket
+   lancet: socket Tallow, then the last Soot (Banked Fire needs level 3). Try the wrong order first (Soot, then
+   Tallow): the tracker says to pay Brannoc. Talk to him, choose **Pull coals** (d-pad and A, or a click), pick the
+   lancet (24 gold, a placeholder): both coals come back to the pack and the sockets are empty, so Tallow then Soot still
+   makes Banked Fire. B or Escape goes back to his menu.
+3. **The Journal** (J, or Start then RB to its tab). Quests: the running ones, each with the steps you have reached;
+   A on one tracks it (the tracker and the map marker follow; A again stops). "Done" unfolds the finished ones. LT / RT
+   (or a click) turns to Recipes and Lore. When a step is in another zone, the map's rune sits on the edge or stair that
+   leads there ("the way on").
+4. **Play on** to Skarrow, following the tracker and the map's rune: Old Hessa's What the Ice Keeps (her rune is up
+   once you are back from the road; any Frozen block you find counts), the mill and Edda, the Barrows' third floor and
+   the Kept Thane, the Gnawing Hall and back to Tova.
+
+Your main save (`tools/play.sh world`) moves to save version 7: its quests are worked out from what you have done (the
+hound, the relight, Skarrow), and you get the quest points those quests give (2 stat points once the hound is dead, 1
+skill point once Skarrow is) but not their items, gold or XP.
+
+Questions:
+- Does each quest teach what it says, in the order you meet it? Does any step feel like busywork?
+- Is the talk panel easy to read and to get out of, on the pad and with the mouse? Do the D2-style choices (Talk, the
+  service, Leave) feel right, or should the service open straight after a quest conversation?
+- The lines: rewrite any you like (or tell me which to keep), and I will mark them final.
+- The Journal and the map's rune: is the way on clear enough, or do you want a marker on the compass or the screen edge
+  too? Is the rune readable over a person's head?
+
+## The Meshy hero: your whole Leechwright (about 5 minutes)
+
+`tools/play.sh gear`: the fire square with a fresh, never-saved hero, your Meshy model at 2.25 m, and the M3 gear in his
+backpack. By eye at the game camera, then with **V** (the close view): the hood, the pale beak, the coal on the beak,
+the run, the attacks, a death. Does he read at night? Armour no longer changes how he looks (your call, 2026-12-02):
+an item's quality shows on its name, label and frame; helmets are not drawn over his hood.
+
 ## The close view: a Diablo IV style camera zoom (about 5 minutes)
 
 Press **V** (keyboard) or **L3** (pad) to push the camera in on the hero, and again to pull back. It eases in over about
 a third of a second, drops to a lower angle and aims at the hero's chest so he stays in the middle of the screen. The
-mouse wheel still sets the normal view's distance; wheeling out while close eases back out first. Walk and fight in it
+mouse wheel still sets the normal view's distance; one notch in past its nearest zoom (11 m) eases into the close view
+too, and wheeling out while close eases back out first. Walk and fight in it
 in Saltwick and Blackpine Wood. Is 6.5 m close enough, is the lower angle right, and is the speed right? The numbers are
 `camera_close_*` and `camera_zoom_time` in `systems/tuning.gd`.
+
+## The Leeched shamble (about 5 minutes; 2026-12-02)
+
+`tools/play.sh road`: the Leeched now wear your Meshy body by default and shamble like zombies. Leave Saltwick and walk
+at a pack. They notice you at about 9 m, stand half a second to a second and a half, then shamble after you (1.6 m/s, a
+short lurch if you stand still). At night their eyes glow cyan.
+
+1. **Pace**: is 1.6 m/s too slow, too fast or right? Are they still a threat in a pack?
+2. **Feet**: do the feet stay planted on the shamble (no skating), near and past 12 m (the far tier)?
+3. **Night**: do the eyes read at the game camera?
 
 ## C0: your Meshy Hollowed in the game (about 5 minutes)
 
@@ -268,6 +351,32 @@ says about 3.2 minutes.
 5. **Do the Barrows feel like burial mounds,** or just grey rooms? (They are grey-box: stone, pillars and torches.)
 6. Any stutter on the stairs or with a swarm on screen? (Your RTX 2070 numbers are the only real ones.)
 
+## Red Slush and Gorge: Act 1's last two skills (about 10 minutes)
+
+Every gate 1 and gate 6 skill in the tree is now built, so all of Act 1's levels have real choices (12 of 30 skills).
+Both are gate 6.
+
+```
+tools/play.sh slush_gorge
+```
+A new level 9 hero (never saved) at the top of Barrows floor 1, with the two skills placed and slotted: **X** Leech
+Bolt, **Y** Raise Thrall, **RB** Red Slush, **LT** Gorge, **RT** Red Thaw (keys 1-4 on keyboard and mouse).
+
+| Skill | Needs | What to look for |
+|---|---|---|
+| **Red Slush** (Clot) | Clot Shell | A glossy red pool, 4 m across, for 6 s, where you aim (your target's feet, else the cursor, else 5 m ahead). Enemies in it are slowed 35% (+1% a rank, up to 55%) and burn for 4 Blood a second (+15% a rank). Two pools on one spot don't stack. Your Thralls join in on whatever burns in it |
+| **Gorge** (Thrall Choir) | Raise Thrall | Each Thrall runs to the nearest corpse within 10 m of you, crouches and eats it (about 1.2 s), heals half its life and hits 20% harder for 8 s (+2% a rank). Fed Thralls look a little swollen. The corpse is used up. Wailers don't eat |
+
+### Try these
+1. Raise two Thralls, let them take some hits, then Gorge. Do they go to the corpses and eat, and does the eating read
+   at the default zoom and in the close view (V / L3)?
+2. Drop Red Slush on a pack coming at you. Can you see the slow? Is 4 a second enough to matter at level 9?
+
+### Questions
+1. Does the eating clip look like eating? (It is made from the skeleton rig's pick-up crouch; a real one comes with the
+   Thralls' own body.)
+2. Is the pool's red too bright or too much like loot or a penalty?
+
 ## M4b: the kit and the Mill (about 30-45 minutes)
 
 This adds the Leechwright's whole first-playable kit: ten skills, with Red Mist as the movement skill. Thralls and the
@@ -353,12 +462,13 @@ Saltwick Hold; after that it loads him where he last touched a waypoint. To star
 | In the menu: choose, travel, close | d-pad or stick, A, B | arrows and Enter, or click a row; Esc or click outside |
 | Full map | **View** (Back): a tap opens and closes it; the corner map shows "Back: map" | **Tab** |
 | Close the map | View or B | Tab, Esc or a click |
-| Drop an item at your feet (inventory) | **R3 twice** on the held or focused item (the first press asks) | click outside the panel with it held, or G twice |
+| Drop an item at your feet (inventory) | **hold X** on the held or focused item, never on worn gear (a bar fills; since 2026-12-03, R3 sorts) | click outside the panel with it held, or G twice |
 | Item labels on / off | Options tab (View is now the map) | L |
 | Go down a cellar / climb out | A at the door / at the stair | F, or click |
 | Start an event | A at the cairn / at the frozen villagers' clearing | F, or click |
 | Stash tabs (at the stash) | LT / RT | click the tab names |
 | Material tab: put in / take out | A on a held item / A on a slot; X takes one to the backpack | click; right click |
+| Sort the backpack or a stash tab (2026-12-03) | **R3** sorts the grid the cursor is on (the backpack otherwise) | **O**, or the Sort chip |
 
 ### Try these
 
@@ -616,7 +726,7 @@ Everything from M1a stays. New:
 | Quick move: equip or take off, to and from the stash or the Hearth-Pot, sell at Brannoc, buy from him | X | Right click |
 | Stoke the Hearth-Pot, or drink a potion under the cursor | Y | The Stoke button / right click on a potion |
 | Put a held item back (then close) | B | Esc |
-| Drop an item at your feet | **R3 twice** on the held or focused item (the first press asks; M4a), or X while holding it | Click outside the panel with it held, or G twice |
+| Drop an item at your feet | **hold X** on the held or focused item, never on worn gear (2026-12-03; was R3 twice), or X while holding it | Click outside the panel with it held, or G twice |
 | Side panel (Hearth-Pot / stash / Brannoc) | LT / RT | Click its name |
 
 ### Try these (the seven M1b checks)
@@ -693,7 +803,7 @@ mouse button.
 | Target lock (ours; Diablo IV has none) | **R3** (again to release; flick the right stick to switch) | Middle mouse |
 | Rest at the fire | A next to it | Left-click the fire, or F next to it |
 | Zoom | | Mouse wheel (11-22 m; 16 m is the plan's camera) |
-| Close view (in and out) | L3 | V |
+| Close view (in and out) | L3 | V, or wheel in past the nearest zoom |
 | Menu: character, skills, options | Start (LB / RB switch tabs, A presses, B closes) | Esc; C character, K skills |
 | Debug | Back: crowd mode | F2 crowd mode, F3 fps overlay, F4 minion spike (16 Thralls), F6 damage numbers |
 

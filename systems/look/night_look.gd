@@ -293,6 +293,8 @@ func apply() -> void:
 		fire_light.omni_range = Tuning.look_fire_range
 		fire_light.light_volumetric_fog_energy = Tuning.look_fire_fog
 		fire_light.shadow_enabled = true
+		fire_light.omni_attenuation = Tuning.look_fire_attenuation
+		fire_light.light_size = Tuning.look_fire_size
 	hero_warm.light_energy = Tuning.hero_warm_energy
 	hero_warm.omni_range = Tuning.hero_warm_range
 	hero_rim.light_color = Tuning.hero_rim_color

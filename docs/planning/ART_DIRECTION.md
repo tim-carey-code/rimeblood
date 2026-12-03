@@ -228,7 +228,7 @@ the hero's bulk. One metre is one unit, and this is the scale every model is bui
 
 | Who | Height (top of model) | Now |
 |---|---|---|
-| **The hero (Leechwright)** | **2.25 m to the hood's peak (about 2.1 m to the crown of the head)** | the M3 model at scale 1.15 (`scenes/player/player.tscn`, `model_scale`) |
+| **The hero (Leechwright)** | **2.25 m to the hood's peak (about 2.1 m to the crown of the head)** | the owner's Meshy model, built at 2.25 m, at scale 1.0 (`scenes/player/player.tscn`, `model_scale`; 2026-12-02) |
 | Townsfolk (Brannoc, Tova, Hessa, Edda, the frozen villagers) | 1.6-1.7 m: a head under the hero | Kenney mini stand-ins at 2.1 (`Tuning.npc_model_scale`) |
 | Common Leeched (minion, Thrall) | 1.7-1.8 m | KayKit skeleton at 0.8 |
 | Bigger trash (Barrow-kin, Rime-callers, Wailers) | 2.0-2.3 m: the hero's height | 0.85-0.95 |
@@ -236,8 +236,8 @@ the hero's bulk. One metre is one unit, and this is the scale every model is bui
 | Bosses | 2.5 m and up (Sledge-Hound 2.7 m, Skarrow 4.5 m) | |
 | Doors | a storey is 2.6 m (house kit), a cellar hatch 2.2 m | |
 
-- **The Meshy hero** (coming) is built to **2.25 m to the top of the hood, about 2.1 m to the crown, at scale 1**; then
-  `model_scale` goes back to 1.0 and the Kenney-era 1.15 is retired. Check it with `measure_heights.gd` before import.
+- **The Meshy hero** (in the game since 2026-12-02) is built to **2.25 m to the top of the hood, about 2.1 m to the crown, at scale 1**;
+  `model_scale` is back to 1.0 and the Kenney-era 1.15 is retired. Check it with `measure_heights.gd` before import.
 - The hero's collision capsule is 1.95 m tall and keeps its 0.4 m radius (the navmesh agent is 0.5 m by 2.0 m, so no
   navmesh changes). The gait's ground speed is measured at scale 1 and multiplied by `model_scale`, so the feet keep pace.
 - The masked head, the mask and the gear ride the model's bones, so they scale with it; the paper doll renders the model

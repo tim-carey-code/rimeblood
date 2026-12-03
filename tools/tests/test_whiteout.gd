@@ -56,8 +56,8 @@ func _clock() -> void:
 func _rules() -> void:
 	check(Rules.whiteout_level(5, 4, 40) == 7, "level: hero 5 + 2 = 7")
 	check(Rules.whiteout_level(1, 4, 40) == 4, "level: never below the area's (hero 1 -> 4)")
-	check(Rules.whiteout_level(45, 7, 40) == 42 and Rules.whiteout_level(70, 41, 62) == 64 and Rules.whiteout_level(80, 62, 70) == 72,
-		"level: never above the tier cap + 2 (42 / 64 / 72)")
+	check(Rules.whiteout_level(45, 7, 40) == 42 and Rules.whiteout_level(70, 41, 52) == 54 and Rules.whiteout_level(80, 62, 62) == 64,
+		"level: never above the chapter cap + 2 (42 / 54 / 64)")
 	var tc: Dictionary = GameData.items().treasure.trash
 	var row := Loot.cinder_row(tc, 1.5)
 	var total := 0.0
@@ -193,7 +193,7 @@ func _world() -> void:
 	var m_c: Marker3D = markers[2]
 	w.put_hero(m_a.global_position + Vector3(3, 0, 0))
 	var pack_a := w.spawn_pack(w.current, m_a)
-	var lo_hi: Array = w.current.data.levels["1"]
+	var lo_hi: Array = w.current.data.levels
 	var base_n := pack_a.size()
 	check(base_n >= 2 and pack_a.all(func(e: Enemy) -> bool: return e.level >= int(lo_hi[0]) and e.level <= int(lo_hi[1]) and not e.has_meta("whiteout")),
 		"clear: a pack of %d at the wood's own levels %s" % [base_n, str(lo_hi)])
@@ -226,7 +226,7 @@ func _world() -> void:
 	check(w.ground.night, "drop labels and beams draw above the fog (the night look's ground items)")
 	# A pack that spawns in the storm.
 	var pack_b := w.spawn_pack(w.current, m_b)
-	var want_lvl := Rules.whiteout_level(9, w.current.monster_level(float(m_b.get_meta("progress")), 1), 40)
+	var want_lvl := Rules.whiteout_level(9, w.current.monster_level(float(m_b.get_meta("progress"))), 40)
 	var own_b := 0
 	for f: String in (m_b.get_meta("mix") as Dictionary):
 		own_b += int(m_b.get_meta("mix")[f])

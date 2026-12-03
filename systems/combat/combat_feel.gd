@@ -31,7 +31,7 @@ const FALL_SLOTS := 12
 const SFX_PLAYERS := 8
 const SFX_IDS := ["bolt_cast", "bolt_hit", "bolt_kill", "wisp", "basic_swing", "basic_hit", "shards_cast", "shards_hit",
 	"raise_thrall", "red_mist", "dodge", "enemy_death", "hero_hit", "footstep", "open_vein",
-	"heartburst", "clot_shell", "spine_wall", "red_thaw", "raise_wailer",
+	"heartburst", "clot_shell", "spine_wall", "red_thaw", "raise_wailer", "red_slush", "gorge",
 	"hound_bite", "hound_lash", "hound_drag", "hound_snap", "hound_howl", "hound_pounce", "boss_tell", "fire_relit"]
 const SFX_MIN_GAP := 0.04          ## s: the same sound no closer than this (a shard fan through a pack)
 const RED := Color(1.0, 0.12, 0.08)
@@ -98,6 +98,7 @@ func _ready() -> void:
 		sounds = false
 	for i in SFX_PLAYERS:
 		var p := AudioStreamPlayer.new()
+		p.bus = "SFX"                                  # Options: the Effects volume (systems/settings.gd)
 		p.process_mode = Node.PROCESS_MODE_ALWAYS     # menu sounds play while the menu pauses the game (owner 2026-11-30)
 		add_child(p)
 		_players.append(p)

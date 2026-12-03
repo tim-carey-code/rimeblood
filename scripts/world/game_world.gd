@@ -32,6 +32,13 @@ var loot_rng := RandomNumberGenerator.new()
 var loot_rolls := 0                 ## kills that rolled the drop table (tests, bench)
 var _faded: Array[GeometryInstance3D] = []
 var _occluder_t := 0.0
+## The render layer of the world's floating text (signs over people and places, item labels without the night look,
+## damage numbers). The menu takes it off the camera while it is open, so no world text shows through the gaps between
+## its panels (owner playtest 2026-12-03, M+KB pass: "Tova t..." under the inventory).
+const SIGN_LAYER := 1 << 18
+var _hidden_by_menu: Array = []
+var cursor_shape := Input.CURSOR_ARROW  ## the world's cursor now (tests)
+var _cursor_t := 0.0     ## [node, was visible] the open menu hid
 
 func _ready() -> void:
 	player = $Player
@@ -97,6 +104,35 @@ func _ready() -> void:
 		look.setup(self)
 	set_atmosphere(atmosphere)
 
+## The menu opened or closed: while it is open the HUD (its skill bar peeked under the hint bar), the corner map and
+## every piece of floating world text are hidden; closing puts back exactly what was showing.
+func set_menu_open(open: bool) -> void:
+	if rig and rig.camera:
+		if open:
+			rig.camera.cull_mask &= ~SIGN_LAYER
+		else:
+			rig.camera.cull_mask |= SIGN_LAYER
+	if open:
+		if not _hidden_by_menu.is_empty():
+			return
+		for n: Node in _menu_overlays():
+			_hidden_by_menu.append([n, n.visible])
+			n.visible = false
+	else:
+		for pair: Array in _hidden_by_menu:
+			if is_instance_valid(pair[0]):
+				pair[0].visible = pair[1]
+		_hidden_by_menu.clear()
+
+## What the open menu hides (CanvasLayers and Controls drawn over the world). The Overworld adds its corner map.
+func _menu_overlays() -> Array:
+	var out: Array = []
+	if hud:
+		out.append(hud)
+	if look and look.labels and look.labels.get_parent() is CanvasLayer:
+		out.append(look.labels.get_parent())
+	return out
+
 ## A scene's chance to build what the look reads (the square's dressing). Overridden.
 func _before_look() -> void:
 	pass
@@ -140,7 +176,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if hud:
 			hud.show_message(GameData.text("msg_thrall_spike") % (Tuning.thrall_cap if Tuning.thrall_debug_full else 0))
 	elif event.is_action_pressed("toggle_damage_numbers"):
-		Tuning.damage_numbers = not Tuning.damage_numbers
+		Settings.set_value("interface", "damage_numbers", not Tuning.damage_numbers)
 	elif event.is_action_pressed("toggle_labels") and menu:
 		menu.toggle_labels()
 	elif event.is_action_pressed("cycle_filter") and menu:
@@ -161,6 +197,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		if rig.close:
 			if event.is_action_pressed("zoom_out"):
 				rig.set_close(false)   # the wheel works on the normal view: wheel out first eases back out to it
+			return
+		if event.is_action_pressed("zoom_in") and Tuning.camera_distance <= Tuning.camera_zoom_min + 0.01:
+			rig.set_close(true)    # one more notch in from the nearest wheel zoom is the close view (as V / L3)
 			return
 		var step := -Tuning.camera_zoom_step if event.is_action_pressed("zoom_in") else Tuning.camera_zoom_step
 		Tuning.camera_distance = clampf(Tuning.camera_distance + step, Tuning.camera_zoom_min, Tuning.camera_zoom_max)
@@ -207,6 +246,18 @@ func _on_enemy_died(e: Enemy, killer: Node) -> void:
 					hud.show_message(GameData.text("msg_refill") % GameData.text("potion_" + added))
 	if e.affixes.has("shattering"):
 		_shatter(e.global_position, e.hit_damage)
+
+## M4f: a quest event (QuestBook's kinds and tags). The M1 strip and the arena have no quests; the Overworld does.
+func quest_event(_kind: String, _tags: Array = []) -> void:
+	pass
+
+## A running quest that a wrongly set coal now blocks ("" for none; owner 2026-12-03). Only the Overworld has quests.
+func forge_blocked_quest() -> String:
+	return ""
+
+## Re-reads the quest tracker (the Overworld's; the strip and the arena have none).
+func refresh_tracker() -> void:
+	pass
 
 ## The §6 drop roll for a kill: the variant's treasure class at the monster's level (ilvl), the hero's magic
 ## find and the source bonus; drops scatter round the body.
@@ -304,12 +355,21 @@ func _shatter(at: Vector3, damage: float) -> void:
 
 func _on_hero_died() -> void:
 	deaths += 1
+	player.state.play.note("death", play_zone(), player.state.level)
 	crowd.calm_all()
-	var lost := player.state.apply_death_penalty(Tuning.death_gold_loss, float(Tuning.death_xp_loss_by_tier[Tuning.world_tier]))
+	var lost := player.state.apply_death_penalty(Tuning.death_gold_loss, death_xp_loss())
 	if hud:
 		hud.show_message(GameData.text("msg_died") % int(lost.gold), Tuning.respawn_delay + 1.0)
 	await get_tree().create_timer(Tuning.respawn_delay, false).timeout
 	respawn_hero()
+
+## Whether this world runs the hero's play clock (the Overworld); the HUD shows it only then.
+func ticks_play_clock() -> bool:
+	return false
+
+## The zone the play log files time and deaths under (the Overworld's current zone; none on the strip).
+func play_zone() -> String:
+	return ""
 
 ## Back at the last fire with your gear; a boss (here the unique) resets. Overridden by the strip.
 func respawn_hero() -> void:
@@ -317,6 +377,15 @@ func respawn_hero() -> void:
 
 func respawn_point() -> Vector3:
 	return Vector3.ZERO
+
+## The share of the next level's XP a death costs: by the chapter of the zone you die in (§4.1; none in Chapter I).
+func death_xp_loss() -> float:
+	var by: Array = Tuning.death_xp_loss_by_chapter
+	return float(by[clampi(death_chapter() - 1, 0, by.size() - 1)])
+
+## The chapter the hero is in for the death penalty: the strip is Chapter I; the Overworld uses the current zone's.
+func death_chapter() -> int:
+	return 1
 
 ## The world's interactable near the hero (the strip's fire). Overridden.
 func can_interact(_hero: Player) -> bool:
@@ -338,6 +407,32 @@ func _process(delta: float) -> void:
 	if Tuning.occluder_fade and _occluder_t <= 0.0:
 		_occluder_t = 0.1
 		_update_occluders()
+	_cursor_t -= delta
+	if with_ui and _cursor_t <= 0.0:
+		_cursor_t = 0.05
+		update_cursor()
+
+## M+KB pass (owner 2026-12-03): the game cursor (GameCursor) says what a left click will do in the world: attack (an
+## enemy under it), use (an item, a person, a place: hover_target), or walk. Only on keyboard and mouse, in play.
+func update_cursor() -> void:
+	if GameCursor.size_applied == 0 or GameCursor.size_applied != GameCursor.size_for(get_window().size.y):
+		GameCursor.apply(get_window().size.y)
+	var shape := Input.CURSOR_ARROW
+	if player and rig and player.alive and not player.input_locked and player.device == Player.Device.KBM:
+		var sp := get_viewport().get_mouse_position()
+		var p := player.screen_to_ground(sp)
+		if p != Vector3.INF:
+			if player.enemy_near_point(p, 1.2):
+				shape = Input.CURSOR_CROSS
+			elif not hover_target(sp, p).is_empty():
+				shape = Input.CURSOR_POINTING_HAND
+	if shape != cursor_shape:
+		cursor_shape = shape
+		Input.set_default_cursor_shape(shape)
+
+## What a left click at this screen point (and its ground point) would use, or {} (Strip and Overworld fill it in).
+func hover_target(_screen_pos: Vector2, _ground_point: Vector3) -> Dictionary:
+	return {}
 
 ## Level blocks between the camera and the hero turn see-through, so the camera never hides the hero.
 func _update_occluders() -> void:

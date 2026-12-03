@@ -9,6 +9,7 @@ extends "res://tools/tests/test_base_m2.gd"
 
 const L := preload("res://scripts/world/square_layout.gd")
 const HOL := preload("res://data/enemies/hollowed.tres")
+const SKEL := preload("res://data/enemies/skeleton_minion.tres")   ## the KayKit minion: eyes as a texture cell (the Rime-Callers' kind)
 
 var sq: Square
 
@@ -64,15 +65,22 @@ func run() -> void:
 	check(float((mats[3] as ShaderMaterial).get_shader_parameter("eye_glow")) == 0.0, "the dying lose their eyes")
 	var e := dummy(hero.global_position + Vector3(0, 0, -5))
 	await frames(2)
-	var eye_cell: Vector4 = base.get_shader_parameter("eye_cell") if base.get_shader_parameter("eye_cell") != null else Vector4(0.875, 0.75, 1.0, 1.0)
+	# The Leeched wear the owner's Meshy body (2026-12-02), whose eyes are painted into its texture: a baked mask in its
+	# own UVs (tools/bake_eye_mask.gd) lights them, and nothing but the face's two eyes.
+	check(HOL.eye_mask != null and base.get_shader_parameter("eye_masked") == true and base.get_shader_parameter("eye_mask") == HOL.eye_mask,
+		"the Leeched's eyes are their baked eye mask (%s)" % (HOL.eye_mask.resource_path if HOL.eye_mask else "none"))
+	await _check_eye_mask(e)
+	var skel_base := sq.crowd.materials_for(SKEL, "normal")[0] as ShaderMaterial
+	check(skel_base.get_shader_parameter("eye_masked") != true, "a KayKit body's eyes are its eye texture cell")
+	var eye_cell: Vector4 = skel_base.get_shader_parameter("eye_cell") if skel_base.get_shader_parameter("eye_cell") != null else Vector4(0.875, 0.75, 1.0, 1.0)
 	var only_eyes := true
 	var eyes_found := false
 	# Perf part 2: the body itself is one surface (Tuning.enemy_one_surface), so the eyes are found on the same model's
 	# merge with one surface per source material, which keeps the "Glow" material; same vertices, same UVs.
-	var tmp: Node = e.def.model_scene.instantiate()
-	ModelPrep.merge_skinned(tmp, e.def.model_scene.resource_path, false)
+	var tmp: Node = SKEL.model_scene.instantiate()
+	ModelPrep.merge_skinned(tmp, SKEL.model_scene.resource_path, false)
 	tmp.free()
-	var src_mesh: Mesh = (ModelPrep._merged.get(e.def.model_scene.resource_path, {}) as Dictionary).get("mesh", e.mesh.mesh)
+	var src_mesh: Mesh = (ModelPrep._merged.get(SKEL.model_scene.resource_path, {}) as Dictionary).get("mesh", null)
 	for s in src_mesh.get_surface_count():
 		var uv: PackedVector2Array = src_mesh.surface_get_arrays(s)[Mesh.ARRAY_TEX_UV]
 		var inside := 0
@@ -93,8 +101,12 @@ func run() -> void:
 				if u.x >= eye_cell.x and u.y >= eye_cell.y and u.x <= eye_cell.z and u.y <= eye_cell.w:
 					n += 1
 		return n
-	check(in_cell.call(e.mesh.mesh) == in_cell.call(src_mesh) and in_cell.call(src_mesh) > 0,
+	var sk := sq.crowd.spawn_enemy(SKEL, e.global_position + Vector3(2, 0, 0), {"level": 1, "aggro": false})
+	await frames(1)
+	check(in_cell.call(sk.mesh.mesh) == in_cell.call(src_mesh) and in_cell.call(src_mesh) > 0,
 		"the spawned body carries the same eye UVs (%d vertices in the cell)" % in_cell.call(src_mesh))
+	sq.crowd.enemies.erase(sk)
+	sk.queue_free()
 	check(e.mesh.material_override == base, "a spawned Leeched wears the night material")
 	# A tell at night.
 	e.aggro = true
@@ -185,9 +197,10 @@ func run() -> void:
 	check(Tuning.whiteout_outline_range == 12.0 and look.outline_material.get_shader_parameter("width") != null
 		and look.outline_material.shader.code.contains("fog_disabled"), "outlines: 12 m, drawn without fog")
 	# The menu's switch (the pad's way to it) does the same.
-	var toggle := sq.menu.find_child("WhiteoutToggle", true, false) as CheckButton
-	check(toggle != null and toggle.button_pressed, "Options has the Whiteout switch, and it shows on")
-	toggle.button_pressed = false
+	var ov := sq.menu.options
+	var wrow: Dictionary = ov.rows_for("gameplay").filter(func(r: Dictionary) -> bool: return r.id == "gameplay/whiteout").front() if not ov.rows_for("gameplay").filter(func(r: Dictionary) -> bool: return r.id == "gameplay/whiteout").is_empty() else {}
+	check(not wrow.is_empty() and ov.value(wrow) == true, "Options has the Whiteout switch, and it shows on")
+	ov.set_value(wrow, false)
 	await frames(10)
 	var back := whiteout_state()
 	check(not Tuning.whiteout and look.outlined == 0 and not NightLook.has_outline(near_e), "the switch (or F10) turns it off: no outlines")
@@ -197,7 +210,7 @@ func run() -> void:
 			same = false
 			print("  whiteout left %s at %s (was %s)" % [k, str(back[k]), str(night[k])])
 	check(same, "and every value it changed is back to the night's")
-	toggle.button_pressed = true
+	ov.set_value(wrow, true)
 	await frames(5)
 	check(Tuning.whiteout and look.outlined >= 1, "the switch turns it on too")
 	await press("debug_whiteout")
@@ -325,3 +338,49 @@ func run() -> void:
 	check(fp.showing() == 0, "and every print is gone once its time is up")
 	sq.queue_free()
 	await frames(2)
+
+## Every point of the Meshy body that the mask lights lies within the eye discs on the front of the face (rest pose),
+## and both eyes are lit. Points: each triangle's corners and centre.
+func _check_eye_mask(e: Enemy) -> void:
+	var cfg: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tools/art/creatures.json"))
+	var eyes: Dictionary = {}
+	for c: Dictionary in cfg.creatures:
+		if c.id == "hollow_meshy":
+			eyes = c.eyes
+	var img: Image = HOL.eye_mask.get_image()
+	if img.is_compressed():
+		img.decompress()
+	var r := float(eyes.radius)
+	var stray := 0
+	var lit := [0, 0]
+	var m: Node3D = HOL.model_scene.instantiate()
+	var mi: MeshInstance3D = m.find_children("*", "MeshInstance3D")[0]
+	for si in mi.mesh.get_surface_count():
+		var arr := mi.mesh.surface_get_arrays(si)
+		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
+		var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+		for t in range(0, idx.size(), 3):
+			var pts := [[v[idx[t]], uv[idx[t]]], [v[idx[t + 1]], uv[idx[t + 1]]], [v[idx[t + 2]], uv[idx[t + 2]]],
+				[(v[idx[t]] + v[idx[t + 1]] + v[idx[t + 2]]) / 3.0, (uv[idx[t]] + uv[idx[t + 1]] + uv[idx[t + 2]]) / 3.0]]
+			for pt: Array in pts:
+				var p: Vector3 = pt[0]
+				var u: Vector2 = pt[1]
+				var val := img.get_pixel(clampi(int(u.x * img.get_width()), 0, img.get_width() - 1), clampi(int(u.y * img.get_height()), 0, img.get_height() - 1)).r
+				if val < 0.5:
+					continue
+				var best := 1e9
+				var which := 0
+				for k in (eyes.centres as Array).size():
+					var c: Array = eyes.centres[k]
+					var d := Vector2(p.x, p.y).distance_to(Vector2(float(c[0]), float(c[1])))
+					if d < best:
+						best = d
+						which = k
+				if best > r * 1.5 or p.z < float(eyes.min_z):
+					stray += 1
+				else:
+					lit[which] += 1
+	m.free()
+	check(stray == 0 and lit[0] > 0 and lit[1] > 0, "the mask lights both eyes (%d, %d points) and nothing else on the body (%d stray)" % [lit[0], lit[1], stray])
+	check(e.mesh.material_override != null, "the Meshy Leeched wears a material (%s)" % e.mesh.material_override)

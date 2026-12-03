@@ -83,7 +83,7 @@ func _event_point() -> Vector3:
 func _spawn(z: Zone, family: String, n: int, radius: float) -> Array[Enemy]:
 	var at := z.place("Event").global_position
 	var map := world.get_world_3d().navigation_map
-	var lvl := z.monster_level(z.layout.progress(Vector2(at.x, at.z)), Tuning.world_tier + 1)
+	var lvl := z.monster_level(z.layout.progress(Vector2(at.x, at.z)))
 	var out: Array[Enemy] = []
 	for i in n:
 		var a := TAU * (i + 0.5) / n + t
@@ -194,7 +194,7 @@ func _end(success: bool) -> void:
 		var c := cfg(zid)
 		var z: Zone = world.zones[zid]
 		var at := _event_point()
-		var lvl := z.monster_level(z.layout.progress(Vector2(at.x, at.z)), Tuning.world_tier + 1)
+		var lvl := z.monster_level(z.layout.progress(Vector2(at.x, at.z)))
 		var drops := []
 		for k in int(c.reward_picks):
 			drops.append_array(Loot.roll_source(str(c.reward_tc), lvl, "normal", world.player.state.mod("magic_find"), world.loot_rng, world.frozen_chance("normal", world.whiteout_active())))
@@ -203,6 +203,7 @@ func _end(success: bool) -> void:
 		world.xp_gained += float(c.xp)
 		if world.hud:
 			world.hud.show_message(GameData.text("event_done") % GameData.text("event_" + id), 3.0)
+		world.quest_event("event_done", [id])
 	elif world.hud:
 		world.hud.show_message(GameData.text("event_failed") % GameData.text("event_" + id), 3.0)
 	_stop()

@@ -13,7 +13,8 @@ first with keyboard and mouse. Read `docs/planning/OWNER_BRIEF.md` (owner decisi
 
 Milestones so far, each with a results doc (`docs/M*_RESULTS.md`): M0 the engine spike (passed on the owner's RTX 2070,
 `docs/M0_RESULTS.md`), M1a combat feel, M1b the loot loop, M2 the look test, M3 the art route, M4a the road out, M4b the
-kit and the Mill, M4c the Barrows and Skarrow, M4d Frozen loot and the Whiteout; C0 the creature spike (`docs/C0_RESULTS.md`: a Meshy creature end to end, the far tier baked at import). What to run as a player:
+kit and the Mill, M4c the Barrows and Skarrow, M4d Frozen loot and the Whiteout, M4f quests, the talk panel and the Journal (Act 1's
+quests 1-7, save v7); C0 the creature spike (`docs/C0_RESULTS.md`: a Meshy creature end to end, the far tier baked at import). What to run as a player:
 `docs/PLAYTEST.md`.
 
 Story: the owner's signed-off spine, `docs/story/STORY_SPINE.md` (2026-12-02), and the story bible built on it in
@@ -24,7 +25,7 @@ Names: the people the sun has drained are **the Leeched** (never "the Hollowed" 
 `hollowed`, as in `enemy_hollowed` and `data/enemies/hollowed.tres`, stays so saves and tests keep working), the
 hearth-witch who banked the sun is **the Widow of Varrow** (never "Mother Rime"), the fire class is the
 **Hearthkeeper**, the combiner is the **Hearth-Pot**. People speak: a talk panel and a recorded voice, no lip-sync (owner,
-2026-12-02). The Leechwright is **masked**, no facial animation (owner, 2026-11-28). The mask is sheet 13's long beaked, round-eyed mechanical mask, **not** cracked porcelain (owner, 2026-12-01); the in-game hero wears it (the owner's Meshy model through `tools/art/build_hero.py`, 2026-12-02), with the breathing-coal glowing on the beak.
+2026-12-02). The Leechwright is **masked**, no facial animation (owner, 2026-11-28). The mask is sheet 13's long beaked, round-eyed mechanical mask, **not** cracked porcelain (owner, 2026-12-01); the in-game hero is the owner's whole Meshy model, hood and mask included (`tools/art/build_hero_meshy.py`, 2026-12-02, 2.25 m to the hood's peak), with the breathing-coal glowing on the beak.
 
 ## Rules
 - Everything original: no names, text, item lists, lore or assets from other games. All names are working names.
@@ -35,8 +36,10 @@ hearth-witch who banked the sun is **the Widow of Varrow** (never "Mother Rime")
   the game or in the new screen.
 - Numbers and text have one home each: placeholder numbers in the `Tuning` autoload (`systems/tuning.gd`), the plan's
   formulas in `Rules` (`systems/rules.gd`, pure, unit-tested), skill numbers in `data/skills/leechwright.json`, enemy
-  families as data (`data/enemies/*.tres`, class `EnemyDef`), items as data (`data/items/`), every shown name in
-  `strings/*.json` (IDs are snake_case).
+  families as data (`data/enemies/*.tres`, class `EnemyDef`), items as data (`data/items/`), quests as data
+  (`data/quests/act_<n>.json`, read by the pure `QuestBook`), every shown name in `strings/*.json` (IDs are snake_case).
+- Dialogue lines (`strings/talk_en.json`) are DRAFT placeholders until Tim writes them; a line he signs off goes into
+  `data/quests/talk.json` "final". Never present an agent's line as final.
 - Enemies and Thralls have no per-node `_process`: the `Crowd` (`systems/crowd/crowd.gd`) ticks them in one loop (the
   LOD, the VAT far tier and the bench depend on it).
 - The combat feel (`systems/combat/combat_feel.gd`) is visual and sound only, pooled, behind one switch
@@ -52,8 +55,12 @@ hearth-witch who banked the sun is **the Widow of Varrow** (never "Mother Rime")
   for 8 s, walk home keeping their health, and reset in full only when the hero dies.
 - No solid dressing stands on the navmesh: anything that looks solid gets a collider and a navmesh cut
   (`test_solids` checks every zone).
+- Player settings (video, audio, interface, gameplay, controls and rebinds) live in the `Settings` autoload
+  (`systems/settings.gd`, `user://settings.cfg`, apart from the saves); the Options tab is `scripts/ui/options_view.gd`.
+  Sounds pick a bus by kind: `SFX`, `Ambience`, `Voice` (recorded NPC lines), `Music`; never `Master`.
 - Agent runs never touch the owner's save (`user://saves/`): tests use `make_strip()` with a `user://test_*` path or
-  none and write only `user://test_*` files, and a direct run of the game takes `-- save=off`.
+  none and write only `user://test_*` files, and a direct run of the game takes `-- save=off` (which also keeps
+  `user://settings.cfg` untouched, as do headless runs and scenes under `res://tools/`).
 - Nothing in the game or the tests may depend on Blender; only the art pipeline uses it (the `art-and-audio` skill).
 
 ## Commands
@@ -103,6 +110,8 @@ godot --headless --audio-driver Dummy --path . -s res://tools/bake_vat.gd      #
   `test_saves_v6` (fixtures `save_v5_m4e*.json`).
 - `assets/art/` comes from `tools/art/build.sh` (see the `art-and-audio` skill); Meshy creatures from
   `tools/art/build_creature.py` (`creatures.json`; C0).
+- `assets/art/creatures/<id>_eyes.png` (the night look's eye mask for a creature with painted eyes) comes from
+  `tools/bake_eye_mask.gd` and `"eyes"` in `tools/art/creatures.json`; re-run it, then `--import`, when either changes.
 - The far tier's vertex animation is **not** committed (C0, `docs/C0_RESULTS.md`): `assets/vat/*.vat` are small JSON
   descriptors (model, clips, the model's sha256) written by `tools/bake_vat.gd`, and the `vat_import` editor plugin
   (`addons/vat_import/`, enabled in `project.godot`) bakes each one into `.godot/imported/` on `--import`; `load(vat_path)`

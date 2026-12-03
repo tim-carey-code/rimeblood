@@ -187,7 +187,10 @@ func _sounds() -> void:
 	await frames(20)
 	check(feel.sfx_log.has("bolt_kill") and feel.sfx_log.has("enemy_death") and not feel.sfx_log.has("bolt_hit"), "a killing bolt plays bolt_kill (and the death plays enemy_death) %s" % str(feel.sfx_log))
 	check(feel.sfx_log.has("wisp"), "the wisp landing plays wisp")
-	await frames(80)
+	for i in 240:                     # the death clip, then the corpse (the Meshy Leeched fall for 2 s)
+		await frames(1)
+		if strip.crowd.dying.is_empty() and i >= 10:
+			break
 	feel.sfx_log.clear()
 	hero.skills.cast("raise_thrall")
 	check(feel.sfx_log.has("raise_thrall") and strip.crowd.allies.size() >= 1, "Raise Thrall plays raise_thrall")
@@ -292,13 +295,14 @@ func _switch() -> void:
 	check(feel.wisps_spawned == w0 and feel.casts_flashed == flashes0 and feel.flinches == fl0 and feel.sfx_log.is_empty() and feel.visible_effects() == 0,
 		"off: no wisp, flash, flinch, splash or sound (%d log entries before)" % log0)
 	check(hero._model.position.length() < 0.001 and e.model.position.length() < 0.001, "off: no recoil, no flinch offset")
-	check(strip.menu._feel_button != null, "the switch is listed in Options")
+	check(not strip.menu.options.rows_for("gameplay").filter(func(r: Dictionary) -> bool: return r.id == "gameplay/combat_feel").is_empty(), "the switch is listed in Options")
 	await key("toggle_feel")
 	check(Tuning.combat_feel, "F9 again turns it back on")
 	strip.menu.open(GameMenu.TAB_OPTIONS)
-	strip.menu._feel_button.button_pressed = false
+	strip.menu.options.set_page("gameplay")
+	strip.menu.options.set_value(strip.menu.options.row("gameplay/combat_feel"), false)
 	check(not Tuning.combat_feel, "the Options switch turns it off too")
-	strip.menu._feel_button.button_pressed = true
+	strip.menu.options.set_value(strip.menu.options.row("gameplay/combat_feel"), true)
 	strip.menu.close()
 	check(Tuning.combat_feel, "and on")
 	strip.crowd.clear_hostiles()

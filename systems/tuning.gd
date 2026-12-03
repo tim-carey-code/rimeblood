@@ -73,12 +73,15 @@ var small_blood := 40.0
 var small_warmth := 30.0
 var refill_every_kills := 25
 
-# --- Death (plan §4.1; Tier I has no XP loss) ---
+# --- Death (plan §4.1: no XP loss in Chapter I; the chapter of the zone you die in) ---
 var death_gold_loss := 0.10
-var death_xp_loss_by_tier := [0.0, 0.04, 0.08]
-var world_tier := 0
+var death_xp_loss_by_chapter := [0.0, 0.04, 0.08]
 var respawn_delay := 2.0
 var start_gold := 0                ## M1b: gold drops now (M1a gave a new hero 200, having no drops); saves keep theirs
+
+# --- Brannoc pulls coals (owner 2026-12-03: a small fee to take Cinders and gems back out of a socket; placeholders) ---
+var unsocket_fee_base := 20        ## gold, whatever the item
+var unsocket_fee_per_ilvl := 4     ## more gold per item level (the 2-socket lancet, ilvl 1: 24 gold; ilvl 30: 140)
 
 # --- The Leech Bolt feel pass (2026-11-28). Visual and sound only: no rule reads these. F9 / Options. ---
 var combat_feel := true            ## the whole pass: sounds, trail, light, hand start, flash, recoil, flinch, splash, wisp
@@ -108,6 +111,18 @@ var look_ambient_energy := 0.22
 var look_fire_energy := 3.0        ## the fire: the only warm light (§9); it flickers round this
 var look_fire_range := 14.0
 var look_fire_fog := 0.8           ## the fire's glow in the fog
+## Night-lighting pass (owner playtest 2026-12-03: "the brazier ... still pretty dark"): every fire, brazier and lantern
+## throws a warm pool with a soft edge onto the snow, the people and the props round it. attenuation < 1 widens the
+## bright middle of an omni light's falloff (Godot's curve, 1 = the default); size softens its shadows (metres).
+var look_fire_attenuation := 0.75
+var look_fire_size := 0.35
+var look_hearth_energy := 4.5      ## the Mill's great fire (above its iron cage, so the ring and bars don't shade the snow)
+var look_hearth_range := 16.0
+var look_hearth_y := 2.9
+var look_brazier_energy := 2.0     ## each brazier once the great fire is lit (no shadow)
+var look_brazier_range := 7.0
+var look_lantern_energy := 1.5     ## a junction lantern (town; outside the walls x1.3)
+var look_lantern_range := 7.5
 var look_clear_radius := 6.0       ## m: fog and falling snow thin within this of the hero (§9)
 var look_clear_share := 0.8        ## share of the fog and snow taken away at the hero
 var whiteout_clear_share := 0.55   ## in the Whiteout the clearing is thinner: the storm reaches the hero
@@ -134,11 +149,21 @@ var hero_coal_breath := 3.6
 ## M4a owner playtest: a faint cold rim on the pines' needles (emission at grazing angles), so they read as trees at
 ## night, not dark blobs. 0 turns it off.
 var pine_rim := 0.35
+## Thread "Meshy props visible at night" (owner playtest 2026-12-03: the chest and the pot read as black shapes). The
+## Meshy props wear the kit's night shader (systems/look/prop.gdshader: the wrapped moonlight, blue shadow fill, snow on
+## top faces) over their own graded texture. Their textures are much darker than the kit's flat colours, so each slot's
+## texture is lifted by its gain (dark iron most); the rim is the pines' faint cold edge. 1.0 / 0 = the texture as made.
+var ai_prop_gain := {"kit_iron": 4.0, "kit_wood": 2.8, "kit_wood_dark": 3.0, "kit_stone": 1.8, "kit_bone": 1.15,
+	"kit_snow": 1.0}
+var ai_prop_rim := 0.3
+var npc_rim := 0.3                 ## the townsfolk's cold rim, as the props'
 
 ## M4a, the owner's AI images (assets/art/ai/, logged in assets/AI_ASSETS.md): each use has its own switch.
 var text_size := 1.0                  ## UI overhaul S10: menu text at 1.0 / 1.25 / 1.5 of the 1080p sizes (Options; session only for now)
 var rarity_letters := true            ## S10 (D6): the rarity letter in an item tile's corner (Options)
 var glyph_set := "xbox"               ## S10: button glyphs "xbox" or "playstation" (Options; keyboard keys follow the last device)
+var cursor_size := 1.0                ## the mouse cursor's size, times its 1080p size (Options > Interface; owner 2026-12-03)
+var cursor_color := "ember"            ## M+KB pass (owner 2026-12-03): the game cursor's colour, GameCursor.ORDER (Options)
 var compare_start_off := false        ## UI overhaul D2: the inventory's compare toggle is remembered; on = always start off (Options)
 var ai_icons := true                  ## inventory icons: the AI set (true) or M3's pipeline renders (false); Options
 var hero_cloth_ai := true             ## the AI wool as a low-contrast detail on the mantle

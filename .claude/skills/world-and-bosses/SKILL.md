@@ -20,7 +20,7 @@ the navmesh) are one line each in `AGENTS.md`; this is the detail and the code m
 - `scripts/world/zone.gd` (one loaded zone), `scripts/world/zone_dressing.gd` (what you see, built in steps),
   `scripts/world/zone_events.gd` (the two events), `scripts/world/zones/*_layout.gd` (each zone's road, edges, places and
   packs: one table for the builder and the dressing).
-- Data: `data/world/zones.json` (zones, levels per tier, edges, families, density, events); shown text in
+- Data: `data/world/zones.json` (zones, one level band and a `chapter` each, edges, families, density, events); shown text in
   `strings/world_en.json`.
 - M4e town dressing: the owner's Meshy props stand where a layout's `ai_props` puts them ({id, at, rot, scale, solid};
   `ZoneLayout.edge_prop()` sets one just off the walk's edge). `scripts/world/ai_props.gd` is their one home: the builder
@@ -30,8 +30,37 @@ the navmesh) are one line each in `AGENTS.md`; this is the detail and the code m
   chimney smoke. No zone's trees or rocks stand past the town gate (`ZoneLayout._own_side`): the town dresses its own
   ground.
   Shots: `tools/capture/capture_town.tscn`.
-- Towns and NPCs: `systems/items/shared_stash.gd`, `systems/items/healer.gd` (Tova), `systems/items/gambler.gd`
+- Towns and NPCs: A on a town person opens the talk panel (`scripts/ui/talk_panel.gd`), whose service option calls
+  `Overworld.open_keeper` (tests that want the shop at once call that); `systems/items/shared_stash.gd`, `systems/items/healer.gd` (Tova), `systems/items/gambler.gd`
   (Old Hessa); Brannoc is the smith (`systems/items/vendor.gd`).
+
+## Quests and talk (M4f)
+- The plan is `docs/planning/QUESTS_PLAN.md`; the story is `docs/story/STORY_BIBLE.md` (it wins). Act 1's quests are data,
+  `data/quests/act_1.json` (one file per act); `QuestBook` (`systems/quests/quest_book.gd`) is pure: `handle(state, kind,
+  tags)` moves the hero's quests on and pays rewards, `refresh(state)` starts and catches up. The event kinds and their
+  tags are listed at the top of that file; the Overworld raises them where it already handles the thing
+  (`Overworld.quest_event`): talk (the panel), reach (`_set_current`), near (Drift Road's wrecked sledges), waypoint,
+  portal, kill (a unique's title id), pickup and buy (`QuestBook.item_tags`), stoke, forge, open_panel (the inventory),
+  event_done, and one flag event per Shipped flag (`sledge_hound_slain`, `frostgate_relit`, `skarrow_slain`).
+- Rules: a later step's event completes the steps before it, a talk step is never skipped and counts only when it is the
+  current step, a flag step is done if its flag was set before the quest began, and a done quest never starts again
+  (once per character). Rewards never give a Frozen block or a drop roll. The relight's skill point stays in
+  `zones.json`.
+- Who says what: `data/quests/talk.json` (conversations, each town person's greeting, service and per-act view, and the
+  `final` list of lines Tim has signed off); the words are `strings/talk_en.json`, a line's speaker is its id's first
+  word. Every line is a DRAFT placeholder until Tim writes it: never present one as final.
+- Save v7 (`CharacterState`): `quest_steps`, `chapter`, `act`, `story_items`, `lore_found`, `cards_seen`,
+  `events_done`, `ui_folds`; v6 saves infer Act 1 from the flags (`QuestBook.infer_v6`).
+- Act 1 opens with The Relief Sledge (owner 2026-12-02: the road first); a new hero gets the start chest's kit from the
+  relief sledge's wreck and Brannoc's Quay Pot talk instead of the chest (`hero_is_new` sets
+  `chest_opened`); the M1 strip keeps its chest.
+- Quest marks and map markers: a person with a quest conversation waiting has the ember rune over their head
+  (`Overworld._update_npc_marks`, a `QuestRune` Sprite3D). A step's `where` in the act file is its map marker
+  (`QuestBook.where`): a zone, and in it a place (a Places marker's name or kind), an obstacle model (the nearest) or a
+  unique's title id. `Overworld.quest_marker()` resolves the tracked quest's step in the zone the hero is in, or the
+  edge or stair that leads towards the step's zone (`Overworld.next_zone`, breadth first over every layout's edges and
+  places with a `to`); `WorldMap.quest_mark` draws it on both maps (on the corner map's rim when far). Steps done in a
+  screen (the pot, sockets, a portal) have no `where`.
 
 ## The Thaw Barrows and Skarrow (M4c)
 - `scripts/world/zones/barrow_layout.gd` is the generator (`generate(seed)`); one floor per instance.

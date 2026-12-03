@@ -5,7 +5,8 @@ extends Control
 ## action changes its hint with no other work.
 ##
 ## An entry is [actions, text] or [actions, text, mouse_label]: `actions` is one action name or an Array of them (one glyph
-## each, e.g. LT and RT); `mouse_label` (a click: "LMB") is added after the key on keyboard and mouse.
+## each, e.g. LT and RT); `mouse_label` (a click: "LMB", "RMB", "Wheel") is what keyboard and mouse shows instead of the key
+## (M+KB pass, owner 2026-12-03: "Enter / LMB", "Backspace / RMB" read as noise; the keys still work, as in Diablo IV).
 ## S10: text and glyphs follow the text size; if the entries would not fit they shrink together (never overlap).
 
 const H := 80.0
@@ -40,13 +41,14 @@ func set_hints(l: Array, r: Array, use_pad: bool) -> void:
 ## The glyph labels for an entry's actions on this device (duplicates and unbound actions left out).
 static func glyphs(entry: Array, use_pad: bool) -> Array[String]:
 	var out: Array[String] = []
+	if not use_pad and entry.size() > 2 and str(entry[2]) != "":
+		out.append(str(entry[2]))
+		return out
 	var acts: Array = entry[0] if entry[0] is Array else [entry[0]]
 	for a: String in acts:
 		var l := Bindings.label(a, use_pad)
 		if l != "" and not out.has(l):
 			out.append(l)
-	if not use_pad and entry.size() > 2 and str(entry[2]) != "":
-		out.append(str(entry[2]))
 	return out
 
 func _strings(entries: Array, use_pad: bool) -> Array[String]:

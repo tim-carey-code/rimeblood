@@ -7,7 +7,7 @@ including the two new rows (a feel playtest at each act's grey box, source image
 (2026-12-02: "yes to both"; recorded in `docs/planning/OWNER_BRIEF.md`).
 
 It writes down what the repo already does (M3's art route, M4a-M4e's zones, the two bosses, the Meshy props) and adds
-only the owner's sign-offs. Where a step is still unknown, it says so and names who settles it (§7). C0, the creature
+only the owner's sign-offs and tool choices (§2a, 2026-12-02). Where a step is still unknown, it says so and names who settles it (§7). C0, the creature
 spike, is the first run of the monster checklist and will correct it.
 
 **How to use it.** A milestone brief lists the content it builds; each item copies its checklist into the PR (or the
@@ -52,7 +52,40 @@ asked once, with a recommendation, and recorded in `docs/planning/OWNER_BRIEF.md
 | **Numbers outside `Tuning`** | Before merge | Changes to the plan's formulas, drop rates, boss numbers |
 
 Tim also does a few things by hand that agents cannot: running Meshy on his plan, downloading Mixamo clips with his
-Adobe ID (read in place from `~/Downloads/mixamo/<name>`, never committed raw), and recording voices.
+Adobe ID (read in place from `~/Downloads/mixamo/<name>`, never committed raw; only once Mixamo is approved, §2a), and
+recording voices.
+
+---
+
+## 2a. Which tool makes what (owner, 2026-12-02)
+
+| Content | Model from | Rig and clips | Who runs it |
+|---|---|---|---|
+| Heroes, NPCs, bosses and mini-bosses | **Meshy** (image-to-3D) | Humanoids: Meshy's auto-rig and library for now, or Mixamo (both **pending**, below) | Tim, on his Meshy plan |
+| Landmarks | **Meshy** | None (static) | Tim, on his Meshy plan |
+| Trash monster families | **TRELLIS**, locally | Humanoids: **Mixamo** (pending); four legs: **Rigify + Blender** | Agents, on Tim's PC |
+| Props | **TRELLIS**, locally | None (static) | Agents, on Tim's PC |
+
+- **Meshy** costs credits: about 35 a model, plus 20-30 for custom animations (C0, §8). Credits beyond the plan go to
+  Tim first (§2).
+- **TRELLIS** (Microsoft, MIT licence) runs on Tim's PC, so it costs nothing and needs no sign-up:
+  `~/.local/share/rimeblood-agents/trellis/trellis.sh <image.png> <out_dir>`. One image takes about 70 s. The script
+  caps itself at 16 GB of RAM, so close Firefox first. It needs Arch's `cuda` package: keep it installed. An agent
+  reaches it through a Remote Control session on Tim's PC (it cannot run in a cloud container). If the PC can't run it,
+  the fallback is the TRELLIS Hugging Face space with Tim's free login. Its output is AI-made like Meshy's: the
+  original goes to `ai-originals/` unchanged and gets rows in `assets/AI_ASSETS.md` and `assets/CREDITS.md`.
+- **Hunyuan3D is ruled out.** Its licence does not apply in the EU, the UK or South Korea, so the game could not ship
+  there with its output. Use no Hunyuan3D model, local or cloud, for anything in the game.
+- **Mixamo** for humanoid clips (and the rig of a TRELLIS humanoid) is **pending two calls from Tim**: his OK of
+  Mixamo's licence (the words "Mixamo approved"), and the rig choice, either Mixamo's rig for every humanoid or Meshy's
+  own rig kept where a model came from Meshy. Until both are recorded in `docs/planning/OWNER_BRIEF.md`, no Mixamo file
+  goes into the game, and a TRELLIS humanoid waits or uses the game's code-driven fallbacks.
+- **Rigify + Blender** for quadrupeds and other non-humanoids: a Rigify metarig fitted to the TRELLIS mesh in the
+  headless Blender pipeline (`tools/art/`), clips keyed or brought in there. This route is new: the first family that
+  takes it (the Frostjaw Hounds' real wolf body) proves the steps and corrects this section. Until then the M3 hound's
+  bone map onto a Quaternius animal (`tools/art/bonemaps/`, `build_hound.py`) still works.
+- Source images come first, as before: the Art Director's brief and prompt, and Tim makes or approves the image (§2)
+  for every tool above.
 
 ---
 
@@ -75,16 +108,22 @@ Performance, QA. Kept variants and champion-style variants take only the starred
       loop. Existing tests still pass (`test_world`, the road bot).
 - [ ]* Engine check: `tools/bench/run_m4a_bench.sh --headless --quick` and `test_perf`.
 
-**Source and model (the route C0 measured on Tim's Hollowed, `docs/C0_RESULTS.md`)**
+**Source and model (§2a: a trash family is TRELLIS; a boss or mini-boss is Meshy, the route C0 measured on Tim's
+Hollowed, `docs/C0_RESULTS.md`)**
 - [ ] Art Director: the look brief and the ChatGPT prompt (`docs/planning/ART_DIRECTION.md`); Tim makes or approves the
       source image. **Sign-off.**
-- [ ] Tim runs Meshy on his plan: image-to-3D, then Meshy's auto-rig, then the family's clips from Meshy's animation
+- [ ] *A trash family:* an agent runs TRELLIS on Tim's PC (`trellis.sh`, §2a) on the approved image, then rigs it:
+      a humanoid on Mixamo's rig and clips once Tim has approved Mixamo (§2a; until then, wait or use code-driven
+      fallbacks), a quadruped with Rigify in Blender. The same clip list as below (idle, a walk or run, an attack, a
+      death, and its own).
+- [ ] *A boss or mini-boss (and any family Tim chooses to put through Meshy):* Tim runs Meshy on his plan: image-to-3D, then Meshy's auto-rig, then the family's clips from Meshy's animation
       library (idle, a walk or run, an attack, a death, and its own), exported as one rigged .glb. A humanoid gets
       Meshy's Mixamo-named skeleton, so the rig and clips need no retarget. **Credits beyond the plan: sign-off first.**
       A creature Meshy cannot rig (four legs, wings) goes the M3 hound's way instead: a bone map onto a Quaternius
       animal and its clips (`tools/art/bonemaps/`, `build_hound.py`).
 - [ ] The original goes to `~/.local/share/rimeblood-agents/ai-originals/` unchanged, and a copy to
-      `~/.local/share/rimeblood-agents/downloads/meshy/`, where the pipeline reads it by sha256.
+      `~/.local/share/rimeblood-agents/downloads/meshy/` (a TRELLIS model: `downloads/trellis/`), where the pipeline
+      reads it by sha256.
 - [ ] A row in `tools/art/creatures.json` (`build_creature.py`): the source and its sha256, the triangle budget
       (**6,000 for a trash monster**, about 15,000 for a boss; C0's bench), the texture size (1024), objects to drop, and
       the clips: each game name (`idle`, `walk`, `run`, `attack`, `death`, plus the family's own) from a Meshy clip, with
@@ -173,9 +212,9 @@ zone; the notes after it cover the other kinds.
 - [ ] Captures of each place and edge; a `tools/play.sh` start if it helps the playtest. Tim plays it. **Sign-off.**
 
 **Art (one act behind)**
-- [ ] The act's kit: Art Director's prop list and prompts; Tim makes the source images and runs Meshy (credits beyond
-      the plan go to Tim first); `build_ai_props.py` cleans each to budget (props 5,000 triangles, landmarks 15,000);
-      AI_ASSETS and CREDITS rows. **Tim signs off the batch** (captures in place, as `capture_town.tscn`).
+- [ ] The act's kit: Art Director's prop list and prompts; Tim makes or approves the source images. Landmarks: Tim
+      runs Meshy (credits beyond the plan go to Tim first). Props: an agent runs TRELLIS on Tim's PC (§2a).
+      `build_ai_props.py` cleans each to budget (props 5,000 triangles, landmarks 15,000); AI_ASSETS and CREDITS rows. **Tim signs off the batch** (captures in place, as `capture_town.tscn`).
 - [ ] A ground variant for the snow shader if the land needs one (bog, ash, ice: content roadmap §5).
 - [ ] Ambient sound slots. Gates: World, Art, Performance, QA.
 
@@ -215,7 +254,7 @@ sign-off where §2 asks.
 
 C0 settled the other three (`docs/C0_RESULTS.md`, 2026-12-02): the far-tier files are **baked at import** by the
 `vat_import` plugin (nothing committed; the owner sees it in C0's PR); a Meshy humanoid keeps **Meshy's own rig and
-clips**; a trash monster's budget is **6,000 triangles and a 1024 px base colour** (a big or elite family up to 12,000, a
+clips** (until Tim's rig choice in §2a); a trash monster's budget is **6,000 triangles and a 1024 px base colour** (a big or elite family up to 12,000, a
 boss about 15,000; anything in the far tier stays under its 16,384-vertex ceiling). The checklists above carry the answers.
 
 ---

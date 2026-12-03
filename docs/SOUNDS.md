@@ -42,6 +42,8 @@ under the Rare drop (the tests check this). Packs: **Impact** = Kenney Impact So
 | `spine_wall` | Spine Wall rises (M4b) | `kenney_impact/impactGlass_light_001`, `003.ogg` | Impact | 0.21 s | -6 dB | x0.6, ±6% | **Still needed**: spikes of red ice cracking up out of the ground |
 | `red_thaw` | Red Thaw bursts a corpse (M4b) | `kenney_impact/impactSoft_heavy_001`, `003.ogg` | Impact | 0.50-0.57 s | -6 dB | x0.85, ±6% | **Still needed**: a wet burst |
 | `raise_wailer` | Raise Wailer wakes a corpse (M4b) | `sfx_raise_thrall.wav` (shared stand-in) | Code | 0.60 s | -4 dB | x1.25, ±5% | **Still needed**: a thin keening wail |
+| `red_slush` | Red Slush pools on the ground | `kenney_impact/impactSoft_heavy_000`, `002.ogg` | Impact | 0.50-0.57 s | -7 dB | x0.55, ±6% | **Still needed**: a thick wet splash that sets into slush |
+| `gorge` | Gorge sends the Thralls to eat | `kenney_impact/impactSoft_heavy_001`, `003.ogg` | Impact | 0.50-0.57 s | -8 dB | x1.2, ±8% | **Still needed**: wet tearing and chewing |
 | `hound_bite` | The Sledge-Hound's bite lands (M4b) | `kenney_impact/impactPunch_heavy_000`, `002.ogg` | Impact | 0.46-0.65 s | -6 dB | x0.7, ±5% | **Still needed**: jaws snapping, heavy |
 | `hound_lash` | The Chain Lash sweeps (M4b) | `kenney_rpg/metalLatch.ogg` | RPG | 0.3 s | -7 dB | x0.6, ±5% | **Still needed**: a chain whipping through air |
 | `hound_drag` | The Sledge Drag charge (M4b) | `kenney_rpg/dropLeather.ogg` | RPG | 0.42 s | -8 dB | x0.55, ±5% | **Still needed**: iron runners grinding on ice |
@@ -107,3 +109,11 @@ Two loops start when the square loads; the Whiteout (F10) raises the wind by 5 d
 |---|---|---|---|---|---|---|
 | `amb_fire` | Always in the square, from the fire (loops; louder near it) | `sfx_amb_fire.wav` | Code | 4.0 s loop | -2 dB | **Still needed**: a real crackling fire loop (CC0) |
 | `amb_wind` | Always in the square (loops; +5 dB in the Whiteout) | `sfx_amb_wind.wav` | Code | 6.0 s loop | -4 dB | **Still needed**: a cold wind loop with gusts; a Whiteout roar later |
+
+## Voices (M4f, the talk panel)
+
+People speak (story bible §11): every line of dialogue can have a recorded voice, played by the talk panel
+(`scripts/ui/talk_panel.gd`) when its page shows. Files go in `assets/voice/`, one per line, named by the line's id:
+`<line id>.ogg` (`brannoc_qp_1.ogg`; a class line `<id>@<class>.ogg`). A line with no file is silent, so lines ship before
+voices. The ids and words are `strings/talk_en.json`; the conversations `data/quests/talk.json`. Nothing is recorded yet;
+who voices whom is Tim's call (he may record some himself). Short Ogg Vorbis, mono, normalised like the slots above.

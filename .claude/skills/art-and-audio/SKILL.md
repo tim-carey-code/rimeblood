@@ -24,12 +24,20 @@ The licensing rules (CC0, CREDITS rows, the AI log) are in `AGENTS.md`; this is 
   `~/.local/share/rimeblood-agents/ui-overhaul/texture-originals` by default (`src=` to change it).
 
 ## The hero and gear
-- The mask target is sheet 13's beaked, round-eyed mechanical mask, **not** cracked porcelain (owner, 2026-12-01; see
-  `docs/planning/ART_DIRECTION.md`). It is the owner's Meshy model (`RIMEBLOOD_DOWNLOADS/meshy/hero_mask.glb`, sha256 in
-  `hero.json` "mask"), which `build_hero.py` decimates, tilts, scales and places on the head bone with its texture on the
-  `mask` slot, adding two glowing coal slits on the beak (`mask_coal`). The game dresses those slots in
+- The hero is the owner's whole Meshy model (2026-12-02): hooded, in sheet 13's beaked, round-eyed mechanical mask
+  (**not** cracked porcelain; `docs/planning/ART_DIRECTION.md`), made with Meshy image-to-3D from four ChatGPT views and
+  Meshy's auto-rig at 2.25 m, the original `RIMEBLOOD_DOWNLOADS/meshy/hero_rigged.glb` (sha256 in `hero.json` "meshy").
+  `build_hero.py` hands it to `build_hero_meshy.py` while `hero.json` "body" is "meshy" ("ubc" builds the old dressed
+  Quaternius body with the separate Meshy mask, `hero.json` "mask"). The Meshy build renames the Mixamo bones to the
+  UBC names the game and the bone maps use, re-rests Meshy's A-pose into the library's T-pose (so the UAL and Mixamo
+  clips retarget as before), decimates to 15,000 triangles (the mask at most 4,000), shares one 2048 px base colour across
+  the tint slots (coat, gloves, boots, belt: by each face's main bone and height), the untinted `hood` and the mask
+  (the face plate in the hood's opening and the beak, `hero.json` "mask_face"), split off as the `Mask` object, and lays two glowing coal slits on the beak (`mask_coal`). The game dresses those slots in
   `Player.hero_override()` (the paper doll too): a faint self-light that follows the texture (`hero_mask_glow`) and the
-  coal's slow breath (`systems/look/mask_coal.gdshader`, `hero_coal_glow`, `hero_coal_breath`).
+  coal's slow breath (`systems/look/mask_coal.gdshader`, `hero_coal_glow`, `hero_coal_breath`). Armour never tints his
+  textured body (owner, 2026-12-02: quality shows on the item, not on him; per-base Meshy armour pieces are the idea
+  for later); a worn helm is not drawn over the model's own hood
+  (`HeroGear.wears_helm_model`).
 - The hero is `assets/art/hero/leechwright.glb`, made by `tools/art/build_hero.py`. Never edit a .glb by hand: change
   the script or its JSON and re-run `tools/art/build.sh`, then `tools/art/test_pipeline.sh`.
 - Gear hangs on socket bones (`socket_hand_r`, `socket_hand_l`, `socket_head`) through `HeroGear`
@@ -58,7 +66,11 @@ The licensing rules (CC0, CREDITS rows, the AI log) are in `AGENTS.md`; this is 
   `tools/art/build_creature.py` (data: `tools/art/creatures.json`) into `assets/art/creatures/` with Meshy's own rig
   and clips; review frames with `tools/art/render_creature.py`. Budget: a trash monster 6,000 triangles and a 1024 px
   base colour. The first one, `hollow_meshy`, is a test monster (`data/enemies/hollowed_meshy.tres`, only in the game
-  behind `swap=hollowed:hollowed_meshy`, `tools/play.sh creature`).
+  behind `swap=hollowed:hollowed_meshy`, `tools/play.sh creature`; since 2026-12-02 the Leeched's default body).
+  A creature whose eyes are painted into its texture gets the night look's glowing eyes from a baked mask:
+  `tools/bake_eye_mask.gd` (Godot, no Blender) reads `"eyes"` in `creatures.json` (two disc centres on the rest-pose
+  face, a radius) and writes `assets/art/creatures/<id>_eyes.png`; the family's `EnemyDef.eye_mask` hands it to
+  `enemy_night.gdshader`. Re-run it (then `--import`) when the model or its `"eyes"` change; `test_look` checks it.
 - Every AI-made file needs its `assets/AI_ASSETS.md` row and a CREDITS row marked "AI-generated" (see `AGENTS.md`).
 
 ## Sound
