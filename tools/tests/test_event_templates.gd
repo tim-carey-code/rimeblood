@@ -61,7 +61,8 @@ func _break(w: Overworld) -> void:
 	w.use(w.nearest_use(w.player))
 	check(w.events.running == "drift_road" and w.events.template("drift_road") == "break", "A at the clearing starts the break event")
 	var ts := _targets(w)
-	check(ts.size() == 3 and ts.all(func(e: Enemy) -> bool: return e.def.inert and e.alive and w.crowd.enemies.has(e))
+	check(not w.player.is_in_combat() or w.crowd.enemies.any(func(e: Enemy) -> bool: return not e.def.inert and e.aggro), "standing targets alone never count as a fight (skills can still be set)")
+	check(ts.size() == 3 and ts.all(func(e: Enemy) -> bool: return e.def.inert and e.alive and not e.aggro and w.crowd.enemies.has(e))
 		and not posts.any(func(n: Node3D) -> bool: return n.visible), "three inert targets stand in the stand-ins' place (hidden now)")
 	var p0 := Vector2(posts[0].global_position.x, posts[0].global_position.z)
 	var t0 := ts[0] as Enemy
@@ -100,6 +101,7 @@ func _break(w: Overworld) -> void:
 		"it runs once until the area resets; the broken targets stay down")
 	# The timer runs out: failed, the leftover targets go, the stand-ins come back.
 	w.events.reset()
+	check(posts.all(func(n: Node3D) -> bool: return n.visible), "a reset (resting at the fire) stands the stand-ins again")
 	GameData.world().events[EVENT].time = 4.0
 	w.put_hero(at + Vector3(2.5, 0, 0))
 	await frames(2)

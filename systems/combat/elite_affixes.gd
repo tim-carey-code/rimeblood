@@ -5,7 +5,7 @@ extends RefCounted
 ## Enemy._speed_mult, Iceskin and Heatless in Enemy.taken, Shattering in GameWorld._shatter); these two run here:
 ## - **Kin-Called** (`kin_called`): while it fights, every `Tuning.kin_called_every` s (the plan's 10 s) it calls
 ##   `Tuning.kin_called_count` (the plan's 3) Leeched round it, never more than `Tuning.kin_called_cap` of its own
-##   alive at once. They are summoned: no loot and no potion refill (as a boss's calls), XP as any kill.
+##   alive at once, and at most `Tuning.kin_called_max_calls` calls in all (no endless XP). They are summoned: no loot and no potion refill (as a boss's calls), XP as any kill.
 ## - **Rime-Trail** (`rime_trail`): while it moves it leaves cold patches (one every `Tuning.rime_trail_every` s, each
 ##   `Tuning.rime_trail_radius` m for `Tuning.rime_trail_life` s); the hero in one is slowed by `Tuning.rime_trail_slow`.
 ## Both stop in a town (a hostile there walks home: Enemy._hostile_tick) and when the body dies.
@@ -20,6 +20,7 @@ var kin_calls := 0                     ## tests
 var trail_slows := 0                   ## tests
 var _kin_t := {}                       ## Enemy -> s to its next call
 var _kin := {}                         ## Enemy -> Array[Enemy] it called
+var _calls := {}                       ## Enemy -> calls it has made
 var _trail_t := {}                     ## Enemy -> s to its next patch
 var _scan_t := 0.0
 
@@ -34,6 +35,7 @@ func tick(delta: float) -> void:
 			watched.remove_at(i)
 			_kin_t.erase(e)
 			_kin.erase(e)
+			_calls.erase(e)
 			_trail_t.erase(e)
 			continue
 		if not e.aggro or e.returning or world.crowd.hero_in_town():
@@ -58,6 +60,8 @@ func _kin_tick(e: Enemy, delta: float) -> void:
 	if float(_kin_t[e]) > 0.0:
 		return
 	_kin_t[e] = Tuning.kin_called_every
+	if int(_calls.get(e, 0)) >= Tuning.kin_called_max_calls:
+		return
 	var mine: Array = (_kin.get(e, []) as Array).filter(func(k: Variant) -> bool: return is_instance_valid(k) and (k as Enemy).alive)
 	var n := mini(Tuning.kin_called_count, Tuning.kin_called_cap - mine.size())
 	if n <= 0:
@@ -74,6 +78,7 @@ func _kin_tick(e: Enemy, delta: float) -> void:
 				kin.set_meta(m, e.get_meta(m))
 		mine.append(kin)
 	_kin[e] = mine
+	_calls[e] = int(_calls.get(e, 0)) + 1
 	kin_calls += 1
 	if world.feedback:
 		world.feedback.ring(e.global_position, 2.5, 0.6, Color(0.55, 0.8, 1.0))
@@ -110,4 +115,5 @@ func clear() -> void:
 	trail.clear()
 	_kin_t.clear()
 	_kin.clear()
+	_calls.clear()
 	_trail_t.clear()

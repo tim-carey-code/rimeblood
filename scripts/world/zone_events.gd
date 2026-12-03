@@ -50,7 +50,9 @@ var _wave: Array[Enemy] = []          ## break: the wave bodies
 var restakes := 0                     ## tests
 # hunt
 var _quarry: Enemy
+var _minions: Array[Enemy] = []       ## hunt: the quarry's escort
 var _leg := 0
+const HUNT_PACK := 950                ## the quarry and its escort wake together
 
 func cfg(zone_id: String) -> Dictionary:
 	var id := str(GameData.zone(zone_id).get("event", ""))
@@ -69,6 +71,9 @@ func status(zone_id: String) -> String:
 	return str(state.get(zone_id, "idle"))
 
 func reset() -> void:
+	for zid: String in state:
+		if template(zid) == "break" and world.zones.has(zid):
+			_show_props(world.zones[zid], true)
 	_stop()
 	state = {}
 
@@ -191,7 +196,7 @@ func _spawn_at(z: Zone, family: String, pts: Array[Vector3], opts := {}) -> Arra
 func _spawn_target(z: Zone, c: Dictionary, i: int) -> Enemy:
 	var name_id := str(c.get("target_name", ""))
 	var e: Enemy = _spawn_at(z, str(c.get("target_family", "break_target")), [_spots[i]] as Array[Vector3],
-			{"pack": -1, "name": GameData.text(name_id) if name_id != "" else ""})[0]
+			{"pack": -1, "aggro": false, "name": GameData.text(name_id) if name_id != "" else ""})[0]
 	e.max_health *= float(c.get("target_life", 1.0))
 	e.health = e.max_health
 	e.set_meta("target", i)
@@ -199,7 +204,7 @@ func _spawn_target(z: Zone, c: Dictionary, i: int) -> Enemy:
 
 func _spawn_quarry(z: Zone, c: Dictionary) -> Enemy:
 	var title := str(c.get("quarry_title", ""))
-	var e: Enemy = _spawn_at(z, str(c.quarry_family), [_spots[0]] as Array[Vector3], {"pack": -1, "aggro": false,
+	var e: Enemy = _spawn_at(z, str(c.quarry_family), [_spots[0]] as Array[Vector3], {"pack": HUNT_PACK, "aggro": false,
 			"variant": str(c.get("quarry_variant", "unique")), "affixes": c.get("quarry_affixes", []),
 			"name": GameData.text("unique_" + title) if title != "" else ""})[0]
 	if title != "":
@@ -210,7 +215,7 @@ func _spawn_quarry(z: Zone, c: Dictionary) -> Enemy:
 		for k in mins:
 			var a := TAU * k / mins
 			pts.append(_spots[0] + Vector3(cos(a), 0, sin(a)) * 2.5)
-		_spawn_at(z, str(c.quarry_family), pts, {"variant": "minion", "aggro": false, "pack": -1})
+		_minions = _spawn_at(z, str(c.quarry_family), pts, {"variant": "minion", "aggro": false, "pack": HUNT_PACK})
 	return e
 
 func on_enemy_died(e: Enemy) -> void:
@@ -315,6 +320,8 @@ func _tick_break(delta: float, c: Dictionary, z: Zone) -> void:
 			if is_instance_valid(e) and e.alive and Overworld._flat_dist(e.global_position, _spots[i]) ** 2 <= reach2:
 				near = true
 				break
+		if near and _restake[i] == 0.0 and world.feedback:
+			world.feedback.ring(_spots[i], 1.6, float(c.get("restake_tell", 1.5)), Color(0.55, 0.8, 1.0))   # the tell
 		_restake[i] = _restake[i] + delta if near else 0.0
 		if _restake[i] >= float(c.get("restake_tell", 1.5)):
 			_restake[i] = 0.0
@@ -326,7 +333,10 @@ func _tick_break(delta: float, c: Dictionary, z: Zone) -> void:
 		_end(false)
 
 func _tick_hunt(c: Dictionary) -> void:
-	if not is_instance_valid(_quarry) or not _quarry.alive:
+	if not is_instance_valid(_quarry):
+		_end(false)                       # gone without a kill (on_enemy_died ends a kill)
+		return
+	if not _quarry.alive:
 		return
 	var hero := world.player.global_position
 	if _quarry.aggro and Overworld._flat_dist(hero, _quarry.global_position) > float(c.get("break_off", 25.0)):
@@ -339,9 +349,13 @@ func _tick_hunt(c: Dictionary) -> void:
 
 func _next_leg() -> void:
 	_leg += 1
-	_quarry.home = _spots[_leg]
-	_quarry.aggro = false
-	_quarry.returning = true
+	for v: Variant in [_quarry] + _minions:
+		if not is_instance_valid(v):
+			continue
+		var e := v as Enemy
+		if e.alive and not e.aggro:
+			e.home = _spots[_leg] + (e.global_position - _quarry.global_position if e != _quarry else Vector3.ZERO)
+			e.returning = true
 
 ## Hunt: where the quarry is once the map may show it (Vector3.INF before `marker_delay`, or when none runs).
 func quarry_marker() -> Vector3:
@@ -431,8 +445,10 @@ func _end(success: bool) -> void:
 				world.crowd.remove_enemy(e)
 		if not success:
 			_show_props(z, true)
-	if template(zid) == "hunt" and not success and is_instance_valid(_quarry) and _quarry.alive:
-		world.crowd.remove_enemy(_quarry)  # it got away
+	if template(zid) == "hunt" and not success:
+		for e: Variant in [_quarry] + _minions:  # it got away, with its escort
+			if is_instance_valid(e) and (e as Enemy).alive:
+				world.crowd.remove_enemy(e as Enemy)
 	_stop()
 	finished.emit(id, success)
 
@@ -445,3 +461,4 @@ func _stop() -> void:
 	_targets = []
 	_wave.clear()
 	_quarry = null
+	_minions.clear()

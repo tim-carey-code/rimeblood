@@ -1209,6 +1209,7 @@ func reset_area() -> void:
 	boss_memory.clear()                  # resting at a town fire resets the area's bosses (§10)
 	crowd.clear_hostiles()
 	whiteout_elites.clear()
+	affixes.clear()
 	crowd.corpses.clear()
 	projectiles.clear()
 	_spawn_queue.clear()

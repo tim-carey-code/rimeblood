@@ -361,6 +361,7 @@ func _shatter(at: Vector3, damage: float) -> void:
 
 func _on_hero_died() -> void:
 	deaths += 1
+	affixes.trail.clear()
 	player.state.play.note("death", play_zone(), player.state.level)
 	crowd.calm_all()
 	var lost := player.state.apply_death_penalty(Tuning.death_gold_loss, death_xp_loss())
