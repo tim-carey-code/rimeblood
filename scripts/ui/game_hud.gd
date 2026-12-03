@@ -173,6 +173,13 @@ func show_message(text: String, time := 2.5) -> void:
 
 func toggle_overlay() -> void:
 	overlay.visible = not overlay.visible
+	_place_overlay()
+
+## The F3 overlay sits under Video > Show frame rate's counter when that is on (they share the top right).
+func _place_overlay() -> void:
+	var fps: Node = Settings.fps
+	var below := float(fps.call("bottom")) if fps and fps.has_method("bottom") else 0.0
+	overlay.position.y = 16.0 if below <= 0.0 else below + 8.0
 
 func _process(delta: float) -> void:
 	if world == null or world.player == null:
@@ -246,6 +253,7 @@ func _process(delta: float) -> void:
 	_overlay_t -= delta
 	if overlay.visible and _overlay_t <= 0.0:
 		_overlay_t = 0.25
+		_place_overlay()
 		var c := world.crowd
 		overlay.text = "%d fps   %.1f ms\n%d enemies: %d skinned, %d far (VAT)\n%d Thralls, %d corpses\ncrowd: %s\nF2 crowd mode  F3 hide  F4 minion spike  F6 numbers  wheel zoom  V close view" % [
 			Engine.get_frames_per_second(), 1000.0 / maxf(1.0, Engine.get_frames_per_second()),

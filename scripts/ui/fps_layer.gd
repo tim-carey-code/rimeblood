@@ -121,6 +121,12 @@ static func stats(frame_ms: PackedFloat32Array) -> Dictionary:
 	out.low1 = 1000.0 * worst / wsum if wsum > 0.0 else 0.0
 	return out
 
+## The screen y just below the counter (0 when hidden): the F3 overlay starts there so the two never overlap.
+func bottom() -> float:
+	if not visible or label == null:
+		return 0.0
+	return label.position.y + label.size.y * hud_scale
+
 ## Right edge just left of the corner map, at the HUD's size.
 func _place() -> void:
 	if label == null or not is_inside_tree():

@@ -169,6 +169,17 @@ func _show_fps() -> void:
 			"at HUD size %d%% it grows and stays top right, just left of the corner map (right edge %.0f of %.0f)" % [int(hs * 100), right, vis.x])
 		check(f.label.get_theme_font_size("font_size") * hs >= 17.0, "its text is at least 17 px")
 	Settings.set_value("interface", "hud_scale", 1.0)
+	# The F3 overlay shares the top right: it moves below the counter, and back up when the counter is off.
+	var hud := strip.hud
+	hud.toggle_overlay()
+	check(hud.overlay.visible and hud.overlay.position.y >= f.bottom() and f.bottom() > 0.0,
+		"with the counter on, the F3 overlay starts below it (overlay y %.0f, counter bottom %.0f)" % [hud.overlay.position.y, f.bottom()])
+	Settings.set_value("video", "show_fps", false)
+	hud.toggle_overlay()
+	hud.toggle_overlay()
+	check(is_equal_approx(hud.overlay.position.y, 16.0), "with the counter off, the F3 overlay is back at the top (%.0f)" % hud.overlay.position.y)
+	hud.toggle_overlay()
+	Settings.set_value("video", "show_fps", true)
 	# The numbers.
 	var flat := PackedFloat32Array()
 	flat.resize(200)
