@@ -578,7 +578,9 @@ var lantern_lights: Array[OmniLight3D] = []
 var guide_post_count := 0
 
 func _wayfinding() -> void:
-	var wood := _prop_material(Color(0.20, 0.14, 0.10), 0.0, 0.85, 0.6)
+	# Lighter wood and the props' cold rim: the thin posts drew as black lines at night (owner playtest 2026-12-03).
+	var wood := _prop_material(Color(0.34, 0.26, 0.2), 0.6, 0.85, 0.75)
+	wood.set_shader_parameter("rim", Tuning.ai_prop_rim * 1.7)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var post := CylinderMesh.new()
@@ -600,8 +602,10 @@ func _wayfinding() -> void:
 		var glow := OmniLight3D.new()
 		glow.name = "Lantern_%d_%d" % [roundi(at.x), roundi(at.y)]
 		glow.light_color = Color(1.0, 0.6, 0.25)
-		glow.light_energy = 0.75 if zl.kind == "town" else 1.1     # in town, kept dimmer than the great fire (plan §3.1)
-		glow.omni_range = 5.5 if zl.kind == "town" else 6.5
+		# In town, kept dimmer than the great fire (plan §3.1).
+		glow.light_energy = Tuning.look_lantern_energy * (1.0 if zl.kind == "town" else 1.3)
+		glow.omni_range = Tuning.look_lantern_range * (1.0 if zl.kind == "town" else 1.15)
+		glow.omni_attenuation = Tuning.look_fire_attenuation
 		glow.shadow_enabled = false
 		glow.position = Vector3(at.x, 2.3, at.y)
 		add_child(glow)
@@ -1301,10 +1305,15 @@ func set_fire_lit(lit: bool) -> void:
 		mill_light = OmniLight3D.new()
 		mill_light.name = "FireLight"
 		mill_light.light_color = Color(1.0, 0.54, 0.16)
-		mill_light.light_energy = 4.0
-		mill_light.omni_range = 14.0
+		mill_light.light_energy = Tuning.look_hearth_energy
+		mill_light.omni_range = Tuning.look_hearth_range
+		mill_light.omni_attenuation = Tuning.look_fire_attenuation
+		mill_light.light_size = Tuning.look_fire_size
+		mill_light.light_volumetric_fog_energy = Tuning.look_fire_fog
 		mill_light.shadow_enabled = true
-		mill_light.position = Vector3(0, 1.4, 0)
+		# Above the cage (the great hearth stands 2.4 m): from inside it the stone ring shaded the snow round the fire
+		# and the bars threw long spokes of shadow (owner playtest 2026-12-03).
+		mill_light.position = Vector3(0, Tuning.look_hearth_y if mill_fire.has_node("GreatHearth") else 1.4, 0)
 		mill_fire.add_child(mill_light)
 
 ## M4e: the mill house's braziers take flame with the great fire (small flames, a dim warm light, no shadow).
@@ -1320,8 +1329,9 @@ func _light_braziers() -> void:
 		var l := OmniLight3D.new()
 		l.name = "BrazierLight"
 		l.light_color = Color(1.0, 0.55, 0.2)
-		l.light_energy = 0.9
-		l.omni_range = 5.0
+		l.light_energy = Tuning.look_brazier_energy
+		l.omni_range = Tuning.look_brazier_range
+		l.omni_attenuation = Tuning.look_fire_attenuation
 		l.shadow_enabled = false
 		l.position = Vector3(0, y + 0.4, 0)
 		b.add_child(l)
