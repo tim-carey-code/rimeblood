@@ -692,7 +692,7 @@ func _physics_process(delta: float) -> void:
 				_tick_hold(delta)
 			move = _follow_path()
 			move = skills.approach_move(move)
-	var speed := Tuning.player_speed * (Tuning.crowd_wade_slow if _wade >= 3 else 1.0) * speed_mult()
+	var speed := run_speed() * (Tuning.crowd_wade_slow if _wade >= 3 else 1.0) * speed_mult()
 	velocity = move * speed
 	if _knock_t > 0.0:
 		_knock_t -= delta
@@ -717,7 +717,7 @@ func _after_move(move: Vector3, delta: float) -> void:
 		_update_facing(move, delta)
 	if mode == Mode.NORMAL:
 		if move.length() > 0.05:
-			_play(walk_anim, 0.15, clip_speed(walk_anim, Tuning.player_speed))
+			_play(walk_anim, 0.15, clip_speed(walk_anim, run_speed()))
 		elif _anim and (_anim.current_animation == walk_anim or not _anim.is_playing()
 				or (_anim.current_animation in [idle_anim, &"idle_hurt"] and _anim.current_animation != _idle_clip())):
 			_play(_idle_clip())
@@ -940,11 +940,11 @@ func mist_segment() -> Array:
 
 ## An enemy's blow landed (the Crowd calls this at the end of its tell).
 func take_enemy_hit(e: Enemy) -> void:
-	take_blow(e, e.hit_damage)
+	take_blow(e, e.hit_damage, true, e.def.hit_element)
 
-## M4b: a blow of `amount` (before Clot Shell and Defence) from `e`; a boss move gives its own amount. `blockable`:
+## A blow of `amount` before Clot Shell and mitigation. `blockable`:
 ## attacks and projectiles (a shield's block); ground effects are not. Returns the life lost (-1: dodged or blocked).
-func take_blow(e: Enemy, amount: float, blockable := true) -> float:
+func take_blow(e: Enemy, amount: float, blockable := true, element := "physical") -> float:
 	if not alive:
 		return -1.0
 	if is_invulnerable():
@@ -962,10 +962,12 @@ func take_blow(e: Enemy, amount: float, blockable := true) -> float:
 		if feedback:
 			feedback.number(global_position, 0.0, Color(0.85, 0.85, 0.8), "blocked")
 		return -1.0
-	# §4.2: Clot Shell absorbs first, then Defence.
+	# §4.2: Clot Shell absorbs first, then Defence or elemental resistance.
 	amount = absorb(amount)
 	var lvl := maxi(e.level, 1) if is_instance_valid(e) else maxi(state.level, 1)
-	var dmg := Rules.damage_taken(amount, true, state.defence(), lvl) if amount > 0.0 else 0.0
+	var physical := element == "physical"
+	var resist := 0.0 if physical else state.resistance(element)
+	var dmg := Rules.damage_taken(amount, physical, state.defence(), lvl, resist) if amount > 0.0 else 0.0
 	hits_taken += 1
 	last_blow = dmg
 	if dmg <= 0.0:
@@ -1056,6 +1058,9 @@ func apply_slow(amount: float, time: float) -> bool:
 
 var slow_amount := 0.0                ## M4c: share of speed lost while slow_t > 0
 var slow_t := 0.0
+
+func run_speed() -> float:
+	return Tuning.player_speed * (1.0 + state.mod("run_speed") / 100.0)
 
 func speed_mult() -> float:
 	return 1.0 - slow_amount if slow_t > 0.0 else 1.0

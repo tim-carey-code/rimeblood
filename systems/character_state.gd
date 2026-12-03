@@ -298,6 +298,10 @@ func max_warmth() -> float:
 func defence() -> float:
 	return (Rules.defence(stat("agility")) + mod("defence")) * (1.0 + mod("defence_pct") / 100.0)   # C1: the Saltwick Watch
 
+## Effective elemental resistance as a fraction, including the penalty for the chapter reached.
+func resistance(element: String) -> float:
+	return Rules.resistance(mod(element + "_resist") + mod("all_resist"), chapter)
+
 ## Effective rank: placed points plus Leech Bolt's free rank, plus item "+skills" (which never unlock a skill).
 func rank(skill_id: String) -> int:
 	var r := int(ranks.get(skill_id, 0))

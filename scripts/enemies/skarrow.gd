@@ -755,7 +755,8 @@ func _strike(share: float, in_reach: bool) -> bool:
 	var lost := -1.0
 	var dealt := minf(share, float(data.move_cap) - _landed)
 	if in_reach and h.alive and dealt > 0.0:
-		lost = h.take_blow(body, dealt * ref_life(), true)
+		var element := str(data.moves.get(move, {}).get("element", "physical"))
+		lost = h.take_blow(body, dealt * ref_life(), true, element)
 		landed = lost >= 0.0
 		if landed:
 			_landed += dealt

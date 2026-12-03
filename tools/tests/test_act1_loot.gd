@@ -184,7 +184,11 @@ func _effects() -> void:
 	await reset_gear()
 	# Sunless Path: Red Mist half price, a third dodge charge, +20% run speed.
 	var c0 := hero.skills.cost("red_mist")
+	var normal_distance := await _run_distance()
 	wear("sunless_path", "boots")
+	var boot_distance := await _run_distance()
+	check(normal_distance > 0.5 and is_equal_approx(boot_distance, normal_distance * 1.2),
+		"Sunless Path: normal movement goes 20%% farther (%.2f m vs %.2f m)" % [boot_distance, normal_distance])
 	check(is_equal_approx(hero.skills.cost("red_mist"), c0 * 0.5) and st.mod("run_speed") == 20.0, "Sunless Path: Red Mist costs half (%.1f from %.1f), +20%% run speed" % [hero.skills.cost("red_mist"), c0])
 	await frames(int(Tuning.dodge_recharge * 60) + 10)
 	check(hero.max_dodge_charges() == Tuning.dodge_charges + 1 and hero.dodge_charges == Tuning.dodge_charges + 1, "and the dodge gains a third charge (%d)" % hero.dodge_charges)
@@ -267,8 +271,24 @@ func _effects() -> void:
 	hero.skills._deal(far, 10.0)
 	check(is_equal_approx(hn - near.health, 11.0) and is_equal_approx(hf - far.health, 10.0), "the Watch: an enemy in the light takes 10%% more (%.1f), one beyond it does not (%.1f)" % [hn - near.health, hf - far.health])
 	await reset_gear()
-	# Saltwife's Bargain: gold find.
+	# Rime-Caller shards use cold resistance through the same hit path as their projectile.
+	var shard := crowd.spawn_enemy(GameData.enemy_def("rime_caller"), hero.global_position + Vector3(0, 0, -8),
+		{"level": 10, "variant": "normal", "aggro": false})
+	var bite := spawn(Vector3(0, 0, -5))
+	hero.take_enemy_hit(shard)
+	var cold_hit := hero.last_blow
+	hero.take_enemy_hit(bite)
+	var physical_hit := hero.last_blow
+	wear("grandmothers_mitten", "gloves")
+	hero.take_enemy_hit(shard)
+	check(is_equal_approx(hero.last_blow, cold_hit * 0.88), "Grandmother's Mitten cuts shard damage by 12%%")
+	st.equipment.erase("gloves")
+	# Saltwife's Bargain: gold find and increased elemental damage taken.
 	wear("saltwifes_bargain", "ring_l")
+	hero.take_enemy_hit(shard)
+	check(cold_hit > 0.0 and is_equal_approx(hero.last_blow, cold_hit * 1.1), "Saltwife's Bargain increases shard damage by 10%%")
+	hero.take_enemy_hit(bite)
+	check(physical_hit > 0.0 and is_equal_approx(hero.last_blow, physical_hit), "negative resistance leaves physical damage alone")
 	var ground: Object = strip.get("ground")   # untyped: naming GroundItems here leaks its preloads at exit
 	var n0: int = ground.call("count")
 	strip.scatter([{"kind": "gold", "amount": 100}], hero.global_position + Vector3(0, 0, -3))
@@ -278,6 +298,13 @@ func _effects() -> void:
 	check(gold_drop == 110, "gold find: 100 gold drops as %d" % gold_drop)
 	check(st.mod("gold_find") == 10.0 and st.mod("magic_find") == 25.0 and st.mod("all_resist") == -10.0, "Saltwife's Bargain: +25% magic find, +10% gold, -10% all resistances")
 	await reset_gear()
+
+func _run_distance() -> float:
+	var start := hero.global_position
+	Input.action_press("move_up")
+	await frames(15)
+	Input.action_release("move_up")
+	return hero.global_position.distance_to(start)
 
 func _mitten_fire() -> void:
 	var w := await make_world()

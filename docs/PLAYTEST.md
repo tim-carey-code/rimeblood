@@ -2,6 +2,20 @@
 
 Each milestone ends with something for the owner to run. Newest first.
 
+## C1: run speed and elemental resistance (about 5 minutes once geared)
+
+Try this on an Act 1 hero after finding Sunless Path, Grandmother's Mitten or Saltwife's Bargain. Compare one gear
+swap at a time and use the same enemy and attack for each damage comparison.
+
+1. On a clear road, time the same stretch with plain boots and with Sunless Path. Try the stick and click-to-move.
+   Sunless Path gives 20% more running speed. Check that the movement animation feels right.
+2. Take a Rime-Caller's shard or Skarrow's Ice Hurl with and without the item. Start at full life and let the hit
+   land without Clot Shell. Grandmother's Mitten reduces cold damage. Saltwife's Bargain increases it unless
+   other gear has already put you above the resistance cap. Compare a Leeched melee hit as a physical control
+   with the ring on and off.
+3. Check that the Character and Inventory screens agree on your resistance. Note whether the ring's tradeoff
+   and the boots' speed feel noticeable. Tune signature-drop rates after playing the loot loop.
+
 ## C1 S1: the Falls Road (about 10-15 minutes)
 
 Act 1's road out ([planning/C1_LAYOUTS.md](planning/C1_LAYOUTS.md) §3, the shape you approved as C1-1). Grey box: the

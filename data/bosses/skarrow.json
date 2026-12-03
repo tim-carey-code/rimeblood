@@ -16,13 +16,13 @@
 	"moves": {
 		"swipe": {"phase": [1, 2, 3], "tell": 0.6, "damage": [0.18], "reach": 4.6, "arc_deg": 130.0, "range": [0.0, 4.0], "recover": 0.6, "anim": "swipe"},
 		"two_fist_slam": {"phase": [1, 2], "tell": 1.2, "damage": [0.30], "radius": 5.0, "ahead": 2.6, "leap": 10.0, "leap_time": 0.5, "ice_time": 6.0, "ice_slow": 0.4, "range": [0.0, 16.0], "recover": 0.9, "anim": "slam"},
-		"ice_hurl": {"phase": [1, 2, 3], "tell": 1.0, "damage": [0.18], "radius": 1.7, "range": [5.0, 30.0], "recover": 0.6, "anim": "throw"},
+		"ice_hurl": {"element": "cold", "phase": [1, 2, 3], "tell": 1.0, "damage": [0.18], "radius": 1.7, "range": [5.0, 30.0], "recover": 0.6, "anim": "throw"},
 		"belly_roar": {"phase": [1, 2], "tell": 1.0, "damage": [0.10, 0.10, 0.10, 0.10], "tick": 0.5, "reach": 7.0, "arc_deg": 60.0, "slow": 0.5, "slow_time": 1.0, "range": [0.0, 6.0], "recover": 0.5, "anim": "roar"},
 		"hollow_call": {"phase": [2, 3], "tell": 1.5, "damage": [], "recover": 0.6, "anim": "roar"},
 		"feast": {"phase": [2, 3], "tell": 0.0, "damage": [], "recover": 0.4, "anim": "feast"},
-		"split_hurl": {"phase": [2, 3], "tell": 1.0, "damage": [0.18], "radius": 1.3, "spacing": 3.0, "count": 3, "range": [4.0, 30.0], "recover": 0.6, "anim": "throw"},
+		"split_hurl": {"element": "cold", "phase": [2, 3], "tell": 1.0, "damage": [0.18], "radius": 1.3, "spacing": 3.0, "count": 3, "range": [4.0, 30.0], "recover": 0.6, "anim": "throw"},
 		"triple_slam": {"phase": [3], "tell": 0.9, "damage": [0.25, 0.25, 0.25], "gap": 1.05, "radius": 2.6, "step": 2.4, "range": [0.0, 10.0], "recover": 0.9, "anim": "slam"},
-		"ceiling_fall": {"phase": [3], "tell": 1.2, "damage": [0.20], "radius": 2.0, "count": 6, "spread": 8.0, "range": [0.0, 40.0], "recover": 0.6, "anim": "roar"},
+		"ceiling_fall": {"element": "cold", "phase": [3], "tell": 1.2, "damage": [0.20], "radius": 2.0, "count": 6, "spread": 8.0, "range": [0.0, 40.0], "recover": 0.6, "anim": "roar"},
 		"grab": {"phase": [3], "tell": 1.0, "damage": [0.45], "reach": 4.4, "arc_deg": 80.0, "lunge": 2.5, "hold": 1.6, "throw_back": 3.5, "range": [0.0, 5.0], "recover": 1.0, "anim": "grab"}
 	}
 }
