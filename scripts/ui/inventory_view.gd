@@ -5,8 +5,9 @@ extends Control
 ## stick, with repeat), jumping between the doll, the backpack and the side panel at their edges; A picks up,
 ## places, equips, sockets, buys or sells; X is the quick move (equip, unequip, stash, sell, buy); Y stokes the
 ## Hearth-Pot or drinks a potion; B puts a held item back (then closes); LT / RT switch the side panel. With a
-## held item, X drops it on the ground; R3 (pressed twice: the first asks) drops the held or focused item at the hero's
-## feet (M4a owner playtest). The mouse does the same: hover moves the cursor, left click = A, right
+## held item, X drops it on the ground; holding X drops the held or focused item at the hero's feet (M4a owner
+## playtest; G twice on the keyboard). R3 sorts the backpack or the stash tab (owner 2026-12-03, Diablo IV's). The mouse
+## does the same: hover moves the cursor, left click = A, right
 ## click = X, a click outside the panel with a held item drops it. Everything is drawn here in one Control; the
 ## logic is public so tests can drive it through the real input actions.
 
@@ -49,7 +50,7 @@ var sides: Array[String] = ["pot"]
 var cursor := {"area": "pack", "key": Vector2i.ZERO}
 var held: Item
 var held_from := {}
-var drop_armed: Item                ## R3 pressed once on this item: a second R3 drops it
+var drop_armed: Item                ## G pressed once on this item: a second G drops it
 var _drop_armed_t := 0.0
 var last_message := ""
 var active := false                 ## the menu shows this tab
@@ -78,12 +79,11 @@ var _ring_choice := ""                  ## "ring_l" / "ring_r" chosen with RS; f
 const SCROLL_SPEED := 700.0             ## px a second while RS is held over the card
 const MAT_COLS := 8                 ## the material tab: one slot per material, 8 a row (M4a)
 var _mat_grid := InventoryGrid.new(MAT_COLS, 3)   ## empty: the cursor walks it; the counts live in the shared stash
-## Owner 2026-12-03: Diablo IV's sort, on View / Back. With the Hearth-Pot open Back also folds the recipes (owner
-## 2026-12-01), so there a tap (released before SORT_HOLD) sorts and a hold folds the recipes; elsewhere Back sorts at
-## once. -1 while Back is not being held beside the pot.
-const SORT_HOLD := 0.45
+## Owner 2026-12-03: Diablo IV's sort, on R3 (O, or the Sort chip). R3 used to drop; on a pad the drop is now a hold of
+## X for DROP_HOLD seconds (a tap of X is still the quick move, done on release). -1 while X is not held.
 const SORT_SIDES := ["stash", "shared_1", "shared_2", "shared_3"]
-var _sort_hold := -1.0
+const DROP_HOLD := 0.6
+var _quick_t := -1.0
 var _armed := false                 ## A / X / Y act only after being released once since opening (the A that
                                     ## opened the smith or the stash must not also pick something up)
 
@@ -365,6 +365,7 @@ func _restore(c: Dictionary) -> void:
 func _process(delta: float) -> void:
 	if not active or not is_visible_in_tree():
 		_repeat_action = ""
+		_quick_t = -1.0
 		return
 	if _msg_t > 0.0:
 		_msg_t -= delta
@@ -402,15 +403,16 @@ func _process(delta: float) -> void:
 	if Input.is_action_just_pressed("inv_select"):
 		_mouse_mode = false
 		select()
-	if Input.is_action_just_pressed("inv_quick"):
-		_mouse_mode = false
-		quick()
+	_quick_input(delta)
 	if Input.is_action_just_pressed("inv_use"):
 		use_action()
 	if Input.is_action_just_pressed("inv_drop"):
 		_mouse_mode = false
 		drop_action()
-	_sort_input(delta)
+	if side == "pot" and Input.is_action_just_pressed("inv_recipes"):
+		toggle_recipes()
+	if Input.is_action_just_pressed("inv_sort"):
+		sort_grid()
 	if Input.is_action_just_pressed("inv_prev_panel"):
 		panel_trigger(-1)
 	if Input.is_action_just_pressed("inv_next_panel"):
@@ -465,34 +467,22 @@ func _gui_input(event: InputEvent) -> void:
 	elif event.is_action("ui_left") or event.is_action("ui_right") or event.is_action("ui_up") or event.is_action("ui_down") or event.is_action("ui_accept"):
 		accept_event()   # keep focus here: the cursor, not Godot's focus, moves
 
-## Sort and the recipes share View / Back on a pad (O and R on the keyboard are separate keys, each acting at once).
-## Beside the Hearth-Pot a tap of Back sorts on release and a hold of SORT_HOLD folds the recipes; elsewhere Back sorts
-## on the press.
-func _sort_input(delta: float) -> void:
-	var back := Input.is_action_pressed("inv_sort") and Input.is_action_pressed("inv_recipes")
-	if Input.is_action_just_pressed("inv_sort"):
-		if side == "pot" and back:
-			_sort_hold = 0.0
-		else:
-			sort_grid()
-	elif side == "pot" and Input.is_action_just_pressed("inv_recipes") and not back:
-		toggle_recipes()
-	if _sort_hold < 0.0:
+## X: a tap is the quick move (on release), a hold of DROP_HOLD drops the held or focused item at the hero's feet (no
+## question: the hold is the confirmation). With nothing to drop a hold is just a slow tap.
+func _quick_input(delta: float) -> void:
+	if Input.is_action_just_pressed("inv_quick"):
+		_mouse_mode = false
+		_quick_t = 0.0
+	if _quick_t < 0.0:
 		return
-	if side != "pot":
-		_sort_hold = -1.0
-	elif Input.is_action_pressed("inv_sort"):
-		_sort_hold += delta
-		if _sort_hold >= SORT_HOLD:
-			_sort_hold = -1.0
-			toggle_recipes()
+	if Input.is_action_pressed("inv_quick"):
+		_quick_t += delta
+		if _quick_t >= DROP_HOLD and (held or droppable_at_cursor()):
+			_quick_t = -1.0
+			drop_now(held if held else droppable_at_cursor())
 	else:
-		_sort_hold = -1.0
-		sort_grid()
-
-## True when Back on a pad is shared by the sort and the recipes now (the pot's panel is open).
-func back_shared() -> bool:
-	return side == "pot" and _pad()
+		_quick_t = -1.0
+		quick()
 
 ## The grids a sort can tidy: the backpack and the stash tabs (personal and shared). Not the Hearth-Pot (its 3 x 4 is a
 ## recipe's ingredients), the shop or buyback (the vendor's), or the material tab (fixed slots).
@@ -1001,9 +991,10 @@ func sell_held() -> void:
 	say("msg_sold", [price])
 	sound("ui_gold")
 
-## R3: drop the held item, or the one under the cursor (backpack, paper doll, stash tabs; not the shop's stock or the
-## material tab), at the hero's feet. The first press asks ("R3 again: drop ..."), the second within DROP_CONFIRM_S on
-## the same item drops it; moving the cursor or anything else cancels. Returns true if it dropped.
+## G: drop the held item, or the one under the cursor (backpack, paper doll, stash tabs; not the shop's stock or the
+## material tab), at the hero's feet. The first press asks ("G again: drop ..."), the second within DROP_CONFIRM_S on
+## the same item drops it; moving the cursor or anything else cancels. Returns true if it dropped. (On a pad: hold X,
+## _quick_input.)
 const DROP_CONFIRM_S := 3.0
 
 func drop_action() -> bool:
@@ -1014,9 +1005,15 @@ func drop_action() -> bool:
 	if drop_armed != it:
 		drop_armed = it
 		_drop_armed_t = DROP_CONFIRM_S
-		say("msg_drop_confirm", [Bindings.label("inv_drop", world.player.device == Player.Device.PAD), it.display_name()])
+		say("msg_drop_confirm", [Bindings.label("inv_drop", false), it.display_name()])
 		return false
+	return drop_now(it)
+
+## Drops `it` (held, or the item under the cursor) at the hero's feet at once.
+func drop_now(it: Item) -> bool:
 	drop_armed = null
+	if it == null:
+		return false
 	if it != held:
 		if cursor.area == "doll":
 			state().unequip(cursor.key)
@@ -1127,6 +1124,10 @@ func _draw() -> void:
 		UiSkin.draw_focus(self, rect_of(other), true)
 	var cr := cursor_rect()
 	UiSkin.draw_focus(self, cr)
+	if _quick_t > 0.12 and (held or droppable_at_cursor()):
+		# Holding X to drop: a bar fills under the item (it drops when full).
+		var f := clampf(_quick_t / DROP_HOLD, 0.0, 1.0)
+		draw_rect(Rect2(cr.position + Vector2(4, cr.size.y - 7), Vector2((cr.size.x - 8) * f, 4)), UiSkin.FOCUS)
 	if held:
 		var c := cs(cursor.area) if cursor.area == "side" else C
 		var hr := Rect2(cr.position + Vector2(12, 12), Vector2(held.size()) * c)
@@ -1245,12 +1246,8 @@ func _draw_pot_panel() -> void:
 	var pad := world != null and world.player.device == Player.Device.PAD
 	var head := GameData.text("pot_recipes_count") % rows.size()
 	UiSkin.draw_header(self, Vector2(rx, ry), ("▾ " if recipes_open else "▸ ") + head, 20)
-	var hint_id := "pot_recipes_hide" if recipes_open else "pot_recipes_show"
-	var hint := GameData.text(hint_id + ("_hold" if back_shared() else "")) % Bindings.label("inv_recipes", pad)
+	var hint := GameData.text("pot_recipes_hide" if recipes_open else "pot_recipes_show") % Bindings.label("inv_recipes", pad)
 	draw_string(_font(), Vector2(rx, ry + 30), hint, HORIZONTAL_ALIGNMENT_LEFT, w, UiSkin.fs(14), UiSkin.DIM)
-	if _sort_hold > 0.0:
-		var f := clampf(_sort_hold / SORT_HOLD, 0.0, 1.0)
-		draw_rect(Rect2(Vector2(rx, ry + 36), Vector2(w * f, 3)), UiSkin.FOCUS)
 	ry += 42
 	var pv := pot_preview()
 	var shown: Array = rows if recipes_open else []
@@ -1572,7 +1569,7 @@ func hints() -> Array:
 		else:
 			h.append(["inv_select", t.call("hint_place"), "LMB"])
 		h.append(["inv_quick", t.call("hint_drop"), "RMB"])
-		h.append(["inv_drop", t.call("hint_drop_feet")])
+		h.append(_drop_hint())
 	else:
 		match cursor.area:
 			"stoke":
@@ -1581,7 +1578,7 @@ func hints() -> Array:
 				if it:
 					h.append(["inv_select", t.call("hint_take_off"), "LMB"])
 					h.append(["inv_quick", t.call("hint_to_backpack"), "RMB"])
-					h.append(["inv_drop", t.call("hint_drop_feet")])
+					h.append(_drop_hint())
 			"pack", "side":
 				if it:
 					if cursor.area == "side" and side == "buyback":
@@ -1596,7 +1593,7 @@ func hints() -> Array:
 					if it.kind == "potion" and not (cursor.area == "side" and in_vendor()):
 						h.append(["inv_use", t.call("hint_drink")])
 					if droppable_at_cursor():
-						h.append(["inv_drop", t.call("hint_drop_feet")])
+						h.append(_drop_hint())
 	if compare and not held and cursor.area == "pack" and it and it.is_equipment():
 		h[0] = ["inv_select", GameData.text("hint_equip_to") % GameData.text("slot_" + compare_slot(it)), "LMB"]
 		if h.size() > 1 and str(h[1][0]) == "inv_quick":
@@ -1606,8 +1603,7 @@ func hints() -> Array:
 	if not held and side == "pot" and not h.any(func(e: Array) -> bool: return str(e[0]) == "inv_use"):
 		h.append(["inv_use", t.call("hint_stoke")])
 	if side == "pot":
-		var rid := "hint_recipes_hide" if recipes_open else "hint_recipes"
-		h.append(["inv_recipes", t.call(rid + ("_hold" if back_shared() else "")), "Click Recipes"])
+		h.append(["inv_recipes", t.call("hint_recipes_hide" if recipes_open else "hint_recipes"), "Click Recipes"])
 	elif in_vendor():
 		h.append(["inv_use", t.call("panel_pot")])
 	if sides.has("shop"):
@@ -1615,6 +1611,12 @@ func hints() -> Array:
 	elif sides.size() > 1:
 		h.append([["inv_prev_panel", "inv_next_panel"], t.call("hint_side_panel")])
 	return h.slice(0, 6)
+
+## The drop's hint: hold X on a pad, G on the keyboard.
+func _drop_hint() -> Array:
+	if _pad():
+		return ["inv_quick", GameData.text("hint_drop_feet_hold"), "Click outside"]
+	return ["inv_drop", GameData.text("hint_drop_feet"), "Click outside"]
 
 ## What X does to the item under the cursor ("" for nothing).
 func _quick_hint(it: Item) -> String:

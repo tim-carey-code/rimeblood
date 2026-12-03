@@ -30,12 +30,9 @@ func bind_test_pad() -> void:
 				c.device = DEVICE
 				InputMap.action_add_event(action, c)
 
-## `hold` frames between the press and the release (Back beside the Hearth-Pot: a hold folds the recipes, a tap sorts).
-func pad(button: String, times := 1, hold := 0) -> void:
+func pad(button: String, times := 1) -> void:
 	for t in times:
 		for pressed in [true, false]:
-			if not pressed and hold > 0:
-				await frames(hold)
 			var e: InputEvent
 			if AXES.has(button):
 				var m := InputEventJoypadMotion.new()
@@ -199,12 +196,10 @@ func _s7_pot() -> void:
 		and view.recipes_to_find() == HearthPot.RECIPES.size() + GameData.items().forgings.size() - forg,
 		"the recipe book is folded and lists only what is found: no recipes yet, %d Forging(s), %d to find" % [forg, view.recipes_to_find()])
 	await pad("Back")
-	check(not view.recipes_open and menu.is_open(), "a tap of View / Back beside the pot sorts the backpack, not the recipes (owner 2026-12-03)")
-	await pad("Back", 1, 40)
-	check(view.recipes_open and not w.world_map.full and menu.is_open(), "holding View / Back opens the recipe book (not the map: the menu owns the button)")
-	await pad("Back", 1, 40)
+	check(view.recipes_open and not w.world_map.full and menu.is_open(), "View / Back opens the recipe book (not the map: the menu owns the button)")
+	await pad("Back")
 	check(not view.recipes_open, "and folds it again")
-	await pad("Back", 1, 40)
+	await pad("Back")
 	check(view.pot_preview().recipe == "" and view.pot_preview().text == GameData.text("pot_gives_empty"), "an empty pot says: put ingredients in, then Stoke")
 	# S7.1: 3 Smoor in: Kindle Up lights and says "Stoke gives: Balefire".
 	for i in 3:

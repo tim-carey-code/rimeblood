@@ -2,13 +2,13 @@ extends "res://tools/tests/test_base.gd"
 ## The inventory's sort button (owner 2026-12-03: Diablo IV's): InventoryGrid.arrange() as pure logic (grouped by kind
 ## and type, best rarity first, larger first, packed tight from the top left, part stacks merged, nothing lost, the
 ## same answer every time, the grid untouched when it cannot fit), then the button on the screen by real joypad events
-## (View / Back: at once in the stash, a tap beside the Hearth-Pot; a hold there folds the recipes), O on the keyboard
+## (R3, Diablo IV's; View / Back beside the Hearth-Pot still folds the recipes), O on the keyboard
 ## and the Sort chip with the mouse. Equipped gear and the pot never move. Uses only user://test_* saves. Run:
 ##   godot --headless --audio-driver Dummy --fixed-fps 60 --path . res://tools/tests/test_sort.tscn
 
 const SAVE := "user://test_sort_save.json"
 const DEVICE := 7
-const BUTTONS := {"A": JOY_BUTTON_A, "B": JOY_BUTTON_B, "Start": JOY_BUTTON_START, "Back": JOY_BUTTON_BACK,
+const BUTTONS := {"A": JOY_BUTTON_A, "B": JOY_BUTTON_B, "Start": JOY_BUTTON_START, "Back": JOY_BUTTON_BACK, "R3": JOY_BUTTON_RIGHT_STICK,
 	"up": JOY_BUTTON_DPAD_UP, "down": JOY_BUTTON_DPAD_DOWN, "left": JOY_BUTTON_DPAD_LEFT, "right": JOY_BUTTON_DPAD_RIGHT}
 const AXES := {"LT": JOY_AXIS_TRIGGER_LEFT, "RT": JOY_AXIS_TRIGGER_RIGHT}
 
@@ -272,17 +272,19 @@ func _screen() -> void:
 	var hints: Array = view.global_hints()
 	check(hints.any(func(h: Array) -> bool: return str(h[0]) == "inv_sort"), "the hint bar names the sort button")
 	var recipes0 := view.recipes_open
-	await pad("Back")
-	check(_coat(st.backpack) != null and st.backpack.pos_of(_coat(st.backpack)) == Vector2i.ZERO, "a tap of View / Back sorts the backpack: the coat goes top left")
-	check(view.recipes_open == recipes0, "and does not fold the recipes")
+	var lock0 := strip.player.lock_target
+	await pad("R3")
+	check(_coat(st.backpack) != null and st.backpack.pos_of(_coat(st.backpack)) == Vector2i.ZERO, "R3 sorts the backpack (Diablo IV's): the coat goes top left")
+	check(view.recipes_open == recipes0, "and does not touch the recipes")
 	check(st.equipment.get("helm") == helm, "equipped gear never moves")
 	check(st.pot.pos_of(in_pot) == Vector2i(2, 3), "the Hearth-Pot's contents never move")
-	check(strip.menu.is_open() and strip.player.input_locked, "the menu stays open and keeps the button from play")
+	check(strip.menu.is_open() and strip.player.input_locked and strip.player.lock_target == lock0,
+		"the menu stays open and keeps R3 from play (no target lock)")
 	_messy(st)
-	await pad("Back", 40)
-	check(view.recipes_open != recipes0, "holding View / Back beside the pot folds the recipes instead")
+	await pad("Back")
+	check(view.recipes_open != recipes0, "View / Back beside the pot still folds the recipes (owner 2026-12-01)")
 	check(st.backpack.pos_of(_coat(st.backpack)) == Vector2i(6, 1), "and does not sort")
-	await pad("Back", 40)
+	await pad("Back")
 	check(view.recipes_open == recipes0, "(setup) recipes back as they were")
 
 	# The keyboard: O sorts.
@@ -293,7 +295,7 @@ func _screen() -> void:
 	view.set_cursor("pack", Vector2i(3, 2))
 	await pad("A")
 	check(view.held != null, "(setup) A picks the hood up")
-	await pad("Back")
+	await pad("R3")
 	check(st.backpack.pos_of(_coat(st.backpack)) == Vector2i(6, 1) and view.held != null and view.last_message == GameData.text("msg_sort_held"),
 		"with an item held the sort is refused and says why ('%s')" % view.last_message)
 	await pad("B")
@@ -307,7 +309,7 @@ func _screen() -> void:
 	await pad("Start")
 	check(not strip.menu.is_open(), "(setup) Start closes the menu")
 
-	# The stash: Back sorts the tab the cursor is on, at once; the backpack when the cursor is in the backpack.
+	# The stash: R3 sorts the tab the cursor is on, at once; the backpack when the cursor is in the backpack.
 	st.stash.clear()
 	st.stash.place(st.new_item(eq("ring")), Vector2i(7, 7))
 	st.stash.place(st.new_item(eq("quilted_coat")), Vector2i(4, 5))
@@ -318,11 +320,11 @@ func _screen() -> void:
 	check(Array(view.sort_chips()) == ["pack", "side"], "the stash shows its own Sort chip")
 	check(InventoryView.SIDE_RECT.encloses(view.sort_chip_rect("side")), "inside column A, under the grid (%s)" % str(view.sort_chip_rect("side")))
 	view.set_cursor("side", Vector2i(7, 7))
-	await pad("Back")
-	check(st.stash.pos_of(_coat(st.stash)) == Vector2i.ZERO, "with the cursor in the stash, View / Back sorts the stash tab")
+	await pad("R3")
+	check(st.stash.pos_of(_coat(st.stash)) == Vector2i.ZERO, "with the cursor in the stash, R3 sorts the stash tab")
 	check(st.backpack.pos_of(_coat(st.backpack)) == Vector2i(6, 1), "and leaves the backpack alone")
 	view.set_cursor("pack", Vector2i(0, 0))
-	await pad("Back")
+	await pad("R3")
 	check(st.backpack.pos_of(_coat(st.backpack)) == Vector2i.ZERO, "with the cursor in the backpack, it sorts the backpack")
 	st.stash.place(st.new_item(eq("amulet")), Vector2i(9, 9))
 	await click(view.sort_chip_rect("side").get_center())

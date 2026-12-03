@@ -186,8 +186,7 @@ On the pad:
 11. **S7 Hearth-Pot.** Put the 3 Smoor in (X): Kindle Up lights and the line says "Stoke gives: Balefire Cinder". Y
    stokes. Take it out, put the Frozen block and the Tinder in: Thaw lights and the line says "a random roll".
    Since the owner's 2026-12-01 calls, the recipe list shows only recipes you have found (stoked once). It is folded
-   under "Recipes found: n": hold View / Back (R, or a click on it) to open and fold it (a tap of Back sorts the
-   backpack since 2026-12-03).
+   under "Recipes found: n": View / Back (R, or a click on it) opens and folds it.
 12. **S8 Character.** Life, Warmth, Defence and the four resistances should read from the sofa. Hold A on Vitality:
     points go in steadily, pause at every 5 (press A again) and stop at 0. LT / RT jump between Attributes and Offence.
 13. **S9 Skills.** LT / RT jump between the three trees and come back to the same node. Place a point in Heartburst (A),
@@ -372,13 +371,13 @@ Saltwick Hold; after that it loads him where he last touched a waypoint. To star
 | In the menu: choose, travel, close | d-pad or stick, A, B | arrows and Enter, or click a row; Esc or click outside |
 | Full map | **View** (Back): a tap opens and closes it; the corner map shows "Back: map" | **Tab** |
 | Close the map | View or B | Tab, Esc or a click |
-| Drop an item at your feet (inventory) | **R3 twice** on the held or focused item (the first press asks) | click outside the panel with it held, or G twice |
+| Drop an item at your feet (inventory) | **hold X** on the held or focused item (a bar fills; since 2026-12-03, R3 sorts) | click outside the panel with it held, or G twice |
 | Item labels on / off | Options tab (View is now the map) | L |
 | Go down a cellar / climb out | A at the door / at the stair | F, or click |
 | Start an event | A at the cairn / at the frozen villagers' clearing | F, or click |
 | Stash tabs (at the stash) | LT / RT | click the tab names |
 | Material tab: put in / take out | A on a held item / A on a slot; X takes one to the backpack | click; right click |
-| Sort the backpack or a stash tab (2026-12-03) | **View** (Back) sorts the grid the cursor is on (the backpack otherwise); beside the Hearth-Pot a tap sorts and a hold folds the recipes | **O**, or the Sort chip |
+| Sort the backpack or a stash tab (2026-12-03) | **R3** sorts the grid the cursor is on (the backpack otherwise) | **O**, or the Sort chip |
 
 ### Try these
 
