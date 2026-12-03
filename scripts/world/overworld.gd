@@ -72,6 +72,8 @@ var _pack_counter := 1000
 var _spawn_queue: Array = []
 var _autosave_t := AUTOSAVE_S
 var _wp_was_near := false
+var _by_waystone := false
+const WAYSTONE_LINE_M := 12.0           ## m; within this of a found waystone, a step line may point at it (step_line)
 var _portal_tip_checked := false      ## the first town check of a session has run (a hero waking outside a town is told too)
 var _portal_tip_due := false          ## the town portal tip waits for the message line
 var portal_tips := 0                  ## times the town portal tip was shown (tests)
@@ -692,6 +694,28 @@ func _tick_waypoint() -> void:
 	if near and not _wp_was_near:
 		touch_waypoint(current.zone_id)
 	_wp_was_near = near
+	var by := _flat_dist(wp, player.global_position) <= WAYSTONE_LINE_M
+	if by != _by_waystone:
+		_by_waystone = by
+		if tracker:
+			tracker.refresh()
+
+## A quest step's tracker line, fitted to where the hero stands (owner playtest 2026-12-03): a step with a
+## "quest_<id>_<step>@waystone" line says that instead while the hero stands by a waystone he has found (out of town),
+## so "go home" points at the waystone he is standing at, not at a portal.
+func step_line(qid: String) -> String:
+	var id := QuestBook.step_text_id(player.state, qid)
+	if id == "":
+		return ""
+	if by_found_waystone() and GameData.has_text(id + "@waystone"):
+		return GameData.text(id + "@waystone")
+	return GameData.text(id)
+
+func by_found_waystone() -> bool:
+	if current == null or current.is_town() or not player.state.waypoints.has(current.zone_id):
+		return false
+	var wp := current.waypoint_point()
+	return wp != Vector3.INF and _flat_dist(wp, player.global_position) <= WAYSTONE_LINE_M
 
 ## Touching a waypoint: found (once), and it becomes where you wake after a quit or a death.
 func touch_waypoint(id: String) -> void:
@@ -1578,7 +1602,7 @@ func _apply_quest_changes(changes: Array) -> void:
 				# The next step, as news (owner playtest 2026-12-02: no feedback after Stoke): only the step the quest is on
 				# now, so an event that completes several steps says one line.
 				if QuestBook.step_index(player.state, qid) == int(c.step):
-					_say_quest(GameData.text("msg_quest_step") % [title, GameData.text(QuestBook.step_text_id(player.state, qid))])
+					_say_quest(GameData.text("msg_quest_step") % [title, step_line(qid)])
 			"give":
 				var names: Array[String] = []
 				for it: Item in c.items:

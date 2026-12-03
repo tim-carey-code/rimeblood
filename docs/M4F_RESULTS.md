@@ -166,6 +166,10 @@ and `test_saves_v7` check the rune instead of the old ◆. Shots: `tools/capture
   falls. Recommendation: keep; Tim may prefer Edda to give Skarrow's Table in person (one more walk back).
 - **"Reach the wrecked sledges"** counts any of Drift Road's wrecked sledges (within 6 m): there is no single relief-sledge
   wreck on the road yet. A marked wreck can come with the Drift Road dressing (S3).
+- **Step lines fit where you stand** (owner playtest, 2026-12-03: "I'm already at a waystone"). A step may have a
+  `quest_<id>_<step>@waystone` line, which the tracker and the step news show while the hero stands within 12 m of a
+  waystone he has found, out of town (`Overworld.step_line`). The Relief Sledge's way home: "use the waystone" there,
+  "a found waystone or a town portal takes you" elsewhere.
 - **What the Ice Keeps: Hessa in person** (owner, 2026-12-02; was a message on reaching Blackpine). It runs once The
   Relief Sledge is done (or on a first block or Blackpine), opens with her talk and ends by showing her the thawed item.
   A block already in the pack counts when she asks. Finding the block is a `background` step: the tracker leads with

@@ -30,7 +30,7 @@ func refresh(force := false) -> void:
 	var st := world.player.state
 	var qid := QuestBook.tracked(st)
 	var t := GameData.text("quest_" + qid) if qid != "" else ""
-	var l := GameData.text(QuestBook.step_text_id(st, qid)) if qid != "" else ""
+	var l := world.step_line(qid) if qid != "" else ""
 	if t != title or l != line or force:
 		title = t
 		line = l

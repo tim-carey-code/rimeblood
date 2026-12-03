@@ -12,7 +12,8 @@
 	"quest_the_relief_sledge_talk": "Talk to Tova the healer",
 	"quest_the_relief_sledge_wreck": "Find the wrecked sledges on Drift Road",
 	"quest_the_relief_sledge_waypoint": "Touch the waystone at the Whale Strand",
-	"quest_the_relief_sledge_portal": "Go back to Saltwick (a town portal is quickest)",
+	"quest_the_relief_sledge_portal": "Go back to Saltwick: a found waystone or a town portal takes you",
+	"quest_the_relief_sledge_portal@waystone": "Go back to Saltwick: use the waystone",
 	"quest_the_relief_sledge_back": "Tell Tova what you found",
 
 	"quest_what_the_ice_keeps": "What the Ice Keeps",
