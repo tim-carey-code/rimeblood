@@ -95,7 +95,7 @@ The bible is written for ten acts with three fold points, so scope is cut by fol
 | Story bosses | 20 (3 returning) | 14 (3 returning) |
 | New regions to build | 9 (Act 1 is Shipped) | 6 |
 | New land looks (kits) | 9 | 6 |
-| Story length (Estimate) | About 80–105 h to level 62 on today's XP curve (corrected; quest XP or a gentler curve would shorten it, D2's bench check) | Shorter by the folded acts' content, not their levels |
+| Story length (Estimate) | About 20–30 h to level 62, set by the acts' content (owner, 2026-12-03, XP_CURVE_CHECK X1 and X3: the curve from 12 is about 18–27 h of play); it was about 80–105 h on the old curve | Shorter by the folded acts' content, not their levels |
 | Story complete, from M4f (Estimate) | **22–34 months** | **17–26 months** |
 
 **Decided (D1): plan for ten, and decide each fold when its act is about to start** (before C2, C5 and C9), with what the

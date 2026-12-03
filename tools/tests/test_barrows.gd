@@ -134,6 +134,7 @@ func _generator() -> void:
 			if not Geometry2D.is_point_in_polygon(r.at, g.walk) or not BL.PREFABS.has(r.prefab):
 				all_ok = false
 	check(all_ok, "40 more seeds: each floor has its rooms, every room on the one walkable polygon, every room a prefab")
+	_room_set()
 	for fid: String in FLOORS:
 		var lay = BL.new(fid)
 		var rooms: Array = lay.gen.rooms
@@ -153,6 +154,35 @@ func _generator() -> void:
 				matched += 1
 		check(matched == markers and markers > 0, "%s: the built scene is the generator's floor (%d of %d pack markers where the seed puts them)" % [fid, matched, markers])
 		z.free()
+
+## C1: the room set as a parameter. The default is the Barrows' own (the same floor as passing BARROW_SET); another set
+## gives its own prefabs, its start room at the stair and its end prefab in the deepest room, still a pure function.
+func _room_set() -> void:
+	var a := BL.generate(8101, 11, Vector2(2000, 0))
+	var b := BL.generate(8101, 11, Vector2(2000, 0), BL.BARROW_SET)
+	check(a.walk == b.walk and str(a.rooms) == str(b.rooms), "room set: passing the Barrows' set gives the same floor as the default")
+	var rset := {"prefabs": {
+			"store": {"size": Vector2(14, 14), "shape": "rect", "pillars": []},
+			"hall": {"size": Vector2(24, 20), "shape": "rect", "pillars": [[-6.0, -5.0], [6.0, -5.0], [-6.0, 5.0], [6.0, 5.0]]},
+			"seam": {"size": Vector2(26, 24), "shape": "cross", "arm": 12.0, "pillars": [[-4.0, -4.0], [4.0, 4.0]]}},
+		"big": ["hall"], "start": "store", "end": "seam"}
+	var ok := true
+	for s in 40:
+		var g := BL.generate(7000 + s, 10 + s % 3, Vector2(-3000, 0), rset)
+		var g2 := BL.generate(7000 + s, 10 + s % 3, Vector2(-3000, 0), rset)
+		var rooms: Array = g.rooms
+		if g.walk != g2.walk or str(g.rooms) != str(g2.rooms):
+			ok = false
+		if str(rooms[g.start].prefab) != "store" or str(rooms[g.end].prefab) != "seam":
+			ok = false
+		for i in rooms.size():
+			if not rset.prefabs.has(rooms[i].prefab) or not Geometry2D.is_point_in_polygon(rooms[i].at, g.walk):
+				ok = false
+			if i != g.end and str(rooms[i].prefab) == "seam":
+				ok = false
+			if int(rooms[i].depth) > int(rooms[g.end].depth):
+				ok = false
+	check(ok, "room set: 40 seeds of another set: pure, its own prefabs only, the start prefab at the stair, the end prefab only in the deepest room")
 
 func _pack_rules() -> Dictionary:
 	return JSON.parse_string(FileAccess.get_file_as_string("res://data/world/zones.json")).packs
