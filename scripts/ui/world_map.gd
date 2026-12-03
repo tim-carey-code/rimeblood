@@ -306,11 +306,12 @@ func _icons(c: Control, z: Zone, centre: Vector2, scale_f: float, clip: Rect2, b
 		var p := to_screen(e.global_position, centre, scale_f, clip)
 		if not clip.has_point(p) or not shows(z.zone_id, e.global_position):
 			continue
-		c.draw_circle(p, r, Color(0.9, 0.9, 0.95) if str(e.get_meta("closed")) == "" else Color(0.45, 0.3, 0.3))
+		var shut := str(e.get_meta("closed")) != "" or (world != null and world.has_method("edge_passable") and not world.edge_passable(e))
+		c.draw_circle(p, r, Color(0.9, 0.9, 0.95) if not shut else Color(0.45, 0.3, 0.3))
 		if big:
 			var to := str(e.get_meta("to"))
 			var label := GameData.text(str(GameData.zone(to).get("name", "zone_" + to)))
-			if str(e.get_meta("closed")) != "":
+			if shut:
 				label += " " + GameData.text("map_closed")
 			c.draw_string(font, p + Vector2(14, 6), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(0.95, 0.95, 1.0))
 	quest_mark(c, centre, scale_f, clip, big)

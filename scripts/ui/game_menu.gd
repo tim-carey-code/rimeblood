@@ -93,7 +93,7 @@ func _ready() -> void:
 	top_bar.tab_clicked.connect(func(i: int) -> void:
 		if world:
 			world.ui_sound("ui_tab")
-		tabs.current_tab = i)
+		go_tab(i))
 	frame.add_child(top_bar)
 	var body := Control.new()
 	body.name = "Body"
@@ -235,7 +235,7 @@ func close() -> void:
 	skills.active = false
 	journal.active = false
 	options.active = false
-	options.back()
+	options.menu_closed()
 	close_chooser()
 	visible = false
 	get_tree().paused = false
@@ -288,7 +288,14 @@ func _on_tab_changed(tab: int) -> void:
 func switch_tab(step: int) -> void:
 	if world:
 		world.ui_sound("ui_tab")
-	tabs.current_tab = wrapi(tabs.current_tab + step, 0, tabs.get_tab_count())
+	go_tab(wrapi(tabs.current_tab + step, 0, tabs.get_tab_count()))
+
+## Shows tab `i`; leaving Options with window values not applied yet asks Apply or Discard first.
+func go_tab(i: int) -> void:
+	if tabs.current_tab == TAB_OPTIONS and i != TAB_OPTIONS:
+		options.ask_leave(func() -> void: tabs.current_tab = i)
+	else:
+		tabs.current_tab = i
 
 func save_quit() -> void:
 	close()
@@ -326,9 +333,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif tabs.current_tab == TAB_SKILLS and skills.back():
 			pass                         # B ends the slot prompt or the list first
 		elif tabs.current_tab == TAB_OPTIONS and options.back():
-			pass                         # B ends a rebind or answers the keep box ("go back") first
+			pass                         # B ends a rebind, answers the keep box ("go back") or the leave box first
 		else:
-			close()
+			options.ask_leave(close)     # window values not applied yet: Apply or Discard first
 		get_viewport().set_input_as_handled()
 	elif options.active and options.modal():
 		get_viewport().set_input_as_handled()   # a rebind or the keep box holds the buttons
@@ -344,7 +351,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				if tabs.current_tab == pair[1]:
 					close()
 				else:
-					tabs.current_tab = pair[1]
+					go_tab(pair[1])
 				get_viewport().set_input_as_handled()
 				return
 
@@ -397,6 +404,11 @@ func refresh_frame() -> void:
 	if tabs.current_tab == TAB_INVENTORY:
 		glob = inventory.global_hints()
 	var pad := use_pad()
+	if tabs.current_tab == TAB_OPTIONS and options.boxed():
+		# A box on Options (keep, Apply / Discard) holds the buttons: tabs do nothing and B / Start / Escape
+		# only answer it.
+		hint_bar.set_hints(ctx, [["ui_cancel", GameData.text("hint_back")]], pad)
+		return
 	glob.append([["menu_prev_tab", "menu_next_tab"], GameData.text("hint_tabs")])
 	if not pad and Bindings.label("ui_cancel", false) == Bindings.label("pause", false):
 		# M+KB pass (owner 2026-12-03, "Escape Back, Escape Close"): one key does both, so one entry, saying what it
@@ -410,6 +422,8 @@ func refresh_frame() -> void:
 ## True while B / Escape would back out of something before it closes the menu (see _unhandled_input).
 func has_back() -> bool:
 	if tabs.current_tab == TAB_INVENTORY and inventory.active and inventory.held != null:
+		return true
+	if tabs.current_tab == TAB_OPTIONS and options.modal():
 		return true
 	return tabs.current_tab == TAB_SKILLS and skills.modal()
 

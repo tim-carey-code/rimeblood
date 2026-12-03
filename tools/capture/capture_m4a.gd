@@ -26,6 +26,16 @@ func _ready() -> void:
 			shots = a.trim_prefix("shots=").split(",")
 		elif a.begins_with("suffix="):
 			shot_suffix = a.trim_prefix("suffix=")
+		elif a.begins_with("sky="):
+			Tuning.look_sky = a.trim_prefix("sky=")     # overcast (the default) or clear: the night-sky A/B
+		elif a.begins_with("tune="):
+			# tune=name:value,name:value sets float Tuning values for look A/Bs (e.g. tune=hero_radius_energy:0)
+			for kv in a.trim_prefix("tune=").split(","):
+				var parts := kv.split(":")
+				if parts.size() == 2:
+					Tuning.set(parts[0], float(parts[1]))
+				else:
+					push_error("capture_m4a: tune= wants name:value, got '%s'" % kv)
 		elif a == "noai":
 			# M3's look, for before/after: the pipeline's icons, no wool on the mantle
 			Tuning.ai_icons = false
