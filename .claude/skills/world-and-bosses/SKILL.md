@@ -32,6 +32,10 @@ the navmesh) are one line each in `AGENTS.md`; this is the detail and the code m
   chimney smoke. No zone's trees or rocks stand past the town gate (`ZoneLayout._own_side`): the town dresses its own
   ground.
   Shots: `tools/capture/capture_town.tscn`.
+- C1's Falls Road (`falls_road_layout.gd`, levels 11-12): the Mill Head gate in the mill's yard is an edge with
+  `opens: <quest id>` (quest 8, `the_drag_marks`): `Overworld.edge_passable()` keeps it shut (no load, no links, a `Bar_`
+  collider across the line that `Zone.set_edge_open` lifts with the cap) until that quest is active or done. Its
+  places: `windlass` (Windlass Head, quest 8's step) and `mine_door` (the Ice Mine's adit). The Mirewold edge is closed (C2).
 - Towns and NPCs: A on a town person opens the talk panel (`scripts/ui/talk_panel.gd`), whose service option calls
   `Overworld.open_keeper` (tests that want the shop at once call that); `systems/items/shared_stash.gd`, `systems/items/healer.gd` (Tova), `systems/items/gambler.gd`
   (Old Hessa); Brannoc is the smith (`systems/items/vendor.gd`).
@@ -69,6 +73,12 @@ the navmesh) are one line each in `AGENTS.md`; this is the detail and the code m
   C1: the room set is a parameter (prefabs, big, start, end; a floor row may set `end_prefab`, `mood`, `families`,
   `unique_affixes`): another dungeon extends the script and calls `super(floor_id, ITS_FLOORS, ITS_SET)`.
   `scripts/world/zones/gnawing_hall_layout.gd` is the boss room.
+- C1's Ice Mine: `scripts/world/zones/ice_mine_layout.gd` extends the generator with the mine's room set (`ICE_SET`)
+  and floors (`ICE_FLOORS`, fixed seeds 9101 and 9202, level 12); floor 1 is entered by the Falls Road's `mine_door`
+  place, floor 2 ends in the Red Seam (its chest is a cache, `Cache_red_seam`) and has the waypoint. Its look is the
+  "mine" mood in `zone_dressing.gd` (`_mine_floor`, `_mine_walls`, `_mine_props`). Floor 1's event, The Sealed Cutters
+  (rescue template), would stand in its deepest dead end (off until its redesign: no "event" on the floor row); its row's `reward_chest` makes the reward a chest
+  (`Overworld.place_event_chest`, opened by `open_cache`) instead of drops on the ground.
 - Skarrow's fight is `scripts/enemies/skarrow.gd`, its numbers `data/bosses/skarrow.json`. The Overworld keeps the
   hound's brain in `boss_brain` and Skarrow's in `skarrow_brain`.
 - Families: `data/enemies/barrow_kin.tres`, `data/enemies/rimelice.tres`, `data/enemies/skarrow.tres`. Skarrow's model

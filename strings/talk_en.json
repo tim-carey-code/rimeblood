@@ -45,6 +45,12 @@
 	"tova_st_1": "Eating them? Not hauling them north?",
 	"hero_st_2": "Stealing them. From whatever the others haul them to.",
 	"tova_st_2": "Then not everything out there answers to the same thing. Rest. Then tell me the rest.",
+	"tova_dm_1": "I still have the names off the relief sledge. I keep reading them. There's nobody to bring home.",
+	"hero_dm_1": "The drag marks don't stop at the mill.",
+	"tova_dm_2": "Edda says the same. They go out past her yard, through the Mill Head gate, down the Falls Road.",
+	"tova_dm_3": "Follow them as far as they go. If something is taking our people somewhere, I want to know where.",
+	"hero_dm_2": "Then I'll find out.",
+	"hero_dm_3": "They lowered them over the falls. And the marks go on north.",
 
 	"hessa_greet": "Come to gamble, or come to stare?",
 	"hessa_act_1_1": "Ice keeps what you give it. Better than people do.",
@@ -65,6 +71,14 @@
 	"edda_sn_2": "My sons went north like that. The Callers froze them first.",
 	"edda_sn_3": "She leaves the fire and takes the sons. Why does she leave the fire?",
 	"edda_sn_4": "The barrows past the yard are open now. The old dead down there don't lie still. Something keeps them.",
+
+	"card_act_1_title": "Act I: The Saltwick Coast",
+	"card_act_1_1": "(Beat, for Tim to write: the voice remembers the winter the relief sledge never came back, and puts it down to the weather.)",
+	"card_act_1_2": "(Beat: a stranger in a beaked mask went up the coast road. Saltwick watched from its doors and said nothing kind.)",
+	"card_act_1_3": "(Beat: the mill's fire burns again. The voice calls it luck, or the witch's mistake; never what the fire is.)",
+	"card_act_1_4": "(Beat: every drag mark runs north. The voice says the witch is calling her own home, and talks round the trade.)",
+	"card_act_1_5": "(Beat: the stranger followed them down past the falls, into the fog. Saltwick banked its fire and barred its doors.)",
+
 	"_barks": "C1 barks (C1_BRIEF 4.7): the Leeched say their own last words, ordinary, never threats. DRAFT: the first three are the bible's (SB 3), the rest the brief's drafts. Tim rewrites.",
 	"bark_shut_the_door": "Shut the door.",
 	"bark_not_cold": "I'm not cold.",

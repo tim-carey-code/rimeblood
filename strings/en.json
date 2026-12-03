@@ -69,7 +69,7 @@
 	"menu_character": "Character",
 	"menu_skills": "Skills",
 	"menu_options": "Options",
-	"menu_save_quit": "Save and quit",
+	"menu_save_quit": "Save game & quit",
 	"menu_points": "Unspent: %d",
 	"opt_damage_numbers": "Damage numbers",
 	"opt_hit_stop": "Hit-stop",

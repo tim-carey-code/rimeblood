@@ -13,6 +13,9 @@ const FIRE := Vector2(-95.0, -1080.0)      ## the mill's great fire (cold until 
 const WHEEL := Vector2(-70.5, -1046.0)     ## the water wheel, against the mill house
 const BRAZIER_FIRE_Y := 1.35               ## m: the braziers' bowls, where their flames sit once the fire is relit
 const BARROW_DOOR := Vector2(-88.0, -1087.0) ## M4c: the barrow mound's door behind the fire (the Thaw Barrows)
+## C1 S1: the Mill Head gate in a timber palisade behind the fire (C1_LAYOUTS.md §3.1): the edge to the Falls Road, shut
+## until quest 8 (the_drag_marks) is active (C1-3). 45 m from the yard's middle, 20 m from the fire and the Barrow Door.
+const MILL_HEAD := [[-104.0, -1092.0, 4.5], [-104.0, -1100.0, 4.5], [-104.0, -1108.0, 4.5]]
 
 ## The yard's edge clutter (log stacks and a broken cart by the west wall): one table for the dressing (what you see) and
 ## the builder (owner bug 2026-11-30: they had no colliders). [model, at, rotation, collider size].
@@ -41,6 +44,9 @@ func _init() -> void:
 	]
 	paths = [
 		{"id": "sluice", "kind": "spur", "trash": 10, "centre": [[-116.0, -967.0, 4.5], [-132.0, -972.0, 4.5], [-145.0, -979.0, 4.5]]},
+		# C1 S1: the gate road behind the great fire to the Mill Head gate (the Falls Road), west of the Barrow Door. No
+		# trash (the yard's town ground reaches 35 m; the gate stands 45 m from the yard's middle).
+		{"id": "mill_head", "kind": "spur", "trash": 0, "centre": [[-100.0, -1086.0, 4.5]] + MILL_HEAD.duplicate(true)},
 	]
 	clearings = [{"at": Vector2(-147.0, -980.0), "r": 6.5}]    # the sluice ledge
 	caches = [{"id": "sluice", "at": Vector2(-149.0, -983.0)}]  # M4e S8 (D6): on the ledge (the miller's ledger waits for the owner's words)
@@ -58,6 +64,7 @@ func _init() -> void:
 	lanterns = [Vector2(-116.0, -967.0), Vector2(-90.0, -1007.0)]
 	edges = [
 		{"id": "frostgate_pass", "to": "blackpine", "at": Vector2(-99, -915), "out": Vector2(0.5, 8).normalized(), "half": 4.0, "kind": "pass"},
+		{"id": "mill_head", "to": "falls_road", "at": Vector2(-104, -1100), "out": Vector2(0, -1), "half": 4.5, "kind": "gate", "opens": "the_drag_marks"},
 	]
 	waypoint = Vector2(-104.0, -1077.0)
 	hero_start = Vector2(-91.0, -1075.0)

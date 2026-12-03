@@ -38,7 +38,9 @@ func whiteout_state() -> Dictionary:
 		"speed": look.snow_fine.speed_scale, "flake": (look.snow_fine.draw_pass_1 as QuadMesh).size.x,
 		"clear": look.fog_clear_material.density, "glacier": sq.dressing.glacier_material.get_shader_parameter("brightness"),
 		"wound": sq.dressing.glacier_material.get_shader_parameter("wound_glow"), "ambient": env.ambient_light_energy,
-		"wind": look.ambience.wind_player.volume_db}
+		"wind": look.ambience.wind_player.volume_db,
+		"gust": float(look.snow_material.get_shader_parameter("gust")),
+		"streaks": float(look.drift_materials[0].get_shader_parameter("streaks"))}
 
 func run() -> void:
 	sq = await make_square(false)
@@ -150,6 +152,23 @@ func run() -> void:
 	var hp: Vector3 = look.snow_material.get_shader_parameter("hero_pos")
 	check(hp.distance_to(hero.global_position) < 0.05, "the snow shader knows where he is")
 
+	# --- The snow pass: three layers of flakes, blowing snow and mist round the hero ---
+	check(look.snow_near != null and look.snow_near.get_parent() == sq.rig.camera and look.snow_near.emitting,
+		"a near layer of out-of-focus flakes rides in front of the camera")
+	check(float(look.snow_near_material.get_shader_parameter("near")) == 1.0 and float(look.snow_material.get_shader_parameter("near")) == 0.0,
+		"drawn soft and faint (the main layers stay in focus)")
+	var near_hp: Vector3 = look.snow_near_material.get_shader_parameter("hero_pos")
+	check(near_hp.distance_to(hero.global_position) < 0.05, "and it knows where he is too")
+	check(look.drift_sheets.size() == NightLook.DRIFT_HEIGHTS.size() and look.drift_sheets.all(func(m: MeshInstance3D) -> bool: return m.visible),
+		"%d sheets of blowing snow and mist over the ground" % look.drift_sheets.size())
+	var ds := look.drift_sheets[0].global_position
+	check(Vector2(ds.x - hero.global_position.x, ds.z - hero.global_position.z).length() <= 0.75 and near(ds.y - hero.global_position.y, NightLook.DRIFT_HEIGHTS[0], 0.01),
+		"the lowest sheet follows him, %.2f m over the ground" % NightLook.DRIFT_HEIGHTS[0])
+	check(look.weather_on, "it snows in the square (no roof)")
+	var gm: ShaderMaterial = sq.dressing.ground_material
+	check(gm.shader.code.contains("fbmd") and gm.get_shader_parameter("relief") == null and gm.shader.code.contains("uniform float relief = 1.0"), "the snow on the ground has relief (drifts, ripples, grain)")
+	check(look.footprints._decals[0].texture_normal != null, "a footprint is pressed in (a normal map)")
+
 	# --- Labels on the screen, beams without fog ---
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
@@ -178,6 +197,18 @@ func run() -> void:
 	var far_e := dummy(hero.global_position + Vector3(-2, 0, 15))       # 15.1 m
 	await frames(15)
 	check(not NightLook.has_outline(near_e) and not NightLook.has_outline(far_e), "no outlines without the Whiteout")
+	# Match night lighting to snowfall (owner 2026-12-03): while it snows there is no moon, only a soft top light.
+	var moon := look.moon
+	check(look.overcast() and moon.rotation_degrees.x < -80.0 and moon.shadow_opacity < 1.0 and moon.light_volumetric_fog_energy == 0.0,
+		"snowing: no moon, a soft light from nearly overhead (pitch %.0f, shadow opacity %.2f)" % [moon.rotation_degrees.x, moon.shadow_opacity])
+	check(look.hero_radius.visible and look.hero_radius.light_cull_mask != NightLook.HERO_LAYER, "a faint light radius round the hero lights the world")
+	Tuning.look_sky = "clear"
+	look.apply()
+	check(moon.rotation_degrees.x > -70.0 and moon.shadow_opacity == 1.0 and look.snow_fine.amount_ratio == 0.0,
+		"a clear night: the moon is back at its angle and no snow falls")
+	Tuning.look_sky = "overcast"
+	look.apply()
+	check(look.snow_fine.amount_ratio == night.snow, "overcast again: the snow falls")
 	await press("debug_whiteout")
 	await frames(10)
 	var wo := whiteout_state()
@@ -187,6 +218,7 @@ func run() -> void:
 	check(wo.snow > night.snow and wo.snow_big > night.snow_big and wo.speed > night.speed and wo.flake > night.flake, "heavier snow: more flakes, bigger, faster")
 	check(wo.moon < night.moon and wo.glacier < night.glacier and wo.wound < night.wound, "the moon dims and the glacier and its wound fade behind the storm")
 	check(wo.wind > night.wind, "the wind rises")
+	check(wo.gust > night.gust and wo.streaks > night.streaks, "the gusts blow harder and more snow blows along the ground")
 	check(NightLook.has_outline(near_e) and not NightLook.has_outline(far_e), "an enemy 7 m away has its outline; one 15 m away does not")
 	far_e.global_position = hero.global_position + Vector3(-2, 0, 9)
 	await frames(10)

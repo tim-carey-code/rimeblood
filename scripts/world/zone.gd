@@ -88,6 +88,9 @@ func set_edge_open(edge_id: String, open: bool) -> void:
 	var cap := region.get_node_or_null("Cap_" + edge_id) as StaticBody3D
 	if cap:
 		cap.collision_layer = 0 if open else 1
+	var bar := region.get_node_or_null("Bar_" + edge_id) as StaticBody3D     # C1: a quest-gated edge's bar (the Mill Head gate)
+	if bar:
+		bar.collision_layer = 0 if open else 1
 	for k in 3:
 		var link := get_node_or_null("Links/Link_%s_%d" % [edge_id, k]) as NavigationLink3D
 		if link:

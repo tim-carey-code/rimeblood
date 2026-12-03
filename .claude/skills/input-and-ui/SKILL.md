@@ -49,7 +49,7 @@ detail.
     patterns and letters, socket pips), `CompareTable` (the compare view's rows and totals).
   - `CharacterView` (S8) and `SkillsView` (S9; its layout `data/skills/leechwright_tree.json`).
   - `OptionsView` (the Options tab: pages Video / Audio / Interface / Gameplay / Controls built from `rows_for()`; LT / RT
-    pages, left / right values, Y resets; the keep-or-go-back box after a window change). A new setting: a default in
+    pages, left / right values, Y resets; window mode, size and screen are staged until Apply (X / Backspace or the chip), which asks once to keep a new mode or screen; leaving with staged values asks Apply, Discard or Keep editing). A new setting: a default in
     `Settings.DEFAULTS` (and its apply code), a row in `rows_for()`, strings `set_<page>_<key>` and `setd_...` in
     `strings/options_en.json`. Pictures: `tools/capture/capture_options.tscn` (any window size, e.g. 3440x1440).
   - `scripts/ui/world_map.gd` (corner and full map) and `scripts/ui/waypoint_menu.gd` (M4a).
