@@ -27,7 +27,7 @@ long? The Descent is flat ground for now (C1-4's fallback, see [C1_FALLS_ROAD.md
 ## C1: the Ice Mine (about 10 minutes)
 
 The optional farming dungeon off the Falls Road ([planning/C1_LAYOUTS.md](planning/C1_LAYOUTS.md) §4): two fixed
-floors at level 12, grey-box (placeholder ice, blocks and timber; the art comes in A1). Until the Falls Road lands, start
+floors at level 12, grey-box (placeholder ice, blocks and timber; the art comes in A1). Walk in by the Falls Road's Mine Door, or start
 inside: `tools/play.sh ice_mine` (a geared level 12 hero at the top of floor 1, never saved), then:
 
 1. Walk floor 1 to its stair down. Halfway, Splitmaul (a Leeched cutter, Swift and Shattering) waits with his pack.
@@ -43,7 +43,7 @@ inside: `tools/play.sh ice_mine` (a geared level 12 hero at the top of floor 1, 
 3. Take the waypoint menu back to the second floor and say whether a farming run (waypoint, walk, Seamfast) feels short
    enough.
 4. Say whether the mine reads as cold, pale and quiet, and whether the walls ever hide the hero.
-5. The stair up on floor 1 goes to the Falls Road's Mine Door, which needs the Falls Road (its own build).
+5. The stair up on floor 1 goes to the Falls Road's Mine Door in the Cutters' Yard; the Mine Door brings you back.
 
 ## Auto-equip on pickup (about 3 minutes)
 
@@ -556,7 +556,7 @@ Saltwick Hold; after that it loads him where he last touched a waypoint. To star
    draughts, a free respec below level 15) and **Old Hessa** (gambling: an unknown item for 300 + 150 x your level).
 5. **Read the map on the gamepad.** Press View for the full map, and glance at the corner map while you walk. Can you
    find the next zone, the waypoint and the cellar doors?
-6. **Quit and reload.** Quit anywhere (the menu's Save and quit, or close the window), start `tools/play.sh road` again:
+6. **Quit and reload.** Quit anywhere (the menu's Save game & quit, or close the window), start `tools/play.sh road` again:
    you should be at the last waypoint you touched, with everything you carried.
 7. **The events (optional):** on Drift Road, the cairn: keep its fire lit 60 s against waves (stay close). In Blackpine
    Wood, Free the Frozen: begin at the lantern, then use each frozen villager's ice and stand still to thaw them while
