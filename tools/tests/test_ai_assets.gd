@@ -92,6 +92,30 @@ func _meshy_props() -> void:
 					textured = textured and sm != null and sm.albedo_texture != null and sm.albedo_texture.get_width() == int(e.texture.px)
 			n2.free()
 		check(textured and tex != null and tex.get_width() <= 1024, "it is textured by default: every slot carries its graded texture (%d px)" % int(e.texture.px))
+		# Owner playtest 2026-12-03: in the world each one wears the kit's night shader over its own texture (plain lit
+		# materials went black at night), lifted by its slot's gain and shared between instances.
+		var night_ok := scene != null
+		if scene:
+			var dz := ZoneDressing.new()
+			var a := AI_PROPS.instance(id, Vector2.ZERO, 0.0)
+			var b := AI_PROPS.instance(id, Vector2(3, 0), 0.0)
+			dz.ai_look(a)
+			dz.ai_look(b)
+			var mis_a := a.find_children("*", "MeshInstance3D", true, false)
+			var mis_b := b.find_children("*", "MeshInstance3D", true, false)
+			for j in mis_a.size():
+				var mi: MeshInstance3D = mis_a[j]
+				for k in mi.mesh.get_surface_count():
+					var o := mi.get_surface_override_material(k) as ShaderMaterial
+					var sm := mi.mesh.surface_get_material(k) as BaseMaterial3D
+					night_ok = night_ok and o != null and o.shader.resource_path.ends_with("look/prop.gdshader") \
+						and o.get_shader_parameter("albedo_tex") == sm.albedo_texture \
+						and is_equal_approx(float(o.get_shader_parameter("darken")), float(Tuning.ai_prop_gain.get(sm.resource_name, 1.6))) \
+						and (mis_b[j] as MeshInstance3D).get_surface_override_material(k) == o
+			a.free()
+			b.free()
+			dz.free()
+		check(night_ok, "in the world it wears the kit's night shader over its texture, lifted by its slot's gain, one material per slot")
 		var row := "`assets/art/props/ai/%s.glb`" % id
 		check(log_text.contains(row) and credits.contains(row), "it has its AI_ASSETS.md and CREDITS.md rows")
 
@@ -200,8 +224,10 @@ func _placed(w: Overworld) -> void:
 			chest = n
 		for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
 			var m := mi.mesh.surface_get_material(0) as BaseMaterial3D
-			textured = textured and m != null and m.albedo_texture != null and mi.get_surface_override_material(0) == null
-	check(textured, "Saltwick draws its %d Meshy props in their own textured look" % d.ai_nodes.size())
+			var o := mi.get_surface_override_material(0) as ShaderMaterial
+			textured = textured and m != null and m.albedo_texture != null and o != null \
+				and o.get_shader_parameter("albedo_tex") == m.albedo_texture
+	check(textured, "Saltwick draws its %d Meshy props in their own textured look (through the kit's night shader)" % d.ai_nodes.size())
 	var stash := w.current.place("Stash").global_position
 	check(chest != null and Vector2(chest.global_position.x - stash.x, chest.global_position.z - stash.z).length() < 1.0
 			and d.get_node_or_null("Market/StashChest") == null, "the Meshy chest stands at the stash's spot (the grey box is gone)")
