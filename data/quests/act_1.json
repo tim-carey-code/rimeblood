@@ -1,0 +1,90 @@
+{
+	"_comment": "A step with 'current_only' counts only while it is the current step (it never completes the steps before it). Act 1, Saltwick Coast (Chapter I, the Clamp): the main quests Q1-Q7 of docs/planning/QUESTS_PLAN.md §4.1 (titles LOCKED by the story bible, round 3 Q4). Q8 The Drag Marks waits for Weeping Falls (C1). Read by QuestBook (systems/quests/quest_book.gd). A quest is active once every id in 'requires' is done and, when it has 'start', one of those events has happened; with no 'start' it is active as soon as its requirements are. Steps run in order: an event matching a later step also completes the steps before it, unless a talk step lies between (a talk always plays). 'on' is one event kind or a list; 'target' is matched against the event's tags. Shown text: quest_<id> (title), quest_<id>_<step> (the tracker line) in strings/quests_en.json; a step's 'talk' is a conversation in data/quests/talk.json. A 'background' step (a drop with no place) never leads the tracker while another main quest can. A step's 'where' is its map marker (QuestBook.where): the zone, and in it a place (a Places marker's name or kind), an obstacle model (the nearest one) or a unique's title id; a zone alone marks the way there. Steps done in a screen (the pot, sockets, a portal) have none. Rewards: xp, gold, skill_points, stat_points, recipes, items [[kind, id, n]] (or [\"equip\", base, rarity, level, sockets] for a piece of equipment), flags. Never Frozen, never a drop roll. Points: Act 1 gives 2 skill (the relight, Shipped in zones.json, and Skarrow's Table) and 4 stat (The Relief Sledge, and The Miller's Ledger, a side quest not built yet) (Decided Q6, N2). XP (N6): carved out of the events line, at most 3% of the act's XP (Act 1 to level 11 is 23,100 XP: 693); 200 here, taken from the two events' 780.",
+	"act": 1,
+	"chapter": 1,
+	"quests": {
+		"the_quay_pot": {
+			"kind": "main", "order": 2, "giver": "brannoc", "requires": ["the_relief_sledge"],
+			"_order": "Owner 2026-12-02 (playtest): the road first. The hero brings the relief sledge's coals back and Brannoc teaches the pot with them; Tallow, Then Soot follows at once.",
+			"steps": [
+				{"id": "talk", "on": "talk", "target": "brannoc", "talk": "quay_pot_give", "where": {"zone": "saltwick", "place": "brannoc"},
+				 "gives": [["gem", "amber_rough", 3]]},
+				{"id": "open", "on": "open_panel", "target": "pot"},
+				{"id": "kindle", "on": "stoke", "target": "kindle_up"},
+				{"id": "bright", "on": "stoke", "target": "brighten"},
+				{"id": "back", "on": "talk", "target": "brannoc", "talk": "quay_pot_done", "where": {"zone": "saltwick", "place": "brannoc"}}
+			],
+			"reward": {"recipes": ["kindle_up", "brighten"]}
+		},
+		"the_relief_sledge": {
+			"kind": "main", "order": 1, "giver": "tova", "requires": [],
+			"steps": [
+				{"id": "talk", "on": "talk", "target": "tova", "talk": "relief_sledge_give", "where": {"zone": "saltwick", "place": "tova"}},
+				{"id": "wreck", "on": "near", "target": "sledge", "where": {"zone": "drift_road", "obstacle": "sledge"},
+				 "gives": [["cinder", "soot", 4], ["cinder", "tallow", 1]], "_gives": "The relief sledge's coals: Brannoc's pot lesson (Kindle Up takes 3 Soot) and the lancet (Tallow, then the last Soot)."},
+				{"id": "waypoint", "on": "waypoint", "target": "drift_road", "where": {"zone": "drift_road", "place": "Waypoint"}},
+				{"id": "portal", "on": ["portal", "home"], "target": "town", "current_only": true, "where": {"zone": "saltwick", "place": "tova"},
+				 "_on": "Audit 2026-12-02: a portal teaches the way home, but the waystone or the road home count too (no walking back out to open one). Only as the current step, so going home early skips nothing."},
+				{"id": "back", "on": "talk", "target": "tova", "talk": "relief_sledge_done", "where": {"zone": "saltwick", "place": "tova"}}
+			],
+			"reward": {"stat_points": 2}
+		},
+		"what_the_ice_keeps": {
+			"kind": "main", "order": 4, "giver": "hessa", "requires": [],
+			"start": [{"on": "flag", "target": "the_relief_sledge"}, {"on": "pickup", "target": "frozen"}, {"on": "reach", "target": "blackpine"}],
+			"_start": "Owner 2026-12-02: Hessa gives it in person. It starts when the hero is back from the road (or finds a block or reaches Blackpine first), so her rune is up the next time you are in town; the block step is 'background' (a drop, no place), so the tracker leads with the road north while you look for one.",
+			"steps": [
+				{"id": "talk", "on": "talk", "target": "hessa", "talk": "ice_keeps_give", "where": {"zone": "saltwick", "place": "hessa"}},
+				{"id": "block", "on": "pickup", "target": "frozen", "background": true},
+				{"id": "tinder", "on": ["pickup", "buy"], "target": "tinder", "where": {"zone": "saltwick", "place": "brannoc"}},
+				{"id": "thaw", "on": "stoke", "target": "thaw"},
+				{"id": "back", "on": "talk", "target": "hessa", "talk": "ice_keeps_done", "where": {"zone": "saltwick", "place": "hessa"}}
+			],
+			"reward": {"recipes": ["thaw"], "items": [["tinder", "tinder", 2]]}
+		},
+		"tallow_then_soot": {
+			"kind": "main", "order": 3, "giver": "brannoc", "requires": ["the_quay_pot"],
+			"_requires": "Owner 2026-12-02: after the road (The Relief Sledge, then The Quay Pot), so the lancet comes about when Banked Fire (level 4, Tallow's) can be worn.",
+			"steps": [
+				{"id": "talk", "on": "talk", "target": "brannoc", "talk": "tallow_soot_give", "where": {"zone": "saltwick", "place": "brannoc"},
+				 "gives": [["equip", "gutting_lancet", "plain", 1, 2]]},
+				{"id": "forge", "on": "forge", "target": "banked_fire"},
+				{"id": "show", "on": "talk", "target": "brannoc", "talk": "tallow_soot_done", "where": {"zone": "saltwick", "place": "brannoc"}}
+			],
+			"_reward": "Owner playtest 2026-12-02: Brannoc gives the 2-socket Plain Gutting Lancet in his talk (a new hero has no gold to buy it); the lancet is the reward, so the old 150 gold refund is gone.",
+			"reward": {}
+		},
+		"the_sledge_going_north": {
+			"kind": "main", "order": 5, "giver": "tova", "requires": [],
+			"start": [{"on": "flag", "target": "the_relief_sledge"}, {"on": "reach", "target": "frostgate_mill"}],
+			"_start": "Audit 2026-12-02: starts when Tova closes The Relief Sledge (the drag marks lead north), so the tracker and the map lead to the mill after the lancet; reaching the mill still starts it for a hero who never went home.",
+			"steps": [
+				{"id": "reach", "on": "reach", "target": "frostgate_mill", "where": {"zone": "frostgate_mill"}},
+				{"id": "hound", "on": "flag", "target": "sledge_hound_slain", "where": {"zone": "frostgate_mill", "place": "boss"}},
+				{"id": "relight", "on": "flag", "target": "frostgate_relit", "where": {"zone": "frostgate_mill", "place": "mill_fire"}},
+				{"id": "edda", "on": "talk", "target": "edda", "talk": "sledge_north_done", "where": {"zone": "frostgate_mill", "place": "edda"}}
+			],
+			"_reward": "As Shipped: the relight's skill point is paid by zones.json 'relight', not here.",
+			"reward": {}
+		},
+		"the_kept_dead": {
+			"kind": "main", "order": 6, "giver": "edda", "requires": ["the_sledge_going_north"],
+			"steps": [
+				{"id": "door", "on": "reach", "target": "barrows_1", "where": {"zone": "barrows_1"}},
+				{"id": "floor", "on": "reach", "target": "barrows_3", "where": {"zone": "barrows_3"}},
+				{"id": "thane", "on": "kill", "target": "unique_barrows_3_0", "where": {"zone": "barrows_3", "unique": "unique_barrows_3_0"}}
+			],
+			"reward": {"xp": 200}
+		},
+		"skarrows_table": {
+			"kind": "main", "order": 7, "giver": "edda", "requires": ["the_kept_dead"],
+			"start_line": "hero_st_0",
+			"steps": [
+				{"id": "hall", "on": "reach", "target": "gnawing_hall", "where": {"zone": "gnawing_hall"}},
+				{"id": "skarrow", "on": "flag", "target": "skarrow_slain", "where": {"zone": "gnawing_hall", "place": "boss"}},
+				{"id": "tova", "on": "talk", "target": "tova", "talk": "skarrows_table_done", "where": {"zone": "saltwick", "place": "tova"}}
+			],
+			"reward": {"skill_points": 1}
+		}
+	}
+}

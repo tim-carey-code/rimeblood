@@ -7,7 +7,7 @@ extends RefCounted
 ## then renamed, keeping 3 backups. One slot. Life and Warmth are not saved (you load at the fire, full).
 ## The shared stash and the material tab are a separate file (systems/items/shared_stash.gd).
 
-const SAVE_VERSION := 6
+const SAVE_VERSION := 7
 const TOWN := "saltwick"                      ## M4a: where a new hero starts and where every old save wakes
 const DEFAULT_PATH := "user://saves/character.json"
 const BACKUPS := 3
@@ -60,7 +60,17 @@ var location := TOWN                          ## M4a: the zone of the last waypo
 var waypoints: Array[String] = [TOWN]         ## M4a: waypoints found (by zone id), in the order found
 var explored := {}                            ## M4a: zone id -> PackedByteArray, one bit per map cell (WorldMap.CELL m)
 var explored_grid := {}                       ## M4e (v6): zone id -> the grid those bits lie on [origin x, origin z, cells x, cells z]
-var quests := {}                              ## M4b: quest id -> true when done (sledge_hound_slain, frostgate_relit)
+var quests := {}                              ## M4b: quest id -> true when done (sledge_hound_slain, frostgate_relit); M4f: quest ids too
+## M4f (save v7, QUESTS_PLAN §8.3): the quest book's progress (QuestBook). quest id -> {"step": index} for quests in progress.
+var quest_steps := {}
+var chapter := 1                              ## the story position: drives town talk and, later, the act cards (not Tuning.world_tier)
+var act := 1
+var tracked := ""                             ## the pinned side quest, or "" (the Journal, later)
+var story_items: Array[String] = []           ## Sun-shards and other story items, never in the backpack
+var lore_found: Array[String] = []
+var cards_seen: Array[String] = []
+var events_done: Array[String] = []           ## zone events won at least once (their first win: the journal's tick)
+var ui_folds: Array[String] = []              ## folded recipe-book groups ("hearth_pot", "forgings")
 ## Teaching tips already learned (owner playtest 2026-12-01): "town_portal" once a portal has been opened. Saved
 ## (optional: an older save has none).
 var tips_seen: Array[String] = []
@@ -101,6 +111,15 @@ func reset_new(start_gold: int) -> void:
 	explored = {}
 	explored_grid = {}
 	quests = {}
+	quest_steps = {}
+	chapter = 1
+	act = 1
+	tracked = ""
+	story_items = []
+	lore_found = []
+	cards_seen = []
+	events_done = []
+	ui_folds = []
 	tips_seen = []
 	whiteout = WhiteoutClock.fresh()
 	play = PlayLog.fresh()
@@ -472,6 +491,9 @@ func to_dict() -> Dictionary:
 		"location": location, "waypoints": waypoints.duplicate(), "explored": _explored_out(), "explored_grid": explored_grid.duplicate(true),
 		"quests": quests.duplicate(), "whiteout": whiteout.to_dict(), "play": play.to_dict(),
 		"portal": portal.duplicate(true), "last_town": last_town, "tips_seen": tips_seen.duplicate(),
+		"quest_steps": quest_steps.duplicate(true), "chapter": chapter, "act": act, "tracked": tracked,
+		"story_items": story_items.duplicate(), "lore_found": lore_found.duplicate(), "cards_seen": cards_seen.duplicate(),
+		"events_done": events_done.duplicate(), "ui_folds": ui_folds.duplicate(),
 	}
 
 func _explored_out() -> Dictionary:
@@ -574,6 +596,21 @@ func from_dict(d: Dictionary) -> String:
 		for q: String in (qd as Dictionary):
 			if bool(qd[q]):
 				quests[q] = true
+	quest_steps = {}
+	var qs: Variant = data.get("quest_steps", {})
+	if qs is Dictionary:
+		for q: String in (qs as Dictionary):
+			var v: Variant = qs[q]
+			if v is Dictionary and not quests.has(q):
+				quest_steps[q] = {"step": maxi(0, int((v as Dictionary).get("step", 0)))}
+	chapter = clampi(int(data.get("chapter", 1)), 1, 3)
+	act = clampi(int(data.get("act", 1)), 1, 10)
+	tracked = str(data.get("tracked", ""))
+	story_items = _strings(data.get("story_items", []))
+	lore_found = _strings(data.get("lore_found", []))
+	cards_seen = _strings(data.get("cards_seen", []))
+	events_done = _strings(data.get("events_done", []))
+	ui_folds = _strings(data.get("ui_folds", []))
 	whiteout = WhiteoutClock.from_dict(data.get("whiteout", {}))
 	play = PlayLog.from_dict(data.get("play", null), level)
 	explored = {}
@@ -604,6 +641,14 @@ func from_dict(d: Dictionary) -> String:
 	changed.emit()
 	return ""
 
+static func _strings(v: Variant) -> Array[String]:
+	var out: Array[String] = []
+	if v is Array:
+		for x: Variant in v:
+			if not out.has(str(x)):
+				out.append(str(x))
+	return out
+
 func _all_items() -> Array:
 	var out := []
 	out.append_array(equipment.values())
@@ -633,7 +678,19 @@ static func migrate(d: Dictionary) -> Dictionary:
 	if v == 5:
 		out = _migrate_from_5(out)
 		v = 6
+	if v == 6:
+		out = _migrate_from_6(out)
+		v = 7
 	return out
+
+## Version 6 (M4e) -> 7 (M4f): the quest book. Act 1's progress is inferred from the Shipped flags and the inferred quests
+## pay their points (QuestBook.infer_v6); the story starts at Chapter I, Act 1. Recipes stay as v6 has them.
+static func _migrate_from_6(d: Dictionary) -> Dictionary:
+	d = QuestBook.infer_v6(d)
+	d["chapter"] = 1
+	d["act"] = 1
+	d["save_version"] = 7
+	return d
 
 const MAP_GRIDS_V5 := "res://data/world/map_grids_v5.json"
 

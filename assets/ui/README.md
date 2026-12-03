@@ -20,6 +20,7 @@ Templates at the right sizes (the current placeholders):
 | `corner_bone_vein.png` | 72 × 72 | — | — | The same corner with thin red veins: the one red accent a screen may have (top-left of one panel) |
 | `frost_edge.png` | 1920 × 1080 | 240 | transparent (not drawn) | Rime frost creeping in from the screen's outer edge, cold blue-teal, drawn full screen **under** the panels (full-screen size, so nothing stretches at the 1920 × 1080 canvas) |
 | `hearth_glow.png` | 256 × 256 | — | — | The soft warm glow behind the paper-doll figure (radial, no flames) |
+| `ember_rune.png` | 64 × 96 | — | — | M4f: the ember rune over a person with a quest talk waiting, the map's quest marker and the Journal's tracked mark (not "!" or "?"; the Art Director designs it). Transparent, drawn on a billboard and on the map |
 | `doll_figure.png` | any, about 640 × 900, transparent background | — | — | Optional: replaces the live render of the Leechwright behind the paper-doll slots (head at the top, centred) |
 
 **Filled (2026-11-30):** every slot but `hearth_glow` and `doll_figure` is the owner's Gemini art, made by

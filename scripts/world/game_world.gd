@@ -211,6 +211,10 @@ func _on_enemy_died(e: Enemy, killer: Node) -> void:
 	if e.affixes.has("shattering"):
 		_shatter(e.global_position, e.hit_damage)
 
+## M4f: a quest event (QuestBook's kinds and tags). The M1 strip and the arena have no quests; the Overworld does.
+func quest_event(_kind: String, _tags: Array = []) -> void:
+	pass
+
 ## The §6 drop roll for a kill: the variant's treasure class at the monster's level (ilvl), the hero's magic
 ## find and the source bonus; drops scatter round the body.
 func drop_loot(e: Enemy) -> void:
