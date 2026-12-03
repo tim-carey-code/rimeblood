@@ -177,7 +177,7 @@ is the endgame design's, `docs/planning/ENDGAME_DESIGN.md` (its own PR), which q
 **The owner's answers (2026-12-03):** X1 **yes**; X2 **9%**, monsters top out at 92 (PR #50); X3 **yes**; X4 **no**:
 "Keep that cap for late game deaths like that especially at higher levels it shouldnt be super easy to get that xp
 back". A death keeps today's loss, 4% of the next level in Chapter II and 8% in Chapter III with no time cap (none in
-Chapter I), so on the new curve a late death costs about 5–8% of a level's play: a few minutes in the story, up to
+Chapter I), so on the new curve a late death costs about 4–8% of a level's play: a few minutes in the story, up to
 about 1.5 h on the last levels before 99.
 
 ## 8. If X1 is yes (the work, one small PR)

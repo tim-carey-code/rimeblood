@@ -216,12 +216,12 @@ ring to compare), and the mouse (click, right click, wheel).
 | Level | XP | Killing time | Play time (estimate) |
 |---|---|---|---|
 | 10 | 17,100 | 0.4 h | ≈ 1 h (the first playable) |
-| 40 (end of Chapter I) | 1.23 million in all | 8.0 h | ≈ 15–20 h |
-| 52 (end of Chapter II) | 4.54 million in all | 20.6 h | Set on the bench (D2) |
-| 62 (end of the story) | 12.9 million in all | 47.0 h | Set on the bench (D2) |
-| 70 | 25.5 million in all; last level 1.94 million | 82 h | ≈ 140–180 h |
+| 40 (end of Chapter I) | 654,732 in all | 4.7 h | Measured by the timed run ([XP_CURVE_CHECK](planning/XP_CURVE_CHECK.md) §9) |
+| 52 (end of Chapter II) | 1.36 million in all | 7.5 h | Measured by the timed run |
+| 62 (end of the story) | 2.30 million in all | 10.4 h | ≈ 18–27 h (XP_CURVE_CHECK §1) |
+| 70 | 3.86 million in all; last level 271,281 | 14.7 h | ≈ 25–38 h (62 → 70 is about 7–11 h, §6) |
 
-Play-time factor: the first playable has about 25 minutes of killing in a 60–75 minute run (×2.5); later farming is leaner (×1.7–2.2). **Open (Systems & Balance Designer, D2's bench check):** on this curve Chapters II–III are about 39 h of killing (40 to 62), so roughly 65–85 h of play, far more than the roadmap's first estimate; quest and story XP, or a gentler curve from 40, would shorten it. A curve change goes to the owner. **Checked 2026-12-02:** [planning/XP_CURVE_CHECK.md](planning/XP_CURVE_CHECK.md) (the drag starts at Act 2). **Decided 2026-12-03:** X1 yes (the curve above), X2 9% a level after 62 with monsters topping out at 92, X3 yes (a 20–30 h story set by the acts' content), X4 no (death keeps its 4% / 8% share of the next level, uncapped). The hours above are for the old curve.
+Play-time factor: the first playable has about 25 minutes of killing in a 60–75 minute run (×2.5); later farming is leaner (×1.7–2.2). **Was open (D2's bench check):** the old curve (60 × L², × (1 + 0.2 × (L − 40)) from 40) gave about 39 h of killing from 40 to 62, roughly 65–85 h of play. **Checked 2026-12-02:** [planning/XP_CURVE_CHECK.md](planning/XP_CURVE_CHECK.md) (the drag starts at Act 2). **Decided 2026-12-03:** X1 yes (the curve above), X2 9% a level after 62 with monsters topping out at 92, X3 yes (a 20–30 h story set by the acts' content), X4 no (death keeps its 4% / 8% share of the next level, uncapped). The table above is the new curve.
 
 **Death (Decided, OB 2026-11-28; numbers are test values).** Lose 10% of carried gold; in Chapters II and III and the endgame also 4% (Chapter II) or 8% (Chapter III and after; the chapter of the zone you die in, PROPOSED) of the XP for your next level (never a level). Respawn at the last fire with your gear (no corpse run). A boss resets.
 
