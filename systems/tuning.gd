@@ -79,6 +79,8 @@ var blood_decal_life := 30.0
 var potion_time := 2.0             ## s a draught takes to work
 var small_blood := 40.0
 var small_warmth := 30.0
+var fireside_plain := 0.35         ## share of max Life and max Warmth a Plain Fireside Draught restores at once
+var fireside_full := 1.0           ## the same for a Full Fireside Draught
 var refill_every_kills := 25
 
 # --- Death (plan §4.1: no XP loss in Chapter I; the chapter of the zone you die in) ---
