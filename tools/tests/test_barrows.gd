@@ -34,7 +34,12 @@ func run() -> void:
 	hero.state.quests["sledge_hound_slain"] = true
 	var kinds := w._places().map(func(p: Dictionary) -> String: return str(p.kind))
 	check(kinds.has("barrow_door"), "the door is a place to use (A / click), with its hint")
+	var snowing_outside: bool = w.look == null or w.look.weather_on
 	check(await w.use_stair(door) and w.current.zone_id == "barrows_1", "with the hound slain it opens: the first floor (%s)" % w.current.zone_id)
+	if w.look:
+		await frames(2)
+		check(snowing_outside and not w.look.weather_on and not w.look.snow_fine.visible and not w.look.drift_sheets[0].visible,
+			"it snows in the mill's yard but not under the barrow's roof")
 	# --- Each floor ---
 	for i in FLOORS.size():
 		var fid: String = FLOORS[i]

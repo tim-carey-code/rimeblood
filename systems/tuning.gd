@@ -193,6 +193,16 @@ var footprint_life := 18.0         ## s a print lasts at night (it fades over th
 var whiteout_footprint_life := 6.0 ## s in the Whiteout: the storm fills them in
 var footprint_strength := 0.55     ## how dark a fresh print is (decal albedo mix)
 var footprint_pool := 64
+
+# The snow pass (systems/look/snow_flake.gdshader, snow_drift.gdshader, snow_ground.gdshader). Visual only.
+var look_snow_gust := 0.9          ## m/s the gusts push the falling snow along the wind at night
+var whiteout_snow_gust := 2.6
+var look_drift_streaks := 0.14     ## blowing snow over the ground (the drift sheets' streaks)
+var whiteout_drift_streaks := 0.32
+var look_drift_mist := 0.08        ## the low mist over the ground
+var whiteout_drift_mist := 0.16
+var look_drift_speed := 2.2        ## m/s the blowing snow races along the ground
+var whiteout_drift_speed := 6.0
 # Blood on snow (night look): fresh hits brighter and steaming, then the palette's #8e0f14, gone after blood_decal_life.
 var blood_fresh_time := 4.0        ## s a splash stays bright before it darkens to the palette's blood
 var blood_fresh_glow := 0.6        ## a fresh splash's faint glow (it reads at night)

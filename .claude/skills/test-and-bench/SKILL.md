@@ -219,7 +219,7 @@ the notice dot (the pulsing ember on tabs with unspent points: stills, look vari
 two frames half a breath apart), `tools/capture/capture_m4f.tscn` M4f's (the ember rune over Brannoc, both maps' quest
 marker, the Journal's pages and 150% text), `tools/capture/capture_town.tscn` M4e's
 town dressing (the Meshy props in Saltwick, on Drift Road and in the mill, cold and relit; `shots=` to pick, `probe` lists
-what stands between the camera and the hero), `tools/capture/capture_scale.tscn` the scale pass (the hero beside the
+what stands between the camera and the hero), `tools/capture/capture_snow.tscn` the snow pass (the same five spots: Saltwick, Drift Road, its close view, Blackpine and its Whiteout; `shots=`, `hide=drift,near,flakes` to look at one part alone; `--fixed-fps 60`), `tools/capture/capture_scale.tscn` the scale pass (the hero beside the
 townsfolk and among the common monsters; ART_DIRECTION "Scale"). Software rendering is fine for
 looking, useless for GPU numbers. Pass `out=` under `~/.cache/rimeblood-agents/scratch/`; the UI pass's shots and slot
 templates (`capture_ui.gd`, `tools/export_ui_slots.gd`) go under `~/.local/share/rimeblood-agents/ui-overhaul/`.
