@@ -20,8 +20,10 @@ func run() -> void:
 	w.player.god = true
 	await _gate(w)
 	await _zone(w)
+	await _walk_back(w)
 	w.queue_free()
 	await frames(2)
+	await _practice()
 
 func _layout() -> void:
 	var data: Dictionary = GameData.world()
@@ -132,6 +134,18 @@ func _zone(w: Overworld) -> void:
 	check(titled.size() == 1, "Old Windlass has his spawn marker")
 	var lv := w.current.spawn_markers().map(func(m: Marker3D) -> int: return w.current.monster_level(float(m.get_meta("progress"))))
 	check(lv.min() >= 11 and lv.max() <= 12, "packs are levels 11-12 (%d-%d)" % [lv.min(), lv.max()])
+	# The Lowering: a break event whose three anchors stand on the layout's spots on the falls' lip.
+	check(w.events.can_start("falls_road") and str(w.events.cfg("falls_road").get("template", "")) == "break", "the Lowering (a break event) can start here")
+	w.events.start("falls_road")
+	await frames(5)
+	var spots: Array = lay.event.targets
+	var on := 0
+	for t: Variant in w.events._targets:
+		if t != null and spots.any(func(p: Vector2) -> bool: return Vector2((t as Node3D).global_position.x, (t as Node3D).global_position.z).distance_to(p) < 1.5):
+			on += 1
+	check(on == 3, "its three rope anchors stand on the lip's spots (%d of 3)" % on)
+	w.events.reset()
+	await frames(2)
 	# The Cutters' Yard waypoint lights when touched.
 	await walk_to(w, waypoint_spot(wp), 0.8, 40.0)
 	for i in 60:
@@ -139,3 +153,46 @@ func _zone(w: Overworld) -> void:
 			break
 		await frames(1)
 	check(w.player.state.waypoints.has("falls_road"), "the Cutters' Yard waypoint is found")
+
+## Review of PR #59 (B1, B2): the way back. Far up the road the mill is freed (its bar comes down with it); walking back,
+## the mill loads again and the gate opens, and he walks through into the yard. Before quest 8's data is on this branch a
+## hand-set step is dropped at the next quest event, so the quest counts as done here (the gate's rule is "active or
+## done").
+func _walk_back(w: Overworld) -> void:
+	var st := w.player.state
+	if QuestBook.quest(QUEST).is_empty():
+		st.quests[QUEST] = true
+	var far := await walk_to(w, Vector3(-102, 0, -1236), 3.0, 60.0)
+	for i in 30:
+		await frames(1)
+	check(far and not w.zones.has("frostgate_mill"), "far up the road the mill is freed")
+	var back := await walk_to(w, Vector3(-100, 0, -1086), 2.0, 60.0)
+	await frames(10)
+	check(back and w.current.zone_id == "frostgate_mill", "he walks back through the gate into the mill's yard")
+
+## `tools/play.sh falls_road`: a level 11 hero by the mill's fire with the gate open, and it stays open once he is
+## through (a quest event on the way must not shut it).
+func _practice() -> void:
+	Tuning.hit_stop = false
+	Tuning.whiteout = false
+	var w: Overworld = load("res://scenes/main/world.tscn").instantiate()
+	w.falls_practice = true
+	w.save_enabled = false
+	w.load_on_start = false
+	add_child(w)
+	for i in 600:
+		if w.ready_done:
+			break
+		await frames(1)
+	await frames(2)
+	var gate: Marker3D = null
+	for m in w.current.edge_markers():
+		if m.name == "mill_head":
+			gate = m
+	check(w.current.zone_id == "frostgate_mill" and w.player.state.level == 11 and not w.save_enabled and gate != null and w.edge_passable(gate),
+		"the falls_road start: a level 11 hero in the mill, unsaved, the gate open")
+	w.quest_event("reach", ["falls_road"])
+	w.quest_event("kill", ["hollowed"])
+	check(w.edge_passable(gate), "the gate stays open after quest events")
+	w.queue_free()
+	await frames(2)

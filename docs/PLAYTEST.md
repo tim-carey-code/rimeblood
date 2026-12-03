@@ -18,7 +18,7 @@ tools/play.sh falls_road     # a level 11 hero just after Skarrow, by the mill's
    cache). They meet at the Cutters' Yard: touch the waypoint. The Ice Mine's door is the spur to the right (it does
    nothing until the Ice Mine lands).
 4. The Narrows' champions, then the junction: right to the Haul Camp (Old Windlass in a ring of sledges), left to
-   Windlass Head on the falls' lip (the Lowering comes with the event templates).
+   Windlass Head on the falls' lip: start the Lowering at the windlass and break the three rope anchors in 60 s.
 5. The Descent's two switchbacks, the Undercliff cellar's door on the left at the foot, then the Mirewold edge (closed).
 
 Questions: does the road read as one road with the gorge on the left? Is 565 m (about 5-6 minutes on the main road) too

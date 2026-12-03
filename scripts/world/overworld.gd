@@ -1565,11 +1565,16 @@ func _setup_falls_practice() -> void:
 	st.gear_changed()
 	player.refill()
 
-## Quest 8 active at its gate step, so the gate opens (until quest 8's data lands, the practice start sets the step
-## itself: QuestBook drops a quest the act file does not have at its next event).
+## The gate open: quest 8 active (it starts by itself once Skarrow's quest is done). Before quest 8's data is in the act
+## file, QuestBook would drop a hand-set step at its next event and the gate would shut behind the hero (review of PR
+## #59), so the practice start marks it done instead.
 func _open_falls_gate() -> void:
 	var st := player.state
-	if not QuestBook.is_done(st, FALLS_QUEST) and not QuestBook.is_active(st, FALLS_QUEST):
+	if QuestBook.is_done(st, FALLS_QUEST) or QuestBook.is_active(st, FALLS_QUEST):
+		return
+	if QuestBook.quest(FALLS_QUEST).is_empty():
+		st.quests[FALLS_QUEST] = true
+	else:
 		st.quest_steps[FALLS_QUEST] = {"step": 1}
 
 # --- M4d: the Whiteout ---------------------------------------------------------------------------------------------

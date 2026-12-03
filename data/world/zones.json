@@ -43,13 +43,13 @@
 			"boss": "sledge_hound", "relight": {"quest": "frostgate_relit", "skill_points": 1, "boss_quest": "sledge_hound_slain"}
 		},
 		"falls_road": {
-			"_comment": "C1 S1 (docs/planning/C1_LAYOUTS.md §3, Tim 2026-12-03 C1-1): Act 1's road out, levels 11-12; 200 trash (main 150, Cutters' Track 30, Haul Camp 15, Drovers' Post 5; the Undercliff spur holds its champion pack), 4 champion packs, 1 named unique (Old Windlass, working name, at the Haul Camp). The Mill Head gate opens with quest 8 (the_drag_marks, C1-3); the Mirewold edge is closed until C2. event: the Lowering (the break template) joins when the shared groundwork's templates land.",
+			"_comment": "C1 S1 (docs/planning/C1_LAYOUTS.md §3, Tim 2026-12-03 C1-1): Act 1's road out, levels 11-12; 200 trash (main 150, Cutters' Track 30, Haul Camp 15, Drovers' Post 5; the Undercliff spur holds its champion pack), 4 champion packs, 1 named unique (Old Windlass, working name, at the Haul Camp). The Mill Head gate opens with quest 8 (the_drag_marks, C1-3); the Mirewold edge is closed until C2. event: the Lowering (the break template, §3.3).",
 			"kind": "outdoor", "name": "zone_falls_road", "scene": "res://scenes/zones/falls_road.tscn", "layout": "res://scripts/world/zones/falls_road_layout.gd",
 			"levels": [11, 12],
 			"edges": [{"id": "mill_head", "to": "frostgate_mill", "kind": "gate", "opens": "the_drag_marks"}, {"id": "mirewold_edge", "to": "mirewold", "kind": "pass", "closed": "c2"}],
 			"waypoint": "falls_road", "families": ["hollowed", "frostjaw_hound", "rime_caller"],
 			"density": {"trash": 200, "champion_packs": 4, "uniques": 1},
-			"cellars": ["cellar_falls_1"], "event": "", "night_look": true
+			"cellars": ["cellar_falls_1"], "event": "the_lowering", "night_look": true
 		},
 		"barrows_1": {
 			"kind": "dungeon", "name": "zone_barrows_1", "scene": "res://scenes/zones/barrows_1.tscn", "layout": "res://scripts/world/zones/barrow_layout.gd",
@@ -90,6 +90,7 @@
 		"_comment": "M4f (QUESTS_PLAN N6): quest XP is carved out of the events line, so 200 XP moved to The Kept Dead (data/quests/act_1.json): the cairn 260 -> 160, the frozen 520 -> 420 (Act 1's sum on a full clear is unchanged).",
 		"_templates": "C1: each event names a template (defend, rescue, break, hunt); its fields are listed in scripts/world/zone_events.gd. The two rows below keep M4a's numbers.",
 		"keep_the_cairn_lit": {"template": "defend", "zone": "drift_road", "hold": 60.0, "radius": 10.0, "waves": [0.0, 15.0, 30.0, 45.0], "wave_size": 5, "family": "hollowed", "light": true, "start_text": "event_cairn_start", "reward_tc": "cellar", "reward_picks": 2, "xp": 160},
-		"free_the_frozen": {"template": "rescue", "zone": "blackpine", "targets": 3, "thaw_time": 2.0, "undo_every": 9.0, "undo_tell": 1.0, "undoers": 3, "undoer_family": "rime_caller", "escort": ["hollowed", 4], "start_text": "event_frozen_start", "freed_text": "event_frozen_freed", "undone_text": "event_frozen_refrozen", "reward_tc": "cellar", "reward_picks": 2, "xp": 420}
+		"free_the_frozen": {"template": "rescue", "zone": "blackpine", "targets": 3, "thaw_time": 2.0, "undo_every": 9.0, "undo_tell": 1.0, "undoers": 3, "undoer_family": "rime_caller", "escort": ["hollowed", 4], "start_text": "event_frozen_start", "freed_text": "event_frozen_freed", "undone_text": "event_frozen_refrozen", "reward_tc": "cellar", "reward_picks": 2, "xp": 420},
+		"the_lowering": {"_comment": "C1 S1 (C1_LAYOUTS.md §3.3): break the windlass's three rope anchors on Weeping Falls' lip in 60 s while the Leeched climb up in waves; a hauler re-stakes a broken one after a 1.5 s tell. PLACEHOLDER numbers. xp: 850 = a level-12 event's ~1000 less quest 8's 150 (C1 brief §4.2, N6).", "template": "break", "zone": "falls_road", "targets": 3, "target_family": "break_target", "target_life": 1.0, "target_name": "event_lowering_anchor", "time": 60.0, "waves": [0.0, 15.0, 30.0, 45.0], "wave_size": 4, "family": "hollowed", "restake_tell": 1.5, "restake_reach": 2.5, "start_text": "event_lowering_start", "reward_tc": "cellar", "reward_picks": 2, "xp": 850}
 	}
 }

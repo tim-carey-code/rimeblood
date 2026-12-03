@@ -73,9 +73,8 @@ func _init() -> void:
 		{"variant": "champion", "at": Vector2(-98.0, -1140.0)},                          # the Gate road's first bend
 		{"variant": "champion", "at": Vector2(-62.0, -1258.0)},                          # the Cutters' Track, among the block stacks
 		{"variant": "champion", "at": Vector2(-107.0, -1400.0)},                         # the Narrows
-		# Old Windlass (unique_falls_road_0): the plan's Kin-Called + Iceskin once the groundwork's Kin-Called lands; the
-		# shipped default pair until then.
-		{"variant": "unique", "at": HAUL_CAMP + Vector2(1.0, 0.0), "family": "hollowed", "affixes": ["iceskin", "swift"]},
+		# Old Windlass (unique_falls_road_0): Kin-Called (his haul crew) and Iceskin (§3.4).
+		{"variant": "unique", "at": HAUL_CAMP + Vector2(1.0, 0.0), "family": "hollowed", "affixes": ["kin_called", "iceskin"]},
 		{"variant": "champion", "at": Vector2(-126.0, -1579.0)},                         # before the Undercliff's door
 	]
 	merge_paths()
@@ -100,7 +99,7 @@ func _init() -> void:
 	waypoint = Vector2(-104.0, -1344.0)
 	hero_start = Vector2(-99.0, -1338.0)
 	cellar_doors = [{"id": "cellar_falls_1", "at": UNDERCLIFF_DOOR, "out": Vector2(-1, 0)}]
-	# The Lowering (the break template, from the shared groundwork): three rope anchors on the lip.
+	# The Lowering (the break template): three rope anchors on the lip (each gets a collider below: no solid on the navmesh).
 	event = {"id": "the_lowering", "at": WINDLASS + Vector2(-1.0, 0.0),
 			"targets": [Vector2(-146.0, -1452.0), Vector2(-148.0, -1461.0), Vector2(-141.0, -1466.0)]}
 	places = [
@@ -140,6 +139,8 @@ func _set_props() -> void:
 	for c: Array in [[Vector2(-110.0, -1340.0), 0.3], [Vector2(-92.0, -1350.0), 1.6]]:      # the cutters' ice sledges
 		obstacles.append({"model": "town/cart", "at": c[0], "rot": c[1], "scale": 2.2, "size": Vector3(2.0, 1.2, 3.0)})
 	obstacles.append({"model": "town/poles", "at": Vector2(-63.0, -1170.0), "rot": 0.0, "scale": 3.2, "size": Vector3(0.6, 3.0, 0.6)})   # the tally post
+	for t: Vector2 in event.targets:      # the anchors' stakes (the event's bodies stand on them; the stand-in has no collider)
+		obstacles.append({"model": "pillar", "at": t, "rot": 0.0, "scale": 1.0, "size": Vector3(0.8, 1.2, 0.8)})
 	obstacles.append({"model": "town/wheel", "at": WINDLASS + Vector2(2.0, -5.0), "rot": 1.2, "scale": 2.4, "size": Vector3(0.8, 1.2, 1.2)})  # the windlass
 	for k in 5:                       # the Haul Camp's sledges, roped in a ring open to the west (where the spur comes in)
 		var a := PI + deg_to_rad([50.0, 120.0, 180.0, -120.0, -50.0][k])
