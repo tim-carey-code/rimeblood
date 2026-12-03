@@ -109,6 +109,14 @@ unique, 1 cellar and one event over about 520 m (5–8 minutes); the Ice Mine is
 
 ### 4.2 Quest 8, The Drag Marks, and the act card
 
+**Built (S3, 2026-12-03; branch `claude/project-thread-pbta40`):** quest 8 in `data/quests/act_1.json` as tabled below
+(the gate step's marker is the Mill Head gate's edge marker), Tova's give and the hero's falls line (DRAFT), the reward
+(150 XP, `act` 2, card `act_1`), the act card (`scripts/ui/act_card.gd`, data in `data/quests/talk.json` "cards": five
+DRAFT **beats** for Tim to write over, and a code-drawn stand-in picture until A1's `assets/ui/cards/act_1.png`) and the
+Journal's Cards page; `test_drag_marks`. No save change was needed (v7 already holds `act` and `cards_seen`). The zone,
+the gate's `opens` check and the Windlass Head and Mirewold edge markers come with S1 (the Falls Road). Not yet: the side
+quest (§4.3), which waits on the Ice Mine's Mother Seamfast and Tim's title.
+
 **Quest 8** (title LOCKED, Bible round 3; steps from QUESTS_PLAN §4.1, PROPOSED in `act_1.json`'s format):
 
 | Step | On | Where (map marker) | Notes |

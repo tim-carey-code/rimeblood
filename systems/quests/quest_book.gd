@@ -28,7 +28,8 @@ extends RefCounted
 ##
 ## Changes returned (Array of Dictionary): {"type": "start", "quest"}, {"type": "step", "quest", "step"} (the step now
 ## current), {"type": "give", "quest", "items": [Item], "spill": [Item]} (spill: no room, for the ground),
-## {"type": "done", "quest", "reward", "levels", "spill"}.
+## {"type": "line", "quest", "line"} (a step's own short line, said as it is done: C1),
+## {"type": "done", "quest", "reward", "levels", "spill"} (a reward's "card" is the act card the world then shows).
 
 const QUEST_FILES := ["res://data/quests/act_1.json"]
 const TALK_PATH := "res://data/quests/talk.json"
@@ -87,15 +88,35 @@ static func town(npc: String) -> Dictionary:
 
 ## True when Tim has written or signed off this line (no DRAFT tag).
 ## A town person's view of what is happening: their "after" lines for the latest done quest that has some (by the act's
-## order), else their act's lines. Tova stops saying the sledge is late once you have found it (owner, 2026-12-02).
+## order), else their act's lines; with none for the hero's act yet, the latest act's that has some (C1: The Drag Marks
+## moves the act on before Act 2's talk exists). Tova stops saying the sledge is late once you have found it (owner,
+## 2026-12-02).
 static func town_lines(st: CharacterState, npc: String) -> Array:
 	var t := town(npc)
 	var after: Dictionary = t.get("after", {})
-	var best := ""
-	for qid: String in after.keys():
-		if is_done(st, qid) and (best == "" or int(quest(qid).get("order", 0)) > int(quest(best).get("order", 0))):
-			best = qid
-	return after[best] if best != "" else t.get("act_%d" % st.act, [])
+	for a in range(st.act, 0, -1):
+		# An act's "after" lines only win within that act: Act 2's own lines beat an Act 1 quest's.
+		var best := ""
+		for qid: String in after.keys():
+			if int(quest(qid).get("act", 0)) == a and is_done(st, qid) and (best == "" or int(quest(qid).get("order", 0)) > int(quest(best).get("order", 0))):
+				best = qid
+		if best != "":
+			return after[best]
+		if t.has("act_%d" % a):
+			return t["act_%d" % a]
+	return []
+
+## An act card (data/quests/talk.json "cards"): {"title", "picture", "lines"} or {}.
+static func card(id: String) -> Dictionary:
+	return (talk_data().get("cards", {}) as Dictionary).get(id, {})
+
+## Every act card, in the book's order (act_1, act_2, ...).
+static func card_ids() -> Array[String]:
+	var out: Array[String] = []
+	for k: String in (talk_data().get("cards", {}) as Dictionary).keys():
+		out.append(k)
+	out.sort_custom(func(a: String, b: String) -> bool: return a.naturalnocasecmp_to(b) < 0)
+	return out
 
 static func is_final(line_id: String) -> bool:
 	return (talk_data().get("final", []) as Array).has(line_id.split("@")[0])
@@ -348,6 +369,8 @@ static func _complete_through(st: CharacterState, qid: String, j: int, changes: 
 				var given := _give_items(st, step.gives)
 				var from := str(step.target) if str(step.get("on", "")) == "talk" else ""   # "" = found (the relief sledge's coals)
 				changes.append({"type": "give", "quest": qid, "items": given[0], "spill": given[1], "from": from})
+		if str(step.get("line", "")) != "":
+			changes.append({"type": "line", "quest": qid, "line": str(step.line)})
 	if j + 1 >= s.size():
 		_finish(st, qid, changes)
 	else:
@@ -362,7 +385,8 @@ static func _finish(st: CharacterState, qid: String, changes: Array) -> void:
 	var given := _give_items(st, r.get("items", []))
 	changes.append({"type": "done", "quest": qid, "reward": r, "levels": levels, "spill": given[1]})
 
-## Pays a reward's points, gold, XP, recipes and flags (items are given by the caller). Returns levels gained.
+## Pays a reward's points, gold, XP, recipes, flags and the story position (`act`: it only moves on, never back; the act card
+## is the world's to show, and the card is seen once shown). Items are given by the caller. Returns levels gained.
 static func pay(st: CharacterState, r: Dictionary) -> int:
 	st.skill_points += int(r.get("skill_points", 0))
 	st.stat_points += int(r.get("stat_points", 0))
@@ -371,6 +395,10 @@ static func pay(st: CharacterState, r: Dictionary) -> int:
 		st.learn_recipe(rec)
 	for f: String in r.get("flags", []):
 		st.quests[f] = true
+	if r.has("act"):
+		st.act = maxi(st.act, int(r.act))
+	if r.has("chapter"):
+		st.chapter = maxi(st.chapter, int(r.chapter))
 	var levels := 0
 	if int(r.get("xp", 0)) > 0:
 		levels = st.add_xp(float(r.xp))
