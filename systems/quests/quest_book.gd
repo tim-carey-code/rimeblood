@@ -126,14 +126,18 @@ static func active(st: CharacterState) -> Array[String]:
 	return out
 
 ## The quest the tracker shows: the one pinned in the Journal while it runs, else the active main quest of lowest order
-## ("" if none).
+## whose current step is not 'background' (a drop to find), else the first background one ("" if none).
 static func tracked(st: CharacterState) -> String:
 	if st.tracked != "" and is_active(st, st.tracked):
 		return st.tracked
+	var first := ""
 	for qid in active(st):
 		if str(quest(qid).get("kind", "main")) == "main":
-			return qid
-	return ""
+			if not bool(current_step(st, qid).get("background", false)):
+				return qid
+			if first == "":
+				first = qid
+	return first                                  # only background steps left (a drop to find): the first of them
 
 ## The tracker's line for a quest's current step: the string id quest_<id>_<step>.
 static func step_text_id(st: CharacterState, qid: String) -> String:
@@ -309,6 +313,9 @@ static func _catch_up(st: CharacterState, qid: String, changes: Array) -> void:
 		if _kinds(step).has("stoke") and st.recipes_known.has(str(step.get("target", ""))):
 			upto = j
 		# A Forging already made, and a named enemy already slain (the Kept Thane killed before Edda sent you), count.
+		# An item already in the backpack (a Frozen block found before Hessa asked) counts for a pickup step.
+		if _kinds(step).has("pickup") and _carries(st, str(step.get("target", ""))):
+			upto = j
 		if _kinds(step).has("forge") and st.forgings_known.has(str(step.get("target", ""))):
 			upto = j
 		if _kinds(step).has("kill") and bool(st.quests.get("slain_" + str(step.get("target", "")), false)):
@@ -382,6 +389,12 @@ static func _give_items(st: CharacterState, rows: Array) -> Array:
 			if not st.backpack.add(it):
 				spill.append(it)
 	return [given, spill]
+
+static func _carries(st: CharacterState, tag: String) -> bool:
+	for it: Item in st.backpack.items():
+		if item_tags(it).has(tag):
+			return true
+	return false
 
 ## The tags an item raises for pickup and buy events: its kind, its id, and base/sockets for equipment.
 static func item_tags(it: Item) -> Array:

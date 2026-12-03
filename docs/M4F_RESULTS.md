@@ -158,7 +158,7 @@ and `test_saves_v7` check the rune instead of the old ◆. Shots: `tools/capture
 - **Owner's answers to the audit (2026-12-02).** Banked Fire and Tallow need **level 3** (were 4), so Brannoc's lancet is
   wearable when a hero comes home from the Whale Strand (the road bot: level 3-4 there); Tallow now drops from item
   level 1. The first Frozen block stays a 4% drop (no guarantee). Tova's view changes once The Relief Sledge is done
-  (talk.json `town.<npc>.after`, `QuestBook.town_lines`). Hessa in person: open.
+  (talk.json `town.<npc>.after`, `QuestBook.town_lines`). Hessa gives her quest in person (below).
 - **Brannoc opens Tallow, Then Soot with a talk** (the plan's steps start at "buy the lancet"): he gives the lancet and
   says in what order to socket. Recommendation: keep.
 - **The Kept Dead and Skarrow's Table have no opening talk.** Edda's last line in The Sledge Going North sends the hero to
@@ -166,8 +166,10 @@ and `test_saves_v7` check the rune instead of the old ◆. Shots: `tools/capture
   falls. Recommendation: keep; Tim may prefer Edda to give Skarrow's Table in person (one more walk back).
 - **"Reach the wrecked sledges"** counts any of Drift Road's wrecked sledges (within 6 m): there is no single relief-sledge
   wreck on the road yet. A marked wreck can come with the Drift Road dressing (S3).
-- **What the Ice Keeps** starts with Hessa's line as a message, not a talk in town (the plan: "Hessa's word on reaching
-  Blackpine Wood").
+- **What the Ice Keeps: Hessa in person** (owner, 2026-12-02; was a message on reaching Blackpine). It runs once The
+  Relief Sledge is done (or on a first block or Blackpine), opens with her talk and ends by showing her the thawed item.
+  A block already in the pack counts when she asks. Finding the block is a `background` step: the tracker leads with
+  the road north meanwhile (`QuestBook.tracked`). The block stays a 4% drop.
 - **Pinning any running quest, main ones too** (the plan: "Y pins a side quest"): with no side quests yet, and Q2 and Q3
   often running at once, the player can choose which the tracker and the marker follow. A pins (the pad's Y is not a
   menu button yet). Recommendation: keep.

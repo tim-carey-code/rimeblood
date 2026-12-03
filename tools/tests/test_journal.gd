@@ -122,7 +122,8 @@ func run() -> void:
 	check(st.tracked == "what_the_ice_keeps" and QuestBook.tracked(st) == "what_the_ice_keeps" and w.tracker.title == GameData.text("quest_what_the_ice_keeps"),
 		"A on a running quest pins it: the tracker follows")
 	m = w.quest_marker()
-	check(not m.is_empty() and m.quest == "what_the_ice_keeps" and (m.pos as Vector3).distance_to(bp) < 0.1, "and the map marker: Tinder, at Brannoc's")
+	var hp := w.current.place("Hessa").global_position
+	check(not m.is_empty() and m.quest == "what_the_ice_keeps" and (m.pos as Vector3).distance_to(hp) < 0.1, "and the map marker: Hessa, who gives it")
 	var saved := CharacterState.new()
 	saved.from_dict(st.to_dict())
 	check(saved.tracked == "what_the_ice_keeps", "the pin is saved with the hero")

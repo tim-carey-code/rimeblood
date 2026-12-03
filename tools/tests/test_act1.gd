@@ -143,19 +143,22 @@ func _tallow_then_soot() -> void:
 	check(QuestBook.is_done(st, "tallow_then_soot"), "Q3 done with Brannoc")
 
 func _ice_keeps() -> void:
-	check(not QuestBook.is_active(st, "what_the_ice_keeps"), "Q4 What the Ice Keeps waits for a block (or Blackpine)")
+	check(QuestBook.is_active(st, "what_the_ice_keeps") and step("what_the_ice_keeps") == 0 and QuestBook.npcs_waiting(st).has("hessa"),
+		"Q4 What the Ice Keeps runs once the road is done: Hessa has the rune (owner: in person)")
 	var block := Loot.make_frozen("lancet", 5, 0.0, "normal")
 	var e := w.ground.drop(block, 0, w.player.global_position + Vector3(0.5, 0, 0), false, true)
 	w.pick_up(e)
 	await frames(2)
-	check(step("what_the_ice_keeps") == 1, "Q4: picking up a Frozen block starts it")
+	check(step("what_the_ice_keeps") == 0, "Q4: a block found first waits for Hessa's talk")
+	await talk("hessa")
+	check(step("what_the_ice_keeps") == 2, "Q4: Hessa asks; the block in the pack counts")
 	w.open_keeper("brannoc")
 	await frames(2)
 	var view := w.menu.inventory
 	st.gold = 1000
 	var tinder: Item = w.vendor.stock.items().filter(func(it: Item) -> bool: return it.kind == "tinder")[0]
 	view.buy(tinder)
-	check(step("what_the_ice_keeps") == 2, "Q4: Tinder bought")
+	check(step("what_the_ice_keeps") == 3, "Q4: Tinder bought")
 	view.cycle_side(view.sides.find("pot") - view.sides.find(view.side))
 	st.pot.clear()
 	st.pot.add(take("frozen", block.id))
@@ -163,7 +166,9 @@ func _ice_keeps() -> void:
 	view.stoke()
 	w.menu.close()
 	await frames(2)
-	check(QuestBook.is_done(st, "what_the_ice_keeps") and st.recipes_known.has("thaw"), "Q4 done: thawed in the pot")
+	check(step("what_the_ice_keeps") == 4 and st.recipes_known.has("thaw"), "Q4: thawed in the pot; back to Hessa")
+	await talk("hessa")
+	check(QuestBook.is_done(st, "what_the_ice_keeps"), "Q4 done with Hessa")
 
 func _sledge_north() -> void:
 	st.find_waypoint("frostgate_mill")

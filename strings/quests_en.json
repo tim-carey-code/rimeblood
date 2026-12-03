@@ -16,10 +16,12 @@
 	"quest_the_relief_sledge_back": "Tell Tova what you found",
 
 	"quest_what_the_ice_keeps": "What the Ice Keeps",
-	"quest_what_the_ice_keeps_block": "Pick up a Frozen block",
+	"quest_what_the_ice_keeps_talk": "Talk to Old Hessa the ice-cutter",
+	"quest_what_the_ice_keeps_block": "Find a Frozen block (monsters and chests drop them)",
 	"quest_what_the_ice_keeps_tinder": "Buy or find Tinder",
 	"quest_what_the_ice_keeps_thaw": "Thaw the block in the Hearth-Pot: the block and Tinder, then Stoke",
 
+	"quest_what_the_ice_keeps_back": "Show Hessa what the ice kept",
 	"quest_tallow_then_soot": "Tallow, Then Soot",
 	"quest_tallow_then_soot_talk": "Talk to Brannoc the smith",
 	"quest_tallow_then_soot_forge": "Socket Tallow, then Soot, into the lancet",

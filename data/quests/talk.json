@@ -9,6 +9,8 @@
 		"tallow_soot_give": ["brannoc_ts_1", "brannoc_ts_2", "hero_ts_1", "brannoc_ts_3"],
 		"tallow_soot_done": ["brannoc_ts_4", "brannoc_ts_5"],
 		"sledge_north_done": ["edda_sn_1", "hero_sn_1", "edda_sn_2", "edda_sn_3", "edda_sn_4"],
+		"ice_keeps_give": ["hessa_ik_1", "hessa_ik_2", "hero_ik_1", "hessa_ik_3"],
+		"ice_keeps_done": ["hessa_ik_4", "hero_ik_2", "hessa_ik_5"],
 		"skarrows_table_done": ["hero_st_1", "tova_st_1", "hero_st_2", "tova_st_2"]
 	},
 	"town": {

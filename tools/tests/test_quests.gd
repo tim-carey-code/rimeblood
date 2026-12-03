@@ -126,9 +126,9 @@ func _events() -> void:
 	check(QuestBook.step_index(st, "the_relief_sledge") == 4, "waypoint, then home by any way (a portal, the waystone or the road)")
 	var stat0 := st.stat_points
 	QuestBook.handle(st, "talk", ["tova"])
-	check(QuestBook.is_done(st, "the_relief_sledge") and st.stat_points == stat0 + 2 and QuestBook.active(st) == ["the_quay_pot", "the_sledge_going_north"]
-		and QuestBook.tracked(st) == "the_quay_pot" and QuestBook.npcs_waiting(st) == ["brannoc"],
-		"Tova: done, 2 stat points; The Quay Pot starts (tracked), Brannoc carries the mark; the drag marks north start The Sledge Going North")
+	check(QuestBook.is_done(st, "the_relief_sledge") and st.stat_points == stat0 + 2 and QuestBook.active(st) == ["the_quay_pot", "what_the_ice_keeps", "the_sledge_going_north"]
+		and QuestBook.tracked(st) == "the_quay_pot" and QuestBook.npcs_waiting(st) == ["brannoc", "hessa"],
+		"Tova: done, 2 stat points; The Quay Pot starts (tracked), Brannoc and Hessa carry the mark; the drag marks north start The Sledge Going North")
 	# talk (gives the amber)
 	var ch := QuestBook.handle(st, "talk", ["brannoc"])
 	check(QuestBook.step_index(st, "the_quay_pot") == 1 and count.call("gem", "amber_rough") == 3
@@ -156,13 +156,19 @@ func _events() -> void:
 	var gold0 := st.gold
 	QuestBook.handle(st, "talk", ["brannoc"])
 	check(QuestBook.is_done(st, "tallow_then_soot") and st.gold == gold0, "forge and show: done (the lancet was the reward)")
-	# pickup (start), buy tinder, stoke thaw
-	check(not QuestBook.is_active(st, "what_the_ice_keeps"), "What the Ice Keeps waits for a block or Blackpine Wood")
-	QuestBook.handle(st, "pickup", ["frozen", "frozen"])
-	check(QuestBook.step_index(st, "what_the_ice_keeps") == 1, "pickup: the first Frozen block starts it and does its first step")
+	# Hessa in person (owner 2026-12-02): her quest runs once the road is done; a block found before she asks counts.
+	check(QuestBook.step_index(st, "what_the_ice_keeps") == 0 and QuestBook.npcs_waiting(st).has("hessa"), "What the Ice Keeps runs once the road is done: Hessa carries the mark")
+	var ice_block := Loot.make_frozen("lancet", 5, 0.0, "normal")
+	st.backpack.add(ice_block)
+	QuestBook.handle(st, "pickup", QuestBook.item_tags(ice_block))
+	check(QuestBook.step_index(st, "what_the_ice_keeps") == 0, "a block picked up before Hessa talks does not skip her talk")
+	QuestBook.handle(st, "talk", ["hessa"])
+	check(QuestBook.step_index(st, "what_the_ice_keeps") == 2, "talk: Hessa asks; the block already carried counts (next: Tinder)")
 	QuestBook.handle(st, "buy", ["tinder", "tinder"])
 	QuestBook.handle(st, "stoke", ["thaw"])
-	check(QuestBook.is_done(st, "what_the_ice_keeps") and st.recipes_known.has("thaw"), "buy (Tinder) and stoke (Thaw): done, Thaw known")
+	check(QuestBook.step_index(st, "what_the_ice_keeps") == 4 and QuestBook.npcs_waiting(st).has("hessa"), "buy (Tinder) and stoke (Thaw): back to Hessa")
+	QuestBook.handle(st, "talk", ["hessa"])
+	check(QuestBook.is_done(st, "what_the_ice_keeps") and st.recipes_known.has("thaw"), "show Hessa: done, Thaw known")
 	# reach, flag, kill
 	QuestBook.handle(st, "reach", ["frostgate_mill"])
 	check(QuestBook.step_index(st, "the_sledge_going_north") == 1, "reach: the mill starts The Sledge Going North and does its first step")
@@ -232,6 +238,12 @@ func _rules() -> void:
 	var ch := QuestBook.handle(st3, "near", ["sledge"])
 	var give: Dictionary = ch.filter(func(c: Dictionary) -> bool: return c.type == "give")[0]
 	check((give.spill as Array).size() == 5 and (give.items as Array).size() == 5, "a full backpack: the wreck's 5 coals come back as spill (for the ground at his feet)")
+	# A drop to find ('background') never leads the tracker while another main quest can.
+	var st_b := fresh()
+	st_b.quest_steps = {"what_the_ice_keeps": {"step": 1}, "the_sledge_going_north": {"step": 0}}
+	check(QuestBook.tracked(st_b) == "the_sledge_going_north", "the tracker leads with the road north while a Frozen block is still to find")
+	st_b.quest_steps = {"what_the_ice_keeps": {"step": 1}}
+	check(QuestBook.tracked(st_b) == "what_the_ice_keeps", "with nothing else running, it shows the block")
 	# The save keeps the steps.
 	var st4 := fresh()
 	QuestBook.handle(st4, "talk", ["tova"])

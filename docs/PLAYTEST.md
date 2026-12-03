@@ -29,8 +29,9 @@ tools/play.sh road -- fresh
    A on one tracks it (the tracker and the map marker follow; A again stops). "Done" unfolds the finished ones. LT / RT
    (or a click) turns to Recipes and Lore. When a step is in another zone, the map's rune sits on the edge or stair that
    leads there ("the way on").
-4. **Play on** to Skarrow, following the tracker and the map's rune: the first Frozen block (Hessa's line), the
-   mill and Edda, the Barrows' third floor and the Kept Thane, the Gnawing Hall and back to Tova.
+4. **Play on** to Skarrow, following the tracker and the map's rune: Old Hessa's What the Ice Keeps (her rune is up
+   once you are back from the road; any Frozen block you find counts), the mill and Edda, the Barrows' third floor and
+   the Kept Thane, the Gnawing Hall and back to Tova.
 
 Your main save (`tools/play.sh world`) moves to save version 7: its quests are worked out from what you have done (the
 hound, the relight, Skarrow), and you get the quest points those quests give (2 stat points once the hound is dead, 1

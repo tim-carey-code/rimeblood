@@ -1,5 +1,5 @@
 {
-	"_comment": "A step with 'current_only' counts only while it is the current step (it never completes the steps before it). Act 1, Saltwick Coast (Chapter I, the Clamp): the main quests Q1-Q7 of docs/planning/QUESTS_PLAN.md §4.1 (titles LOCKED by the story bible, round 3 Q4). Q8 The Drag Marks waits for Weeping Falls (C1). Read by QuestBook (systems/quests/quest_book.gd). A quest is active once every id in 'requires' is done and, when it has 'start', one of those events has happened; with no 'start' it is active as soon as its requirements are. Steps run in order: an event matching a later step also completes the steps before it, unless a talk step lies between (a talk always plays). 'on' is one event kind or a list; 'target' is matched against the event's tags. Shown text: quest_<id> (title), quest_<id>_<step> (the tracker line) in strings/quests_en.json; a step's 'talk' is a conversation in data/quests/talk.json. A step's 'where' is its map marker (QuestBook.where): the zone, and in it a place (a Places marker's name or kind), an obstacle model (the nearest one) or a unique's title id; a zone alone marks the way there. Steps done in a screen (the pot, sockets, a portal) have none. Rewards: xp, gold, skill_points, stat_points, recipes, items [[kind, id, n]] (or [\"equip\", base, rarity, level, sockets] for a piece of equipment), flags. Never Frozen, never a drop roll. Points: Act 1 gives 2 skill (the relight, Shipped in zones.json, and Skarrow's Table) and 4 stat (The Relief Sledge, and The Miller's Ledger, a side quest not built yet) (Decided Q6, N2). XP (N6): carved out of the events line, at most 3% of the act's XP (Act 1 to level 11 is 23,100 XP: 693); 200 here, taken from the two events' 780.",
+	"_comment": "A step with 'current_only' counts only while it is the current step (it never completes the steps before it). Act 1, Saltwick Coast (Chapter I, the Clamp): the main quests Q1-Q7 of docs/planning/QUESTS_PLAN.md §4.1 (titles LOCKED by the story bible, round 3 Q4). Q8 The Drag Marks waits for Weeping Falls (C1). Read by QuestBook (systems/quests/quest_book.gd). A quest is active once every id in 'requires' is done and, when it has 'start', one of those events has happened; with no 'start' it is active as soon as its requirements are. Steps run in order: an event matching a later step also completes the steps before it, unless a talk step lies between (a talk always plays). 'on' is one event kind or a list; 'target' is matched against the event's tags. Shown text: quest_<id> (title), quest_<id>_<step> (the tracker line) in strings/quests_en.json; a step's 'talk' is a conversation in data/quests/talk.json. A 'background' step (a drop with no place) never leads the tracker while another main quest can. A step's 'where' is its map marker (QuestBook.where): the zone, and in it a place (a Places marker's name or kind), an obstacle model (the nearest one) or a unique's title id; a zone alone marks the way there. Steps done in a screen (the pot, sockets, a portal) have none. Rewards: xp, gold, skill_points, stat_points, recipes, items [[kind, id, n]] (or [\"equip\", base, rarity, level, sockets] for a piece of equipment), flags. Never Frozen, never a drop roll. Points: Act 1 gives 2 skill (the relight, Shipped in zones.json, and Skarrow's Table) and 4 stat (The Relief Sledge, and The Miller's Ledger, a side quest not built yet) (Decided Q6, N2). XP (N6): carved out of the events line, at most 3% of the act's XP (Act 1 to level 11 is 23,100 XP: 693); 200 here, taken from the two events' 780.",
 	"act": 1,
 	"chapter": 1,
 	"quests": {
@@ -31,12 +31,14 @@
 		},
 		"what_the_ice_keeps": {
 			"kind": "main", "order": 4, "giver": "hessa", "requires": [],
-			"start": [{"on": "pickup", "target": "frozen"}, {"on": "reach", "target": "blackpine"}],
-			"start_line": "hessa_ik_1",
+			"start": [{"on": "flag", "target": "the_relief_sledge"}, {"on": "pickup", "target": "frozen"}, {"on": "reach", "target": "blackpine"}],
+			"_start": "Owner 2026-12-02: Hessa gives it in person. It starts when the hero is back from the road (or finds a block or reaches Blackpine first), so her rune is up the next time you are in town; the block step is 'background' (a drop, no place), so the tracker leads with the road north while you look for one.",
 			"steps": [
-				{"id": "block", "on": "pickup", "target": "frozen"},
+				{"id": "talk", "on": "talk", "target": "hessa", "talk": "ice_keeps_give", "where": {"zone": "saltwick", "place": "hessa"}},
+				{"id": "block", "on": "pickup", "target": "frozen", "background": true},
 				{"id": "tinder", "on": ["pickup", "buy"], "target": "tinder", "where": {"zone": "saltwick", "place": "brannoc"}},
-				{"id": "thaw", "on": "stoke", "target": "thaw"}
+				{"id": "thaw", "on": "stoke", "target": "thaw"},
+				{"id": "back", "on": "talk", "target": "hessa", "talk": "ice_keeps_done", "where": {"zone": "saltwick", "place": "hessa"}}
 			],
 			"reward": {"recipes": ["thaw"], "items": [["tinder", "tinder", 2]]}
 		},
