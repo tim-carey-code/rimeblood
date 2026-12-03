@@ -20,6 +20,11 @@
 	"brannoc_ts_3": "They bank. Show me when it's done.",
 	"brannoc_ts_4": "Banked Fire. Out there they learn the order by wasting coal. You had me.",
 	"brannoc_ts_5": "Keep it. Bring me back something worth the steel.",
+	"brannoc_pull_1": "Wrong order? Hand it here. They come out whole. My time doesn't.",
+	"brannoc_pull_none": "Nothing in your sockets. Nothing for me to pull.",
+	"brannoc_pull_done": "There. Whole as they went in. Mind the order this time.",
+	"brannoc_pull_gold": "Coal's yours. The time's mine. Come back with the coin.",
+	"brannoc_pull_room": "Clear your pack first. They have to go somewhere.",
 
 	"tova_greet": "Sit down before you fall down.",
 	"tova_act_1_1": "The relief sledge should have been back a week ago.",

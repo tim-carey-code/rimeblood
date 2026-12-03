@@ -43,7 +43,10 @@ tools/play.sh quests -- fresh   # its own slot (saves/m4f/); plain `tools/play.s
    stoke 3 Soot, then 3 Rough Amber, and show him; the step news shows on the menu's line, over the pot. Before you
    stoke Kindle Up the "Stoke gives" line says "Stoke to find out". Open the recipe book (View / Back or R): two groups,
    Hearth-Pot and Forgings; X on a group's header (or a click) folds it. Straight after, Brannoc gives his 2-socket
-   lancet: socket Tallow, then the last Soot (Banked Fire needs level 3).
+   lancet: socket Tallow, then the last Soot (Banked Fire needs level 3). Try the wrong order first (Soot, then
+   Tallow): the tracker says to pay Brannoc. Talk to him, choose **Pull coals** (d-pad and A, or a click), pick the
+   lancet (24 gold, a placeholder): both coals come back to the pack and the sockets are empty, so Tallow then Soot still
+   makes Banked Fire. B or Escape goes back to his menu.
 3. **The Journal** (J, or Start then RB to its tab). Quests: the running ones, each with the steps you have reached;
    A on one tracks it (the tracker and the map marker follow; A again stops). "Done" unfolds the finished ones. LT / RT
    (or a click) turns to Recipes and Lore. When a step is in another zone, the map's rune sits on the edge or stair that

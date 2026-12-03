@@ -79,6 +79,10 @@ var death_xp_loss_by_chapter := [0.0, 0.04, 0.08]
 var respawn_delay := 2.0
 var start_gold := 0                ## M1b: gold drops now (M1a gave a new hero 200, having no drops); saves keep theirs
 
+# --- Brannoc pulls coals (owner 2026-12-03: a small fee to take Cinders and gems back out of a socket; placeholders) ---
+var unsocket_fee_base := 20        ## gold, whatever the item
+var unsocket_fee_per_ilvl := 4     ## more gold per item level (the 2-socket lancet, ilvl 1: 24 gold; ilvl 30: 140)
+
 # --- The Leech Bolt feel pass (2026-11-28). Visual and sound only: no rule reads these. F9 / Options. ---
 var combat_feel := true            ## the whole pass: sounds, trail, light, hand start, flash, recoil, flinch, splash, wisp
 var bolt_speed_feel := 33.0        ## m/s Leech Bolt flies at with the feel on (off: projectile_speed, M1a's 26)

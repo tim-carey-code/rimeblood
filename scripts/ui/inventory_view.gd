@@ -817,6 +817,9 @@ func _insert(host: Item) -> void:
 	if r != "" and world:
 		world.quest_event("forge", [r])
 		_build_nodes()
+	elif world and world.forge_blocked_quest() != "":
+		say("msg_wrong_order")              # owner 2026-12-03: point the hero to Brannoc, who pulls coals for a fee
+		world.refresh_tracker()
 
 ## A on the material tab: put the held material in its slot, or take one out (Tinder: a stack of up to 20).
 func _select_material(cell: Vector2i) -> void:

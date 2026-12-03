@@ -5,7 +5,9 @@ extends "res://tools/tests/test_base_m4a.gd"
 ## greeting over Talk / Trade / Leave. Talk plays what he thinks is happening in Act 1 (the save's act); the mouse turns
 ## pages and chooses. A voice slot: a missing file is silence, a file that exists plays. The buttons: the panel owns them
 ## while open (the hero is locked); B closes it without the hero dodging; the A that chooses Trade does not buy anything;
-## the play buttons come back only once let go. The ember mark over a person with a quest conversation waiting. Writes
+## the play buttons come back only once let go. Pull coals (owner 2026-12-03) on the pad, the mouse and the keyboard: the
+## A that opens his list pulls nothing, A pulls the chosen item's coals for the fee, B / Escape go back to his menu, a
+## click on a row pulls, and short of gold he pulls nothing. The ember mark over a person with a quest conversation waiting. Writes
 ## nothing. Run:
 ##   godot --headless --audio-driver Dummy --fixed-fps 60 --path . res://tools/tests/test_talk.tscn
 
@@ -88,7 +90,7 @@ func run() -> void:
 	check(tp.mode == "menu" and tp.is_open and QuestBook.step_index(st, "the_quay_pot") == 1 and st.backpack.count() == pack0 + 3,
 		"past the last page: the step moves on, his Rough Amber is in the pack, and his menu shows")
 	check(not rune.call("brannoc") and sign.text == GameData.text("npc_brannoc"), "and his mark goes (nothing waits now)")
-	check(tp.options == ["talk", "service", "leave"] and tp.pages_shown.back() == "brannoc_greet", "the menu: his greeting over Talk, Trade, Leave")
+	check(tp.options == ["talk", "service", "pull", "leave"] and tp.pages_shown.back() == "brannoc_greet", "the menu: his greeting over Talk, Trade, Pull coals, Leave")
 	# --- Talk: Act 1's view, with the mouse ---
 	tp.click(tp.option_rect(0).get_center())
 	check(tp.mode == "pages" and tp.pages == QuestBook.town("brannoc").act_1 and st.act == 1, "Talk: what he thinks is happening in Act 1 (the save's act)")
@@ -163,3 +165,62 @@ func run() -> void:
 	tp.close()
 	await frames(3)
 	check(DirAccess.dir_exists_absolute("res://assets/voice") and FileAccess.file_exists("res://assets/voice/README.md"), "assets/voice/ is where the recorded lines go (its README names them)")
+	await _pull_coals()
+
+## Brannoc pulls coals (owner 2026-12-03), with the pad, then the mouse and the keyboard.
+func _pull_coals() -> void:
+	var st := w.player.state
+	var tp := w.talk
+	var r := RandomNumberGenerator.new()
+	var lancet := st.new_item(Item.make_equip("gutting_lancet", "plain", 1, 2))
+	Forging.insert(lancet, st.new_item(Item.make("cinder", "soot")), r)
+	Forging.insert(lancet, st.new_item(Item.make("cinder", "tallow")), r)
+	check(st.backpack.add(lancet), "(setup) a lancet with Soot then Tallow in the pack")
+	var gold0 := st.gold
+	st.gold = 500
+	w.put_hero(w.current.place("Brannoc").global_position + Vector3(0, 0, -1.5))
+	await frames(2)
+	w.use(w.nearest_use(w.player))
+	await frames(2)
+	check(tp.is_open and tp.mode == "menu" and tp.npc == "brannoc", "(setup) Brannoc's menu")
+	await pad("down")
+	await pad("down")
+	check(tp.cursor == tp.options.find("pull"), "d-pad down twice: Pull coals")
+	await button("A", true)
+	await frames(4)
+	check(tp.mode == "pull" and tp.pull_items == [lancet] and tp.options == ["item", "back"] and tp.pull_line == "brannoc_pull_1"
+		and not QuestBook.is_final("brannoc_pull_1"), "A: his list (the lancet, Back) under his DRAFT line")
+	check(lancet.socketed.size() == 2 and st.gold == 500, "that A, still held, pulls nothing")
+	await button("A", false)
+	await pad("A")
+	var fee := Smith.fee(lancet)
+	check(lancet.socketed.is_empty() and st.gold == 500 - fee and tp.pull_line == "brannoc_pull_done" and tp.pull_items.is_empty(),
+		"A on the lancet: both coals out for %d gold; the list is empty now" % fee)
+	check(st.backpack.items().filter(func(it: Item) -> bool: return it.kind == "cinder").size() >= 2, "the coals are in the pack")
+	await pad("B")
+	check(tp.is_open and tp.mode == "menu" and tp.cursor == tp.options.find("pull"), "B: back to his menu, on Pull coals")
+	await pad("B")
+	await frames(6)
+	check(not tp.is_open, "B again closes the panel")
+	# --- The mouse, short of gold, then paid; Escape goes back ---
+	Forging.insert(lancet, st.new_item(Item.make("cinder", "soot")), r)
+	st.gold = fee - 1
+	w.use(w.nearest_use(w.player))
+	await frames(2)
+	tp.click(tp.option_rect(tp.options.find("pull")).get_center())
+	check(tp.mode == "pull" and tp.pull_items == [lancet], "a click on Pull coals opens his list")
+	tp.click(tp.option_rect(0).get_center())
+	check(tp.pull_line == "brannoc_pull_gold" and lancet.socketed.size() == 1 and st.gold == fee - 1, "short of the fee: he pulls nothing and says so")
+	st.gold = fee
+	tp.click(tp.option_rect(0).get_center())
+	check(tp.pull_line == "brannoc_pull_done" and lancet.socketed.is_empty() and st.gold == 0, "a click on the row pulls it")
+	await key(KEY_ESCAPE)
+	check(tp.is_open and tp.mode == "menu", "Escape in his list goes back to his menu")
+	tp.click(tp.option_rect(tp.options.find("pull")).get_center())
+	check(tp.pull_line == "brannoc_pull_none" and tp.options == ["back"], "nothing socketed: he says so, and offers only Back")
+	tp.click(tp.option_rect(0).get_center())
+	check(tp.mode == "menu", "a click on Back: his menu")
+	tp.close()
+	await frames(6)
+	st.backpack.remove(lancet)
+	st.gold = gold0
