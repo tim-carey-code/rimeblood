@@ -1174,6 +1174,8 @@ func _places() -> Array:
 		if kind == "" or kind == "start":
 			continue
 		var p := {"kind": kind, "pos": m.global_position, "reach": reach, "marker": m}
+		if m.has_meta("to") and GameData.zone(str(m.get_meta("to"))).is_empty():
+			p["hint"] = GameData.text("msg_way_blocked")   # C1: a way to a zone not built yet says so before it is used
 		out.append(p)
 	return out
 

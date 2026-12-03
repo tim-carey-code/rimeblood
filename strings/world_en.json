@@ -24,7 +24,7 @@
 	"unique_ice_mine_1_0": "Splitmaul",
 	"unique_ice_mine_2_0": "Mother Seamfast",
 	"hint_mine_door": "Go into the Ice Mine",
-	"msg_way_blocked": "Fallen ice blocks the way.",
+	"msg_way_blocked": "Not yet: fallen ice blocks the way up (it opens with the Falls Road)",
 	"event_the_sealed_cutters": "The Sealed Cutters",
 	"event_cutters_start": "Rime-Callers! Stand by each sealed cutter to thaw them out.",
 	"event_cutters_freed": "A cutter is free (%d of %d)",

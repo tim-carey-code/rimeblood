@@ -453,7 +453,7 @@ func _process(delta: float) -> void:
 	if hud and hud._msg_t <= 0.0:
 		var u := nearest_use(player)
 		if not u.is_empty():
-			hud.show_message(_hint_for(str(u.kind)) + _loot_count_hint(u), 0.6)
+			hud.show_message(str(u.get("hint", _hint_for(str(u.kind)))) + _loot_count_hint(u), 0.6)
 
 ## "   ·   D-right: next item (2 of 3)" under the pick-up hint when several drops are in reach (the pad's way to choose).
 func _loot_count_hint(u: Dictionary) -> String:

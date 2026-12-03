@@ -51,6 +51,9 @@ func run() -> void:
 		var shut := await w.use_stair(up1)
 		check(not shut and w.current.zone_id == "ice_mine_1" and is_instance_valid(w.current) and not w._busy,
 			"ice_mine_1: until the Falls Road is built, its stair up stays shut (no black screen)")
+		var up_use: Array = w._places().filter(func(p: Dictionary) -> bool: return str(p.kind) == "stair_up")
+		check(up_use.size() == 1 and str(up_use[0].get("hint", "")) == GameData.text("msg_way_blocked") and w.hud.message_label.text == GameData.text("msg_way_blocked"),
+			"ice_mine_1: its hint and its message both say it is not open yet (%s)" % w.hud.message_label.text)
 	await w.use_stair(down)
 	# --- Floor 2 ---
 	check(w.current.zone_id == "ice_mine_2", "down the stair: the second floor")
