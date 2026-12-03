@@ -144,9 +144,11 @@ func start_point(zone_id: String) -> Vector3:
 		var map := world.get_world_3d().navigation_map
 		if NavigationServer3D.map_get_iteration_id(map) == 0:
 			return world.crowd.ground(p)
-		var q := NavigationServer3D.map_get_closest_point(map, p)
-		if NavigationServer3D.map_get_closest_point_owner(map, p) != z.region.get_rid():
-			return world.crowd.ground(p)   # this zone's navmesh has not joined the map yet
+		# Asked of this zone's own region, so a neighbouring zone's walk nearer the spot never answers (or keeps it
+		# from being kept).
+		var q := NavigationServer3D.region_get_closest_point(z.region.get_rid(), p)
+		if q == Vector3.ZERO or Vector2(q.x - p.x, q.z - p.z).length() > 6.0:
+			return world.crowd.ground(p)   # this zone's navmesh is not in yet
 		var at := world.crowd.ground(q)
 		z.set_meta("event_start", at)
 		return at

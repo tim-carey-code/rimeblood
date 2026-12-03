@@ -61,6 +61,7 @@ func _near_and_click(w: Overworld) -> void:
 	var sp := w.events.start_point(ZID)
 	var figs := z.dressing.event_nodes
 	check(figs.size() == 3, "three cutters stand sealed in the ice")
+	check(z.has_meta("event_start") and Overworld._flat_dist(z.get_meta("event_start"), sp) < 0.01, "the start stone's spot is worked out once and kept (not every frame)")
 	w.put_hero(sp + Vector3(0, 0, 2.0))
 	await frames(4)
 	w.player.device = Player.Device.KBM
