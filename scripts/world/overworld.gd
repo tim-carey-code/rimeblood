@@ -28,12 +28,13 @@ extends Strip
 ## `-- fresh` starts it over; the M1-M3 hero is not touched), `tools/play.sh world` (the owner's main save, migrated to
 ## v3) or `-- new` (a new hero, never saved).
 
+const AI_PROPS := preload("res://scripts/world/ai_props.gd")
 const NPC_SHADER := preload("res://systems/look/prop.gdshader")
 const PRELOAD_M := 70.0               ## start loading the next zone this far before its edge
 const UNLOAD_M := 90.0                ## free a zone once you are this far back from the edge it shares (beyond PRELOAD_M)
 const SPAWN_M := 55.0                 ## packs spawn within this distance
 const DESPAWN_M := 95.0               ## sleeping packs beyond this are put away (their dead are remembered)
-const WAYPOINT_TOUCH := 3.2               ## m; 2.6 until the waypoint's stones became solid (2026-11-30): the ring's outside is ~2.85
+const WAYPOINT_TOUCH := 3.5               ## m; 2.6 until the waypoint's stones became solid (2026-11-30), 3.2 until the owner's larger TRELLIS stones (2026-12-03): the ring's outside is ~2.6, the farthest standing spot ~3.4
 const DRESS_BUDGET_US := 4000         ## dressing a loading zone: at most about 4 ms a frame
 const FADE_TIME := 0.25
 const AUTOSAVE_S := 30.0
@@ -484,6 +485,9 @@ func warm_layouts() -> void:
 	for zid: String in GameData.world().zones:
 		if str(GameData.zone(zid).get("kind", "")) in ["town", "outdoor", "stronghold"]:
 			Zone.layout_for(zid).warm()
+	# The AI props (Meshy and TRELLIS, assets/art/props/ai/) load once here and stay loaded: the rocks and the waypoint's
+	# standing stones are in every outdoor zone, and loading them in a dressing step cost 30-40 ms at the bridge.
+	AI_PROPS.warm()
 
 ## Opens the edges between a zone that is in and every loaded neighbour.
 func _join(z: Zone) -> void:

@@ -17,6 +17,7 @@ const BACKDROP_SHADER := preload("res://systems/look/backdrop.gdshader")
 const MIST_SHADER := preload("res://systems/look/mist.gdshader")
 const FIRE_SHADER := preload("res://systems/look/fire.gdshader")
 const KIT := "res://assets/props/kenney_%s.glb"
+const AIProps := preload("res://scripts/world/ai_props.gd")
 const PINE_MODELS := ["nature/tree_pineTallA", "nature/tree_pineTallB", "nature/tree_pineTallC", "nature/tree_pineTallD",
 	"nature/tree_pineDefaultA", "nature/tree_pineDefaultB"]
 const WALLS := {
@@ -97,10 +98,53 @@ func _make_materials() -> void:
 	window_material.emission_energy_multiplier = 2.6
 	window_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 
+## Batch 1 of the 2026-12-03 prop plan (stone and rock): the owner's TRELLIS props (assets/art/props/ai/, made by
+## tools/art/build_ai_props.py), named "ai/<id>" wherever a kit model goes (place, the merged cells). Each is the size of
+## the Kenney model it replaces at scale 1, so the old placement scales hold; that model stands in if its glb is missing.
+const AI_KIT := {
+	"ai/standing_stone_a": "nature/stone_tallA", "ai/standing_stone_b": "nature/stone_tallA",
+	"ai/standing_stone_c": "nature/stone_tallA",
+	"ai/rock_large_a": "nature/rock_largeA", "ai/rock_large_b": "nature/rock_largeB",
+	"ai/rock_tall_a": "nature/rock_tallA", "ai/rock_tall_b": "nature/rock_tallB", "ai/rock_tall_c": "nature/rock_tallC",
+	"ai/cliff_block": "nature/cliff_block_rock", "ai/event_cairn": "nature/stone_tallA",
+}
+## Merged rocks squashed in height (owner review 2026-12-03: the large TRELLIS rocks, twice the old Kenney slabs' height
+## at the same footprint, made the shoulders and the road look bumpy): y scale on the shoulders' and the road's rocks.
+const AI_SQUASH := {"ai/rock_large_a": 0.7, "ai/rock_large_b": 0.7}
+## The rocks scattered on a zone's shoulder, its passes and Saltwick's cliff lip (index = the layouts' rock model 0-4).
+const ROCK_MODELS := ["ai/rock_large_a", "ai/rock_large_b", "ai/rock_tall_a", "ai/rock_tall_b", "ai/rock_tall_c"]
+
+## Whether the AI prop's glb is there ("ai/<id>" or "<id>").
+static func has_ai(model: String) -> bool:
+	return ResourceLoader.exists("res://assets/art/props/ai/%s.glb" % model.trim_prefix("ai/"))
+
+## An AI prop's surface in the kit's night look (owner playtest 2026-12-03: under plain lit materials the dark iron and
+## wood went black at night while the kit beside them read): its graded texture through prop.gdshader, the same wrapped
+## moonlight and blue shadow fill as the houses, a little snow on its top faces, lifted by its slot's gain
+## (Tuning.ai_prop_gain) and edged with the pines' cold rim. One material per source material, so instances still batch;
+## props that share an atlas (the rocks, the standing stones) share one per slot, so a merged cell of them draws one
+## surface per slot.
+func ai_material(src: StandardMaterial3D, atlas := "") -> ShaderMaterial:
+	var slot := src.resource_name
+	var key := ("_ai_%s_%s" % [atlas, slot]) if atlas != "" else "_ai_" + str(src.get_instance_id())
+	if not _materials.has(key):
+		var gain := float(Tuning.ai_prop_gain.get(slot, 1.6)) * float(Tuning.ai_atlas_gain.get(atlas, 1.0))
+		var m := _prop_material(Color.WHITE, 0.0 if slot == "kit_snow" else 0.7, 0.72, gain)
+		m.set_shader_parameter("use_texture", true)
+		m.set_shader_parameter("albedo_tex", src.albedo_texture)
+		m.set_shader_parameter("desaturate", 0.0)          # the build already graded it cold
+		m.set_shader_parameter("cold_mix", 0.0)
+		m.set_shader_parameter("roughness_value", src.roughness)
+		m.set_shader_parameter("rim", Tuning.ai_prop_rim)
+		_materials[key] = m
+	return _materials[key]
+
 ## A kit model's meshes (with their transforms inside the model), with the night materials put on, cached.
 func kit(model: String) -> Array:
 	if _meshes.has(model):
 		return _meshes[model]
+	if model.begins_with("ai/"):
+		return _ai_kit(model)
 	var scene: Node3D = (load(KIT % model) as PackedScene).instantiate()
 	var out := []
 	for n in scene.find_children("*", "MeshInstance3D"):
@@ -111,6 +155,25 @@ func kit(model: String) -> Array:
 			var mname := src.resource_name if src else ""
 			var mat: Material = town_material if model.begins_with("town/") else _materials.get(mname, _materials["_defaultMat"])
 			mesh.surface_set_material(s, mat)
+		out.append([mesh, _relative(scene, mi)])
+	scene.free()
+	_meshes[model] = out
+	return out
+
+func _ai_kit(model: String) -> Array:
+	if not has_ai(model):
+		_meshes[model] = kit(AI_KIT[model])
+		return _meshes[model]
+	var id := model.trim_prefix("ai/")
+	var scene: Node3D = AIProps.scene(id).instantiate()
+	var atlas := str(AIProps.row(id).get("texture", {}).get("atlas", ""))
+	var out := []
+	for mi: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
+		var mesh: Mesh = mi.mesh.duplicate()
+		for k in mesh.get_surface_count():
+			var src := mesh.surface_get_material(k) as StandardMaterial3D
+			if src and src.albedo_texture:
+				mesh.surface_set_material(k, ai_material(src, atlas))
 		out.append([mesh, _relative(scene, mi)])
 	scene.free()
 	_meshes[model] = out
@@ -307,7 +370,7 @@ func _cliff_lip() -> void:
 		var steps := maxi(1, int(len / 2.2))
 		for s in steps:
 			var p := a.lerp(b, (s + rng.randf()) / steps) + out * rng.randf_range(-0.2, 0.5)
-			var model: String = ["nature/rock_largeA", "nature/rock_largeB", "nature/rock_tallA", "nature/rock_tallB", "nature/stone_tallA"][rng.randi() % 5]
+			var model: String = ROCK_MODELS[rng.randi() % 5]
 			var big := model.contains("large")
 			place(model, Vector3(p.x, rng.randf_range(-0.45, -0.2), p.y), rng.randf() * TAU, rng.randf_range(1.3, 2.0) if big else rng.randf_range(0.8, 1.4), lip)
 	# The broken fence along the road's cliff side and round the overlook (the walkable edge, just outside it).
