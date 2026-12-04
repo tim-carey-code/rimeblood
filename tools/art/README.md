@@ -131,8 +131,9 @@ captures and per-clip review frames in the art handoff.
 
 ## Local TRELLIS
 
-TRELLIS supplies static props and is the source route for new trash meshes. Run the local generator on Tim's PC
-with an approved source image: `~/.local/share/rimeblood-agents/trellis/trellis.sh <image.png> <out_dir>`.
+TRELLIS supplies static props and is the source route for new trash meshes. Run the local generator on Tim's PC:
+`~/.local/share/rimeblood-agents/trellis/trellis.sh <image.png> <out_dir>`. The proposed prop source review is one
+contact sheet per batch, pending Tim's decision in the content pipeline.
 The shipped prop route uses `ai_props.json` and `build_ai_props.py`: record the input hash, scale, pivot,
 triangle budget and collider; clean the mesh and grade the base colour. For shared atlases, rebuild the whole
 atlas group. The zone builder uses the prop manifest for colliders and navmesh cuts; rebuild affected zones if

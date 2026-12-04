@@ -84,9 +84,10 @@ recording voices.
   [approved Frostjaw route](../art/frostjaw_hound/README.md), fit the TRELLIS mesh to the Quaternius Wolf's skeleton;
   use Rigify and Blender for missing clips or if the mesh cannot fit. The M3 Sledge-Hound already uses the wolf
   library via a bone map. Frostjaw still needs Tim's source image approval before generation.
-- The Art Director supplies the brief and prompt. Start from a source image Tim made or approved. The formal Meshy
-  gate and the Frostjaw image approval are in §2. A single contact sheet for a batch of TRELLIS props is proposed
-  in [STATUS.md](STATUS.md#2-waiting-on-tim), T11.
+- The Art Director supplies the brief and prompt. Tim approves source images before Meshy generation and approves
+  the Frostjaw image before its TRELLIS run (§2). For other TRELLIS work, use owner-supplied images when available.
+  Extending the source-image gate to TRELLIS props is pending; the recommendation is one contact sheet per batch
+  ([STATUS.md](STATUS.md#2-waiting-on-tim), T11).
 
 ---
 
@@ -216,8 +217,8 @@ zone; the notes after it cover the other kinds.
 - [ ] Captures of each place and edge; a `tools/play.sh` start if it helps the playtest. Tim plays it. **Sign-off.**
 
 **Art (one act behind)**
-- [ ] The act's kit: Art Director's prop list and prompts; Tim makes or approves the source images. Landmarks: Tim
-      runs Meshy (credits beyond the plan go to Tim first). Props: an agent runs TRELLIS on Tim's PC (§2a).
+- [ ] The act's kit: Art Director's prop list and prompts. Landmarks: Tim approves the source images and runs Meshy
+       (credits beyond the plan go to Tim first). Props: an agent runs TRELLIS on Tim's PC (§2a).
       `build_ai_props.py` cleans each to budget (props 5,000 triangles, landmarks 15,000); AI_ASSETS and CREDITS rows. **Tim signs off the batch** (captures in place, as `capture_town.tscn`).
 - [ ] A ground variant for the snow shader if the land needs one (bog, ash, ice: content roadmap §5).
 - [ ] Ambient sound slots. Gates: World, Art, Performance, QA.

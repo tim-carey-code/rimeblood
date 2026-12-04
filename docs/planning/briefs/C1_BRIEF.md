@@ -46,7 +46,7 @@ working names and DRAFT lines still need Tim's words; voice and final art follow
 | 4 | **One Act 1 side quest** for the Ice Mine (title working, N7) | Narrative Lead, then Gameplay | Side-quest design and title (§4.3) | §6 quest |
 | 5 | **Barks** for the Leeched | Game Director, then Gameplay | — | §6 (data on code) |
 | 6 | **Event templates** (defend, rescue, break, hunt) and **the Lowering** | Game Director, then Gameplay | — | §6 event |
-| 7 | **Two champion affixes**, Kin-Called and Rime-Trail (GAME_PLAN §7's, unbuilt) | Systems, then Gameplay | — | §6 |
+| 7 | **Two champion affixes**, Kin-Called and Rime-Trail (GAME_PLAN §7) | Systems, then Gameplay | — | §6 |
 | 8 | **Loot:** the plan's 7 missing first-playable uniques and its 2 sets as data; **signature drops** for Act 1's named uniques; the 3 new named unique monsters | Systems & Balance Designer; Narrative names | C1-6 decided; final rates from Tim | §6 unique, named unique |
 | 9 | **The Barrows generator's room set as a parameter** (still pure, the Barrows byte-identical) | Engine & Performance Engineer | — | — |
 | 10 | **The Whiteout over Chapter I** (the storm rotates over Chapter I's outdoor zones) | Game Director, then Gameplay | — (item 11 is Shipped) | — |
@@ -85,13 +85,13 @@ Each slice has its own checks and PR review. The full content gate and feel sign
 
 | Slice | Lead | Status and next work | Key checks |
 |---|---|---|---|
-| **S0 groundwork** | Engine, Gameplay and Systems | **Merged:** room-set parameter, four event templates, Kin-Called and Rime-Trail, DRAFT Leeched barks, uniques and sets | `test_barrows`, `test_event_templates`, `test_town_events`, `test_affixes`, `test_barks`, `test_items` |
+| **S0 groundwork** | Engine, Gameplay and Systems | **Merged:** room-set parameter, four event templates, Kin-Called and Rime-Trail, DRAFT Leeched barks, uniques and sets | `test_barrows`, `test_event_templates`, `test_town_events`, `test_affixes`, `test_barks`, `test_act1_loot` |
 | **S1 the Falls Road** | World & Level Designer | **Merged:** gate, road, Old Windlass, the Lowering, Undercliff. The Descent uses C1-4's flat-ground fallback with drops. See the [slice notes](../../C1_FALLS_ROAD.md) and [built map](../../m4e/falls_road.svg) | `test_falls_road`, world, edge, solids and navigation checks |
 | **S2 the Ice Mine** | World & Level Designer, with Engine | **Merged:** two fixed level-12 floors, Splitmaul, Mother Seamfast, and the floor-2 waypoint. The Sealed Cutters event is disabled pending redesign | `test_ice_mine`, `test_barrows`, world and navigation checks |
 | **S3 the story** | Narrative Lead and Gameplay Engineer | **Partial:** quest 8 and the Cards page merged (#53); the mine side quest remains open (§4.3) | `test_drag_marks`; side-quest checks once built |
 | **S4 the world** | Game Director, then Gameplay Engineer | **Open:** rotate the Whiteout across Chapter I outdoors. The old tier replay is already retired (#40) | Extend `test_whiteout` for rotation, visit eligibility and save/reload |
-| **S5 the drops** | Systems & Balance Designer | **Wired with placeholder rates:** bring Tim the rates table before finalizing | `test_loot_stats`, `test_items` |
-| **S6 sign-off** | QA Lead and Producer | **Open:** extend the road bot through Act 1, run the content gates, write results and consolidated playtest steps, get Tim's feel sign-off | Full suite, Falls Road quick bench, main-route and full-clear pace and levels |
+| **S5 the drops** | Systems & Balance Designer | **Wired with placeholder rates:** bring Tim the rates table before finalizing | `test_act1_loot`, `test_loot_stats`, `test_items` |
+| **S6 sign-off** | QA Lead and Producer, with Engine | **Open:** extend the road bot through Act 1, add a Falls Road benchmark route, run the content gates, write results and consolidated playtest steps, get Tim's feel sign-off | Full suite, Falls Road performance, main-route and full-clear pace and levels |
 
 ---
 
@@ -130,8 +130,8 @@ S1 supplies the gate's `opens` check and the Windlass Head and Mirewold edge mar
 - **The act card** (Bible §11; QUESTS_PLAN §7): a still picture and a few lines **in an unnamed Saltwick voice telling
   its own version**, shading the truth (it talks round things: "the witch", "the trade"; never "we sold"). Shown when
   quest 8 completes; skippable; replayable from the Journal's **Cards** page (the page M4f left for C1). **Picture:**
-  the Art Director's, made in A1; until then a capture from the Windlass Head (the falls going down into the fog, the
-  wound's glow on the skyline). **Lines: Tim writes them**; the Narrative Lead drafts beats only, marked DRAFT.
+  a code-drawn stand-in until the Art Director's A1 image. **Lines: Tim writes them**; the Narrative Lead drafts beats
+  only, marked DRAFT.
 
 ### 4.3 The Ice Mine's side quest
 
@@ -145,9 +145,9 @@ The disabled **Sealed Cutters** encounter on floor 1 is a separate event; its re
 
 **Merged:** the plan's 7 missing first-playable uniques (Grandmother's Mitten, Skarrow's Tooth,
 Saltwife's Bargain, Weeping Hood, The Millstone, Sunless Path, Throat-Torc) and its 2 sets (the Saltwick Watch, Varn's
-Letting Kit) as rows in `data/items/items.json` with their GAME_PLAN §6 stats, names in `strings/items_en.json`, each
-effect hook with a test in `test_items`, `test_loot_stats` still passing. Their item levels stand except the Millstone's
-(C1-6). Icons are the code fallback until A1.
+Letting Kit) are in `data/items/items.json`, with names in `strings/items_en.json`. `test_act1_loot` covers their
+effects, alongside the general `test_items` and `test_loot_stats` checks. The Millstone is the only item whose level
+changed (C1-6). Icons are the code fallback until A1.
 
 **Signature assignments approved (C1-6) and wired:** the roll uses the same seeded draw after the treasure class.
 `data/items/items.json` currently uses placeholder chances of 10% for named uniques and 20% for bosses.
@@ -221,8 +221,9 @@ threats):
 
 Use the slice checks in §3, plus `test_world`, `test_edge`, `test_solids`, `test_corners`, `test_navmesh`,
 `test_layout_paths` and `test_saves_v6` for the new places and the changed mill layout. At S6, verify that the Barrows
-still rebuild byte-identically, run the quick M4a bench on the Falls Road, and record the Act 1 road bot's time and
-level on both routes. Record the evidence and any gaps in the results doc.
+still rebuild byte-identically, add a Falls Road leg to the M4a bench or use a dedicated Falls Road benchmark, and
+record the Act 1 road bot's time and level on both routes. The existing M4a quick run ends in Blackpine. Record the
+evidence and any gaps in the results doc.
 
 ## 6. Done when
 
