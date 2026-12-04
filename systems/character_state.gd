@@ -542,16 +542,15 @@ func _explored_out() -> Dictionary:
 		out[z] = Marshalls.raw_to_base64(explored[z])
 	return out
 
-## A reached zone has a discovered waypoint, play time or revealed map cells. Old saves may lack a play log.
+## A reached zone is the current location or has a waypoint, play time, revealed cells or a logged first visit.
 func has_reached_zone(zone_id: String) -> bool:
 	if zone_id == location or waypoints.has(zone_id) or play.zone_s.has(zone_id):
 		return true
-	if not explored.has(zone_id):
-		return false
-	for byte: int in explored[zone_id]:
-		if byte != 0:
-			return true
-	return false
+	if explored.has(zone_id):
+		for byte: int in explored[zone_id]:
+			if byte != 0:
+				return true
+	return play.has_zone_visit(zone_id)
 
 ## Marks a zone's waypoint found; true if it is new.
 func find_waypoint(zone_id: String) -> bool:
@@ -685,6 +684,9 @@ func from_dict(d: Dictionary) -> String:
 	if whiteout.zone_id != "" and saved_whiteout is Dictionary and not saved_whiteout.has("zone") \
 		and not has_reached_zone(whiteout.zone_id):
 		whiteout.zone_id = ""
+		if whiteout.is_on():
+			whiteout.phase = "off"
+			whiteout.left = 0.0
 	forgings_known = []
 	for f: Variant in data.get("forgings_known", []):
 		forgings_known.append(str(f))

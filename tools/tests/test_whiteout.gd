@@ -109,6 +109,26 @@ func _saves() -> void:
 	check(v5.from_dict(legacy) == "" and v5.whiteout.zone_id == "",
 		"a legacy clear save before its first storm has no previous target")
 
+	legacy.waypoints = ["saltwick"]
+	legacy.location = "saltwick"
+	legacy.whiteout = {"phase": "on", "left": 1199.0, "cycles": 1}
+	var loaded := CharacterState.new()
+	check(loaded.from_dict(legacy) == "" and loaded.whiteout.zone_id == ""
+		and not loaded.whiteout.is_on() and loaded.whiteout.left == 0.0,
+		"a legacy storm over unreached Blackpine loads with the clear countdown expired")
+	check(loaded.whiteout.tick(1.0).is_empty() and loaded.whiteout.left == 0.0,
+		"the migrated clock waits in Saltwick")
+	check(loaded.whiteout.tick(1.0, ["drift_road"]) == ["on"] and loaded.whiteout.zone_id == "drift_road",
+		"the migrated clock starts a storm as soon as Drift Road is eligible")
+
+	var first_visit := CharacterState.new()
+	first_visit.location = "drift_road"
+	first_visit.play.note_zone("drift_road", first_visit.level)
+	first_visit.play.note("boss", "blackpine", first_visit.level)
+	check(loaded.from_dict(first_visit.to_dict()) == "" and loaded.location == "saltwick"
+		and loaded.has_reached_zone("drift_road") and not loaded.has_reached_zone("blackpine"),
+		"a logged first visit survives reload without play time, map cells or a waypoint")
+
 # --- In the world ---------------------------------------------------------------------------------------------------
 
 func _storm_world() -> Overworld:
