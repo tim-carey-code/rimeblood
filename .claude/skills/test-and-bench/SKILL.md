@@ -102,8 +102,8 @@ Each runs headless (`godot --headless --audio-driver Dummy --fixed-fps 60 --path
   gambling or the pot), seed determinism, every thaw's output space, the Thaw recipe (no Tinder, two blocks, exactly one
   burned), the stored roll through a save, blocks can't be worn or socketed but stash, beam and cue, the pot on the pad and
   the mouse, Banked Fire on a thawed lancet
-- `tools/tests/test_whiteout.tscn` (M4d): Blackpine's Whiteout: the clock (20 on / 10 off in play time, the first cycle,
-  paused, saved, the v4 fixture migrated and the v5 one), the level rule and the Cinder row, a phase change that spawns
+- `tools/tests/test_whiteout.tscn` (M4d, C1): the Whiteout clock (20 on / 10 off in play time, the first cycle, pause and save, the v4 and v5
+  fixtures, rotation through reached outdoor zones), the level rule and the Cinder row, a phase change that spawns
   and deletes nothing, storm packs (level + 2, +30%, XP, Cinders, Frozen), the look and outlines following the hero, the
   elite every 2 minutes with no duplicate after a zone change or a reload, the map's line, the `whiteout` practice start
 - `tools/tests/test_ui_frame.tscn` (UI overhaul, `docs/planning/UI_OVERHAUL_SPEC.md` §13): S1 the frame shell (top bar, tabs

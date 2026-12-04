@@ -1,12 +1,11 @@
 {
 	"_comment": "M4a zones (M4b adds Frostgate Mill, a stronghold: §2 level 7, §7 density 60 trash and the Sledge-Hound; the pass from Blackpine Wood is open; relighting its fire after the boss gives the waypoint, the second town and a quest skill point) (GAME_PLAN.md §2 'Region 1, trimmed to the first playable', §7 'Density', §8, §10 data/world/zones). levels: the zone's monster levels as [first, last]; packs rise from first to last along the road (by their place on it), so item level = monster level holds per pack. chapter: the story chapter the zone belongs to (1 when left out; every zone so far is Chapter I); it sets the Whiteout's cap and the XP a death costs. There are no world tiers: nothing is replayed at a higher difficulty (owner, 2026-12-02, GAME_PLAN.md §2; the old Tiers II and III bands are gone). edges: the narrow joins (kind gate, bridge or pass); 'closed' means it is a hook for a later stage. families: the trash families §7 places outdoors (the Barrow-Kin and Rimelice are the Barrows', M4c). M4c adds the Thaw Barrows (kind dungeon: 3 generated floors, levels 8 / 9 / 10, §7's 80 trash and 1 unique a floor; entered by the Barrow Door in the mill's yard once the hound is slain; waypoints on floors 1 and 3) and the Gnawing Hall (kind arena, level 11, Skarrow); which zone gets the Rime-Callers is our call (§8's Free the Frozen puts them in Blackpine Wood). density: §7's table. night_look: §9's night (M2), per zone.",
 	"whiteout": {
-		"_comment": "M4d (GAME_PLAN.md §8, PROPOSED test values): Blackpine Wood only, 20 minutes on and 10 off in play time (WhiteoutClock: it runs only while the game does, never offline or paused). A new hero (and a save from before M4d) starts clear with the full 10 minutes to go. Monster level = hero + 2, at least the pack's own level, at most the zone's chapter cap + 2 (chapter caps 40 / 52 / 62, so 42 / 54 / 64; GAME_PLAN.md §8); packs +30% (extra members), XP +25%, Cinders x1.5, Frozen 8% (items.json), a Whiteout elite every 2 minutes of storm in the wood. Ice Cores and the rotation are M5.",
-		"zone": "blackpine", "on_s": 1200, "off_s": 600, "first_phase": "off",
+		"_comment": "C1 (C1_BRIEF.md §4.6): each storm picks one reached outdoor zone in the current chapter from rotation. 20 minutes on and 10 off in play time (WhiteoutClock: it runs only while the game does, never offline or paused). A new hero (and a save from before M4d) starts clear with the full 10 minutes to go. Monster level = hero + 2, at least the pack's own level, at most the zone's chapter cap + 2 (chapter caps 40 / 52 / 62, so 42 / 54 / 64; GAME_PLAN.md §8); packs +30% (extra members), XP +25%, Cinders x1.5, Frozen 8% (items.json), a Whiteout elite every 2 minutes spent in the active zone.",
+		"rotation": ["blackpine", "falls_road", "drift_road"], "on_s": 1200, "off_s": 600, "first_phase": "off",
 		"level_over_hero": 2, "chapter_caps": [40, 52, 62], "cap_over": 2,
 		"density": 1.3, "xp": 1.25, "cinders": 1.5,
-		"elite_every_s": 120, "elite_ring": [18, 28], "elite_affixes": [["swift", "shattering"], ["iceskin", "swift"], ["shattering", "iceskin"], ["heatless", "swift"], ["kin_called", "iceskin"], ["rime_trail", "swift"]],
-		"elite_families": ["hollowed", "frostjaw_hound"]
+		"elite_every_s": 120, "elite_ring": [18, 28], "elite_affixes": [["swift", "shattering"], ["iceskin", "swift"], ["shattering", "iceskin"], ["heatless", "swift"], ["kin_called", "iceskin"], ["rime_trail", "swift"]]
 	},
 	"zones": {
 		"saltwick": {
@@ -30,8 +29,7 @@
 			"edges": [{"id": "drift_bridge", "to": "drift_road", "kind": "bridge"}, {"id": "frostgate_pass", "to": "frostgate_mill", "kind": "pass"}],
 			"waypoint": "blackpine", "families": ["hollowed", "frostjaw_hound", "rime_caller"],
 			"density": {"trash": 250, "champion_packs": 5, "uniques": 2},
-			"cellars": ["cellar_blackpine_1", "cellar_blackpine_2"], "event": "free_the_frozen", "night_look": true,
-			"whiteout": "M4d: the Whiteout runs here (the top-level \"whiteout\" block)"
+			"cellars": ["cellar_blackpine_1", "cellar_blackpine_2"], "event": "free_the_frozen", "night_look": true
 		},
 		"frostgate_mill": {
 			"kind": "stronghold", "name": "zone_frostgate_mill", "scene": "res://scenes/zones/frostgate_mill.tscn", "layout": "res://scripts/world/zones/frostgate_mill_layout.gd",

@@ -74,7 +74,7 @@ var ui_folds: Array[String] = []              ## folded recipe-book groups ("hea
 ## Teaching tips already learned (owner playtest 2026-12-01): "town_portal" once a portal has been opened. Saved
 ## (optional: an older save has none).
 var tips_seen: Array[String] = []
-var whiteout := WhiteoutClock.fresh()         ## M4d: Blackpine Wood's storm, its phase and seconds left in play time
+var whiteout := WhiteoutClock.fresh()         ## C1: the rotating storm, its zone, phase and seconds left in play time
 ## The play clock and run log (owner 2026-12-02, PlayLog): saved (optional: an older save starts its clock at 0).
 var play := PlayLog.fresh()
 ## Ranks a scene lends the hero without saving them (M2's look test makes Open Vein usable at any level).
@@ -542,6 +542,13 @@ func _explored_out() -> Dictionary:
 		out[z] = Marshalls.raw_to_base64(explored[z])
 	return out
 
+## A reached zone has a discovered waypoint, play time or revealed map cells. Old saves may lack a play log.
+func has_reached_zone(zone_id: String) -> bool:
+	if zone_id == location or waypoints.has(zone_id) or play.zone_s.has(zone_id):
+		return true
+	var bits: PackedByteArray = explored.get(zone_id, PackedByteArray())
+	return bits.count(0) < bits.size()
+
 ## Marks a zone's waypoint found; true if it is new.
 func find_waypoint(zone_id: String) -> bool:
 	if waypoints.has(zone_id):
@@ -651,7 +658,8 @@ func from_dict(d: Dictionary) -> String:
 	cards_seen = _strings(data.get("cards_seen", []))
 	events_done = _strings(data.get("events_done", []))
 	ui_folds = _strings(data.get("ui_folds", []))
-	whiteout = WhiteoutClock.from_dict(data.get("whiteout", {}))
+	var saved_whiteout: Variant = data.get("whiteout", {})
+	whiteout = WhiteoutClock.from_dict(saved_whiteout)
 	play = PlayLog.from_dict(data.get("play", null), level)
 	# The XP curve got cheaper from level 12 (owner, 2026-12-03): a hero saved under the old curve may already hold the
 	# XP for later levels, so take them now (with their points) rather than at the next kill.
@@ -669,6 +677,10 @@ func from_dict(d: Dictionary) -> String:
 			var g: Variant = eg[z]
 			if g is Array and (g as Array).size() == 4 and explored.has(z):
 				explored_grid[z] = [float(g[0]), float(g[1]), int(g[2]), int(g[3])]
+	# Legacy clocks may be storming in Blackpine before the hero has reached it.
+	if whiteout.zone_id != "" and saved_whiteout is Dictionary and not saved_whiteout.has("zone") \
+		and not has_reached_zone(whiteout.zone_id):
+		whiteout.zone_id = ""
 	forgings_known = []
 	for f: Variant in data.get("forgings_known", []):
 		forgings_known.append(str(f))
