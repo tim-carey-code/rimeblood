@@ -9,6 +9,7 @@ extends CharacterBody3D
 ## The skills themselves live in scripts/player/leechwright_skills.gd.
 
 signal died
+signal blow_taken(source: Enemy, amount: float, element: String)   ## life a blow took (after mitigation; balance sweeps)
 signal leveled(level: int)
 signal message(text: String)
 signal interacted
@@ -984,6 +985,7 @@ func take_blow(e: Enemy, amount: float, blockable := true, element := "physical"
 		crowd.damage_enemy(e, thorns, self)
 	if feedback:
 		feedback.number(global_position, dmg, Color(1.0, 0.35, 0.3))
+	blow_taken.emit(e if is_instance_valid(e) else null, dmg, element)
 	if god:
 		return dmg
 	life -= dmg

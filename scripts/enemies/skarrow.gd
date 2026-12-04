@@ -4,12 +4,12 @@ extends RefCounted
 ## (variant "boss" with the act boss's own life, XP and treasure class: 90 x T(11) = 6,709 life, XP x65, act_boss), so
 ## every skill, minion and the lock treat him like any hostile; the Crowd ticks him with the rest (Enemy.ai_tick calls
 ## tick()). He is the UBC humanoid at 2.5x with the owner's Mixamo clips (assets/art/skarrow/skarrow.glb).
-## Phase 1 (100-65%): Swipe (0.6 s, 18%), Two-Fist Slam (1.2 s, 30% in a 5 m circle, leaves slowing cracked ice), Ice Hurl
-## (a marker 1.0 s, 18%), Belly Roar (the belly swells 1.0 s, a freezing cone: 4 ticks of 10% over 2 s, 50% slow).
+## Phase 1 (100-65%): Swipe (0.6 s, 16.2%), Two-Fist Slam (1.2 s, 27% in a 5 m circle, leaves slowing cracked ice), Ice Hurl
+## (a marker 1.0 s, 16.2%), Belly Roar (the belly swells 1.0 s, a freezing cone: 4 ticks of 9% over 2 s, 50% slow).
 ## Phase 2 (65-30%): Hollow Call (a roar 1.5 s, 6 Leeched every 25 s that count for no potion refill), Feast (walks to a
-## corpse and channels 2.5 s to heal 4%), Split Hurl (3 shards 3 m apart, 1.0 s, 18%: only one can hit you).
-## Phase 3 (below 30%, +20% move speed, tells unchanged): Triple Slam stepping towards you (0.9 s each, 25% each), Ceiling
-## Fall (markers, 1.2 s, 20%), Grab (hands open 1.0 s, a lunge at the front; 45%: held in his fist, then thrown down).
+## corpse and channels 2.5 s to heal 4%), Split Hurl (3 shards 3 m apart, 1.0 s, 16.2%: only one can hit you).
+## Phase 3 (below 30%, +20% move speed, tells unchanged): Triple Slam stepping towards you (0.9 s each, 22.5% each), Ceiling
+## Fall (markers, 1.2 s, 18%), Grab (hands open 1.0 s, a lunge at the front; 40.5%: held in his fist, then thrown down).
 ## The corpse rule (§7): deny a feast by using the corpse up (Raise Thrall, Red Thaw), by letting it burn (a corpse
 ## within 2 m of one of the hall's four fire bowls burns after 3 s, and burning ends a feast), or by dealing 1.5% of his
 ## life (101) during the channel (he staggers). Telegraph rules as the Sledge-Hound's: a wind-up, a decal and a sound for

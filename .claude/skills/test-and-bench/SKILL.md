@@ -94,6 +94,9 @@ Each runs headless (`godot --headless --audio-driver Dummy --fixed-fps 60 --path
   threaded (`navigation/avoidance/thread_model`) and its map iterates asynchronously; with both off a seed replays
   frame for frame. To check the bot after a change to Skarrow, the Leeched or the hero, sweep it: about 100 runs with
   `-- seed=random`, none may fail (2026-12-02: 0 in 112; before the bot's fixes, 6 in 40 failed).
+  Balance: `tools/balance/skarrow_sweep.sh N [knobs]` runs it over seeds 1..N, 4 at a time, and sums wins, time and the life
+  each move took; knobs (`miss=P` a sloppier bot, `armour=N`, `cold=N`, `pre60`, `moves=id:x`, `set=id.key:v`, `blood=N`)
+  in the test's "Balance sweeps" note; results of the 2026-12-04 pass in `docs/planning/SKARROW_BALANCE_PASS.md`.
 - `tools/tests/test_skarrow_faint.tscn` (M4c): the hero dies in each of his ten moves and while held; he resets clean,
   the hero wakes at floor 3's waypoint, the save is valid
 - `tools/tests/test_skarrow_feast.tscn` (M4c): the feast heals 4%; denied by Raise Thrall and Red Thaw (used up), by a

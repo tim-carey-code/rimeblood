@@ -2,6 +2,18 @@
 
 Each milestone ends with something for the owner to run. Newest first.
 
+## Skarrow balance pass (about 10-15 minutes; 2026-12-04)
+
+`tools/play.sh skarrow_fight`: a level 10 Drain hero at the Gnawing Hall's door, now in plain armour; he wakes there after
+a death; never saved. Every Skarrow blow is 10% lighter and a Small Blood Draught heals 60 (was 40); the numbers and why
+are in [planning/SKARROW_BALANCE_PASS.md](planning/SKARROW_BALANCE_PASS.md).
+
+1. Fight him twice the way you would normally play. Note wins, deaths, how long it took and how many draughts were left.
+2. Once, stand in a Belly Roar and take a Grab on purpose: each should hurt (about a third of your life) without being
+   a death sentence at full life.
+3. Say whether he still feels like an act boss, too soft, or still too hard. If the draughts feel too strong on the road
+   (levels 1-10), say so: that number can move on its own.
+
 ## Show frame rate (about 2 minutes)
 
 Options > Video > Show frame rate (off by default, on at once, kept with your settings). A small counter sits at the top

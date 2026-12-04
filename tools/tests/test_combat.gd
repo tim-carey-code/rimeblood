@@ -355,14 +355,15 @@ func run() -> void:
 	# --- Potions heal over time ---
 	await fresh()
 	hero.state.belt = ["blood", "blood", "warmth", "warmth"] as Array[String]
-	hero.life = 20.0
+	hero.life = 10.0
 	hero.warmth = 5.0
+	var sb := Tuning.small_blood            # 60 since the 2026-12-04 Skarrow pass (was 40)
 	hero.drink_next()
 	await frames(30)
 	var mid := hero.life
 	await frames(100)
-	check(mid > 25.0 and mid < 45.0, "a Blood Draught heals over 2 s, not at once (%.1f after 0.5 s)" % mid)
-	check(absf(hero.life - 60.0) < 1.0, "a Small Blood Draught heals 40 (%.1f)" % hero.life)
+	check(mid > 10.0 + sb * 0.1 and mid < 10.0 + sb * 0.6, "a Blood Draught heals over 2 s, not at once (%.1f after 0.5 s)" % mid)
+	check(absf(hero.life - (10.0 + sb)) < 1.0, "a Small Blood Draught heals %.0f (%.1f)" % [sb, hero.life - 10.0])
 	hero.drink_next()
 	await frames(130)
 	check(hero.state.belt[1] == "", "the drink button takes the next draught, left to right (slot 2 after slot 1)")
@@ -378,7 +379,7 @@ func run() -> void:
 	check(absf(hero.life - (1.0 + hero.max_life() * float(plain.share))) < 0.5 and absf(hero.warmth - (1.0 + hero.max_warmth() * float(plain.share))) < 0.5,
 		"a Plain Fireside Draught restores the share its tooltip shows, at once (%.0f%%: life %.1f, warmth %.1f)" % [float(plain.share) * 100.0, hero.life, hero.warmth])
 	var small := Item.make("potion", "blood_small").potion_effect(int(hero.state.mod("potion_effect")))
-	check(absf(float(small.life) - 40.0 * (1.0 + hero.state.mod("potion_effect") / 100.0)) < 0.01, "the Blood Draught's tooltip heal matches what the test above measured")
+	check(absf(float(small.life) - Tuning.small_blood * (1.0 + hero.state.mod("potion_effect") / 100.0)) < 0.01, "the Blood Draught's tooltip heal matches what the test above measured")
 
 	# Q / LB is the drink action: a real button press drinks the next draught.
 	hero.state.belt = ["", "", "", "warmth"] as Array[String]

@@ -246,13 +246,13 @@ at a town fire, or on a reload (§10's area reset). The town portal's "boss room
 
 | Potion | Sizes | Effect |
 |---|---|---|
-| **Blood Draught** (life) | Small 40, Medium 100, Large 220 | Heals over 2 s. A second one doesn't heal faster |
+| **Blood Draught** (life) | Small 60, Medium 100, Large 220 | Heals over 2 s. A second one doesn't heal faster |
 | **Warmth Draught** (mana) | Small 30, Medium 70, Large 150 | Restores over 2 s |
 | **Fireside Draught** (rare) | Plain 35%, Full 100% | Instant life and Warmth |
 
 **Kill refill (Decided, OB 2026-11-28; numbers are test values):** every 25 kills add **one Small** Blood or Warmth Draught to a column of that type with room; never a Fireside Draught; **boss-summoned monsters count for nothing.**
 
-**A boss can still run you dry** (Skarrow, reference player at level 10): he lands about one hit per 6 s averaging 25% of R(10) = 45, so about **1,450** over 193 s. Life (175) plus Open Vein healing (10% × 49.6 × 0.7 × 193 ≈ 670) covers 845. The gap is about **600, or 6 Medium Blood Draughts**; a 2-row belt with 2 Blood columns holds 4 (400). Dodge better or wear a bigger belt, or you run dry.
+**A boss can still run you dry** (Skarrow, reference player at level 10): he lands about one hit per 6 s averaging 25% of R(10) = 45, so about **1,450** over 193 s. Life (175) plus Open Vein healing (10% × 49.6 × 0.7 × 193 ≈ 670) covers 845. The gap is about **600, or 6 Medium Blood Draughts**; a 2-row belt with 2 Blood columns holds 4 (400). Dodge better or wear a bigger belt, or you run dry. *(Measured 2026-12-04: below level 12 the belt holds Small draughts, so 160 rather than 400; the balance pass raises Small to 60, [planning/SKARROW_BALANCE_PASS.md](planning/SKARROW_BALANCE_PASS.md).)*
 
 **Auto-pickup (PROPOSED):** gold and potions only. Every menu screen pauses the game, the inventory included (owner 2026-11-30; it used to keep running).
 
@@ -704,7 +704,7 @@ After its death clip a monster swaps to a **static (non-skinned) corpse mesh** (
 | Champion | 6.0–11.9% | — | — | 9–17 |
 | Unique monster | 7–14% | — | — | 8–15 |
 | Sledge-Hound | **16%** | 24% | 30% | 7 / 5 / 4 |
-| Skarrow | **18%** | 30% | 45% | 6 / 4 / 3 |
+| Skarrow | **16.2%** | 27% | 40.5% | 7 / 4 / 3 |
 
 ### Time to kill (from §4.2)
 
@@ -743,20 +743,22 @@ Minions and Red Thaw shorten these. The bench checks every row for every path.
 
 ### Skarrow Hollowbelly (the Gnawing Hall; level 11; 6,709 life)
 
+**Balance pass (2026-12-04, PENDING owner):** every blow ×0.9 of the first numbers (18 / 30 / 18 / 10 a tick / 18 / 25 / 20 / 45%) and a Small Blood Draught 60 (was 40): measured in [planning/SKARROW_BALANCE_PASS.md](planning/SKARROW_BALANCE_PASS.md).
+
 **Corpse rule.** Skarrow feasts on a corpse (2.5 s channel) to heal 4%. Deny him by using the corpse up (Raise Thrall, Red Thaw, Gorge); by letting it burn (corpses within 2 m of a fire bowl burn after 3 s, and burning ends a feast); or by **dealing 1.5% of his life (101) during the channel**: Drain deals 124 in 2.5 s and Wall 114, while Choir (92) denies by raising. The bench checks every path has a working denial.
 
 | Phase | Move | Tell | Damage |
 |---|---|---|---|
-| 1 (100–65%) | **Swipe** | 0.6 s | 18% |
-| 1 | **Two-Fist Slam**: 5 m circle, leaves slowing cracked ice | 1.2 s | 30% |
-| 1 | **Ice Hurl** | Marker, 1.0 s | 18% |
-| 1 | **Belly Roar**: a freezing cone, 4 ticks over 2 s | Belly swells, 1.0 s | 10% per tick (40% maximum), 50% slow |
+| 1 (100–65%) | **Swipe** | 0.6 s | 16.2% |
+| 1 | **Two-Fist Slam**: 5 m circle, leaves slowing cracked ice | 1.2 s | 27% |
+| 1 | **Ice Hurl** (cold) | Marker, 1.0 s | 16.2% |
+| 1 | **Belly Roar**: a freezing cone, 4 ticks over 2 s | Belly swells, 1.0 s | 9% per tick (36% maximum), 50% slow |
 | 2 (65–30%) | **Hollow Call**: 6 Leeched every 25 s (no potion refill) | Roar, 1.5 s | — |
 | 2 | **Feast** | Walks to the corpse, then channels | Heals 4% |
-| 2 | **Split Hurl**: 3 shards landing 3 m apart, so only one can hit you | 1.0 s | 18% |
-| 3 (below 30%, +20% move speed) | **Triple Slam** stepping towards you | 0.9 s each, 1.0 s apart | 25% each |
-| 3 | **Ceiling Fall** at random markers | 1.2 s | 20% |
-| 3 | **Grab**: a lunge at the front | Hands open, 1.0 s | **45%**, the biggest move |
+| 2 | **Split Hurl** (cold): 3 shards landing 3 m apart, so only one can hit you | 1.0 s | 16.2% |
+| 3 (below 30%, +20% move speed) | **Triple Slam** stepping towards you | 0.9 s each, 1.0 s apart | 22.5% each (50% cap) |
+| 3 | **Ceiling Fall** (cold) at random markers | 1.2 s | 18% |
+| 3 | **Grab**: a lunge at the front | Hands open, 1.0 s | **40.5%**, the biggest move |
 
 ### Boss animation budget (who makes it, and how)
 

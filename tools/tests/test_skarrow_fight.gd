@@ -4,7 +4,7 @@ extends "res://tools/tests/test_base_m4a.gd"
 ## 49.6 a second) fights the real Skarrow in the Gnawing Hall: it holds Open Vein on him (which also denies a feast by
 ## damage: 124 in 2.5 s against the 101 that stops it), steps out of every tell, bursts the Hollow Call's Leeched, drinks
 ## when low, and moves between close and middle range so he uses every move. Checked: every move used and its clip
-## played; each blow §7's share of R(11) (18 / 30 / 18 / 10 a tick / 18 / 25 / 20 / 45%) after a long enough tell; no two
+## played; each blow §7's share of R(11) x0.9 (16.2 / 27 / 16.2 / 9 a tick / 16.2 / 22.5 / 18 / 40.5%; the 2026-12-04 pass) after a long enough tell; no two
 ## 25%+ blows within 1.0 s; no move over 50% of R(L) in all; no idle gap over 2.5 s; no move three times in a row; phase 2
 ## at 65% (the call: 6 Leeched that count for no potion refill, every 25 s) and phase 3 below 30% (+20% speed, tells
 ## unchanged); the belly swells for the roar; the roar and the cracked ice slow; the grab holds the hero (hidden, pinned to
@@ -16,8 +16,9 @@ extends "res://tools/tests/test_base_m4a.gd"
 const MOVES := ["swipe", "two_fist_slam", "ice_hurl", "belly_roar", "hollow_call", "feast", "split_hurl", "triple_slam", "ceiling_fall", "grab"]
 const CLIPS := {"swipe": "swipe", "two_fist_slam": "slam", "ice_hurl": "throw", "belly_roar": "idle", "hollow_call": "roar",
 	"split_hurl": "throw", "triple_slam": "slam", "ceiling_fall": "roar", "grab": "grab", "feast": "walk run feast"}
-const BANDS := {"swipe": [0.18], "two_fist_slam": [0.30], "ice_hurl": [0.18], "belly_roar": [0.10, 0.10, 0.10, 0.10],
-	"split_hurl": [0.18], "triple_slam": [0.25, 0.25, 0.25], "ceiling_fall": [0.20], "grab": [0.45]}
+## Each blow's share of R(11): §7's x0.9 (the 2026-12-04 balance pass, docs/planning/SKARROW_BALANCE_PASS.md).
+const BANDS := {"swipe": [0.162], "two_fist_slam": [0.27], "ice_hurl": [0.162], "belly_roar": [0.09, 0.09, 0.09, 0.09],
+	"split_hurl": [0.162], "triple_slam": [0.225, 0.225, 0.225], "ceiling_fall": [0.18], "grab": [0.405]}
 
 func _init() -> void:
 	watchdog_s = 580.0
@@ -26,6 +27,19 @@ func _init() -> void:
 ## `-- seed=N` replays seed N; `-- seed=random` rolls one (the sweep in the test-and-bench skill). Skarrow's own dice
 ## and the Crowd's are seeded by the game.
 const SEED := 20261202
+
+## Balance sweeps (tools/balance/skarrow_sweep.sh; none of these is set in the test run): `armour=N` adds N Defence,
+## `cold=N` N% cold resistance; `pre60` takes the elements off his moves (every blow physical, as before PR 60);
+## `miss=P` makes the bot ignore a move's tell with chance P (a sloppier player); `life=N` sets the hero's extra life;
+## `blood=N` makes a Blood Draught heal N; `moves=id:factor,...` scales those moves' blows and `set=id.key:value,...` sets a move's number (a retune to try).
+## The run prints one SUMMARY line: the result, the time and the life each source took.
+static func knob(name: String, fallback: float) -> float:
+	for a in OS.get_cmdline_user_args():
+		if a == name:
+			return 1.0
+		if a.begins_with(name + "="):
+			return float(a.substr(name.length() + 1))
+	return fallback
 
 static func fight_seed() -> int:
 	var s := SEED
@@ -78,10 +92,45 @@ func run() -> void:
 	hero.skills.rng.seed = fseed
 	w.loot_rng.seed = fseed
 	reference_hero(hero.state)
+	var armour := knob("armour", 0.0)
+	var cold := knob("cold", 0.0)
+	if armour > 0.0:
+		hero.state._mods_cache["defence"] = armour
+	if cold > 0.0:
+		hero.state._mods_cache["cold_resist"] = cold
+	if knob("life", 0.0) > 0.0:
+		hero.state._mods_cache["life"] = knob("life", 0.0)
+	miss = knob("miss", 0.0)
+	if knob("blood", 0.0) > 0.0:
+		Tuning.small_blood = knob("blood", 0.0)   # sweeps only: what a Blood Draught heals
+	_mrng.seed = fseed + 7
 	hero.refill()
 	await to_hall(self, w)
 	var boss := w.boss
 	var brain := w.skarrow_brain
+	if knob("pre60", 0.0) > 0.0:
+		for m: Dictionary in brain.data.moves.values():
+			m.erase("element")
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("moves="):            # `moves=belly_roar:0.75,ice_hurl:0.85`: scale those moves' blows
+			for part: String in a.substr(6).split(","):
+				var kv := part.split(":")
+				var dm: Array = brain.data.moves[kv[0]].damage
+				for i in dm.size():
+					dm[i] = float(dm[i]) * float(kv[1])
+		elif a.begins_with("set="):            # `set=belly_roar.slow:0.3`: set one number of a move
+			for part: String in a.substr(4).split(","):
+				var kv := part.split(":")
+				var path := kv[0].split(".")
+				brain.data.moves[path[0]][path[1]] = float(kv[1])
+	var took := {}
+	hero.blow_taken.connect(func(src: Enemy, amount: float, _el: String) -> void:
+		var k := "other"
+		if src == boss:
+			k = brain.move if brain.move != "" else "skarrow"
+		elif src != null and brain.summoned.has(src):
+			k = "leeched"
+		took[k] = float(took.get(k, 0.0)) + amount)
 	check(boss != null and brain != null and boss.variant == "boss" and boss.level == 11 and near(boss.max_health, 90.0 * Rules.trash_life(11), 0.5) and near(boss.max_health, 6709.0, 2.0),
 		"Skarrow waits in the hall: level 11, 90 x T(11) = %.0f life (§7: 6,709)" % (boss.max_health if boss else 0.0))
 	check(near(boss.model.scale.x, 2.5) and boss.anim_player.has_animation(&"feast") and brain.belly_bone >= 0 and brain.hand_bone >= 0,
@@ -238,6 +287,11 @@ func run() -> void:
 	sk.hold_channel = false
 	sk.end_channel("done")
 	var won := not boss.alive
+	var tk := took.keys()
+	tk.sort()
+	print("SUMMARY won=%d dead=%d t=%.1f potions=%d hp_pct=%.0f boss_pct=%.0f phase=%d %s" % [int(won), int(not hero.alive), fight_t, potions,
+		100.0 * hero.life / hero.max_life(), 100.0 * boss.health / boss.max_health, brain.phase,
+		" ".join(tk.map(func(k: String) -> String: return "%s=%.0f" % [k, float(took[k])]))])
 	for e: Dictionary in brain.log:
 		print("LOG %s p%d t=%.2f %s" % [e.move, int(e.phase), float(e.start), str((e.hits as Array).map(func(h: Dictionary) -> String: return "%.2f:%s@%.2f" % [float(h.share), h.landed, float(h.at)]))])
 	print("FEASTS ", brain.feasts)
@@ -281,7 +335,7 @@ func run() -> void:
 				big.append(float(h.at))
 		if total > 0.5 + 0.001:
 			cap_ok = false
-	check(band_ok, "each blow is §7's share of R(11): swipe and hurls 18%, slam 30%, roar 10% a tick, triple slam 25%, ceiling 20%, grab 45%")
+	check(band_ok, "each blow is its share of R(11) (§7 x0.9): swipe and hurls 16.2%, slam 27%, roar 9% a tick, triple slam 22.5%, ceiling 18%, grab 40.5%")
 	check(tell_ok, "every 15%%+ blow comes at least 0.6 s after its tell begins, every 25%%+ at least 0.9 s (%s)" % (worst if worst != "" else "all"))
 	check(cap_ok, "no move takes over 50% of R(L) in all (the roar's 4 ticks: 40%; the triple slam stops at 50%)")
 	big.sort()
@@ -351,6 +405,9 @@ func _toward(w: Overworld, target: Vector3, from: Vector3, dist: float) -> Vecto
 	d = d.normalized() if d.length() > 0.1 else Vector3(0, 0, 1)
 	return NavigationServer3D.map_get_closest_point(w.get_world_3d().navigation_map, target + d * dist)
 
+var miss := 0.0                       ## sweeps: the chance the bot ignores a move's tell
+var _mrng := RandomNumberGenerator.new()
+var _missed := {}                     ## log index -> ignored
 var taken := {}                       ## log index -> the move the bot takes on purpose (one grab, one roar), or false
 var grab_life := {}                   ## log index of each grab -> the hero's life share when it began (the report)
 
@@ -372,6 +429,11 @@ func _threat(w: Overworld, brain: Skarrow, hero: Player) -> Vector3:
 			taken[key] = brain.move
 	if taken.get(key, false) is String:
 		return Vector3.INF
+	if miss > 0.0:
+		if not _missed.has(key):
+			_missed[key] = _mrng.randf() < miss
+		if _missed[key]:
+			return Vector3.INF
 	var m: Dictionary = brain.data.moves[brain.move]
 	var tell := float(m.tell)
 	var last := tell

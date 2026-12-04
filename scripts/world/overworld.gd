@@ -1576,6 +1576,10 @@ func _setup_skarrow_fight() -> void:
 	lancet.socketed.append(st.new_item(Item.make("cinder", "char")))
 	st.equipment["main_hand"] = st.new_item(lancet)
 	st.equipment["belt"] = st.new_item(Item.make_equip("rope_belt", "plain", 10))
+	# Plain armour, as a level 10 hero wears at the least (55 Defence with his Agility; 2026-12-04 Skarrow pass: until
+	# then he wore none, so Defence did nothing against the swipes and slams and the cold hits' change could not be felt).
+	for slot_base: Array in [["helm", "wool_hood"], ["body", "quilted_coat"], ["gloves", "mittens"], ["boots", "fur_boots"]]:
+		st.equipment[slot_base[0]] = st.new_item(Item.make_equip(slot_base[1], "plain", 10))
 	st.belt = ["blood", "blood", "warmth", "warmth", "blood", "blood", "warmth", "warmth"]
 	st.gear_changed()
 	player.refill()
