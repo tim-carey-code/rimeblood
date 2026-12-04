@@ -186,6 +186,8 @@ Narrative Lead and World & Level Designer; you write the words):
 | 7–9 | **The Wet Dark** | 81–86 | The shard's heat melts the ice: water, steam, bad footing, a new "Meltwater" modifier. **Beat 2 at depth 8**: Saltwick dug for money, not to mend the sun | Depth 9: a Kept story boss | 2–3 |
 | 10–12 | **The Shard's Hollow** | 88–92 | Red-gold light through the ice; things grown fat on the shard's heat | **Depth 12: the pinnacle (beat 3), level 100** | 3–4 |
 
+**The pinnacle's design** (PROPOSED, 2026-12-03): [briefs/PINNACLE_BOSS.md](briefs/PINNACLE_BOSS.md), Dawn under Saltwick.
+
 **What each depth gives:** the first clear of each depth is a Feat (12), each depth boss a Feat, the pinnacle a big
 one; deeper caves drop more Cores, more Cinders (the endgame's ×2) and higher ilvl; the boss rooms have the signature
 drops (E6).

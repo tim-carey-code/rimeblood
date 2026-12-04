@@ -215,3 +215,13 @@ Tim: "C1-1 to C1-6 approved" (`docs/planning/briefs/C1_BRIEF.md` §2, PR #38):
 5. C1-5: the Ice Mine's floors are fixed (built once from a seed); rerolling waits for E1.
 6. C1-6: signature drops as the brief's §4.4 table, with The Millstone at item level 7 so the Sledge-Hound carries it.
    The drop rates still come to Tim as a table from the Systems Designer.
+
+## Decisions on 2026-12-03 (the pinnacle)
+Tim, on `docs/planning/briefs/PINNACLE_BOSS.md` (PR #67): "1. dawn 2. yes 3. the key 4. Yes 5. Yes, but once its
+defeated you need another key. Also the fight starts over from phase 1 6. Yes".
+1. P1: the pinnacle is **Dawn**, Saltwick's council-head, woken by the fourth shard's heat (name working).
+2. P2: his rule (warmth on credit: pots, the Tally, the Reckoning; the Draw in phase 3) and 12 moves in three phases as drafted.
+3. P3: the fight opens with the Council's Seal (three pieces from the depth 3, 6 and 9 bosses, joined in the Hearth-Pot).
+4. P4: the hero cannot carry the shard, leaves it, and Saltwick blames them; that is why he wakes again.
+5. P5: a death keeps the Seal set for a retry, and a retry starts again from phase 1; a kill spends the Seal.
+6. P6: the first kill guarantees one Dawn Cinder. Numbers and drop rates stay PROPOSED; lines DRAFT.
