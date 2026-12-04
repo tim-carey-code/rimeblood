@@ -1,7 +1,9 @@
-# The art pipeline (M3)
+# The art pipeline
 
-Headless Blender 5.3 scripts that turn CC0 source models into the game-ready files in `assets/art/`. **The game and
-its tests never need Blender:** every output is committed, and Blender only regenerates them.
+Headless Blender 5.3 scripts turn CC0 and owner-approved AI sources into game-ready files in `assets/art/`.
+**The game and its tests never need Blender.** Commit the build outputs and manifest; Godot generates the far-tier
+vertex animation (VAT) cache on import. The separate pipeline rebuild check needs Blender and the original sources.
+For asset choices, budgets and sign-offs, see the [content pipeline](../../docs/studio/PIPELINE.md).
 
 ```
 tools/art/build.sh                 # regenerate everything in assets/art/ (about 11 s), then:
@@ -28,8 +30,11 @@ manifest reader). `compare_manifest.py` is the test's comparison (plain Python, 
 
 ## Sources
 
-The scripts read the CC0 packs from `RIMEBLOOD_DOWNLOADS` (default `~/.local/share/rimeblood-agents/downloads`),
-never from the repo. Rows with checksums are in [assets/CREDITS.md](../../assets/CREDITS.md).
+The scripts read source packs and AI build inputs from `RIMEBLOOD_DOWNLOADS` (default
+`~/.local/share/rimeblood-agents/downloads`). Keep the owner's AI originals unchanged in
+`~/.local/share/rimeblood-agents/ai-originals/` and use a copy for the build. Verify AI model inputs against their
+configured SHA-256. Put the provenance and cleanup notes in [assets/AI_ASSETS.md](../../assets/AI_ASSETS.md) and the
+AI-generated credit in [assets/CREDITS.md](../../assets/CREDITS.md) with the first committed output.
 
 | Folder under downloads | Pack | Page |
 |---|---|---|
@@ -70,7 +75,8 @@ rest-aware retarget carries it bone for bone) and kept "in place" (no horizontal
 Large From Front), `idle_hurt` (Injured Idle). Unused for now: Dying Backwards, Picking Up, Running Slide, Stabbing,
 Standing 1H Magic Attack 01, Standing Melee Attack Horizontal. Review frames:
 `blender -b --factory-startup --python "$PWD/tools/art/render_hero_clips.py" -- <out_dir>`.
-Mixamo's terms allow using its animations in games; the raw files stay out of the repo (plan question #1).
+These are the existing owner-supplied clips. See the [content pipeline](../../docs/studio/PIPELINE.md#2a-which-tool-makes-what-owner-2026-12-02)
+for the pending licence and rig decisions before adding Mixamo to a new asset.
 
 ## M4c: Skarrow
 
@@ -100,3 +106,39 @@ removed, the bob kept), drops unused clips, and records each cycle's ground spee
 `EnemyDef.walk_anim_speed`). Godot renames `mixamorig:Hips` to `mixamorig_Hips`. Review frames:
 `blender -b --factory-startup --python "$PWD/tools/art/render_creature.py" -- assets/art/creatures/<id>.glb <out_dir>`.
 `build_creature.py` takes `tris=N` to build at another budget into a scratch folder (C0's bench did 3k, 6k, 12k, 22k).
+
+### Creature handoff to Godot
+
+1. Build and import the GLB. For a trash family, use 6,000 triangles and a 1024 px base colour. The Godot vertex
+   count for a far-tier model must stay under 16,384 after import.
+2. Update the `EnemyDef` model, clips and impact timing. Check the corpse pose: if the trimmed fall needs longer
+   than the default 1.6 s cut, set `full_death_anim` so the fall completes.
+3. If the eyes are painted, update `"eyes"` in `creatures.json` and run the eye mask bake when the model or the
+   eye settings change. Commit the mask and point `EnemyDef.eye_mask` at it.
+4. For a far-tier family, set `vat_path` and regenerate its descriptor when the model, clips or path change.
+   Commit the small `.vat` descriptor; the `vat_import` plugin writes the texture data to `.godot/imported/`.
+   Re-import after either bake.
+
+```sh
+godot --headless --audio-driver Dummy --path . --import
+godot --headless --audio-driver Dummy --path . -s res://tools/bake_eye_mask.gd  # if applicable
+godot --headless --audio-driver Dummy --path . -s res://tools/bake_vat.gd       # if applicable
+godot --headless --audio-driver Dummy --path . --import
+```
+
+`test_creature` checks the creature and its far tier; `test_look` checks the night eyes. Include game-camera night
+captures and per-clip review frames in the art handoff.
+
+## Local TRELLIS
+
+TRELLIS supplies static props and is the source route for new trash meshes. Run the local generator on Tim's PC
+with an approved source image: `~/.local/share/rimeblood-agents/trellis/trellis.sh <image.png> <out_dir>`.
+The shipped prop route uses `ai_props.json` and `build_ai_props.py`: record the input hash, scale, pivot,
+triangle budget and collider; clean the mesh and grade the base colour. For shared atlases, rebuild the whole
+atlas group. The zone builder uses the prop manifest for colliders and navmesh cuts; rebuild affected zones if
+solid placement or collider data changes.
+
+The [Frostjaw brief](../../docs/art/frostjaw_hound/README.md) is the approved next quadruped route: fit the
+TRELLIS mesh to the Quaternius Wolf's skeleton and use Rigify for missing clips or if the fit fails. The source
+image still needs approval. `build_creature.py` already handles rigged Meshy imports; the Frostjaw rigging step
+is still to be built.

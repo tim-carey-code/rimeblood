@@ -4,7 +4,8 @@
 number or spends Meshy credits. Inputs: `main` at `f046e38`, [GAME_PLAN.md](../GAME_PLAN.md),
 [CONTENT_ROADMAP.md](../planning/CONTENT_ROADMAP.md), [PIPELINE.md](PIPELINE.md), the
 [story bible](../story/STORY_BIBLE.md), the open PRs (#22, #23, #25, #27, #32, #33, #34) and the day's asset decisions.
-The next check-in replaces this file.
+This is the December 2 snapshot. For current C1 progress, see the [C1 brief](../planning/briefs/C1_BRIEF.md#3-the-order-of-work-slices);
+for the current asset routes, see the [content pipeline](PIPELINE.md#2a-which-tool-makes-what-owner-2026-12-02).
 
 ---
 
