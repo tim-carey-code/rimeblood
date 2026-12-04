@@ -546,8 +546,12 @@ func _explored_out() -> Dictionary:
 func has_reached_zone(zone_id: String) -> bool:
 	if zone_id == location or waypoints.has(zone_id) or play.zone_s.has(zone_id):
 		return true
-	var bits: PackedByteArray = explored.get(zone_id, PackedByteArray())
-	return bits.count(0) < bits.size()
+	if not explored.has(zone_id):
+		return false
+	for byte: int in explored[zone_id]:
+		if byte != 0:
+			return true
+	return false
 
 ## Marks a zone's waypoint found; true if it is new.
 func find_waypoint(zone_id: String) -> bool:

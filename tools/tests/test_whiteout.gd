@@ -29,6 +29,7 @@ func run() -> void:
 	await _world()
 	await _narrow_paths()
 	await _rotation()
+	await _forced_storm()
 	await _practice()
 	_cleanup()
 	check(not FileAccess.file_exists(SAVE), "test save files cleaned up")
@@ -352,6 +353,11 @@ func _rotation() -> void:
 		and absf(wc.elite_left - 73.0) < 0.1 and w.whiteout_elites.is_empty(),
 		"reloading from a clear zone keeps the storm's remote target and elite timer")
 
+	w._tick_whiteout(wc.left)
+	check(w.world_map.whiteout_line().contains(GameData.text("zone_blackpine")),
+		"the map previews newly reached Blackpine after Drift Road")
+	w._tick_whiteout(wc.left)
+	check(w.whiteout_in("blackpine"), "expanding eligibility advances from Drift Road to Blackpine")
 	# Map exploration counts on existing saves even without a discovered waypoint.
 	w.player.state.explored["falls_road"] = PackedByteArray([1])
 	w._tick_whiteout(wc.left)
@@ -382,6 +388,26 @@ func _rotation() -> void:
 		check(w.whiteout_in(expected), "rotation with all three reached: storm over " + expected)
 	w.player.state.chapter = 2
 	check(w._whiteout_eligible().is_empty(), "the Chapter I rotation stays within its chapter")
+	w.queue_free()
+	await frames(3)
+
+func _forced_storm() -> void:
+	var w: Overworld = load("res://scenes/main/world.tscn").instantiate()
+	w.save_enabled = false
+	w.load_on_start = false
+	w._wo_arg_phase = "on"
+	w._wo_arg_left = 1200.0
+	add_child(w)
+	for i in 600:
+		if w.ready_done:
+			break
+		await frames(1)
+	check(w.current.zone_id == "saltwick" and w._whiteout_eligible().is_empty()
+		and w.whiteout_in("blackpine") and not w.whiteout_active(),
+		"the M4a bench override targets Blackpine even when a fresh hero starts in Saltwick")
+	w.player.state.find_waypoint("blackpine")
+	await w.travel_to("blackpine")
+	check(w.whiteout_active() and Tuning.whiteout, "the forced storm is active on arrival in Blackpine")
 	w.queue_free()
 	await frames(3)
 

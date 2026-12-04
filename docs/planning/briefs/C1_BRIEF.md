@@ -198,9 +198,9 @@ numbers, each with a test, and adds them to the Whiteout's elite list.
 **The Whiteout (PROPOSED spec; roadmap §2, approved):** until the dawn the storm covers only the current chapter's
 zones, clamped to the chapter's cap + 2 (42 in Chapter I). C1's rule: each storm (20 minutes on, 10 off, Shipped)
 falls on one Chapter I outdoor zone the hero has reached, in a fixed order (Blackpine Wood, the Falls Road, Drift Road,
-then round), so it is a pure function of the storm count. The map shows where it is. Each zone's storm elites use its
-own families. Towns, strongholds, cellars and dungeons are never in it. "When the White Comes" (QUESTS_PLAN §5.1) works
-in whichever zone the storm is.
+then round). Each storm advances from the last target, skipping unreached zones. The map shows where it is. Each zone's
+storm elites use its own families. Towns, strongholds, cellars and dungeons are never in it. "When the White Comes"
+(QUESTS_PLAN §5.1) works in whichever zone the storm is.
 
 **The world tier (item 11): Shipped** (PR #40): one level band per zone, and the Whiteout's cap comes from the
 chapter (`chapter_caps` in `zones.json`), so the rotation above only adds the zone order.

@@ -209,7 +209,8 @@ func _ready() -> void:
 		var wc := player.state.whiteout
 		wc.set_phase(_wo_arg_phase if _wo_arg_phase != "" else wc.phase, _wo_arg_left)
 		if _wo_arg_phase == "on" and wc.zone_id == "":
-			wc.zone_id = WhiteoutClock.zone_for_cycle(wc.cycles, _whiteout_eligible())
+			# Force the original zone for the M4a benchmark even when it starts in Saltwick.
+			wc.zone_id = WhiteoutClock.M4D_ZONE
 	player.revive_at(ui_check_point() if ui_check or auto_equip_check else respawn_point())
 	rig.snap()
 	_open_neighbours_now()
@@ -1945,7 +1946,7 @@ func _place_auto_equip_drops() -> void:
 ## The map's line for the current or upcoming storm.
 func whiteout_status() -> String:
 	var wc := player.state.whiteout
-	var zid := wc.zone_id if wc.is_on() else WhiteoutClock.zone_for_cycle(wc.cycles + 1, _whiteout_eligible())
+	var zid := wc.zone_id if wc.is_on() else wc.next_zone(_whiteout_eligible())
 	if zid == "" or (wc.is_on() and not whiteout_in(zid)):
 		return GameData.text("whiteout_map_no_zone") % WhiteoutClock.clock_text(wc.left)
 	var zname := GameData.text(str(GameData.zone(zid).name))

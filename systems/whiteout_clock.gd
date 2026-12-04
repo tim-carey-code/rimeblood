@@ -13,7 +13,7 @@ extends RefCounted
 
 const M4D_ZONE := "blackpine"   ## The original fixed storm and the practice start.
 
-var zone_id := ""            ## Fixed when a storm begins and saved with its timer.
+var zone_id := ""            ## The current or last target, also saved during the clear phase.
 var phase := "off"           ## "on" (the storm is over the zone) or "off"
 var left := 600.0            ## seconds of play left in this phase
 var elite_left := 120.0      ## seconds in the active storm left before the next elite
@@ -26,11 +26,17 @@ static func data() -> Dictionary:
 static func rotation() -> Array:
 	return data().get("rotation", [])
 
-## The caller supplies the reached zones in rotation order. The counter starts at 1 for the first storm.
-static func zone_for_cycle(cycle: int, eligible: Array[String]) -> String:
+## Walk the fixed order from the last storm, skipping zones the hero has yet to reach.
+func next_zone(eligible: Array[String]) -> String:
 	if eligible.is_empty():
 		return ""
-	return eligible[maxi(0, cycle - 1) % eligible.size()]
+	var order := rotation()
+	var previous := order.find(zone_id)
+	for step in range(1, order.size() + 1):
+		var candidate := str(order[(previous + step) % order.size()])
+		if eligible.has(candidate):
+			return candidate
+	return ""
 
 static func phase_length(p: String) -> float:
 	return float(data().get("on_s" if p == "on" else "off_s", 1200.0 if p == "on" else 600.0))
@@ -57,7 +63,7 @@ func tick(dt: float, eligible: Array[String] = []) -> Array[String]:
 		phase = "off" if phase == "on" else "on"
 		if phase == "on":
 			cycles += 1
-			zone_id = zone_for_cycle(cycles, eligible)
+			zone_id = next_zone(eligible)
 			elite_left = float(data().get("elite_every_s", 120.0))
 		left += phase_length(phase)
 		out.append(phase)
