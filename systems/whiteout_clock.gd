@@ -6,8 +6,8 @@ extends RefCounted
 ## keeps the phase and the seconds left, and a load carries on from there.
 ##
 ## The first cycle: a new hero, and a save from before M4d (migrated), starts in the clear phase with the full
-## `off_s` to go, so the first storm comes after 10 minutes of play, wherever the hero is; then 20 on, 10 off, for
-## ever. The elite timer (one Whiteout elite every `elite_every_s`) counts only while the storm is on and the hero
+## `off_s` to go. After 10 minutes of play, the first storm starts as soon as the hero has reached an eligible zone.
+## The elite timer (one Whiteout elite every `elite_every_s`) counts only while the storm is on and the hero
 ## stands in the active zone (tick_elite); it is saved too, so neither a reload nor a zone change gives an early elite.
 ## Pure apart from GameData's table: tests drive it with any step.
 
@@ -60,10 +60,16 @@ func tick(dt: float, eligible: Array[String] = []) -> Array[String]:
 		return out
 	left -= dt
 	while left <= 0.0:
-		phase = "off" if phase == "on" else "on"
-		if phase == "on":
+		if is_on():
+			phase = "off"
+		else:
+			var target := next_zone(eligible)
+			if target.is_empty():
+				left = 0.0
+				break
+			phase = "on"
 			cycles += 1
-			zone_id = next_zone(eligible)
+			zone_id = target
 			elite_left = float(data().get("elite_every_s", 120.0))
 		left += phase_length(phase)
 		out.append(phase)
@@ -96,10 +102,10 @@ static func from_dict(d: Variant) -> WhiteoutClock:
 		return c
 	var dd: Dictionary = d
 	c.phase = "on" if str(dd.get("phase", c.phase)) == "on" else "off"
-	c.left = clampf(float(dd.get("left", c.left)), 0.01, phase_length(c.phase))
+	c.left = clampf(float(dd.get("left", c.left)), 0.01 if c.is_on() else 0.0, phase_length(c.phase))
 	c.elite_left = clampf(float(dd.get("elite_left", c.elite_left)), 0.01, float(data().get("elite_every_s", 120.0)))
 	c.cycles = maxi(0, int(dd.get("cycles", 0)))
-	var saved_zone := str(dd.get("zone", M4D_ZONE if c.is_on() else ""))
+	var saved_zone := str(dd.get("zone", M4D_ZONE if c.is_on() or c.cycles > 0 else ""))
 	if rotation().has(saved_zone):
 		c.zone_id = saved_zone
 	c.elites = maxi(0, int(dd.get("elites", 0)))

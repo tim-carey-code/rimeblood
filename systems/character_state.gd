@@ -681,7 +681,7 @@ func from_dict(d: Dictionary) -> String:
 			var g: Variant = eg[z]
 			if g is Array and (g as Array).size() == 4 and explored.has(z):
 				explored_grid[z] = [float(g[0]), float(g[1]), int(g[2]), int(g[3])]
-	# Legacy clocks may be storming in Blackpine before the hero has reached it.
+	# Legacy clocks used Blackpine even before the hero reached it.
 	if whiteout.zone_id != "" and saved_whiteout is Dictionary and not saved_whiteout.has("zone") \
 		and not has_reached_zone(whiteout.zone_id):
 		whiteout.zone_id = ""

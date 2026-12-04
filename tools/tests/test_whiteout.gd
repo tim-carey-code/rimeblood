@@ -36,12 +36,13 @@ func run() -> void:
 
 func _clock() -> void:
 	var c := WhiteoutClock.fresh()
+	var eligible: Array[String] = ["blackpine"]
 	check(c.phase == "off" and is_equal_approx(c.left, 600.0) and c.cycles == 0, "a new hero's clock: clear, the first storm in 10:00")
 	check(c.tick(599.0).is_empty() and c.phase == "off", "nothing at 9:59")
-	var ev := c.tick(1.0)
+	var ev := c.tick(1.0, eligible)
 	check(ev == ["on"] and c.is_on() and is_equal_approx(c.left, 1200.0) and c.cycles == 1, "at 10:00 the storm comes for 20:00")
 	check(c.tick(1200.0) == ["off"] and is_equal_approx(c.left, 600.0), "after 20 minutes it lifts for 10")
-	check(c.tick(1800.0) == ["on", "off"] and c.phase == "off" and c.cycles == 2, "a long step passes both phases in order")
+	check(c.tick(1800.0, eligible) == ["on", "off"] and c.phase == "off" and c.cycles == 2, "a long step passes both phases in order")
 	check(not c.tick_elite(500.0) and c.elite_left > 0.0, "no elites while the wood is clear")
 	c.set_phase("on")
 	check(not c.tick_elite(119.0) and c.tick_elite(1.0) and c.elites == 1 and is_equal_approx(c.elite_left, 120.0), "an elite every 2:00 of storm")
@@ -51,9 +52,11 @@ func _clock() -> void:
 	check(back.phase == "on" and absf(back.left - c.left) < 0.02 and absf(back.elite_left - c.elite_left) < 0.02 and back.cycles == c.cycles and back.elites == 1,
 		"the clock round-trips through JSON (on, %s left)" % WhiteoutClock.clock_text(back.left))
 	var unreached := WhiteoutClock.fresh()
-	unreached.tick(600.0)
-	check(unreached.is_on() and unreached.zone_id == "" and WhiteoutClock.from_dict(unreached.to_dict()).zone_id == "",
-		"a storm with no reached zone keeps its empty target across a reload")
+	check(unreached.tick(1800.0).is_empty() and not unreached.is_on() and unreached.left == 0.0
+		and unreached.cycles == 0, "elapsed time with no eligible zone leaves the clock clear at zero")
+	unreached = WhiteoutClock.from_dict(unreached.to_dict())
+	check(not unreached.is_on() and unreached.left == 0.0 and unreached.cycles == 0,
+		"the expired clear countdown survives a reload")
 	var bad := WhiteoutClock.from_dict({"phase": "storm", "left": 99999, "elite_left": -4})
 	check(bad.phase == "off" and bad.left <= 600.0 and bad.elite_left > 0.0, "a hand-edited clock is clamped")
 	check(WhiteoutClock.from_dict(null).phase == "off", "no clock in the save: a new hero's")
@@ -92,6 +95,19 @@ func _saves() -> void:
 		and absf(v5.whiteout.elite_left - 47.25) < 0.01 and v5.whiteout.cycles == 3 and v5.whiteout.elites == 19 and v5.location == "blackpine"
 		and v5.whiteout.zone_id == "blackpine",
 		"the v5 fixture loads: the storm on with 7:12 left, the elite timer and counts kept")
+	var legacy: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tools/tests/fixtures/save_v5.json"))
+	legacy.whiteout.phase = "off"
+	check(v5.from_dict(legacy) == "" and v5.whiteout.zone_id == "blackpine"
+		and v5.whiteout.next_zone(["blackpine", "drift_road"]) == "drift_road",
+		"a legacy clear save after a storm advances from Blackpine to Drift Road")
+	legacy.waypoints.erase("blackpine")
+	legacy.location = "drift_road"
+	check(v5.from_dict(legacy) == "" and v5.whiteout.zone_id == "",
+		"a legacy clear save does not infer an unreached Blackpine")
+	legacy.waypoints.append("blackpine")
+	legacy.whiteout.cycles = 0
+	check(v5.from_dict(legacy) == "" and v5.whiteout.zone_id == "",
+		"a legacy clear save before its first storm has no previous target")
 
 # --- In the world ---------------------------------------------------------------------------------------------------
 
@@ -319,12 +335,18 @@ func _rotation() -> void:
 		and w.world_map.whiteout_line().contains(GameData.text("whiteout_map_no_zone") % "10:00"),
 		"a hero in Saltwick has no eligible zone or undiscovered name on the map")
 
+	w.whiteout_speed = 1.0
+	w._tick_whiteout(wc.left + 1.0)
+	check(not wc.is_on() and wc.left == 0.0 and w.whiteout_log.is_empty(),
+		"the expired countdown waits in Saltwick without starting a storm")
+	w.whiteout_speed = 0.0
 	# Find the first road, but leave the other outdoor zones untouched.
 	st.find_waypoint("drift_road")
 	await w.travel_to("drift_road")
 	w.whiteout_speed = 1.0
-	w._tick_whiteout(wc.left)
-	check(wc.is_on() and wc.zone_id == "drift_road" and w.whiteout_active(),
+	w._tick_whiteout(1.0 / 60.0)
+	check(wc.is_on() and wc.zone_id == "drift_road" and w.whiteout_active()
+		and wc.cycles == 1 and absf(wc.left - WhiteoutClock.phase_length("on")) < 0.02,
 		"with just Drift Road reached, it gets the first storm")
 	check(w.world_map.whiteout_line().contains(GameData.text("zone_drift_road")),
 		"the map names Drift Road during its storm")
