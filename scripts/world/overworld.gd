@@ -17,9 +17,9 @@ extends Strip
 ## - **Saves:** the character (with the zone of the last waypoint touched) and the shared stash, separate files.
 ##   Quitting anywhere and loading puts you at that waypoint (or the town) with everything you carry.
 ## - Events (Keep the Cairn Lit, Free the Frozen) run in ZoneEvents.
-## - **The Whiteout** (M4d, §8): Blackpine Wood's storm, 20 minutes on and 10 off in play time (WhiteoutClock, saved with
-##   the hero). Packs that spawn in the wood while it is on are the hero's level + 2 (clamped), 30% bigger, give 25%
-##   more XP, 1.5x Cinders and 8% Frozen; one Whiteout elite comes every 2 minutes of storm in the wood. A phase change
+## - **The Whiteout** (C1, §8): one reached outdoor zone in the current chapter, 20 minutes on and 10 off in play time (WhiteoutClock, saved with
+##   the hero). Packs that spawn in the storm are the hero's level + 2 (clamped), 30% bigger, give 25%
+##   more XP, 1.5x Cinders and 8% Frozen; one Whiteout elite comes every 2 minutes spent in the storm. A phase change
 ##   touches nothing already spawned (engaged enemies stay, cleared packs stay cleared); the night look's Whiteout
 ##   (fog, outlines within 12 m) follows the hero in and out of the storm. The map shows the state and time left.
 ##   `-- whiteout=on|off`, `whiteout_left=S` and `whiteout_speed=N` set the clock for QA; `tools/play.sh whiteout` starts a
@@ -157,7 +157,7 @@ func _ready() -> void:
 	if ice_mine_practice:
 		start = "ice_mine_1"
 	if whiteout_practice:
-		start = WhiteoutClock.zone_id()
+		start = WhiteoutClock.M4D_ZONE
 	if falls_practice:
 		start = "frostgate_mill"
 	# M4c `tools/play.sh barrows`: the M4c slot's first start is a level 8 hero at the mill with the hound slain.
@@ -208,6 +208,9 @@ func _ready() -> void:
 	if _wo_arg_phase != "" or _wo_arg_left > 0.0:
 		var wc := player.state.whiteout
 		wc.set_phase(_wo_arg_phase if _wo_arg_phase != "" else wc.phase, _wo_arg_left)
+		if _wo_arg_phase == "on" and wc.zone_id == "":
+			# Force the original zone for the M4a benchmark even when it starts in Saltwick.
+			wc.zone_id = WhiteoutClock.M4D_ZONE
 	player.revive_at(ui_check_point() if ui_check or auto_equip_check else respawn_point())
 	rig.snap()
 	_open_neighbours_now()
@@ -661,7 +664,7 @@ func pack_members(z: Zone, m: Marker3D) -> Array:
 	var level := z.monster_level(float(m.get_meta("progress")))
 	var storm := whiteout_in(z.zone_id)
 	if storm:
-		level = whiteout_level(level)
+		level = whiteout_level(level, z.chapter())
 	var members := []
 	var fams := mix.keys()
 	fams.sort()
@@ -1738,20 +1741,32 @@ func toggle_debug(which: String) -> void:
 
 # --- M4d: the Whiteout ---------------------------------------------------------------------------------------------
 
+func _whiteout_eligible() -> Array[String]:
+	var st := player.state
+	var eligible: Array[String] = []
+	for zid: String in WhiteoutClock.rotation():
+		var row := GameData.zone(zid)
+		if row.get("kind") == "outdoor" and int(row.get("chapter", 1)) == st.chapter \
+			and (st.has_reached_zone(zid) or (current and current.zone_id == zid)):
+			eligible.append(zid)
+	return eligible
+
 ## Whether the storm is over zone `zid` now (packs spawning there take its rules).
 func whiteout_in(zid: String) -> bool:
-	return player != null and player.state.whiteout.is_on() and zid == WhiteoutClock.zone_id()
+	if player == null or zid == "":
+		return false
+	var st := player.state
+	return st.whiteout.is_on() and st.whiteout.zone_id == zid and int(GameData.zone(zid).get("chapter", 1)) == st.chapter
 
-## The storm's rules hold where the hero stands: in the wood (not in one of its cellars) while it is on.
+## The storm's rules hold while the hero stands in the active zone.
 func whiteout_active() -> bool:
 	return current != null and whiteout_in(current.zone_id)
 
-## §8: the hero's level + 2, at least `area_level`, at most the current zone's chapter cap + 2.
-func whiteout_level(area_level: int) -> int:
+## §8: the hero's level + 2, at least `area_level`, at most the spawn zone's chapter cap + 2.
+func whiteout_level(area_level: int, chapter: int) -> int:
 	var d := WhiteoutClock.data()
 	var caps: Array = d.get("chapter_caps", [40, 52, 62])
-	var ch := current.chapter() if current else 1
-	var cap := int(caps[clampi(ch - 1, 0, caps.size() - 1)])
+	var cap := int(caps[clampi(chapter - 1, 0, caps.size() - 1)])
 	return Rules.whiteout_level(player.state.level, area_level, cap, int(d.get("level_over_hero", 2)), int(d.get("cap_over", 2)))
 
 ## The extra members the storm adds to a pack of `n` (+30%, rounded; at least one for a pack of 2 or more).
@@ -1764,10 +1779,16 @@ func _tick_whiteout(delta: float) -> void:
 		return                           # play time only (the world may be set to process while paused)
 	var wc := player.state.whiteout
 	var dt := delta * whiteout_speed
-	for ph: String in wc.tick(dt):
-		whiteout_log.append(ph)
-		if hud:
-			hud.show_message(GameData.text("whiteout_begins" if ph == "on" else "whiteout_ends"), 4.0)
+	var eligible: Array[String] = []
+	if dt >= wc.left:
+		eligible = _whiteout_eligible()
+	var phases := wc.tick(dt, eligible)
+	whiteout_log.append_array(phases)
+	if hud and not phases.is_empty() and wc.zone_id != "":
+		var row := GameData.zone(wc.zone_id)
+		if int(row.get("chapter", 1)) == player.state.chapter:
+			var key := "whiteout_begins" if wc.is_on() else "whiteout_ends"
+			hud.show_message(GameData.text(key) % GameData.text(str(row.name)), 4.0)
 	_sync_whiteout_look()
 	whiteout_elites = whiteout_elites.filter(func(x: Enemy) -> bool: return is_instance_valid(x) and not x.is_queued_for_deletion())
 	if whiteout_active() and not _busy and player.alive and not DebugFlags.nomobs_on() and wc.tick_elite(dt):
@@ -1786,7 +1807,7 @@ func _sync_whiteout_look() -> void:
 			Tuning.whiteout = on
 
 ## A Whiteout elite (§8): a unique-strength monster with two affixes from the storm's table, at the storm's level,
-## 18-28 m from the hero on the wood's navmesh, already coming for him. It is no pack's member, so nothing respawns it:
+## 18-28 m from the hero on the storm zone's navmesh, already coming for him. It is no pack's member, so nothing respawns it:
 ## it is gone with the zone, a rest or a reload (the timer, saved, decides when the next comes). Null if no spot.
 func spawn_whiteout_elite() -> Enemy:
 	var z := current
@@ -1810,11 +1831,11 @@ func spawn_whiteout_elite() -> Enemy:
 			break
 	if at == Vector3.INF:
 		return null
-	var fams: Array = d.get("elite_families", ["hollowed"])
+	var fams: Array = z.data.families
 	var fam := str(fams[rng.randi() % fams.size()])
 	var affs: Array = d.get("elite_affixes", [[]])
 	var aff: Array = affs[rng.randi() % affs.size()]
-	var lvl := whiteout_level(z.monster_level(z.layout.progress(Vector2(at.x, at.z))))
+	var lvl := whiteout_level(z.monster_level(z.layout.progress(Vector2(at.x, at.z))), z.chapter())
 	var opts := {"level": lvl, "variant": "unique", "pack": _pack_counter, "aggro": true, "affixes": aff.duplicate(),
 		"name": GameData.text("whiteout_elite") % GameData.text("enemy_" + fam)}
 	_pack_counter += 1
@@ -1827,7 +1848,6 @@ func spawn_whiteout_elite() -> Enemy:
 	whiteout_elites.append(e)
 	return e
 
-## The map's line for the storm: where it is and how long is left.
 ## `tools/play.sh ui`: where the UI check hero stands, in Saltwick's square between the stash and Brannoc (a few steps
 ## from each).
 func ui_check_point() -> Vector3:
@@ -1923,9 +1943,13 @@ func _place_auto_equip_drops() -> void:
 		ground.drop(_auto_equip_drops[i], 0, crowd.ground(p))
 	_auto_equip_drops.clear()
 
+## The map's line for the current or upcoming storm.
 func whiteout_status() -> String:
 	var wc := player.state.whiteout
-	var zname := GameData.text(str(GameData.zone(WhiteoutClock.zone_id()).get("name", "")))
+	var zid := wc.zone_id if wc.is_on() else wc.next_zone(_whiteout_eligible())
+	if zid == "" or (wc.is_on() and not whiteout_in(zid)):
+		return GameData.text("whiteout_map_no_zone") % WhiteoutClock.clock_text(wc.left)
+	var zname := GameData.text(str(GameData.zone(zid).name))
 	return GameData.text("whiteout_map_on" if wc.is_on() else "whiteout_map_off") % [zname, WhiteoutClock.clock_text(wc.left)]
 
 ## `tools/play.sh whiteout`: a level 6 hero (stats placed the reference way, skill points to place) at Blackpine Wood's
@@ -1936,10 +1960,11 @@ func _setup_whiteout_practice() -> void:
 	st.stats["vitality"] = int(Rules.BASE_STATS.vitality) + 3 * 5
 	st.stats["spirit"] = int(Rules.BASE_STATS.spirit) + 2 * 5
 	st.stat_points = 0
-	for id: String in ["saltwick", "drift_road", WhiteoutClock.zone_id()]:
+	for id: String in ["saltwick", "drift_road", WhiteoutClock.M4D_ZONE]:
 		st.find_waypoint(id)
-	st.location = WhiteoutClock.zone_id()
+	st.location = WhiteoutClock.M4D_ZONE
 	st.whiteout.set_phase("on")
+	st.whiteout.zone_id = WhiteoutClock.M4D_ZONE
 	st.gear_changed()
 	player.refill()
 

@@ -1,5 +1,5 @@
 extends "res://tools/tests/test_base_m4a.gd"
-## M4d section 2: Blackpine Wood's Whiteout (GAME_PLAN.md §8). The clock (20 on / 10 off in play time, the first
+## M4d and C1: the Whiteout (GAME_PLAN.md §8 and C1_BRIEF.md §4.6). The clock (20 on / 10 off in play time, the first
 ## cycle, a long step, the elite timer, saved and clamped), the level rule and the Cinder row; then in the world: the
 ## clock runs with the game and stops while paused; a phase change spawns nothing and deletes nothing (engaged
 ## enemies stay, a cleared pack stays cleared); packs in the storm are level + 2 (clamped), 30% bigger, with the
@@ -28,18 +28,21 @@ func run() -> void:
 	_saves()
 	await _world()
 	await _narrow_paths()
+	await _rotation()
+	await _forced_storm()
 	await _practice()
 	_cleanup()
 	check(not FileAccess.file_exists(SAVE), "test save files cleaned up")
 
 func _clock() -> void:
 	var c := WhiteoutClock.fresh()
+	var eligible: Array[String] = ["blackpine"]
 	check(c.phase == "off" and is_equal_approx(c.left, 600.0) and c.cycles == 0, "a new hero's clock: clear, the first storm in 10:00")
 	check(c.tick(599.0).is_empty() and c.phase == "off", "nothing at 9:59")
-	var ev := c.tick(1.0)
+	var ev := c.tick(1.0, eligible)
 	check(ev == ["on"] and c.is_on() and is_equal_approx(c.left, 1200.0) and c.cycles == 1, "at 10:00 the storm comes for 20:00")
 	check(c.tick(1200.0) == ["off"] and is_equal_approx(c.left, 600.0), "after 20 minutes it lifts for 10")
-	check(c.tick(1800.0) == ["on", "off"] and c.phase == "off" and c.cycles == 2, "a long step passes both phases in order")
+	check(c.tick(1800.0, eligible) == ["on", "off"] and c.phase == "off" and c.cycles == 2, "a long step passes both phases in order")
 	check(not c.tick_elite(500.0) and c.elite_left > 0.0, "no elites while the wood is clear")
 	c.set_phase("on")
 	check(not c.tick_elite(119.0) and c.tick_elite(1.0) and c.elites == 1 and is_equal_approx(c.elite_left, 120.0), "an elite every 2:00 of storm")
@@ -48,6 +51,12 @@ func _clock() -> void:
 	var back := WhiteoutClock.from_dict(JSON.parse_string(JSON.stringify(c.to_dict())))
 	check(back.phase == "on" and absf(back.left - c.left) < 0.02 and absf(back.elite_left - c.elite_left) < 0.02 and back.cycles == c.cycles and back.elites == 1,
 		"the clock round-trips through JSON (on, %s left)" % WhiteoutClock.clock_text(back.left))
+	var unreached := WhiteoutClock.fresh()
+	check(unreached.tick(1800.0).is_empty() and not unreached.is_on() and unreached.left == 0.0
+		and unreached.cycles == 0, "elapsed time with no eligible zone leaves the clock clear at zero")
+	unreached = WhiteoutClock.from_dict(unreached.to_dict())
+	check(not unreached.is_on() and unreached.left == 0.0 and unreached.cycles == 0,
+		"the expired clear countdown survives a reload")
 	var bad := WhiteoutClock.from_dict({"phase": "storm", "left": 99999, "elite_left": -4})
 	check(bad.phase == "off" and bad.left <= 600.0 and bad.elite_left > 0.0, "a hand-edited clock is clamped")
 	check(WhiteoutClock.from_dict(null).phase == "off", "no clock in the save: a new hero's")
@@ -83,8 +92,42 @@ func _saves() -> void:
 		and v4.to_dict().save_version == CharacterState.SAVE_VERSION, "v4 -> v5 (-> v%d): the Whiteout clock starts as a new hero's; saved as the current version" % CharacterState.SAVE_VERSION)
 	var v5 := CharacterState.new()
 	check(v5.load_from("res://tools/tests/fixtures/save_v5.json") == "" and v5.whiteout.is_on() and absf(v5.whiteout.left - 431.5) < 0.01
-		and absf(v5.whiteout.elite_left - 47.25) < 0.01 and v5.whiteout.cycles == 3 and v5.whiteout.elites == 19 and v5.location == "blackpine",
+		and absf(v5.whiteout.elite_left - 47.25) < 0.01 and v5.whiteout.cycles == 3 and v5.whiteout.elites == 19 and v5.location == "blackpine"
+		and v5.whiteout.zone_id == "blackpine",
 		"the v5 fixture loads: the storm on with 7:12 left, the elite timer and counts kept")
+	var legacy: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tools/tests/fixtures/save_v5.json"))
+	legacy.whiteout.phase = "off"
+	check(v5.from_dict(legacy) == "" and v5.whiteout.zone_id == "blackpine"
+		and v5.whiteout.next_zone(["blackpine", "drift_road"]) == "drift_road",
+		"a legacy clear save after a storm advances from Blackpine to Drift Road")
+	legacy.waypoints.erase("blackpine")
+	legacy.location = "drift_road"
+	check(v5.from_dict(legacy) == "" and v5.whiteout.zone_id == "",
+		"a legacy clear save does not infer an unreached Blackpine")
+	legacy.waypoints.append("blackpine")
+	legacy.whiteout.cycles = 0
+	check(v5.from_dict(legacy) == "" and v5.whiteout.zone_id == "",
+		"a legacy clear save before its first storm has no previous target")
+
+	legacy.waypoints = ["saltwick"]
+	legacy.location = "saltwick"
+	legacy.whiteout = {"phase": "on", "left": 1199.0, "cycles": 1}
+	var loaded := CharacterState.new()
+	check(loaded.from_dict(legacy) == "" and loaded.whiteout.zone_id == ""
+		and not loaded.whiteout.is_on() and loaded.whiteout.left == 0.0,
+		"a legacy storm over unreached Blackpine loads with the clear countdown expired")
+	check(loaded.whiteout.tick(1.0).is_empty() and loaded.whiteout.left == 0.0,
+		"the migrated clock waits in Saltwick")
+	check(loaded.whiteout.tick(1.0, ["drift_road"]) == ["on"] and loaded.whiteout.zone_id == "drift_road",
+		"the migrated clock starts a storm as soon as Drift Road is eligible")
+
+	var first_visit := CharacterState.new()
+	first_visit.location = "drift_road"
+	first_visit.play.note_zone("drift_road", first_visit.level)
+	first_visit.play.note("boss", "blackpine", first_visit.level)
+	check(loaded.from_dict(first_visit.to_dict()) == "" and loaded.location == "saltwick"
+		and loaded.has_reached_zone("drift_road") and not loaded.has_reached_zone("blackpine"),
+		"a logged first visit survives reload without play time, map cells or a waypoint")
 
 # --- In the world ---------------------------------------------------------------------------------------------------
 
@@ -112,6 +155,7 @@ func _narrow_paths() -> void:
 	await w.travel_to("blackpine")
 	await w.navigation_ready()
 	wc.set_phase("on", 600.0)
+	wc.zone_id = "blackpine"
 	await frames(3)
 	var z := w.current
 	var lay := z.layout
@@ -299,6 +343,113 @@ func _world() -> void:
 	check(w.whiteout_elites.is_empty() and Tuning.whiteout, "no elite comes back from the save; the look is the storm's")
 	var dead_kept: Dictionary = w.memory.get("blackpine", {})
 	check(dead_kept.get("dead", {}).is_empty(), "a reload resets the area (§8), as before: packs are not stored, so nothing is paid twice")
+	w.queue_free()
+	await frames(3)
+
+func _rotation() -> void:
+	var w := await make_world(SAVE, false)
+	w.whiteout_speed = 0.0
+	var st := w.player.state
+	var wc := st.whiteout
+	check(w._whiteout_eligible().is_empty() and not w.whiteout_in("blackpine")
+		and w.world_map.whiteout_line().contains(GameData.text("whiteout_map_no_zone") % "10:00"),
+		"a hero in Saltwick has no eligible zone or undiscovered name on the map")
+
+	w.whiteout_speed = 1.0
+	w._tick_whiteout(wc.left + 1.0)
+	check(not wc.is_on() and wc.left == 0.0 and w.whiteout_log.is_empty(),
+		"the expired countdown waits in Saltwick without starting a storm")
+	w.whiteout_speed = 0.0
+	# Find the first road, but leave the other outdoor zones untouched.
+	st.find_waypoint("drift_road")
+	await w.travel_to("drift_road")
+	w.whiteout_speed = 1.0
+	w._tick_whiteout(1.0 / 60.0)
+	check(wc.is_on() and wc.zone_id == "drift_road" and w.whiteout_active()
+		and wc.cycles == 1 and absf(wc.left - WhiteoutClock.phase_length("on")) < 0.02,
+		"with just Drift Road reached, it gets the first storm")
+	check(w.world_map.whiteout_line().contains(GameData.text("zone_drift_road")),
+		"the map names Drift Road during its storm")
+	check(not w.whiteout_in("saltwick") and not w.whiteout_in("blackpine") and not w.whiteout_in("cellar_drift_1")
+		and not w.whiteout_in("frostgate_mill") and not w.whiteout_in("ice_mine_1"),
+		"the storm affects one reached outdoor zone, including neither its cellar nor other zone kinds")
+	var marker: Marker3D = _markers(w)[0]
+	w.put_hero(marker.global_position)
+	await frames(2)
+	var elite := w.spawn_whiteout_elite()
+	check(elite != null and w.current.data.families.has(String(elite.def.id))
+		and elite.get_meta("zone") == "drift_road",
+		"a Storm-Led elite uses a family from its active zone")
+
+	st.find_waypoint("blackpine")
+	await w.travel_to("blackpine")
+	check(wc.zone_id == "drift_road" and not w.whiteout_active() and not Tuning.whiteout,
+		"reaching Blackpine mid-storm leaves the storm and its effects on Drift Road")
+	wc.elite_left = 73.0
+	w.save_game()
+	w.queue_free()
+	await frames(3)
+	w = await make_world(SAVE, true)
+	wc = w.player.state.whiteout
+	check(w.current.zone_id == "blackpine" and w.whiteout_in("drift_road") and not w.whiteout_active()
+		and absf(wc.elite_left - 73.0) < 0.1 and w.whiteout_elites.is_empty(),
+		"reloading from a clear zone keeps the storm's remote target and elite timer")
+
+	w._tick_whiteout(wc.left)
+	check(w.world_map.whiteout_line().contains(GameData.text("zone_blackpine")),
+		"the map previews newly reached Blackpine after Drift Road")
+	w._tick_whiteout(wc.left)
+	check(w.whiteout_in("blackpine"), "expanding eligibility advances from Drift Road to Blackpine")
+	# Map exploration counts on existing saves even without a discovered waypoint.
+	w.player.state.explored["falls_road"] = PackedByteArray([1])
+	w._tick_whiteout(wc.left)
+	check(w.world_map.whiteout_line().contains(GameData.text("zone_falls_road")),
+		"during the clear phase the map names the next storm")
+	w._tick_whiteout(wc.left)
+	check(w.whiteout_in("falls_road") and w.hud.message_label.text.ends_with(GameData.text("zone_falls_road")),
+		"the Falls Road gets the next storm and the HUD names it")
+	w.player.state.find_waypoint("falls_road")
+	await w.travel_to("falls_road")
+	check(w.whiteout_active() and Tuning.whiteout, "entering the Falls Road applies its active storm")
+	var falls_marker: Marker3D = _markers(w)[0]
+	w.put_hero(falls_marker.global_position)
+	await frames(2)
+	var families: Array[String] = []
+	for i in 12:
+		wc.elites = i
+		var spawned := w.spawn_whiteout_elite()
+		if spawned:
+			families.append(String(spawned.def.id))
+	check(families.has("rime_caller") and families.all(func(id: String) -> bool: return id in w.current.data.families),
+		"the Falls Road's storm can spawn a Rime-Caller elite from its local roster")
+
+	for expected: String in ["drift_road", "blackpine"]:
+		w._tick_whiteout(wc.left)
+		check(not w.whiteout_active(), "the Falls Road clears when the storm lifts")
+		w._tick_whiteout(wc.left)
+		check(w.whiteout_in(expected), "rotation with all three reached: storm over " + expected)
+	w.player.state.chapter = 2
+	check(w._whiteout_eligible().is_empty(), "the Chapter I rotation stays within its chapter")
+	w.queue_free()
+	await frames(3)
+
+func _forced_storm() -> void:
+	var w: Overworld = load("res://scenes/main/world.tscn").instantiate()
+	w.save_enabled = false
+	w.load_on_start = false
+	w._wo_arg_phase = "on"
+	w._wo_arg_left = 1200.0
+	add_child(w)
+	for i in 600:
+		if w.ready_done:
+			break
+		await frames(1)
+	check(w.current.zone_id == "saltwick" and w._whiteout_eligible().is_empty()
+		and w.whiteout_in("blackpine") and not w.whiteout_active(),
+		"the M4a bench override targets Blackpine even when a fresh hero starts in Saltwick")
+	w.player.state.find_waypoint("blackpine")
+	await w.travel_to("blackpine")
+	check(w.whiteout_active() and Tuning.whiteout, "the forced storm is active on arrival in Blackpine")
 	w.queue_free()
 	await frames(3)
 
