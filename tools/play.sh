@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The owner's one-command launch: imports assets (needed once after a checkout), then starts the game in a
 # window. Agents never run this: it opens a window on the owner's desktop.
-#   tools/play.sh                  # the M1 strip (the main scene)
+#   tools/play.sh                  # the game: the Overworld with your main save (the main scene; F5 in the editor is the same)
 #   tools/play.sh square           # M2's look test: Saltwick's fire square at night (your hero, read-only)
 #   tools/play.sh gear             # M3: the square with a fresh, unsaved hero and the M3 gear in his backpack
 #   tools/play.sh hound            # M3: the Sledge-Hound clip viewer (keys 1-8, d-pad or arrows, A / Enter replays)
@@ -112,7 +112,7 @@ case "${1:-}" in
 		extra=(hound_fight save=off)
 		if [ "${1:-}" = "--" ]; then shift; extra+=("$@"); fi
 		set -- -- "${extra[@]}" ;;
-	creature) shift
+	creature) scene=(res://scenes/main/strip.tscn); shift
 		extra=(swap=hollowed:hollowed_meshy save=off)
 		if [ "${1:-}" = "--" ]; then shift; extra+=("$@"); fi
 		set -- -- "${extra[@]}" ;;
