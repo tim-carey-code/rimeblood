@@ -31,6 +31,14 @@ Made in this repo (not third-party): `assets/sounds/drop_*.wav`, the placeholder
 code by `tools/gen_sounds.py` (deterministic; no recordings or samples). Item icons are drawn in code
 (`scripts/ui/item_icons.gd`); there are no icon files.
 
+Modelled by script in this repo (no third-party mesh or texture, no AI-made geometry; all rights reserved, see
+[ASSETS.md](../ASSETS.md)):
+
+| Files | Made by | Author | Date | Licence | Used for |
+|---|---|---|---|---|---|
+| `assets/art/gear/gutting_lancet.glb`, `skinning_knife.glb`, `hatchet.glb`, `wool_hood.glb` | `tools/art/build_gear.py` (Blender, headless; colours in `tools/art/gear.json`; the hood's shape from `build_hero.py`'s `hood_bm`), run by `tools/art/build.sh` | Tim Carey (made by an agent for the owner) | 2026-11-29 | All rights reserved | M3 gear: the weapons in the right-hand socket and the hood on the head socket |
+| `assets/art/kit/k1/longhouse.glb`, `palisade.glb`, `frozen_pine.glb`, `rock_a.glb`, `rock_b.glb`, `rock_c.glb`, `ruin_wall.glb` | `tools/art/build_kit_k1.py` (Blender, headless, seeded), to concept sheet 03 and [ART_DIRECTION.md](../docs/planning/ART_DIRECTION.md) | Tim Carey (made by an agent for the owner) | 2026-12-01 | All rights reserved | M4e's K1 environment kit sample set, for the owner's art review (`tools/capture/capture_k1.gd`; not placed in the game) |
+
 ## Sounds (recorded, third-party)
 
 The owner downloaded three Kenney packs on 2026-11-28 (each zip's `License.txt`: CC0 1.0; the three pages below
