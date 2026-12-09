@@ -76,7 +76,7 @@ case "${1:-}" in
 		command -v blender >/dev/null || { echo "Blender 5.3 is not on PATH (it builds the clips onto the models)."; exit 1; }
 		for m in hero skarrow; do
 			log=$(mktemp "${XDG_CACHE_HOME:-$HOME/.cache}/rimeblood-mixamo.XXXXXX")
-			if ! blender -b --factory-startup --python tools/art/build_mixamo_local.py -- "$m" >"$log" 2>&1 \
+			if ! blender -b --factory-startup --python "$PWD/tools/art/build_mixamo_local.py" -- "$m" >"$log" 2>&1 \
 				|| ! grep -q "^pipeline: done" "$log"; then
 				grep -E "Error|Traceback|pipeline" "$log" | tail -20
 				echo "building the $m clips FAILED (log: $log)"
