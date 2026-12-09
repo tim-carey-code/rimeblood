@@ -3,7 +3,8 @@ extends RefCounted
 ## Skarrow Hollowbelly's fight (GAME_PLAN.md §7; numbers in data/bosses/skarrow.json). His body is a crowd Enemy
 ## (variant "boss" with the act boss's own life, XP and treasure class: 90 x T(11) = 6,709 life, XP x65, act_boss), so
 ## every skill, minion and the lock treat him like any hostile; the Crowd ticks him with the rest (Enemy.ai_tick calls
-## tick()). He is the UBC humanoid at 2.5x with the owner's Mixamo clips (assets/art/skarrow/skarrow.glb).
+## tick()). He is the UBC humanoid at 2.5x with the owner's Mixamo clips; assets/art/skarrow/skarrow.glb carries none:
+## MixamoClips adds them from the builder's own download, or CC0 stand-ins of the same lengths (his timings never change).
 ## Phase 1 (100-65%): Swipe (0.6 s, 18%), Two-Fist Slam (1.2 s, 30% in a 5 m circle, leaves slowing cracked ice), Ice Hurl
 ## (a marker 1.0 s, 18%), Belly Roar (the belly swells 1.0 s, a freezing cone: 4 ticks of 10% over 2 s, 50% slow).
 ## Phase 2 (65-30%): Hollow Call (a roar 1.5 s, 6 Leeched every 25 s that count for no potion refill), Feast (walks to a

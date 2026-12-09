@@ -11,3 +11,6 @@
 .DS_Store
 *~
 __pycache__/
+
+# Local-only files: the builder's own Mixamo clips (tools/setup_mixamo.sh; Mixamo's terms bar committing them)
+/assets/local/

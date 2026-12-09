@@ -135,6 +135,10 @@ godot --headless --audio-driver Dummy --path . -s res://tools/bake_vat.gd      #
 ## Git and licensing
 - Private repo github.com/tim-carey-code/rimeblood. Commit with the repo's configured GitHub noreply identity
   (`git config user.email`); never commit secrets or personal data. Work on a branch; the owner merges to `main`.
+- Mixamo clips are never committed, raw or retargeted (2026-12-09: the repository is to go public): the pipeline splits
+  them into the git-ignored `assets/local/mixamo/`, the game adds them or CC0 stand-ins of the same length
+  (`MixamoClips`, `assets/art/mixamo.json`), and `tools/setup_mixamo.sh` builds a builder's own. Never commit
+  `assets/local/`.
 - Assets: CC0 only until the owner approves otherwise, fetched over plain HTTP from the author's official page (no
   sign-ups, no purchases, no paid services). Every third-party file needs a row in `assets/CREDITS.md` (name, author,
   URL, licence, date) in the same commit, with its licence file beside it.
