@@ -194,19 +194,7 @@ def build(out_dir):
     A.add_socket(arm, "socket_mouth", "Head", mouth, mouth + Vector((0, -0.1, 0)))
 
     # clips: the owner's Mixamo files, one armature each
-    mx_dir = os.path.expanduser(os.environ.get("RIMEBLOOD_MIXAMO_SKARROW", CFG["mixamo_dir"]))
-    mbm = A.load_json(CFG["mixamo_bonemap"])
-    for c in CFG["mixamo_clips"]:
-        path = os.path.join(mx_dir, c["file"])
-        if not os.path.exists(path):
-            raise SystemExit("pipeline: missing Mixamo clip %s (the owner's downloads; see tools/art/README.md)" % path)
-        acts0 = set(bpy.data.actions)
-        objs = A.import_any(path)
-        msrc = A.armature_of(objs)
-        new = [a for a in bpy.data.actions if a not in acts0]
-        new[0].name = "mx_" + c["name"]
-        A.retarget(msrc, arm, mbm["map"], [dict(c, source="mx_" + c["name"])], root_bone=mbm["root_bone"])
-        A.drop_objects(objs)
+    A.mixamo_retarget(CFG, arm, env="RIMEBLOOD_MIXAMO_SKARROW")
     keep = [c["name"] for c in CFG["mixamo_clips"]]
     for act in list(bpy.data.actions):
         if act.name not in keep:
@@ -215,6 +203,7 @@ def build(out_dir):
         pb.matrix_basis = Matrix.Identity(4)
     out = os.path.join(out_dir, "skarrow", "skarrow.glb")
     A.export_glb(out, [arm, body, spikes, eyes])
+    A.split_mixamo(out, "res://assets/art/skarrow/skarrow.glb")
     return out
 
 

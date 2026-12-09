@@ -32,7 +32,8 @@ const ENEMY_MASK := 4
 const CLIPS: Array[StringName] = [&"idle", &"run", &"walk", &"cast", &"channel", &"attack", &"hit", &"death", &"interact",
 	&"burst", &"ground", &"raise", &"buff", &"dodge", &"drink", &"hit_heavy", &"idle_hurt"]
 const LOOPED: Array[StringName] = [&"idle", &"run", &"walk", &"channel", &"idle_hurt"]
-## M4b: the owner's Mixamo clips (tools/art/hero.json "mixamo_clips"): Heartburst (burst, §5's C3), Spine Wall (ground,
+## M4b: the owner's Mixamo clips (tools/art/hero.json "mixamo_clips"; not committed: MixamoClips adds them, or CC0
+## stand-ins of the same length, at _ready): Heartburst (burst, §5's C3), Spine Wall (ground,
 ## C4), the raises and Red Thaw (raise, C5), Clot Shell (buff, C6), the dodge roll, drinking, a heavy blow, and a
 ## hurt idle below 30% life. They are long library takes: a skill plays its clip in about ONE_SHOT seconds.
 const ONE_SHOT := 0.9
@@ -127,6 +128,7 @@ func _ready() -> void:
 		var players := _model.find_children("*", "AnimationPlayer")
 		if players.size() > 0:
 			_anim = players[0]
+			MixamoClips.apply(_anim, model_scene.resource_path)   # the Mixamo clips are never committed: real or stand-ins
 			for a: StringName in LOOPED + [walk_anim, idle_anim]:
 				if _anim.has_animation(a):
 					_anim.get_animation(a).loop_mode = Animation.LOOP_LINEAR

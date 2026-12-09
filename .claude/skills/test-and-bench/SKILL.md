@@ -61,7 +61,10 @@ Each runs headless (`godot --headless --audio-driver Dummy --fixed-fps 60 --path
   `RIMEBLOOD_PERF=strict` judges it anywhere), the barrows' walls merged per cell
 - `tools/tests/test_m4a_bench.tscn` (bench v3, `docs/PERF_RESULTS.md` "Bench v3", about 25 s): the M4a bench's realistic mode on a short road (the hero's kit, the awake crowd bounded by §7, the kill rate, a real death and the walk back, out of Saltwick's wall corner), stress mode (still a pile), and the per-frame trace's CSV (columns, each part on its own frame)
 - `tools/tests/test_skills_m4b.tscn` (M4b): §5's data for the five M4b skills, gates and points, each skill's behaviour, the
-  minion cap, all ten from a button, the Mixamo hero clips
+  minion cap, all ten from a button, the Mixamo hero clips (real or stand-in)
+- `tools/tests/test_mixamo.tscn`: no committed model holds a Mixamo clip; MixamoClips gives the hero and Skarrow every
+  clip at its real length, the builder's own (`assets/local/mixamo/`) or CC0 stand-ins (prints `SKIP` for the real ones
+  when they are not on the machine); the retarget leaves a clip on its own skeleton unchanged
 - `tools/tests/test_minions.tscn` (M4b): §5's minion rules for Thralls and Wailers
 - `tools/tests/test_slush_gorge.tscn`: Red Slush and Gorge (§5, gate 6): data, tree, the pool's slow, burn, stacking and
   end, the feast (claims, the eating clip, heal, +damage, called off when the corpse or Thrall goes), both from a button
