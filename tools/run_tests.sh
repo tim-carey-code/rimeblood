@@ -6,6 +6,8 @@
 #   tools/run_tests.sh movement enemies   # just these (test_movement, test_enemies), no import check
 set -uo pipefail
 cd "$(dirname "$0")/.."
+GODOT=${GODOT:-godot}   # set GODOT=/path/to/godot to run another engine build
+command -v "$GODOT" >/dev/null || { echo "Godot not found (expected '$GODOT'; set GODOT=/path/to/godot)." >&2; exit 1; }
 TIMEOUT=${TIMEOUT:-120}
 BASE_TIMEOUT=$TIMEOUT
 # A script that fails to parse leaves its test scene running forever; stop it as soon as Godot reports it.
@@ -13,7 +15,7 @@ outdir=$(mktemp -d "${XDG_CACHE_HOME:-$HOME/.cache}/rimeblood-tests.XXXXXX")
 trap 'rm -rf "$outdir"' EXIT
 run_godot() {   # run_godot <outfile> <godot args...>; sets rc (124 = timeout, 125 = parse error)
 	local f=$1; shift
-	godot "$@" >"$f" 2>&1 &
+	"$GODOT" "$@" >"$f" 2>&1 &
 	local pid=$! start=$SECONDS
 	rc=
 	while kill -0 "$pid" 2>/dev/null; do
@@ -36,7 +38,7 @@ if [ $# -gt 0 ]; then
 else
 	scenes=(tools/tests/test_*.tscn)
 	# 1. The project imports clean: no errors, no script errors.
-	out=$(timeout "$TIMEOUT" godot --headless --audio-driver Dummy --path . --import 2>&1)
+	out=$(timeout "$TIMEOUT" "$GODOT" --headless --audio-driver Dummy --path . --import 2>&1)
 	rc=$?
 	errs=$(grep -cE "^ERROR|SCRIPT ERROR" <<<"$out")
 	ran=$((ran + 1))

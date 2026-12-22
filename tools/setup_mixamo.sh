@@ -10,6 +10,7 @@
 # assets/local/ is git-ignored: never commit it. Blender 5.3 must be on PATH for the default mode; Godot for the import.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+GODOT=${GODOT:-godot}   # set GODOT=/path/to/godot to import with another engine build
 
 clips() {   # clips <art config>: prints "dir<TAB>file" for each Mixamo clip of tools/art/<config>
 	python3 -I - "tools/art/$1" <<'EOF'
@@ -49,7 +50,7 @@ EOF
 }
 
 do_import() {
-	godot --headless --audio-driver Dummy --path . --import >/dev/null 2>&1 || true
+	"$GODOT" --headless --audio-driver Dummy --path . --import >/dev/null 2>&1 || true
 	echo "Imported. The game now plays your own Mixamo clips (tools/run_tests.sh mixamo checks them)."
 }
 
