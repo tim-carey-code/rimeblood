@@ -216,6 +216,9 @@ Tim: "C1-1 to C1-6 approved" (`docs/planning/briefs/C1_BRIEF.md` §2, PR #38):
 6. C1-6: signature drops as the brief's §4.4 table, with The Millstone at item level 7 so the Sledge-Hound carries it.
    The drop rates still come to Tim as a table from the Systems Designer.
 
+**C1-6 follow-up (Tim, 2026-12-03):** Hask is level 5. He carries Grandmother's Mitten (item level 5), and
+Mother Ninefrost keeps The Last Wick (item level 6), as recorded in the [C1 brief](briefs/C1_BRIEF.md#44-loot-uniques-sets-signature-drops).
+
 ## Decisions on 2026-12-03 (the pinnacle)
 Tim, on `docs/planning/briefs/PINNACLE_BOSS.md` (PR #67): "1. dawn 2. yes 3. the key 4. Yes 5. Yes, but once its
 defeated you need another key. Also the fight starts over from phase 1 6. Yes".
