@@ -62,7 +62,7 @@ never from the repo. Rows with checksums are in [assets/CREDITS.md](../../assets
 
 `hero.json` `mixamo_clips` lists eight clips the owner downloaded from Mixamo with his Adobe ID (FBX Binary, without
 skin, Y Bot) into `~/Downloads/mixamo/hero` (`mixamo_dir`; `RIMEBLOOD_MIXAMO` overrides it). They are read in place and
-**never committed raw**: only the retargeted clips inside `assets/art/hero/leechwright.glb` are. Each FBX is imported,
+**never committed**, raw or retargeted (2026-12-09, for a public repository: see "Mixamo clips stay local" below). Each FBX is imported,
 its action retargeted through `bonemaps/mixamo_to_ubc.json` (Mixamo and UBC both rest in a T-pose facing -Y, so the
 rest-aware retarget carries it bone for bone) and kept "in place" (no horizontal hip travel). Game names: `burst`
 (Standing 2H Magic Area Attack 01), `ground` (Standing Melee Attack Downward), `raise` (Standing 1H Cast Spell 01),
@@ -71,6 +71,17 @@ Large From Front), `idle_hurt` (Injured Idle). Unused for now: Dying Backwards, 
 Standing 1H Magic Attack 01, Standing Melee Attack Horizontal. Review frames:
 `blender -b --factory-startup --python "$PWD/tools/art/render_hero_clips.py" -- <out_dir>`.
 Mixamo's terms allow using its animations in games; the raw files stay out of the repo (plan question #1).
+
+### Mixamo clips stay local (2026-12-09)
+Mixamo's terms bar redistributing its animation files, so no committed model carries a Mixamo clip
+(`assets/art/mixamo.json` lists them, with each clip's length and CC0 stand-in). After exporting the hero or Skarrow
+the pipeline (`artlib.split_mixamo`, using the plain-Python `glb_strip.py`) writes the whole model to the git-ignored
+`assets/local/mixamo/` and commits it without them; with the FBX files missing it builds without them and leaves the
+local model alone. In the game `MixamoClips` (`systems/mixamo_clips.gd`) adds the local clips, or CC0 stand-ins
+stretched to the same lengths. A builder without the pipeline's private sources runs `tools/setup_mixamo.sh` (it lists
+the 19 downloads, then `build_mixamo_local.py` retargets them onto the committed models in Blender); the owner's
+private archive can take the whole models from history with `tools/setup_mixamo.sh --from-git <rev>`. Never commit
+`assets/local/`. `test_mixamo` checks it.
 
 ## M4c: Skarrow
 

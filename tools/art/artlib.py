@@ -174,6 +174,54 @@ def retarget(src_arm, dst_arm, bonemap, clips, root_bone=None, scale=None):
     return out
 
 
+# --- Mixamo clips (never committed) --------------------------------------------------------------------------
+
+def mixamo_retarget(cfg, arm, env="RIMEBLOOD_MIXAMO"):
+    """Retargets the Mixamo clips of an art config (cfg "mixamo_clips", one FBX per clip from mixamo_dir, or $env)
+    onto `arm` through cfg "mixamo_bonemap". Returns the clip names done: none when the downloads are not on this
+    machine (the committed model never carries them; assets/art/mixamo.json)."""
+    clips = cfg.get("mixamo_clips", [])
+    mx_dir = os.path.expanduser(os.environ.get(env, cfg.get("mixamo_dir", "")))
+    missing = [c["file"] for c in clips if not os.path.exists(os.path.join(mx_dir, c["file"]))]
+    if missing:
+        print("pipeline: %d of %d Mixamo clips are not in %s (tools/setup_mixamo.sh lists them); building without them"
+              % (len(missing), len(clips), mx_dir))
+        return []
+    mbm = load_json(cfg["mixamo_bonemap"])
+    for c in clips:
+        acts0 = set(bpy.data.actions)
+        objs = import_any(os.path.join(mx_dir, c["file"]))
+        msrc = armature_of(objs)
+        new = [a for a in bpy.data.actions if a not in acts0]
+        new[0].name = "mx_" + c["name"]
+        retarget(msrc, arm, mbm["map"], [dict(c, source="mx_" + c["name"])], root_bone=mbm["root_bone"])
+        drop_objects(objs)
+    return [c["name"] for c in clips]
+
+
+def split_mixamo(out, res_path):
+    """After a model's export: Mixamo's terms bar redistributing its animation files, so the whole model (Mixamo
+    clips included) goes to the git-ignored local path assets/art/mixamo.json names for it, and `out` keeps the
+    model without them. Writes the local file only when the clips were built (an export without them leaves the
+    builder's local model alone). Plain file work, no Blender state."""
+    import shutil, sys
+    if HERE not in sys.path:
+        sys.path.insert(0, HERE)
+    import glb_strip
+    spec = load_json(os.path.join(REPO, "assets", "art", "mixamo.json"))[res_path]
+    names = set(spec["clips"])
+    with open(out, "rb") as f:
+        data = f.read()
+    stripped = glb_strip.strip(data, names)
+    if stripped != data:
+        local = os.path.join(REPO, spec["local"].replace("res://", ""))
+        os.makedirs(os.path.dirname(local), exist_ok=True)
+        shutil.copyfile(out, local)
+        with open(out, "wb") as f:
+            f.write(stripped)
+        print("pipeline: Mixamo clips split off %s -> %s (not committed)" % (os.path.basename(out), local))
+
+
 # --- Sockets ----------------------------------------------------------------------------------------------------
 
 def add_socket(arm, name, parent, head, tail, roll=0.0):

@@ -280,19 +280,7 @@ def build(out_dir):
     hip_scale = bones["pelvis"].head_local.z / srca.data.bones["pelvis"].head_local.z
     A.retarget(srca, arm, bmap["map"], CFG["clips"], root_bone=bmap["root_bone"])
     A.drop_objects(lib)
-    mx_dir = os.path.expanduser(os.environ.get("RIMEBLOOD_MIXAMO", CFG.get("mixamo_dir", "")))
-    mbm = A.load_json(CFG["mixamo_bonemap"])
-    for c in CFG.get("mixamo_clips", []):
-        path = os.path.join(mx_dir, c["file"])
-        if not os.path.exists(path):
-            raise SystemExit("pipeline: missing Mixamo clip %s (the owner's downloads; see tools/art/README.md)" % path)
-        acts0 = set(bpy.data.actions)
-        objs = A.import_any(path)
-        msrc = A.armature_of(objs)
-        new = [a for a in bpy.data.actions if a not in acts0]
-        new[0].name = "mx_" + c["name"]
-        A.retarget(msrc, arm, mbm["map"], [dict(c, source="mx_" + c["name"])], root_bone=mbm["root_bone"])
-        A.drop_objects(objs)
+    A.mixamo_retarget(CFG, arm)
     keep = [c["name"] for c in CFG["clips"]] + [c["name"] for c in CFG.get("mixamo_clips", [])]
     for act in list(bpy.data.actions):
         if act.name not in keep:
@@ -310,6 +298,7 @@ def build(out_dir):
     out = os.path.join(out_dir, "hero", "leechwright.glb")
     os.makedirs(os.path.dirname(out), exist_ok=True)
     A.export_glb(out, [arm] + parts)
+    A.split_mixamo(out, "res://assets/art/hero/leechwright.glb")
     with open(os.path.join(out_dir, "hero", "gait.json"), "w") as f:
         json.dump(gait, f, indent=1, sort_keys=True)
         f.write("\n")

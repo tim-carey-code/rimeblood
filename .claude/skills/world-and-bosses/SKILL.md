@@ -87,8 +87,9 @@ the navmesh) are one line each in `AGENTS.md`; this is the detail and the code m
 - Both bosses share `scripts/enemies/boss_leash.gd` (`BossLeash`).
 
 ## The Whiteout and Frozen loot (M4d)
-- Blackpine's Whiteout clock is `systems/whiteout_clock.gd`, saved with the hero; its numbers are in
-  `data/world/zones.json` "whiteout"; the Overworld applies it.
+- The Whiteout clock is `systems/whiteout_clock.gd`, saved with the hero. Its timing and rotation order are in
+  `data/world/zones.json` "whiteout". The Overworld supplies the reached outdoor zones in the hero's chapter.
+  The clock selects and saves one target at storm onset. The map previews the next eligible target while clear.
 - Frozen rates live in `Loot.frozen_rate` (switch `Tuning.frozen_drops`); the Hearth-Pot's Thaw is in
   `systems/items/hearth_pot.gd`.
 

@@ -124,7 +124,7 @@ func setup(enemy_def: EnemyDef, owner_crowd: Node, use_tree: bool, merge: bool, 
 		mesh = parts[0] if parts.size() > 0 else null
 	if def.front_block > 0.0:
 		_add_shield()
-	anim_player = model.find_children("*", "AnimationPlayer")[0]
+	anim_player = MixamoClips.player(model, def.model_scene.resource_path)   # + Skarrow's Mixamo clips or stand-ins (never committed)
 	anim_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	# The clips are shared by every enemy of the family: setting loop_mode again (even to the same value) marks them
 	# changed, which clears every AnimationPlayer's caches, so the next frame rebuilt them all (perf/world-frames: the

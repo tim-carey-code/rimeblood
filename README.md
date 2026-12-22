@@ -48,4 +48,9 @@ Also: the UI overhaul (spec in
   build's source archives, the UI pass's originals) in `~/.local/share/rimeblood-agents/`.
 - **Checks before a pull request:** `tools/run_tests.sh` (headless, silent) and `python3 tools/check_docs.py`.
 
+## Licence
+The source code is under the [PolyForm Noncommercial License 1.0.0](LICENSE): read it, build it, change it and share it
+for any noncommercial purpose. The art, audio and story are all rights reserved, and the Mixamo animations are not in
+the repository: see [ASSETS.md](ASSETS.md).
+
 All names are working names. Everything in the game must be original: no names, text, item lists or art from other games.

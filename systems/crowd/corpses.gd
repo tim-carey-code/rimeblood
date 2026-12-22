@@ -94,7 +94,7 @@ func _bake(def: EnemyDef, source: MeshInstance3D) -> Dictionary:
 		if mi == null:
 			var parts := ModelPrep.skinned_parts(tmp)
 			mi = parts[0] if parts.size() > 0 else null
-		var ap: AnimationPlayer = tmp.find_children("*", "AnimationPlayer")[0]
+		var ap := MixamoClips.player(tmp, def.model_scene.resource_path)
 		if def.death_anim != &"" and ap.has_animation(def.death_anim):
 			ap.play(def.death_anim)
 			ap.seek(ap.get_animation(def.death_anim).length, true)
