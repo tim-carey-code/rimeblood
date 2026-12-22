@@ -77,7 +77,7 @@ var blood_decal_life := 30.0
 
 # --- Potions and the belt (plan §4.1) ---
 var potion_time := 2.0             ## s a draught takes to work
-var small_blood := 40.0
+var small_blood := 60.0             ## 2026-12-04 Skarrow pass (PENDING Tim; plan §4.1: 40): the belt at Skarrow held 160 life, the plan's budget 400
 var small_warmth := 30.0
 var fireside_plain := 0.35         ## share of max Life and max Warmth a Plain Fireside Draught restores at once
 var fireside_full := 1.0           ## the same for a Full Fireside Draught
