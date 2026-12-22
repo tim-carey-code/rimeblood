@@ -252,7 +252,8 @@ at a town fire, or on a reload (§10's area reset). The town portal's "boss room
 
 **Kill refill (Decided, OB 2026-11-28; numbers are test values):** every 25 kills add **one Small** Blood or Warmth Draught to a column of that type with room; never a Fireside Draught; **boss-summoned monsters count for nothing.**
 
-**A boss can still run you dry** (Skarrow, reference player at level 10): he lands about one hit per 6 s averaging 25% of R(10) = 45, so about **1,450** over 193 s. Life (175) plus Open Vein healing (10% × 49.6 × 0.7 × 193 ≈ 670) covers 845. The gap is about **600, or 6 Medium Blood Draughts**; a 2-row belt with 2 Blood columns holds 4 (400). Dodge better or wear a bigger belt, or you run dry. *(Measured 2026-12-04: below level 12 the belt holds Small draughts, so 160 rather than 400; the balance pass raises Small to 60, [planning/SKARROW_BALANCE_PASS.md](planning/SKARROW_BALANCE_PASS.md).)*
+**A boss can still run you dry** (Skarrow, reference player at level 10): he lands about one hit per 6 s averaging 22.5% of R(10) = 41, so about **1,300** over 193 s (the balance pass's
+x0.9; before it, 25% and about 1,450). Life (175) plus Open Vein healing (10% × 49.6 × 0.7 × 193 ≈ 670) covers 845. The gap is about **600, or about 10 Small Blood Draughts at 60**; a 2-row belt with 2 Blood columns holds 4 (400). Dodge better or wear a bigger belt, or you run dry. *(Measured 2026-12-04: below level 12 the belt holds Small draughts, so 160 rather than 400; the balance pass raises Small to 60, [planning/SKARROW_BALANCE_PASS.md](planning/SKARROW_BALANCE_PASS.md).)*
 
 **Auto-pickup (PROPOSED):** gold and potions only. Every menu screen pauses the game, the inventory included (owner 2026-11-30; it used to keep running).
 

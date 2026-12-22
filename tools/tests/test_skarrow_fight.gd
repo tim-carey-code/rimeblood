@@ -337,7 +337,7 @@ func run() -> void:
 			cap_ok = false
 	check(band_ok, "each blow is its share of R(11) (§7 x0.9): swipe and hurls 16.2%, slam 27%, roar 9% a tick, triple slam 22.5%, ceiling 18%, grab 40.5%")
 	check(tell_ok, "every 15%%+ blow comes at least 0.6 s after its tell begins, every 25%%+ at least 0.9 s (%s)" % (worst if worst != "" else "all"))
-	check(cap_ok, "no move takes over 50% of R(L) in all (the roar's 4 ticks: 40%; the triple slam stops at 50%)")
+	check(cap_ok, "no move takes over 50% of R(L) in all (the roar's 4 ticks: 36%; the triple slam stops at 50%)")
 	big.sort()
 	var close := false
 	for i in range(1, big.size()):

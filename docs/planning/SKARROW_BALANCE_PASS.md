@@ -12,8 +12,10 @@ resistance unless gear gives some). The question was whether that made the fight
 `tools/balance/skarrow_sweep.sh N [knobs]` runs `test_skarrow_fight`'s level 10 Drain reference bot over seeds 1..N (the
 same seeds for every config, so configs are paired) and sums the result and the life each source took. The bot is a
 near-perfect dodger; `miss=P` makes it ignore a whole move's tell with chance P, which stands in for a player who misses
-some tells. `armour=N` adds Defence on top of his Agility's 30 (`armour=40` is about plain armour and a magic piece at
-level 10). Knobs: `test_skarrow_fight.gd` "Balance sweeps". 40 or 60 runs a config; a win rate is good to about ±8 points.
+some tells. `armour=N` adds gear Defence on top of his Agility's 30 (`armour=25` is the committed practice hero's 55 total;
+`armour=40` is 70, above it). Knobs: `test_skarrow_fight.gd` "Balance sweeps" (`blood=40` and
+`moves=<id>:1.111111,...` restore the pre-pass numbers). The bot takes one Grab and the first Roar on purpose,
+so about a third of the life a win costs comes from those two. 40 or 60 runs a config; a win rate is good to about ±8 points.
 
 ## What we found
 
@@ -24,25 +26,24 @@ level 10). Knobs: `test_skarrow_fight.gd` "Balance sweeps". 40 or 60 runs a conf
 2. **The fight is a cliff.** A perfect player takes about 190 life and wins every time. Missing 2 tells in 10 already
    loses about 4 fights in 10; missing 3 loses nearly 4 in 5, almost always in the last 10-20% (phase 3, belt empty).
    Damage taken by a sloppy player: Belly Roar 21%, Two-Fist Slam 17%, Grab 15%, Triple Slam 10%, Swipe 9%, the hurls
-   15%, the Leeched only 6% (for the perfect bot the Leeched are half of a small total, which is where "the Leeched deal
-   nearly everything" came from).
+   15%, the Leeched only 6% (the bot kills each wave at once, so the Leeched stay a small share).
 3. **The plan's life budget assumed draughts the hero does not have.** §4.1 budgets 4 Medium Blood Draughts (400) at
    Skarrow, but below level 12 every draught is Small (40), so the belt holds 160.
 4. The practice start (`tools/play.sh skarrow_fight`) wore no armour, so Defence did nothing there.
 
 | Config (bot misses P of his tells) | P = 0 | P = 0.2 | P = 0.3 |
 |---|---|---|---|
-| Now, no armour (the old practice hero) | 100% | 48% | 5% |
-| Now, plain armour (`armour=40`) | 100% | 58% | 22% |
-| Before PR 60, plain armour | — | — | 17% |
+| Now, 55 Defence (the practice hero) | 100% | 48% | 5% |
+| Now, 70 Defence (`armour=40`, above the practice hero) | 100% | 58% | 22% |
+| Before the pass, 70 Defence (`blood=40`, blows x1.1111) | — | — | 17% |
 | Cold moves x0.85 only | — | — | 25% |
 | Grab x0.78 and cold moves x0.85 | — | — | 32% |
 | Belly Roar slow 50% → 25% | — | — | 25% |
 | Every blow x0.9 | 100% | 67% | 37% |
 | Every blow x0.85 (breaks the damage ladder) | — | — | 47% |
-| Small Blood Draught 60 | — | — | 40% |
-| Small Blood Draught 100 (the plan's budget) | — | — | 53% |
-| **Proposed: every blow x0.9 and Small Blood Draught 60** | **100%** | **92%** | **58%** |
+| Small Blood Draught 60 (blows x1.1111, 70 Defence) | — | — | 40% |
+| Small Blood Draught 100 (the plan's budget; blows x1.1111, 70 Defence) | — | — | 53% |
+| **Proposed: every blow x0.9 and Small Blood Draught 60 (55 Defence)** | **100%** | **92%** | **58%** |
 
 Fight length does not change (the hero's damage is untouched): about 4 minutes for the perfect bot (it steps out a
 quarter of the time), 3.3-3.5 min on a sloppy win. The plan's band is 2.5-4 min.
