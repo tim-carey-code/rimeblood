@@ -170,6 +170,8 @@ Each runs headless (`godot --headless --audio-driver Dummy --fixed-fps 60 --path
   line, every conversation and line, all lines DRAFT), each event kind, the rules (a later step completes the ones before
   it, a talk is never skipped and counts only when current, flags caught up, once per character), what quests give and
   pay (a full backpack spills), the points and the XP carved from the events line, Brannoc giving the lancet, save v7's round trip
+- `tools/tests/test_cutters.tscn` (C1 §4.3): the Ice Mine's side quest, The Cutters (working title): the data (all
+  lines DRAFT), the steps (also when Mother Seamfast died first), the save, Hessa's talk and the kill in the mine.
 - `tools/tests/test_drag_marks.tscn` (C1 S3): quest 8, The Drag Marks, and Act 1's act card: the data (locked title,
   steps and markers, DRAFT talk, reward: 150 XP, act 2, the card), running as soon as Skarrow's Table is done (the Mill
   Head gate opens on it), the talk never skipped, the hero's step line, the act only moving on, town talk keeping Act 1's
