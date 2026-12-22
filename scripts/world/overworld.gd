@@ -622,6 +622,8 @@ func _tick_spawns() -> void:
 	# Put away far, sleeping packs.
 	var groups := {}
 	for e in crowd.enemies:
+		if not is_instance_valid(e):
+			continue
 		if e.has_meta("pack_name") and e.team == Enemy.Team.HOSTILE:
 			var key := "%s/%s" % [e.get_meta("zone"), e.get_meta("pack_name")]
 			if not groups.has(key):

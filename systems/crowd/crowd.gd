@@ -549,9 +549,19 @@ func force_skinned(e: Enemy) -> void:
 
 # --- Per-frame work -------------------------------------------------------------------------------
 
+## Drops freed bodies from every Crowd list before any typed read (a body freed outside the Crowd's own flow —
+## test code, a zone streamed out — leaves a stale pointer in a typed Array[Enemy]). `is_instance_valid` must
+## come first: in Godot 4, even `e is Enemy` throws on a freed instance.
+func _sweep_freed() -> void:
+	for list: Array in [enemies, allies, dying, rising]:
+		for i in range(list.size() - 1, -1, -1):
+			if not is_instance_valid(list[i]):
+				list.remove_at(i)
+
 func _process(delta: float) -> void:
 	frame += 1
 	_time += delta
+	_sweep_freed()
 	var t0 := Time.get_ticks_usec()
 	var center := player.global_position if player else Vector3.ZERO
 	var near2 := Tuning.lod_near * Tuning.lod_near
@@ -626,12 +636,7 @@ func _physics_process(delta: float) -> void:
 		return
 	var t0 := Time.get_ticks_usec()
 	# A body freed outside the Crowd's own flow leaves a stale entry; drop it before any typed read.
-	for i in range(enemies.size() - 1, -1, -1):
-		if not is_instance_valid(enemies[i]):
-			enemies.remove_at(i)
-	for i in range(allies.size() - 1, -1, -1):
-		if not is_instance_valid(allies[i]):
-			allies.remove_at(i)
+	_sweep_freed()
 	for e in enemies:
 		e.ai_acc += delta
 		if not lod or not Tuning.lod_ai_scale or (frame + e.phase) % e.lod_every == 0:
@@ -1026,6 +1031,7 @@ func _cull_shadows() -> void:
 	var on := Tuning.enemy_shadow_cull
 	var off := shadow_offset() if on else Vector3.ZERO
 	var culled := 0
+	_sweep_freed()
 	for e in enemies:
 		var mi := e.mesh as GeometryInstance3D
 		if mi == null:

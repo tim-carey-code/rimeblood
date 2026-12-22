@@ -398,6 +398,8 @@ func is_in_combat() -> bool:
 		return true
 	if crowd:
 		for e in crowd.enemies:
+			if not is_instance_valid(e):
+				continue
 			if e.team == Enemy.Team.HOSTILE and e.aggro and e.alive and not e.def.inert and e.global_position.distance_squared_to(global_position) < 225.0:
 				return true
 	return false
@@ -1223,7 +1225,7 @@ func pick_lock_target(dir: Vector3, exclude: Enemy, fallback := true) -> Enemy:
 	var nearest_any: Enemy = null
 	var nearest_any_d := INF
 	for e in crowd.enemies:
-		if e == exclude or not e.alive:
+		if not is_instance_valid(e) or e == exclude or not e.alive:
 			continue
 		var to := e.global_position - global_position
 		to.y = 0.0

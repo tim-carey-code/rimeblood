@@ -106,8 +106,13 @@ func run() -> void:
 	var anchor := crowd.enemies[2]
 	var victim := crowd.enemies[3]
 	var bolt: Enemy = crowd.enemies[4]
+	var hostile_foe: Enemy = crowd.enemies[5]
+	var bolt_node := Node3D.new()
+	bolt_node.name = "TestAllyBolt"
+	crowd.add_child(bolt_node)          # in the tree: an orphan Node3D errors in get_global_transform
 	thall.foe = ghost
-	crowd._ally_bolts.append({"node": Node3D.new(), "pos": victim.global_position, "target": victim,
+	hostile_foe.foe = ghost             # exercises _hostile_tick's retarget, not only the ally's
+	crowd._ally_bolts.append({"node": bolt_node, "pos": victim.global_position, "target": victim,
 			"speed": 20.0, "dmg": 1.0, "src": bolt, "left": 0.5})
 	ghost.free()
 	bolt.free()
@@ -116,7 +121,18 @@ func run() -> void:
 	crowd.pick_foe_for_ally(anchor)
 	check(not crowd._attackers.has(ghost) and not crowd._hero_targets.has(ghost),
 			"the Crowd's attacker and hero-target dictionaries drop a freed key (pick_foe_for_ally)")
+	# (damage_enemy's own freed-source normalization is defense in depth: a freed Node cannot reach its typed
+	# Node parameter at all — Godot rejects the argument at the call, even through call() — so the real path is
+	# _tick_ally_bolts passing null for a freed src, exercised by the bolt above.)
 	await frames(240)
-	check(thall.foe != ghost, "a Thrall's freed foe is dropped by its next tick")
+	check(is_instance_valid(thall) and (thall.foe == null or is_instance_valid(thall.foe)),
+			"a Thrall's freed foe is dropped by its next tick")
+	check(is_instance_valid(hostile_foe) and (hostile_foe.foe == null or is_instance_valid(hostile_foe.foe)),
+			"a hostile's freed foe is dropped by its next tick")
 	check(crowd._ally_bolts.is_empty() and victim.alive,
 			"an ally bolt with a freed source lands on its target without throwing (source guarded)")
+	var freed_left := 0
+	for e in crowd.enemies:
+		if not is_instance_valid(e):
+			freed_left += 1
+	check(freed_left == 0, "the freed bodies leave the Crowd's lists on its next tick (_sweep_freed in _process)")
