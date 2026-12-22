@@ -88,7 +88,7 @@ Each slice has its own checks and PR review. The full content gate and feel sign
 | **S0 groundwork** | Engine, Gameplay and Systems | **Merged:** room-set parameter, four event templates, Kin-Called and Rime-Trail, DRAFT Leeched barks, uniques and sets | `test_barrows`, `test_event_templates`, `test_town_events`, `test_affixes`, `test_barks`, `test_act1_loot` |
 | **S1 the Falls Road** | World & Level Designer | **Merged:** gate, road, Old Windlass, the Lowering, Undercliff. The Descent uses C1-4's flat-ground fallback with drops. See the [slice notes](../../C1_FALLS_ROAD.md) and [built map](../../m4e/falls_road.svg) | `test_falls_road`, world, edge, solids and navigation checks |
 | **S2 the Ice Mine** | World & Level Designer, with Engine | **Merged:** two fixed level-12 floors, Splitmaul, Mother Seamfast, and the floor-2 waypoint. The Sealed Cutters event is redesigned in the world events work (`WORLD_EVENTS_PLAN.md`) and waits on Tim's playtest | `test_ice_mine`, `test_barrows`, world and navigation checks |
-| **S3 the story** | Narrative Lead and Gameplay Engineer | **Partial:** quest 8 and the Cards page merged (#53); the mine side quest remains open (§4.3) | `test_drag_marks`; side-quest checks once built |
+| **S3 the story** | Narrative Lead and Gameplay Engineer | **Merged:** quest 8 and the Cards page (#53); the mine side quest built (its own PR) | `test_drag_marks`, `test_cutters` |
 | **S4 the world** | Game Director, then Gameplay Engineer | **Merged:** the Whiteout rotates across Chapter I outdoors. The old tier replay is retired (#40) | `test_whiteout`: rotation, visit eligibility and save/reload |
 | **S5 the drops** | Systems & Balance Designer | **Wired with placeholder rates:** bring Tim the rates table before finalizing | `test_act1_loot`, `test_loot_stats`, `test_items` |
 | **S6 sign-off** | QA Lead and Producer, with Engine | **Open:** extend the road bot through Act 1, add a Falls Road benchmark route, run the content gates, write results and consolidated playtest steps, get Tim's feel sign-off | Full suite, Falls Road performance, main-route and full-clear pace and levels |
@@ -135,10 +135,11 @@ S1 supplies the gate's `opens` check and the Windlass Head and Mirewold edge mar
 
 ### 4.3 The Ice Mine's side quest
 
-**Open: "The Cutters" (working title; N7: Tim approves titles).** PROPOSED: Old Hessa, once quest 8 is active, asks whether
-the cutters' adit off the Falls Road is still sealed (she cut ice for the quay; SB §7.5: she would rather talk about
-what is in the ice). Done when Mother Seamfast is slain at the Red Seam. Reward: gold and 2 Tinder (QUESTS_PLAN §5.1's
-side-quest scale; never a Frozen block). It makes the optional dungeon findable without making it required. Talk DRAFT.
+**"The Cutters" (working title; N7: Tim approves titles).** BUILT (the mine side quest): Old Hessa, once quest 8 is
+active, asks whether the cutters' adit off the Falls Road is still sealed (she cut ice for the quay; SB §7.5: she would
+rather talk about what is in the ice). Done when Mother Seamfast is slain at the Red Seam. Reward: 150 gold
+(placeholder) and 2 Tinder (QUESTS_PLAN §5.1's side-quest scale; never a Frozen block). It makes the optional dungeon
+findable without making it required. Talk DRAFT. Test: `test_cutters`.
 The **Sealed Cutters** event on floor 1 is separate from this quest. It is redesigned as a rescue event in the world events
 work (`WORLD_EVENTS_PLAN.md`), waiting on Tim's playtest; that redesign does not implement this quest.
 
