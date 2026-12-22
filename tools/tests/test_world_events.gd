@@ -149,6 +149,7 @@ func _first_run(w: Overworld) -> void:
 	check(raises.size() == 1 and int(raises[0].i) == 1, "a downed cutter is a thing to use (Help up)")
 	check(str(w.events.markers.shown.get(1, "")) == "down" and (w.events.objectives(ZID).lines as Array).has(GameData.text("event_line_downed") % 1),
 		"its marker turns grey-red and the tracker says one is down")
+	w.ground.clear()                    # the slain foe's random loot would be the nearer thing to use
 	w.put_hero(cut.global_position + Vector3(1.4, 0, 0))
 	await frames(2)
 	var u := w.nearest_use(w.player)
@@ -211,7 +212,10 @@ func _second_run(w: Overworld) -> void:
 	check(w.events.markers.beam_shown() and str(w.events.markers.shown.get(0, "")) == "threat" and str(w.events.objectives(ZID).warn) != "",
 		"the beam shows, the cutter's marker flashes red, the tracker warns")
 	if not rs.is_empty():
-		w.crowd.damage_enemy(rs.caller, 1.0, w.player)
+		var shielded: Enemy = rs.caller
+		shielded.shield = 100.0           # another caller's ice shield soaks the whole blow
+		shielded.shield_t = 6.0
+		w.crowd.damage_enemy(shielded, 1.0, w.player)
 	await frames(2)
 	check(w.events.reseal().is_empty() and w.events.reseals_broken == 1 and w.events.freed_count() == 1 and w.events.bonus_state(ZID) == "open",
 		"hitting the caster breaks it: the cutter stays free, the bonus is still open")

@@ -444,7 +444,7 @@ func _on_left_click(screen_pos: Vector2, attack_in_place: bool) -> void:
 	var p := screen_to_ground(screen_pos)
 	if p == Vector3.INF:
 		return
-	if world and world.has_method("click_interact") and world.click_interact(screen_pos, p):
+	if not attack_in_place and world and world.has_method("click_interact") and world.click_interact(screen_pos, p):
 		return
 	if world and world.has_method("interact_point") and world.interact_point(p):
 		interact()

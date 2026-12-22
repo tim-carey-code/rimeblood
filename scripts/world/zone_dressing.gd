@@ -1516,15 +1516,14 @@ func _start_stone(p: Vector2) -> void:
 	add_child(holder)
 	var wood := StandardMaterial3D.new()
 	wood.albedo_color = Color(0.34, 0.24, 0.15)
-	var crate := MeshInstance3D.new()
-	crate.name = "Crate"
+	var post := MeshInstance3D.new()      # thin and walk-through, like the guide-rope posts: no collider, no cut
+	post.name = "Post"
 	var bm := BoxMesh.new()
-	bm.size = Vector3(0.6, 0.45, 0.5)
-	crate.mesh = bm
-	crate.material_override = wood
-	crate.position = Vector3(0, 0.225, 0)
-	crate.rotation.y = 0.5
-	holder.add_child(crate)
+	bm.size = Vector3(0.09, 0.9, 0.09)
+	post.mesh = bm
+	post.material_override = wood
+	post.position = Vector3(0, 0.45, 0)
+	holder.add_child(post)
 	var glass := MeshInstance3D.new()
 	glass.name = "LanternGlass"
 	var lm := BoxMesh.new()
@@ -1536,14 +1535,14 @@ func _start_stone(p: Vector2) -> void:
 	gm.emission = Color(1.0, 0.6, 0.25)
 	gm.emission_energy_multiplier = 2.0
 	glass.material_override = gm
-	glass.position = Vector3(0.08, 0.58, 0.02)
+	glass.position = Vector3(0, 1.03, 0)
 	holder.add_child(glass)
 	var light := OmniLight3D.new()
 	light.name = "Light"
 	light.light_color = Color(1.0, 0.62, 0.3)
 	light.light_energy = 1.2
 	light.omni_range = 5.0
-	light.position = Vector3(0, 1.0, 0)
+	light.position = Vector3(0, 1.3, 0)
 	holder.add_child(light)
 
 # --- M4b: Frostgate Mill -------------------------------------------------------------------------------------

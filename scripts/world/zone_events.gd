@@ -413,7 +413,8 @@ func _auto_start() -> void:
 	var at := z.place("Event")
 	if at == null:
 		return
-	if Overworld._flat_dist(world.player.global_position, at.global_position) > area(zid):
+	var reach := area(zid) if area(zid) > 0.0 else 8.0   # a template without a circle (hunt)
+	if Overworld._flat_dist(world.player.global_position, at.global_position) > reach:
 		_outside[zid] = true
 	elif status(zid) == "idle" or _outside.get(zid, false):
 		_outside[zid] = false
@@ -673,14 +674,14 @@ func _begin_reseal(c: Dictionary) -> void:
 				caller = e
 	if caller == null:
 		return
-	_reseal = {"caller": caller, "i": best, "t": 0.0, "hp": caller.health}
+	_reseal = {"caller": caller, "i": best, "t": 0.0, "struck": caller.struck}
 	if world.hud:
 		world.hud.show_message(GameData.text(str(c.get("reseal_text", "event_reseal_warn"))), float(c.undo_tell))
 
 func _tick_reseal(delta: float, c: Dictionary) -> void:
 	var caller: Variant = _reseal.caller
 	var i := int(_reseal.i)
-	if not is_instance_valid(caller) or not (caller as Enemy).alive or (caller as Enemy).health < float(_reseal.hp) - 0.5:
+	if not is_instance_valid(caller) or not (caller as Enemy).alive or (caller as Enemy).struck > int(_reseal.struck):
 		_reseal = {}
 		reseals_broken += 1
 		if world.hud:

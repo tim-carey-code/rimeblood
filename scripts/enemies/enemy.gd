@@ -170,6 +170,7 @@ static func set_loop_once(a: Animation) -> void:
 ## Crowd.damage_enemy, by the projectile's direction).
 static var _shield_mesh: Mesh
 var blocked := 0                      ## projectile hits its shield took (tests)
+var struck := 0                       ## blows that reached it, a fully shielded one too (the re-seal beam)
 func _add_shield() -> void:
 	var skel := model.find_children("*", "Skeleton3D")
 	if skel.is_empty() or (skel[0] as Skeleton3D).find_bone(String(def.shield_bone)) < 0:
@@ -776,6 +777,7 @@ func take_hit(damage: float) -> bool:
 		return false
 	if downed:
 		return false
+	struck += 1
 	health -= damage
 	if not aggro and team == Team.HOSTILE and not def.inert:
 		crowd.wake(self)

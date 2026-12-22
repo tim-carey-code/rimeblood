@@ -24,7 +24,7 @@ Code: `scripts/world/zone_events.gd` (rules), `scripts/ui/event_tracker.gd` (HUD
 
 1. **Finding and starting.** The map shows an ember ring (dim when done, pulsing while it runs). Within 22 m of the start
    the tracker shows a card: the name, one line of what it is, how to begin. A row's `start` is `"use"` (the start stone,
-   a lantern on a crate, 4.5 m or more from every target: rescue and break) or `"enter"` (walk into the circle: defend,
+   a lantern on a post, 4.5 m or more from every target: rescue and break) or `"enter"` (walk into the circle: defend,
    hunt; after a fail only once the hero has been out of the circle).
 2. **The tracker**, in the quest tracker's place (top right; the quest tracker steps aside while it shows): the name, the
    main objective with its count, one bar, a timer where the event has one, the bonus (ticked or crossed out once

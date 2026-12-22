@@ -120,7 +120,7 @@ func _place_event(event_id: String) -> void:
 	event = {"id": event_id, "at": c}
 	if str(r.prefab) == "cutting":
 		event["targets"] = [c + Vector2(-10.0, 0.0), c + Vector2(0.0, -1.5), c + Vector2(10.0, 0.0)]
-		# World events (2026-12-03): the start stone (a lantern on a crate) stands between the first two cutters, 5 m
+		# World events (2026-12-03): the start stone (a lantern on a post) stands between the first two cutters, 5 m
 		# or more from every block of ice, so a click on the ice never starts the event and the start never thaws.
 		event["start"] = c + Vector2(-5.0, 1.5)
 

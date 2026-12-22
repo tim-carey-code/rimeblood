@@ -56,8 +56,7 @@ tools/play.sh falls_road     # a level 11 hero just after Skarrow, by the mill's
    a real save it stays shut until quest 8 starts (C1-3): walk into it and a DRAFT line says "not yet".
 2. Through the gate: the gate road, a champion pack at the first bend, the Drovers' Post spur on the right (a cache).
 3. The Rimewater Fork: the Gorge Rim (left, along the drop) or the Cutters' Track loop (right: sheds, a champion pack, a
-   cache). They meet at the Cutters' Yard: touch the waypoint. The Ice Mine's door is the spur to the right (it does
-   nothing until the Ice Mine lands).
+   cache). They meet at the Cutters' Yard: touch the waypoint. The Ice Mine's door is the spur to the right.
 4. The Narrows' champions, then the junction: right to the Haul Camp (Old Windlass in a ring of sledges), left to
    Windlass Head on the falls' lip: start the Lowering at the windlass and break the three rope anchors in 60 s.
 5. The Descent's two switchbacks, the Undercliff cellar's door on the left at the foot, then the Mirewold edge (closed).
@@ -73,7 +72,7 @@ inside: `tools/play.sh ice_mine` (a geared level 12 hero at the top of floor 1, 
 
 1. Walk floor 1 to its stair down. Halfway, Splitmaul (a Leeched cutter, Swift and Shattering) waits with his pack.
    **The Sealed Cutters** (redesigned 2026-12-03, [planning/WORLD_EVENTS_PLAN.md](planning/WORLD_EVENTS_PLAN.md)):
-   in the far dead-end cutting, walk up to the lantern on a crate; the event's card shows top right. Use the lantern
+   in the far dead-end cutting, walk up to the lantern on a post; the event's card shows top right. Use the lantern
    (A, or click it / F) to begin. Use a block of ice (click its top, or A next to it) and stand still for 3 s to thaw
    a cutter: it fights with you. When a blue beam runs from a Rime-Caller to a cutter, hit that caster to break it.
    Help a downed cutter up the same way (2 s). With all three free the Rime-Warden steps out; kill it for the chest by
@@ -574,7 +573,7 @@ Saltwick Hold; after that it loads him where he last touched a waypoint. To star
 | Drop an item at your feet (inventory) | **hold X** on the held or focused item, never on worn gear (a bar fills; since 2026-12-03, R3 sorts) | click outside the panel with it held, or G twice |
 | Item labels on / off | Options tab (View is now the map) | L |
 | Go down a cellar / climb out | A at the door / at the stair | F, or click |
-| Start an event | the cairn starts when you walk in; elsewhere A at the event's lantern on a crate | F, or click the lantern |
+| Start an event | the cairn starts when you walk in; elsewhere A at the event's lantern on a post | F, or click the lantern |
 | Thaw someone / help an ally up (events) | A next to them, then stand still | F, or click them (the top of the ice works) |
 | Stash tabs (at the stash) | LT / RT | click the tab names |
 | Material tab: put in / take out | A on a held item / A on a slot; X takes one to the backpack | click; right click |
@@ -861,7 +860,7 @@ Everything from M1a stays. New:
 6. **Leech Bolt on the sheet.** On the Character tab, Leech Bolt's line ends with "gear x1.05" with the plain
    lancet. Wield Banked Fire: it reads x1.16 to x1.24 (x1.20 on an average roll), about 15% more damage.
 7. **The stash.** Put something in the stash (the box right of the fire; X moves things across), quit
-   (Start, "Save and quit"), start again: it is still there.
+   (Start, "Save game & quit"), start again: it is still there.
 
 **And the skill slots:** Start, RB to Skills (or K). The top row is your six slots (basic, core, 1-4). Press
 one, then pick a learned skill; a skill already on another slot swaps with it. Try Clot Shards on X (right
@@ -941,7 +940,7 @@ gold "Points to place" line shows at the top left.
 6. **Rest and farm.** Back at the fire, A, a left click on the fire, or F rests: life, Warmth and potions back, the whole road fills
    again, the game saves. Level 4 takes about two runs down the road.
 7. **Die once.** You lose 10% of your gold (shown in the middle of the screen) and wake at the fire.
-8. **Quit and start again** (Start, "Save and quit", then `tools/play.sh`): you should be exactly where you left
+8. **Quit and start again** (Start, "Save game & quit", then `tools/play.sh`): you should be exactly where you left
    off (level, points, skills, belt, gold), standing at the fire.
 9. Optional: F4 then Raise Thrall near several corpses raises up to 16 Thralls (the minion stress case); F3
    shows fps.

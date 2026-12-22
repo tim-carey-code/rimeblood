@@ -72,7 +72,7 @@ func _init() -> void:
 		{"id": "cellar_blackpine_1", "at": Vector2(-120.0, -588.0), "out": Vector2(-1, 0)},   # the root cellar hatch
 		{"id": "cellar_blackpine_2", "at": Vector2(-43.0, -846.0), "out": Vector2(1, 0)},     # the charcoal kiln
 	]
-	event = {"id": "free_the_frozen", "at": Vector2(-116.0, -742.0)}
+	event = {"id": "free_the_frozen", "at": Vector2(-116.0, -742.0), "start": Vector2(-116.0, -742.0)}
 	lanterns = [Vector2(-50.0, -545.0), Vector2(-80.0, -593.0), Vector2(-62.0, -676.0), Vector2(-72.0, -712.0), Vector2(-79.0, -790.0), Vector2(-84.0, -830.0)]
 	guide_rope = true
 	tree_count = 950
