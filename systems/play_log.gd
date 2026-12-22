@@ -45,11 +45,17 @@ func note(kind: String, id: String, level: int) -> void:
 		return
 	events.append({"t": snappedf(play_s, 0.1), "kind": kind, "id": id, "level": level})
 
-## The first time a zone is entered (true when it is new to this hero and was logged).
-func note_zone(zone: String, level: int) -> bool:
+## Whether the hero's first visit to the zone was recorded.
+func has_zone_visit(zone: String) -> bool:
 	for e: Dictionary in events:
 		if e.kind == "zone" and e.id == zone:
-			return false
+			return true
+	return false
+
+## The first time a zone is entered (true when it is new to this hero and was logged).
+func note_zone(zone: String, level: int) -> bool:
+	if has_zone_visit(zone):
+		return false
 	var n := events.size()
 	note("zone", zone, level)
 	return events.size() > n

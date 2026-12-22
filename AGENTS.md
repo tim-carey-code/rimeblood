@@ -74,10 +74,12 @@ python3 tools/check_docs.py                                       # doc links an
 The test catalogue, test rules, benches, captures and practice starts: the `test-and-bench` skill.
 
 ## Baked files
-Generated files are committed so the owner can open the project and press F5 without running tools, and the game and
-tests run from a fresh checkout with no bake step. Rebuild and commit them when their source changes:
+Generated files are committed so the owner can open the project and press F5 without running tools (the main scene is
+`scenes/main/world.tscn`: F5 starts the Overworld with the owner's main save; the M1 strip is `scenes/main/strip.tscn`,
+still rebuilt by `build_strip.gd`), and the game and tests run from a fresh checkout with no bake step. Rebuild and
+commit them when their source changes:
 ```
-godot --headless --audio-driver Dummy --path . -s res://tools/build_strip.gd   # the strip (main scene) and its navmesh
+godot --headless --audio-driver Dummy --path . -s res://tools/build_strip.gd   # the strip and its navmesh
 godot --headless --audio-driver Dummy --path . -s res://tools/build_arena.gd   # the M0 arena and its navmesh
 godot --headless --audio-driver Dummy --path . -s res://tools/build_square.gd  # M2's square (colliders, navmesh)
 godot --headless --audio-driver Dummy --path . -s res://tools/build_zones.gd   # scenes/zones/ and world.tscn (import first)
@@ -135,6 +137,10 @@ godot --headless --audio-driver Dummy --path . -s res://tools/bake_vat.gd      #
 ## Git and licensing
 - Private repo github.com/tim-carey-code/rimeblood. Commit with the repo's configured GitHub noreply identity
   (`git config user.email`); never commit secrets or personal data. Work on a branch; the owner merges to `main`.
+- Mixamo clips are never committed, raw or retargeted (2026-12-09: the repository is to go public): the pipeline splits
+  them into the git-ignored `assets/local/mixamo/`, the game adds them or CC0 stand-ins of the same length
+  (`MixamoClips`, `assets/art/mixamo.json`), and `tools/setup_mixamo.sh` builds a builder's own. Never commit
+  `assets/local/`.
 - Assets: CC0 only until the owner approves otherwise, fetched over plain HTTP from the author's official page (no
   sign-ups, no purchases, no paid services). Every third-party file needs a row in `assets/CREDITS.md` (name, author,
   URL, licence, date) in the same commit, with its licence file beside it.

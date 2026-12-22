@@ -60,13 +60,15 @@ func run() -> void:
 	await _every_skill_casts(strip)
 	await _clips(strip)
 
-## M4b: the owner's Mixamo clips are on the hero and each skill plays its own (§5's C3-C6), the dodge rolls, a potion drinks.
+## M4b: the owner's Mixamo clips (or, without them on this machine, MixamoClips' CC0 stand-ins) are on the hero and
+## each skill plays its own (§5's C3-C6), the dodge rolls, a potion drinks.
 func _clips(strip: Strip) -> void:
 	var hero := strip.player
 	var sk := hero.skills
 	var ap := hero.anim_player()
 	var have := Player.CLIPS.all(func(c: StringName) -> bool: return ap.has_animation(c))
-	check(have, "the hero has every clip, the 8 Mixamo ones too (burst, ground, raise, buff, dodge, drink, hit_heavy, idle_hurt)")
+	check(have, "the hero has every clip, the 8 Mixamo ones too (burst, ground, raise, buff, dodge, drink, hit_heavy, idle_hurt; %s)"
+		% MixamoClips.status(hero.model_scene.resource_path))
 	var want := {"heartburst": &"burst", "spine_wall": &"ground", "red_thaw": &"raise", "clot_shell": &"buff"}
 	var played := []
 	for id: String in want:
