@@ -260,7 +260,7 @@ func _sealed_cutters(w: Overworld) -> void:
 	for n: Node3D in z.dressing.event_nodes:
 		apart = apart and Overworld._flat_dist(n.global_position, sp) >= 4.5
 	check(sp != Vector3.INF and _on_nav(w, sp) and apart and z.dressing.get_node_or_null("EventStart") != null,
-		"ice_mine_1: the start stone (a lantern on a crate) is on the floor, 4.5 m or more from every sealed cutter")
+		"ice_mine_1: the start stone (a lantern on a post) is on the floor, 4.5 m or more from every sealed cutter")
 
 ## `tools/play.sh ice_mine`: a level 12 hero on the mine's first floor, never saved.
 func _play_mode() -> void:

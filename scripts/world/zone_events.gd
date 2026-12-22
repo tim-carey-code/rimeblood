@@ -413,7 +413,7 @@ func _auto_start() -> void:
 	var at := z.place("Event")
 	if at == null:
 		return
-	var reach := area(zid) if area(zid) > 0.0 else 8.0   # a template without a circle (hunt)
+	var reach := area(zid) if area(zid) > 0.0 else Tuning.event_enter_default_r   # a template without a circle (hunt)
 	if Overworld._flat_dist(world.player.global_position, at.global_position) > reach:
 		_outside[zid] = true
 	elif status(zid) == "idle" or _outside.get(zid, false):

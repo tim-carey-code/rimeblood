@@ -339,3 +339,4 @@ var event_raise_share := 0.5       ## placeholder: share of its life a helped-up
 var event_leave_s := 10.0          ## placeholder: s before an event ally walking off is gone (if it has not arrived)
 var event_ally_sight := 10.0       ## placeholder: m an event ally looks for a foe round itself
 var event_pick_px := 56.0          ## placeholder: px at 1080p from a thing to use's middle that a click still picks it
+var event_enter_default_r := 8.0   ## placeholder: m an enter event with no circle of its own reaches (hunt)

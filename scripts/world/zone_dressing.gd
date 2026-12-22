@@ -1508,7 +1508,7 @@ func _mine_props() -> void:
 		holder.add_child(seam_light)
 
 ## World events (2026-12-03): the start stone when the layout puts it apart from the event's targets: a cutter's lantern
-## left on a small crate (under the walk-through audit's size: no collider, nothing to walk round), warm and lit.
+## left on a thin post (walk-through like the guide-rope posts: no collider), warm and lit.
 func _start_stone(p: Vector2) -> void:
 	var holder := Node3D.new()
 	holder.name = "EventStart"
