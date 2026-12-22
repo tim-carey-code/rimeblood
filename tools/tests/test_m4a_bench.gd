@@ -207,6 +207,11 @@ func _pure() -> void:
 	check(Bench.resolve_out_name("", "realistic", false, false, true) == "bench_falls" and Bench.resolve_out_name("", "realistic", true, false, true) == "bench_falls_check"
 		and Bench.resolve_out_name("bench_falls", "realistic", false, true, true) == "bench_falls_check" and Bench.resolve_out_name("mine", "realistic", true, true, true) == "mine",
 		"the Falls Road route writes bench_falls; an agent check can't be pointed at it either")
+	check(Bench.resolve_out_name("", "stress", false, false, true) == "bench_falls_stress"
+		and Bench.resolve_out_name("", "stress", true, true, true) == "bench_falls_stress_check"
+		and Bench.resolve_out_name("bench_falls_stress", "stress", true, true, true) == "bench_falls_stress_check"
+		and Bench.resolve_out_name("bench_m4a_stress", "stress", true, true, true) == "bench_falls_stress_check",
+		"a stress run on the Falls Road writes bench_falls_stress, never the owner's bench_m4a_stress")
 	var leg := {"awake_max": 38.0, "leg_s": 300.0, "dead_s": 0.0, "walk_back_s": 0.0, "deaths": 0, "route": "20/20"}
 	check(Bench.judge("x", leg).is_empty(), "judge: 38 awake at peak, no death, the road finished: representative")
 	var pile := leg.duplicate()

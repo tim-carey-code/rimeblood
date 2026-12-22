@@ -34,6 +34,8 @@ const STRESS_OUT := "bench_m4a_stress"
 const STRESS_CHECK_OUT := "bench_m4a_stress_check"
 const FALLS_OUT := "bench_falls"
 const FALLS_CHECK_OUT := "bench_falls_check"
+const FALLS_STRESS_OUT := "bench_falls_stress"
+const FALLS_STRESS_CHECK_OUT := "bench_falls_stress_check"
 const BRIDGE := Vector3(-34, 0, -480)
 const FALLS_GATE := Vector3(-104, 0, -1100)
 const EDGE_SPAN := 60.0
@@ -102,9 +104,11 @@ var _deaths_seen := 0
 ## The output name a run may write: quick and headless runs are agent checks and never get the owner's files.
 static func resolve_out_name(asked: String, run_mode: String, is_quick: bool, headless: bool, falls := false) -> String:
 	var check := is_quick or headless
-	var own := STRESS_OUT if run_mode == "stress" else (FALLS_OUT if falls else OWNER_OUT)
-	var chk := STRESS_CHECK_OUT if run_mode == "stress" else (FALLS_CHECK_OUT if falls else CHECK_OUT)
-	if asked == "" or (check and asked in [OWNER_OUT, STRESS_OUT, FALLS_OUT]):
+	# --stress --falls is its own run (the worst-case pile dragged down the Falls Road): it must never write the
+	# plain stress files, whose numbers the owner compares against the M4a zones'.
+	var own := FALLS_STRESS_OUT if (falls and run_mode == "stress") else STRESS_OUT if run_mode == "stress" else FALLS_OUT if falls else OWNER_OUT
+	var chk := FALLS_STRESS_CHECK_OUT if (falls and run_mode == "stress") else STRESS_CHECK_OUT if run_mode == "stress" else FALLS_CHECK_OUT if falls else CHECK_OUT
+	if asked == "" or (check and asked in [OWNER_OUT, STRESS_OUT, FALLS_OUT, FALLS_STRESS_OUT]):
 		return chk if check else own
 	return asked
 
