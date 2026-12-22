@@ -1,5 +1,5 @@
 extends "res://tools/tests/test_base_m4a.gd"
-## timeout: 420
+## timeout: 600
 ## Bench v3 (docs/PERF_RESULTS.md "Bench v3"; tools/bench/m4a_bench.gd, bench_hero.gd, frame_trace.gd): the M4a bench's
 ## two modes and its per-frame trace, headless. The frame times mean nothing here (dummy renderer); the hero, the
 ## crowd and the trace's shape are what is checked.
@@ -10,6 +10,8 @@ extends "res://tools/tests/test_base_m4a.gd"
 ##              2 s, awake at the last waypoint), the walk back along the road, and the road finished. The same run
 ##              starts him wedged in Saltwick's wall corner: he steps out of it.
 ##   stress     the same short road, the bench as it was before v3: a hero who cannot die drags a pile.
+##   falls      the Falls Road route (falls=1): the practice hero (level 11, the Mill Head gate open) walks its first
+##              points, crosses the gate into the Falls Road with no pause, and writes bench_falls_check.*.
 ##   the trace  a CSV beside the summary, one row a recorded frame: the columns, every row whole, the frames in
 ##              order, wall = game CPU + draw + after draw on every row, each frame starting where the last ended.
 ## Never writes the owner's files (bench_m4a.*, bench_m4a_stress.*). Run:
@@ -20,16 +22,20 @@ const FrameTrace := preload("res://tools/bench/frame_trace.gd")
 const ROAD_POINTS := 10               ## of Drift Road's centre line: about 145 m and its first packs (M4e: 8 points were 110 m)
 const DEATH_POINTS := 7              ## M4e: to the Gate road's first bend (its packs); 5 points ended before the first fight
 const STRESS_POINTS := 16             ## M4e: the stress pile needs about 300 m of the main road (it carries 70% of the trash now)
+const FALLS_POINTS := 6               ## of the Falls Road's centre line: the Mill Head, the gate and the road beyond it
 
 func _init() -> void:
-	watchdog_s = 1500.0                # game seconds: three short runs of the road
+	watchdog_s = 1800.0                # game seconds: four short runs of the road
 
-func make_bench(mode: String, cut: int) -> Node:
+func make_bench(mode: String, cut: int, falls := false) -> Node:
 	var b: Node = Bench.new()
 	b.read_args = false
 	b.quit_when_done = false
 	b.mode = mode
-	b._legs = ["saltwick", "drift_road"]
+	if falls:
+		b.falls = true
+	else:
+		b._legs = ["saltwick", "drift_road"]
 	b.route_cut = cut
 	add_child(b)
 	return b
@@ -176,6 +182,21 @@ func run() -> void:
 	check(float(d.kills_per_min_fighting) < Bench.PLAN_KILLS_PER_MIN * 0.6, "stress: and kills slowly (%.0f a minute; the plan's 30)" % float(d.kills_per_min_fighting))
 	_trace_checks(b, "stress")
 	await drop(b)
+	# --- Falls Road route ---
+	b = make_bench("realistic", FALLS_POINTS, true)
+	check(await finish(b, 40000), "falls: the bench finished")
+	w = b.world
+	d = b.legs_info.get("falls_road", {})
+	check(b.out_name == "bench_falls_check" and FileAccess.file_exists("user://bench_falls_check.txt") and FileAccess.file_exists("user://bench_falls_check.csv")
+		and not FileAccess.file_exists("user://bench_falls.txt"), "falls: its own output name (%s), never the owner's bench_falls" % b.out_name)
+	check(b.summary_text.contains("Falls Road bench") and b.summary_text.contains("Mill Head gate"), "falls: the summary names its route and its edge")
+	check(b.crossed and w.current.zone_id == "falls_road" and w.fades == 0,
+		"falls: the gate was open and he crossed into the Falls Road with no pause (fades %d)" % w.fades)
+	check(str(b.reached.get("falls_road", "")) == "%d/%d" % [FALLS_POINTS, FALLS_POINTS], "falls: he walked its first points past the gate (%s)" % str(b.reached.get("falls_road", "")))
+	check(int(d.level_in) == 11 and int(d.level_out) >= 11 and w.player.state.rank("open_vein") >= 1,
+		"falls: the falls practice hero walked it (level %d -> %d, Open Vein)" % [int(d.level_in), int(d.level_out)])
+	_trace_checks(b, "falls")
+	await drop(b)
 
 func _pure() -> void:
 	check(Bench.resolve_out_name("", "realistic", false, false) == "bench_m4a" and Bench.resolve_out_name("", "stress", false, false) == "bench_m4a_stress",
@@ -183,6 +204,9 @@ func _pure() -> void:
 	check(Bench.resolve_out_name("", "realistic", true, false) == "bench_m4a_check" and Bench.resolve_out_name("bench_m4a", "realistic", false, true) == "bench_m4a_check"
 		and Bench.resolve_out_name("bench_m4a_stress", "stress", true, true) == "bench_m4a_stress_check" and Bench.resolve_out_name("mine", "stress", true, true) == "mine",
 		"an agent check (quick or headless) can't be pointed at either of the owner's files")
+	check(Bench.resolve_out_name("", "realistic", false, false, true) == "bench_falls" and Bench.resolve_out_name("", "realistic", true, false, true) == "bench_falls_check"
+		and Bench.resolve_out_name("bench_falls", "realistic", false, true, true) == "bench_falls_check" and Bench.resolve_out_name("mine", "realistic", true, true, true) == "mine",
+		"the Falls Road route writes bench_falls; an agent check can't be pointed at it either")
 	var leg := {"awake_max": 38.0, "leg_s": 300.0, "dead_s": 0.0, "walk_back_s": 0.0, "deaths": 0, "route": "20/20"}
 	check(Bench.judge("x", leg).is_empty(), "judge: 38 awake at peak, no death, the road finished: representative")
 	var pile := leg.duplicate()
@@ -255,7 +279,7 @@ func _trace_checks(b: Node, tag: String) -> void:
 		var draw := float(r[c.draw_ms]) if r[c.draw_ms] != "" else 0.0
 		if absf(wall - float(r[c.game_cpu_ms]) - draw - float(r[c.after_draw_ms])) > 0.003:
 			sums = false
-		if not (r[c.leg] in ["saltwick", "drift_road"]) or not (r[c.hero] in FrameTrace.HERO):
+		if not (r[c.leg] in b._legs) or not (r[c.hero] in FrameTrace.HERO):
 			legs_ok = false
 		if r[c.awake] == "" or r[c.alive] == "" or r[c.on_screen] == "" or r[c.hero_level] == "" or int(r[c.awake]) > int(r[c.alive]):
 			filled = false
@@ -274,8 +298,13 @@ func _trace_checks(b: Node, tag: String) -> void:
 	var table := {}
 	for r: Dictionary in b.results:
 		table[r.leg] = int(r.frames)
-	check(rows.size() - 1 == int(b.info.trace_rows) and int(by_leg.get("drift_road", 0)) == int(table.get("Drift Road", -1)) and int(by_leg.get("saltwick", 0)) == int(table.get("Saltwick Hold", -1)),
-		"%s trace: the table's frame counts are the trace's rows (Drift Road %d)" % [tag, int(by_leg.get("drift_road", 0))])
+	var counts_ok := rows.size() - 1 == int(b.info.trace_rows)
+	var count_txt := ""
+	for leg_id in b._legs.size():
+		var nm: String = Bench.LEG_NAMES[b._legs[leg_id]]
+		counts_ok = counts_ok and int(by_leg.get(b._legs[leg_id], 0)) == int(table.get(nm, -1))
+		count_txt += "%s %d, " % [nm, int(by_leg.get(b._legs[leg_id], 0))]
+	check(counts_ok, "%s trace: the table's frame counts are the trace's rows (%s)" % [tag, count_txt])
 	check(b.summary_text.contains("means, all frames") and b.summary_text.contains("means, frames over 33 ms") and b.summary_text.contains("slow frames:") and b.summary_text.contains("unaccounted"),
 		"%s: the summary gives each leg's parts on all frames and on the frames over 33 ms, and how the slow ones sit in time" % tag)
 	check(b.summary_text.contains("window 1920x1080") and str(b.info.resolution) == str(b.info.window), "%s: the header's resolution is the real window size (%s)" % [tag, str(b.info.resolution)])
