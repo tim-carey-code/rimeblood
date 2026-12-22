@@ -406,9 +406,9 @@ func pick_foe_for_ally(a: Enemy) -> Node3D:
 	var hero := player.global_position
 	var engage2 := Tuning.thrall_engage * Tuning.thrall_engage
 	var lock: Variant = player.get("lock_target")
-	if lock is Enemy and is_instance_valid(lock) and (lock as Enemy).alive and (lock as Enemy).global_position.distance_squared_to(hero) <= engage2:
+	if is_instance_valid(lock) and lock is Enemy and (lock as Enemy).alive and (lock as Enemy).global_position.distance_squared_to(hero) <= engage2:
 		return lock
-	if a.foe is Enemy and is_instance_valid(a.foe) and (a.foe as Enemy).alive and (a.foe as Enemy).team == Enemy.Team.HOSTILE \
+	if is_instance_valid(a.foe) and a.foe is Enemy and (a.foe as Enemy).alive and (a.foe as Enemy).team == Enemy.Team.HOSTILE \
 			and a.foe.global_position.distance_squared_to(hero) <= engage2:
 		return a.foe
 	var best: Enemy = null
@@ -466,7 +466,7 @@ func damage_enemy(e: Enemy, amount: float, source: Node = null, kind := "") -> b
 	amount = e.taken(amount, kind)
 	var killed := e.take_hit(amount)
 	enemy_damaged.emit(e, amount, source)
-	if source is Enemy and e.team == Enemy.Team.ALLY:
+	if is_instance_valid(source) and source is Enemy and e.team == Enemy.Team.ALLY:
 		_attackers[source] = _time
 	elif source != null and source == player and e.team == Enemy.Team.HOSTILE:
 		_hero_targets[e] = _time

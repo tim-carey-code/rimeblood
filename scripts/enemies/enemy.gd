@@ -360,7 +360,9 @@ func _hostile_tick(dt: float, map: RID) -> int:
 				model.rotation.y = atan2(facing.x, facing.z)
 		return 0
 	retarget_t -= dt
-	if retarget_t <= 0.0 or not _foe_ok(foe):
+	# A freed foe must be caught here: _foe_ok's typed parameter rejects a freed instance at the call
+	# itself (the Act 1 bot's runs logged SCRIPT ERRORs from it in crowded Thrall fights).
+	if retarget_t <= 0.0 or not is_instance_valid(foe) or not _foe_ok(foe):
 		retarget_t = 0.5
 		foe = crowd.pick_foe_for_hostile(self)
 	if foe == null:
@@ -390,7 +392,7 @@ func _ally_tick(dt: float, map: RID) -> int:
 	if feed_at != Vector3.INF:
 		return _feed_tick(dt, map)
 	retarget_t -= dt
-	if retarget_t <= 0.0 or not _foe_ok(foe) or to_hero > Tuning.thrall_leash:
+	if retarget_t <= 0.0 or not is_instance_valid(foe) or not _foe_ok(foe) or to_hero > Tuning.thrall_leash:
 		retarget_t = 0.35
 		foe = crowd.pick_foe_for_ally(self) if to_hero <= Tuning.thrall_leash else null
 	if foe == null:
@@ -585,7 +587,7 @@ func _ally_cast_fight(dt: float, map: RID) -> int:
 		if state_t >= def.tell:
 			shards += 1
 			strikes += 1
-			if foe is Enemy and crowd.has_method("ally_bolt"):
+			if is_instance_valid(foe) and foe is Enemy and crowd.has_method("ally_bolt"):
 				crowd.ally_bolt(self, foe as Enemy)
 			_set_state(State.RECOVER)
 		_push_velocity()
