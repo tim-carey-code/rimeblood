@@ -15,7 +15,8 @@ the data until this table is approved. Nothing in this doc changes the data: it 
   plays no part): a monster below its item's level gets nothing rather than an early copy.
 - A set entry (`set:<id>`) gives a random piece of that set at or under the monster's level.
 - Signature drops are kill-only: never from vendors, gambling or the Hearth-Pot (unlike the quality roll, where
-  gambling can roll a Unique at 0.2%, GAME_PLAN §"Drops"). A frozen drop and a signature drop are independent rolls.
+  gambling can roll a Unique at 0.2%, GAME_PLAN §"Vendors, gambling, gold, filter and stash"). A frozen drop and a
+  signature drop are independent rolls.
 
 ## The table (Act 1)
 
