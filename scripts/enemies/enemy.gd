@@ -587,6 +587,8 @@ func _ally_cast_fight(dt: float, map: RID) -> int:
 		if state_t >= def.tell:
 			shards += 1
 			strikes += 1
+			# The tick's top-of-body retarget (see _ally_tick) already replaced a freed foe; validity first, then
+			# type (either alone throws on a freed instance).
 			if is_instance_valid(foe) and foe is Enemy and crowd.has_method("ally_bolt"):
 				crowd.ally_bolt(self, foe as Enemy)
 			_set_state(State.RECOVER)

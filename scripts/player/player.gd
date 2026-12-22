@@ -716,6 +716,9 @@ func _after_move(move: Vector3, delta: float) -> void:
 	_wade = 0
 	if crowd:
 		for e in crowd.enemies:
+			# A body can be freed while the Crowd's list still holds it (the sweep only drops it on its next tick).
+			if not is_instance_valid(e):
+				continue
 			if e.global_position.distance_squared_to(global_position) < 0.81:
 				_wade += 1
 	if mode == Mode.NORMAL or mode == Mode.CASTING:

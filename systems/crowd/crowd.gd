@@ -414,16 +414,23 @@ func pick_foe_for_ally(a: Enemy) -> Node3D:
 	var best: Enemy = null
 	var best_d := INF
 	for list: Dictionary in [_attackers, _hero_targets]:
-		for k: Enemy in list.keys():
-			if not is_instance_valid(k) or not k.alive or _time - float(list[k]) > 8.0:
+		for k in list.keys():
+			# Keys can be freed mid-run (a body's corpse is freed while the dictionary still holds it), and a
+			# typed `for k: Enemy` conversion or even `k is Enemy` throws on a freed key before the body can
+			# check it — validity first, then type.
+			if not is_instance_valid(k) or not k is Enemy:
 				list.erase(k)
 				continue
-			if k.global_position.distance_squared_to(hero) > engage2:
+			var foe: Enemy = k as Enemy
+			if not foe.alive or _time - float(list[foe]) > 8.0:
+				list.erase(foe)
 				continue
-			var d := k.global_position.distance_squared_to(a.global_position)
+			if foe.global_position.distance_squared_to(hero) > engage2:
+				continue
+			var d := foe.global_position.distance_squared_to(a.global_position)
 			if d < best_d:
 				best_d = d
-				best = k
+				best = foe
 	return best
 
 func teleport_near_hero(a: Enemy) -> void:
@@ -459,6 +466,10 @@ func enemy_strike(e: Enemy, foe: Node3D) -> void:
 func damage_enemy(e: Enemy, amount: float, source: Node = null, kind := "") -> bool:
 	if not is_instance_valid(e) or not e.alive:
 		return false
+	# Normalise a freed source first: the signal's `source: Node` parameter and every listener's typed check
+	# (`source is Enemy`) reject a freed instance before the guard below the emit is reached.
+	if source != null and not is_instance_valid(source):
+		source = null
 	# M4c: a Barrow-Kin's shield takes part of a projectile that comes at its front (Projectiles sets shot_dir).
 	if shot_dir != Vector3.ZERO and e.shield_faces(shot_dir):
 		amount *= 1.0 - e.def.front_block
@@ -614,6 +625,13 @@ func _physics_process(delta: float) -> void:
 		move_us = 0
 		return
 	var t0 := Time.get_ticks_usec()
+	# A body freed outside the Crowd's own flow leaves a stale entry; drop it before any typed read.
+	for i in range(enemies.size() - 1, -1, -1):
+		if not is_instance_valid(enemies[i]):
+			enemies.remove_at(i)
+	for i in range(allies.size() - 1, -1, -1):
+		if not is_instance_valid(allies[i]):
+			allies.remove_at(i)
 	for e in enemies:
 		e.ai_acc += delta
 		if not lod or not Tuning.lod_ai_scale or (frame + e.phase) % e.lod_every == 0:

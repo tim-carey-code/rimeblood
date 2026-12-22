@@ -96,3 +96,27 @@ func run() -> void:
 		if preset == "a" and crowd.frame > RUN * 2:
 			check(crowd.vat_count == 0 and mm_visible == 0 and hidden == 0, "back to a: the far tier is gone and every skeleton shows")
 	check(crowd.enemies.size() == N, "no enemy lost while switching (%d)" % crowd.enemies.size())
+
+	## Freed-instance guards (the Act 1 bot runs: a body freed while the Crowd still holds it in a dictionary, a
+	## foe slot or a bolt's source must be dropped silently, never throw). Without the guards each case errors on
+	## a typed access; the checks passing is the evidence no error landed.
+	crowd.set_preset("a")
+	var ghost: Enemy = crowd.enemies[1]
+	var thall: Enemy = crowd.spawn_minion(crowd.def, Vector3.ZERO, 6, 1)
+	var anchor := crowd.enemies[2]
+	var victim := crowd.enemies[3]
+	var bolt: Enemy = crowd.enemies[4]
+	thall.foe = ghost
+	crowd._ally_bolts.append({"node": Node3D.new(), "pos": victim.global_position, "target": victim,
+			"speed": 20.0, "dmg": 1.0, "src": bolt, "left": 0.5})
+	ghost.free()
+	bolt.free()
+	crowd._attackers[ghost] = 0.0
+	crowd._hero_targets[ghost] = 0.0
+	crowd.pick_foe_for_ally(anchor)
+	check(not crowd._attackers.has(ghost) and not crowd._hero_targets.has(ghost),
+			"the Crowd's attacker and hero-target dictionaries drop a freed key (pick_foe_for_ally)")
+	await frames(240)
+	check(thall.foe != ghost, "a Thrall's freed foe is dropped by its next tick")
+	check(crowd._ally_bolts.is_empty() and victim.alive,
+			"an ally bolt with a freed source lands on its target without throwing (source guarded)")
