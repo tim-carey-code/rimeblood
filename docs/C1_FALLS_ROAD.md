@@ -41,9 +41,6 @@ built, what it decided, and what is still to come.
 |---|---|
 | The Drovers' Post and the yard's lore finds, the adit's cold lantern, a visible gate leaf while the gate is shut | the lore system's words (Tim) and A1's props |
 | Old Windlass's signature drop (Weeping Hood) and its rate | S5 and Tim's rates |
-| Quest 8 (opens the gate in a real save) | PR #53 (merge after this) |
-| The Ice Mine | the Ice Mine thread |
-| The Falls Road in the Whiteout's rotation | S4 |
 | The road bot's route on through the gate | S6 |
 | Real props, the falls' ice curtains, peat at the foot | A1 (art track) |
 | The words: the gate's message, the zone and place names, Old Windlass, the Undercliff | Tim (all DRAFT / working names) |
