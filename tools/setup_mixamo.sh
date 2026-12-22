@@ -49,6 +49,10 @@ EOF
 	return "$missing"
 }
 
+need_godot() {   # checked before anything is built, so a wrong GODOT= can't end in a false "Imported"
+	command -v "$GODOT" >/dev/null || { echo "Godot not found (expected '$GODOT'; set GODOT=/path/to/godot)." >&2; exit 1; }
+}
+
 do_import() {
 	"$GODOT" --headless --audio-driver Dummy --path . --import >/dev/null 2>&1 || true
 	echo "Imported. The game now plays your own Mixamo clips (tools/run_tests.sh mixamo checks them)."
@@ -60,6 +64,7 @@ case "${1:-}" in
 		;;
 	--from-git)
 		rev=${2:?usage: tools/setup_mixamo.sh --from-git REV (a commit before the Mixamo split)}
+		need_godot
 		mkdir -p assets/local/mixamo
 		for f in hero/leechwright skarrow/skarrow; do
 			git show "$rev:assets/art/$f.glb" > "assets/local/mixamo/.tmp.glb"
@@ -69,6 +74,7 @@ case "${1:-}" in
 		do_import
 		;;
 	"")
+		need_godot
 		if ! show_list; then
 			echo
 			echo "Download the clips marked MISSING, then run this again."
