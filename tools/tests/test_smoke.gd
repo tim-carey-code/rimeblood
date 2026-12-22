@@ -1,5 +1,6 @@
 extends "res://tools/tests/test_base.gd"
-## The game's main scene as the owner starts it (packs spawned by the scene itself, crowd preset b), driven
+## The M1a strip (the owner's practice road; the main scene is the Overworld), packs spawned by the scene itself, crowd
+## preset b, driven
 ## for 900 frames through the real input actions: walk up the road, hold Leech Bolt (X / right mouse),
 ## press the basic attack (A), lock (R3 / middle mouse), dodge (B / Space), drink (LB / Q), open and close
 ## the menu (Start / Esc). The runner fails it on any script error. The owner's save is never touched. Run:
@@ -19,7 +20,7 @@ func press(action: String, frames_held := 1) -> void:
 	await frames(1)
 
 func run() -> void:
-	check(ProjectSettings.get_setting("application/run/main_scene") == "res://scenes/main/strip.tscn", "the main scene is the M1a strip")
+	check(ProjectSettings.get_setting("application/run/main_scene") == "res://scenes/main/world.tscn", "the main scene is the Overworld (world.tscn)")
 	var strip: Strip = load("res://scenes/main/strip.tscn").instantiate()
 	strip.save_enabled = false
 	strip.load_on_start = false

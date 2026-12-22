@@ -13,6 +13,7 @@ discipline's checklist is in its role doc in `docs/studio/roles/`.
   summary or conclusions.
 - Review the exact head: note the commit you reviewed. A push after the review voids the verdict for what changed.
 - Read-only: a reviewer reports, it does not fix (unless asked to apply the fixes afterwards, as a separate step).
+  "Reports" means the verdict is posted to the PR: returning it only to chat is a review half-done.
 
 ## Steps
 1. **Scope.** `git fetch origin <branch>`, then `git diff --stat main...FETCH_HEAD` and the PR body. List the
@@ -26,8 +27,10 @@ discipline's checklist is in its role doc in `docs/studio/roles/`.
    `docs/planning/OWNER_BRIEF.md`.
 4. **Owner items.** List everything in the diff that needs Tim under "Approval rules" in STUDIO.md and whether he
    has given it (quote where: OWNER_BRIEF, a PR comment, the thread).
-5. **Verdict.** One of: pass; pass after fixes; blocked. Write it in the PR (or for a milestone, a review doc in
-   `docs/planning/reviews/`, like `docs/planning/reviews/REVIEW_M0.md`) in this shape:
+5. **Verdict.** One of: pass; pass after fixes; blocked. Post it to the PR as a comment — that comment **is** the
+   review's deliverable, done automatically, never left for Tim to ask for (a milestone's verdict goes in a review doc
+   in `docs/planning/reviews/`, like `docs/planning/reviews/REVIEW_M0.md`). A delegated reviewer hands the verdict back;
+   the coordinator posts it to the PR verbatim as the reviewer's comment, in this shape:
 
 ```
 ## Review gate: <PR or milestone> at <short sha>

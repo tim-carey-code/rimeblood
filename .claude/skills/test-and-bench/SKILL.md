@@ -61,7 +61,10 @@ Each runs headless (`godot --headless --audio-driver Dummy --fixed-fps 60 --path
   `RIMEBLOOD_PERF=strict` judges it anywhere), the barrows' walls merged per cell
 - `tools/tests/test_m4a_bench.tscn` (bench v3, `docs/PERF_RESULTS.md` "Bench v3", about 25 s): the M4a bench's realistic mode on a short road (the hero's kit, the awake crowd bounded by §7, the kill rate, a real death and the walk back, out of Saltwick's wall corner), stress mode (still a pile), and the per-frame trace's CSV (columns, each part on its own frame)
 - `tools/tests/test_skills_m4b.tscn` (M4b): §5's data for the five M4b skills, gates and points, each skill's behaviour, the
-  minion cap, all ten from a button, the Mixamo hero clips
+  minion cap, all ten from a button, the Mixamo hero clips (real or stand-in)
+- `tools/tests/test_mixamo.tscn`: no committed model holds a Mixamo clip; MixamoClips gives the hero and Skarrow every
+  clip at its real length, the builder's own (`assets/local/mixamo/`) or CC0 stand-ins (prints `SKIP` for the real ones
+  when they are not on the machine); the retarget leaves a clip on its own skeleton unchanged
 - `tools/tests/test_minions.tscn` (M4b): §5's minion rules for Thralls and Wailers
 - `tools/tests/test_slush_gorge.tscn`: Red Slush and Gorge (§5, gate 6): data, tree, the pool's slow, burn, stacking and
   end, the feast (claims, the eating clip, heal, +damage, called off when the corpse or Thrall goes), both from a button
@@ -107,8 +110,8 @@ Each runs headless (`godot --headless --audio-driver Dummy --fixed-fps 60 --path
   gambling or the pot), seed determinism, every thaw's output space, the Thaw recipe (no Tinder, two blocks, exactly one
   burned), the stored roll through a save, blocks can't be worn or socketed but stash, beam and cue, the pot on the pad and
   the mouse, Banked Fire on a thawed lancet
-- `tools/tests/test_whiteout.tscn` (M4d): Blackpine's Whiteout: the clock (20 on / 10 off in play time, the first cycle,
-  paused, saved, the v4 fixture migrated and the v5 one), the level rule and the Cinder row, a phase change that spawns
+- `tools/tests/test_whiteout.tscn` (M4d, C1): the Whiteout clock (20 on / 10 off in play time, the first cycle, pause and save, the v4 and v5
+  fixtures, rotation through reached outdoor zones), the level rule and the Cinder row, a phase change that spawns
   and deletes nothing, storm packs (level + 2, +30%, XP, Cinders, Frozen), the look and outlines following the hero, the
   elite every 2 minutes with no duplicate after a zone change or a reload, the map's line, the `whiteout` practice start
 - `tools/tests/test_ui_frame.tscn` (UI overhaul, `docs/planning/UI_OVERHAUL_SPEC.md` §13): S1 the frame shell (top bar, tabs

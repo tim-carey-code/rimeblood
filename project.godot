@@ -12,7 +12,7 @@ config_version=5
 
 config/name="Rimeblood"
 config/description="3D action RPG (working title). M1a: combat feel."
-run/main_scene="res://scenes/main/strip.tscn"
+run/main_scene="res://scenes/main/world.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 
 [autoload]

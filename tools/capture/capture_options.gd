@@ -1,6 +1,6 @@
 extends Node
 ## Renders the Options tab's pages (owner 2026-12-03) to PNG on a virtual display, never the owner's desktop: Video,
-## Audio, Interface, Gameplay, Controls, a rebind listening, staged window values, the Apply / Discard box, the keep-or-go-back box, and play with the HUD at 130%, in
+## Audio, Interface, Gameplay, Controls, a rebind listening, staged window values, the Apply / Discard box, the keep-or-go-back box, play with the HUD at 130%, and the frame-rate counter (on the page, in play at 100% and 130%), in
 ## Saltwick with the `tools/play.sh ui` hero (never saved). Settings stay in memory (a scene under res://tools/).
 ## Run at the window size you want (1920x1080, or the ultrawide 3440x1440), frames outside the repo:
 ##   xvfb-run -a -s "-screen 0 3440x1440x24" godot --display-driver x11 --audio-driver Dummy --resolution 3440x1440 \
@@ -87,6 +87,22 @@ func _ready() -> void:
 	Settings.set_value("interface", "hud_scale", 1.0)
 	await _wait(10)
 	await _shot("play_hud100")
+	# Video > Show frame rate: on the page, over the menu, and in play at HUD size 100% and 130%.
+	world.player.device = Player.Device.PAD
+	menu.open(GameMenu.TAB_OPTIONS)
+	ov.set_page("video")
+	ov.set_cursor("rows", "video/show_fps")
+	Settings.set_value("video", "show_fps", true)
+	await _wait(90)
+	await _shot("options_video_show_fps")
+	menu.close()
+	await _wait(60)
+	await _shot("play_fps_hud100")
+	Settings.set_value("interface", "hud_scale", 1.3)
+	await _wait(60)
+	await _shot("play_fps_hud130")
+	Settings.set_value("interface", "hud_scale", 1.0)
+	Settings.set_value("video", "show_fps", false)
 	get_tree().quit(0)
 
 func _wait(n: int) -> void:

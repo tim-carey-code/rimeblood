@@ -1,0 +1,36 @@
+{
+ "_comment": "The models whose clips come from Adobe Mixamo (2026-12-09). Mixamo's terms let a game use its animations but not redistribute the animation files, so the committed models carry none of them: the pipeline (tools/art/build_hero_meshy.py, build_hero.py, build_skarrow.py) writes the whole model to its 'local' path (assets/local/, never committed) and commits the model without these clips. MixamoClips (systems/mixamo_clips.gd) adds them in the game: the builder's own clips from 'local' when it is there (tools/setup_mixamo.sh makes it from the builder's own Mixamo downloads), otherwise a stand-in retargeted from one of the CC0 clips of 'stand_in_from', stretched to the real clip's 'length' (s) so every timing that reads a clip's length (Skarrow's blows and stagger) is the same with or without the real clips. 'pipeline' is the art config whose mixamo_clips list the Mixamo files.",
+ "res://assets/art/hero/leechwright.glb": {
+  "local": "res://assets/local/mixamo/leechwright.glb",
+  "pipeline": "tools/art/hero.json",
+  "stand_in_from": "res://assets/art/hero/leechwright.glb",
+  "clips": {
+   "burst": {"length": 2.967, "stand_in": "cast"},
+   "ground": {"length": 2.267, "stand_in": "attack"},
+   "raise": {"length": 2.267, "stand_in": "cast"},
+   "buff": {"length": 2.167, "stand_in": "channel"},
+   "dodge": {"length": 1.167, "stand_in": "run"},
+   "drink": {"length": 8.867, "stand_in": "interact"},
+   "hit_heavy": {"length": 1.0, "stand_in": "hit"},
+   "idle_hurt": {"length": 9.333, "stand_in": "idle"}
+  }
+ },
+ "res://assets/art/skarrow/skarrow.glb": {
+  "local": "res://assets/local/mixamo/skarrow.glb",
+  "pipeline": "tools/art/skarrow.json",
+  "stand_in_from": "res://assets/art/hero/leechwright.glb",
+  "clips": {
+   "idle": {"length": 6.1, "stand_in": "idle"},
+   "walk": {"length": 1.433, "stand_in": "walk"},
+   "run": {"length": 0.867, "stand_in": "run"},
+   "swipe": {"length": 2.667, "stand_in": "attack"},
+   "slam": {"length": 3.7, "stand_in": "attack"},
+   "throw": {"length": 2.2, "stand_in": "cast"},
+   "roar": {"length": 5.4, "stand_in": "channel"},
+   "feast": {"length": 2.333, "stand_in": "interact"},
+   "hit": {"length": 2.167, "stand_in": "hit"},
+   "death": {"length": 3.333, "stand_in": "death"},
+   "grab": {"length": 4.267, "stand_in": "attack"}
+  }
+ }
+}

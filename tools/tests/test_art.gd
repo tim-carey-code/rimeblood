@@ -118,10 +118,12 @@ func _hero_model() -> void:
 	check(fwd.z > 0.8, "a blade on the right-hand socket points forward from the fist in the rest pose (y axis %s)" % str(fwd))
 	var motion := _clip_motion(ap, sk)
 	var missing := []
-	for c: StringName in Player.CLIPS:
+	var mixamo := MixamoClips.names(HERO)
+	var own := Player.CLIPS.filter(func(c: StringName) -> bool: return not mixamo.has(String(c)))
+	for c: StringName in own:
 		if not motion.has(String(c)):
 			missing.append(String(c))
-	check(missing.is_empty(), "the hero has every clip the game plays: %s (missing: %s)" % [", ".join(Player.CLIPS), str(missing)])
+	check(missing.is_empty(), "the committed hero has every CC0 clip the game plays: %s (missing: %s)" % [", ".join(own), str(missing)])
 	for c: String in ["idle", "run", "cast", "attack", "hit", "death"]:
 		check(motion.get(c, 0.0) > 0.05, "the hero's %s clip moves the skeleton (most %.2f)" % [c, motion.get(c, 0.0)])
 	var mask := root.find_children("Mask", "MeshInstance3D", true, false)

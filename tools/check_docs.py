@@ -55,7 +55,7 @@ def main() -> int:
             p = p.rstrip(".,;:)")
             if not p.startswith(ROOT_DIRS) and p not in ("AGENTS.md", "project.godot", "README.md", "CLAUDE.md"):
                 continue
-            if "<" in p or "$" in p:
+            if "<" in p or "$" in p or p.startswith("assets/local/"):   # assets/local/: git-ignored, per machine
                 continue
             if not exists(p):
                 problems.append(f"{rel_md}: `{code}` does not exist")
