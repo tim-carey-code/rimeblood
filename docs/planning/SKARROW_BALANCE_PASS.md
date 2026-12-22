@@ -60,7 +60,7 @@ quarter of the time), 3.3-3.5 min on a sloppy win. The plan's band is 2.5-4 min.
 | Triple Slam, each (50% cap kept) | 25% | 22.5% |
 | Ceiling Fall (cold) | 20% | 18% |
 | Grab | 45% | 40.5% |
-| Small Blood Draught (`Tuning.small_blood`; the whole game, levels 1-11) | 40 | 60 |
+| Small Blood Draught (`Tuning.small_blood`; there is no Medium in the item data, so this is every Blood Draught the game builds) | 40 | 60 |
 
 - x0.9 keeps Pillar 4's ladder: his normal hit (16.2%) stays above the Sledge-Hound's (16%). x0.85 would not.
 - Tells, phases, the Hollow Call, the feast and his life are unchanged. No move takes over 50% in all.
