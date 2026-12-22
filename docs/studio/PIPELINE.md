@@ -52,7 +52,7 @@ asked once, with a recommendation, and recorded in `docs/planning/OWNER_BRIEF.md
 | **Numbers outside `Tuning`** | Before merge | Changes to the plan's formulas, drop rates, boss numbers |
 
 Tim also does a few things by hand that agents cannot: running Meshy on his plan, downloading Mixamo clips with his
-Adobe ID (read in place from `~/Downloads/mixamo/<name>`, never committed raw; only once Mixamo is approved, §2a), and
+Adobe ID (read in place from `~/Downloads/mixamo/<name>`, never committed, raw or retargeted; only once Mixamo is approved, §2a), and
 recording voices.
 
 ---
@@ -78,15 +78,15 @@ recording voices.
   there with its output. Use no Hunyuan3D model, local or cloud, for anything in the game.
 - **Mixamo:** expanding use to new assets needs Tim's licence approval and a humanoid rig choice recorded in
   `docs/planning/OWNER_BRIEF.md`. The hero and Skarrow already use owner-supplied clips through the existing
-  rest-aware retarget. Raw files stay outside the repo. Until the calls are recorded, use an existing CC0 library,
+  rest-aware retarget. No Mixamo clip is committed, raw or retargeted: retargeted clips go to the git-ignored
+  `assets/local/mixamo/` ([art build README](../../tools/art/README.md#mixamo-clips-stay-local-2026-12-09)). Until the calls are recorded, use an existing CC0 library,
   Meshy's own clips where available, or code-driven fallbacks where suitable.
 - **Quadrupeds:** start with a suitable CC0 skeleton and library. For the
   [approved Frostjaw route](../art/frostjaw_hound/README.md), fit the TRELLIS mesh to the Quaternius Wolf's skeleton;
   use Rigify and Blender for missing clips or if the mesh cannot fit. The M3 Sledge-Hound already uses the wolf
   library via a bone map. Frostjaw still needs Tim's source image approval before generation.
-- The Art Director supplies the brief and prompt. Tim approves source images before Meshy generation and approves
-  the Frostjaw image before its TRELLIS run (§2). For other TRELLIS work, use owner-supplied images when available.
-  Extending the source-image gate to TRELLIS props is pending; the recommendation is one contact sheet per batch
+- Source images come first, as before: the Art Director's brief and prompt, and Tim makes or approves the image (§2)
+  for every tool above. Whether props may be signed off as one contact sheet per batch is pending
   ([STATUS.md](STATUS.md#2-waiting-on-tim), T11).
 
 ---
@@ -217,7 +217,7 @@ zone; the notes after it cover the other kinds.
 - [ ] Captures of each place and edge; a `tools/play.sh` start if it helps the playtest. Tim plays it. **Sign-off.**
 
 **Art (one act behind)**
-- [ ] The act's kit: Art Director's prop list and prompts. Landmarks: Tim approves the source images and runs Meshy
+- [ ] The act's kit: Art Director's prop list and prompts; Tim makes or approves the source images. Landmarks: Tim runs Meshy
        (credits beyond the plan go to Tim first). Props: an agent runs TRELLIS on Tim's PC (§2a).
       `build_ai_props.py` cleans each to budget (props 5,000 triangles, landmarks 15,000); AI_ASSETS and CREDITS rows. **Tim signs off the batch** (captures in place, as `capture_town.tscn`).
 - [ ] A ground variant for the snow shader if the land needs one (bog, ash, ice: content roadmap §5).

@@ -1,7 +1,7 @@
 # The art pipeline
 
 Headless Blender 5.3 scripts turn CC0 and owner-approved AI sources into game-ready files in `assets/art/`.
-**The game and its tests never need Blender.** Commit the build outputs and manifest; Godot generates the far-tier
+**The game and its tests never need Blender.** Commit the build outputs and manifest (never `assets/local/`, see below); Godot generates the far-tier
 vertex animation (VAT) cache on import. The separate pipeline rebuild check needs Blender and the original sources.
 For asset choices, budgets and sign-offs, see the [content pipeline](../../docs/studio/PIPELINE.md).
 
@@ -145,7 +145,7 @@ captures and per-clip review frames in the art handoff.
 TRELLIS supplies static props and is the source route for new trash meshes. Run the local generator on Tim's PC:
 `~/.local/share/rimeblood-agents/trellis/trellis.sh <image.png> <out_dir>`. The proposed prop source review is one
 contact sheet per batch, pending Tim's decision in the content pipeline.
-The shipped prop route uses `ai_props.json` and `build_ai_props.py`: record the input hash, scale, pivot,
+The shipped prop route uses `ai_props.json` and `build_ai_props.py`: record the input hash, scale,
 triangle budget and collider; clean the mesh and grade the base colour. For shared atlases, rebuild the whole
 atlas group. The zone builder uses the prop manifest for colliders and navmesh cuts; rebuild affected zones if
 solid placement or collider data changes.

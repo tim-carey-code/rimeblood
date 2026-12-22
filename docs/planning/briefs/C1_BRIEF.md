@@ -55,8 +55,8 @@ working names and DRAFT lines still need Tim's words; voice and final art follow
 
 **Not in C1:** new monster families (the Mirewold's crews are C2's), new bosses, any art or Meshy spend (A1), voice
 recordings (D8: after the words are final), Act 2's zones, Pierce and Recast (N5: Acts 2 and 3), the XP curve (#23, merged),
-the endgame (#25). The Frostjaw wolf body and the Leeched's Meshy body are art-track work that can land during C1 but
-are not part of it.
+the endgame (#25). The Frostjaw wolf body is art-track work that can land during C1 but is not part of it (the
+Leeched's Meshy body has already landed).
 
 ---
 
@@ -87,7 +87,7 @@ Each slice has its own checks and PR review. The full content gate and feel sign
 |---|---|---|---|
 | **S0 groundwork** | Engine, Gameplay and Systems | **Merged:** room-set parameter, four event templates, Kin-Called and Rime-Trail, DRAFT Leeched barks, uniques and sets | `test_barrows`, `test_event_templates`, `test_town_events`, `test_affixes`, `test_barks`, `test_act1_loot` |
 | **S1 the Falls Road** | World & Level Designer | **Merged:** gate, road, Old Windlass, the Lowering, Undercliff. The Descent uses C1-4's flat-ground fallback with drops. See the [slice notes](../../C1_FALLS_ROAD.md) and [built map](../../m4e/falls_road.svg) | `test_falls_road`, world, edge, solids and navigation checks |
-| **S2 the Ice Mine** | World & Level Designer, with Engine | **Merged:** two fixed level-12 floors, Splitmaul, Mother Seamfast, and the floor-2 waypoint. The Sealed Cutters event, disabled here, is redesigned in the world events work (`WORLD_EVENTS_PLAN.md`, in the world events PR) and waits on Tim's playtest | `test_ice_mine`, `test_barrows`, world and navigation checks |
+| **S2 the Ice Mine** | World & Level Designer, with Engine | **Merged:** two fixed level-12 floors, Splitmaul, Mother Seamfast, and the floor-2 waypoint. The Sealed Cutters event is redesigned in the world events work (`WORLD_EVENTS_PLAN.md`) and waits on Tim's playtest | `test_ice_mine`, `test_barrows`, world and navigation checks |
 | **S3 the story** | Narrative Lead and Gameplay Engineer | **Partial:** quest 8 and the Cards page merged (#53); the mine side quest remains open (§4.3) | `test_drag_marks`; side-quest checks once built |
 | **S4 the world** | Game Director, then Gameplay Engineer | **Merged:** the Whiteout rotates across Chapter I outdoors. The old tier replay is retired (#40) | `test_whiteout`: rotation, visit eligibility and save/reload |
 | **S5 the drops** | Systems & Balance Designer | **Wired with placeholder rates:** bring Tim the rates table before finalizing | `test_act1_loot`, `test_loot_stats`, `test_items` |
@@ -140,7 +140,7 @@ the cutters' adit off the Falls Road is still sealed (she cut ice for the quay; 
 what is in the ice). Done when Mother Seamfast is slain at the Red Seam. Reward: gold and 2 Tinder (QUESTS_PLAN §5.1's
 side-quest scale; never a Frozen block). It makes the optional dungeon findable without making it required. Talk DRAFT.
 The **Sealed Cutters** event on floor 1 is separate from this quest. It is redesigned as a rescue event in the world events
-work (`WORLD_EVENTS_PLAN.md`, in the world events PR), waiting on Tim's playtest; that redesign does not implement this quest.
+work (`WORLD_EVENTS_PLAN.md`), waiting on Tim's playtest; that redesign does not implement this quest.
 
 ### 4.4 Loot: uniques, sets, signature drops
 
@@ -185,7 +185,7 @@ through a treasure class and gives XP from the events line.
 | **break** | Destroys N objects with life within a time while waves defend; a defender re-stakes a broken one after a tell | The timer runs out | **The Lowering** (C1, the Falls Road) |
 | **hunt** | Follows a named elite between K marked spots; a map marker after a delay; kill it before its last spot | It reaches the last spot | Template and a test fixture in C1; first used in Act 2 (its roped village fits it) |
 
-Act 1 then has three events, the roadmap's number per act.
+With these, Act 1 meets the roadmap's three events per act (the Sealed Cutters redesign adds a fourth).
 
 **Affixes (merged, item 7):** **Kin-Called** and **Rime-Trail** are implemented and included in the Whiteout's elite
 list. `test_affixes` covers both.
