@@ -30,7 +30,7 @@ already retired, PR #40.)
 named uniques, and the new loot. The [playtest steps](../../PLAYTEST.md#c1-s1-the-falls-road-about-10-15-minutes)
 cover the road and [the mine](../../PLAYTEST.md#c1-the-ice-mine-about-10-minutes) separately.
 
-**Still open:** the Ice Mine side quest, the Chapter I Whiteout rotation, and the milestone checks (§3). Tim's next
+**Still open:** the Ice Mine side quest and the milestone checks (§3). Tim's next
 numbers decision is the signature-drop rates when Systems brings its table. The feel sign-off comes at S6. Shown
 working names and DRAFT lines still need Tim's words; voice and final art follow in A1.
 
@@ -87,9 +87,9 @@ Each slice has its own checks and PR review. The full content gate and feel sign
 |---|---|---|---|
 | **S0 groundwork** | Engine, Gameplay and Systems | **Merged:** room-set parameter, four event templates, Kin-Called and Rime-Trail, DRAFT Leeched barks, uniques and sets | `test_barrows`, `test_event_templates`, `test_town_events`, `test_affixes`, `test_barks`, `test_act1_loot` |
 | **S1 the Falls Road** | World & Level Designer | **Merged:** gate, road, Old Windlass, the Lowering, Undercliff. The Descent uses C1-4's flat-ground fallback with drops. See the [slice notes](../../C1_FALLS_ROAD.md) and [built map](../../m4e/falls_road.svg) | `test_falls_road`, world, edge, solids and navigation checks |
-| **S2 the Ice Mine** | World & Level Designer, with Engine | **Merged:** two fixed level-12 floors, Splitmaul, Mother Seamfast, and the floor-2 waypoint. The Sealed Cutters event is disabled pending redesign | `test_ice_mine`, `test_barrows`, world and navigation checks |
+| **S2 the Ice Mine** | World & Level Designer, with Engine | **Merged:** two fixed level-12 floors, Splitmaul, Mother Seamfast, and the floor-2 waypoint. The Sealed Cutters event, disabled here, is redesigned in the world events work (`WORLD_EVENTS_PLAN.md`, in the world events PR) and waits on Tim's playtest | `test_ice_mine`, `test_barrows`, world and navigation checks |
 | **S3 the story** | Narrative Lead and Gameplay Engineer | **Partial:** quest 8 and the Cards page merged (#53); the mine side quest remains open (§4.3) | `test_drag_marks`; side-quest checks once built |
-| **S4 the world** | Game Director, then Gameplay Engineer | **Open:** rotate the Whiteout across Chapter I outdoors. The old tier replay is already retired (#40) | Extend `test_whiteout` for rotation, visit eligibility and save/reload |
+| **S4 the world** | Game Director, then Gameplay Engineer | **Merged:** the Whiteout rotates across Chapter I outdoors. The old tier replay is retired (#40) | `test_whiteout`: rotation, visit eligibility and save/reload |
 | **S5 the drops** | Systems & Balance Designer | **Wired with placeholder rates:** bring Tim the rates table before finalizing | `test_act1_loot`, `test_loot_stats`, `test_items` |
 | **S6 sign-off** | QA Lead and Producer, with Engine | **Open:** extend the road bot through Act 1, add a Falls Road benchmark route, run the content gates, write results and consolidated playtest steps, get Tim's feel sign-off | Full suite, Falls Road performance, main-route and full-clear pace and levels |
 
@@ -139,7 +139,8 @@ S1 supplies the gate's `opens` check and the Windlass Head and Mirewold edge mar
 the cutters' adit off the Falls Road is still sealed (she cut ice for the quay; SB §7.5: she would rather talk about
 what is in the ice). Done when Mother Seamfast is slain at the Red Seam. Reward: gold and 2 Tinder (QUESTS_PLAN §5.1's
 side-quest scale; never a Frozen block). It makes the optional dungeon findable without making it required. Talk DRAFT.
-The disabled **Sealed Cutters** encounter on floor 1 is a separate event; its redesign does not implement this quest.
+The **Sealed Cutters** event on floor 1 is separate from this quest. It is redesigned as a rescue event in the world events
+work (`WORLD_EVENTS_PLAN.md`, in the world events PR), waiting on Tim's playtest; that redesign does not implement this quest.
 
 ### 4.4 Loot: uniques, sets, signature drops
 
@@ -191,7 +192,7 @@ list. `test_affixes` covers both.
 
 ### 4.6 The Whiteout over Chapter I, and the world tier
 
-**Open (S4):** the live storm still runs only in Blackpine Wood. **Target (roadmap §2):** until the dawn the storm covers only the current chapter's
+**Merged (S4):** `systems/whiteout_clock.gd` rotates the storm (`data/world/zones.json` "whiteout"). **Rule (roadmap §2):** until the dawn the storm covers only the current chapter's
 zones, clamped to the chapter's cap + 2 (42 in Chapter I). C1's rule: each storm (20 minutes on, 10 off, Shipped)
 falls on one Chapter I outdoor zone the hero has reached, in a fixed order (Blackpine Wood, the Falls Road, Drift Road,
 then round). Each storm advances from the last target, skipping unreached zones. The map shows where it is. Each zone's
