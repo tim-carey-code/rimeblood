@@ -20,7 +20,7 @@ so about a third of the life a win costs comes from those two. 40 or 60 runs a c
 ## What we found
 
 1. **PR 60 changed almost nothing you can measure.** The perfect bot steps out of every hurl and ceiling marker, so it
-   takes the same 191 life a fight either way (40/40 wins both). A bot that misses 3 tells in 10 with plain armour won
+   takes the same 191 life a fight either way (40/40 wins both). A bot that misses 3 tells in 10 at 70 Defence (`armour=40`) won
    22% now and 17% before (within the noise). The three cold moves are 17-20% of what a sloppy player takes; Defence
    at level 10 only took 8-20% off them, so the change costs a few life a hit.
 2. **The fight is a cliff.** A perfect player takes about 190 life and wins every time. Missing 2 tells in 10 already
@@ -33,7 +33,10 @@ so about a third of the life a win costs comes from those two. 40 or 60 runs a c
 
 | Config (bot misses P of his tells) | P = 0 | P = 0.2 | P = 0.3 |
 |---|---|---|---|
-| Now, 55 Defence (the practice hero) | 100% | 48% | 5% |
+*Rows marked 70 Defence were measured at `armour=40` (the rerun at the practice hero's real 55 Defence was still
+running when this was written; its rows replace these before Tim reads the table).*
+
+| Now, 70 Defence (`armour=40`; a 55-Defence rerun replaces this row) | 100% | 48% | 5% |
 | Now, 70 Defence (`armour=40`, above the practice hero) | 100% | 58% | 22% |
 | Before the pass, 70 Defence (`blood=40`, blows x1.1111) | — | — | 17% |
 | Cold moves x0.85 only | — | — | 25% |
@@ -43,7 +46,7 @@ so about a third of the life a win costs comes from those two. 40 or 60 runs a c
 | Every blow x0.85 (breaks the damage ladder) | — | — | 47% |
 | Small Blood Draught 60 (blows x1.1111, 70 Defence) | — | — | 40% |
 | Small Blood Draught 100 (the plan's budget; blows x1.1111, 70 Defence) | — | — | 53% |
-| **Proposed: every blow x0.9 and Small Blood Draught 60 (55 Defence)** | **100%** | **92%** | **58%** |
+| **Proposed: every blow x0.9 and Small Blood Draught 60 (70 Defence; 55 pending)** | **100%** | **92%** | **58%** |
 
 Fight length does not change (the hero's damage is untouched): about 4 minutes for the perfect bot (it steps out a
 quarter of the time), 3.3-3.5 min on a sloppy win. The plan's band is 2.5-4 min.
