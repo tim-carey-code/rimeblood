@@ -234,7 +234,15 @@ func walk_route(steps: Array) -> void:
 				# Saltwick's gate). A far snap means "walk and let the re-issue re-snap once the zone streams in";
 				# a near snap the map will not serve is a real gate or edge cut.
 				var snap := NavigationServer3D.map_get_closest_point(w.get_world_3d().navigation_map, stp[1])
-				if snap.distance_to(stp[1]) < 3.0 and not reachable(w, hero.global_position, stp[1]):
+				var ok := snap.distance_to(stp[1]) >= 3.0 or reachable(w, hero.global_position, stp[1])
+				for retry in 4:
+					# The map can still be weaving a zone back in (run 15: right after the root cellar the waypoint's
+					# clearing read as unreachable from the cellar's exit for a moment): retry before believing it.
+					if ok or not hero.alive:
+						break
+					await frames(15)
+					ok = snap.distance_to(stp[1]) >= 3.0 or reachable(w, hero.global_position, stp[1])
+				if not ok:
 					push_warning("act1 bot: route step to %s skipped (not reachable: a closed gate or an edge cut)" % [stp[1]])
 					continue
 				await go(stp[1])
@@ -805,6 +813,15 @@ func _mine_and_edge() -> void:
 			await _use_stair_into("ice_mine_1", "Stair Up")
 			await _use_stair_into("falls_road", "Stair Up")
 		pin = w.current.zone_id
+	# Q8's near steps are watched one at a time (the current step only, Overworld.near_targets): the main-road-only
+	# journey never takes the Windlass Head spur, so "falls" (near the windlass) is still the current step and the
+	# edge's near step is not watched until it is done. A player on the main line walks to the windlass (the place
+	# sits just off the road); so does the bot here before it walks on to the edge.
+	if QuestBook.is_active(st, "the_drag_marks") and QuestBook.step_index(st, "the_drag_marks") == 2:
+		var windlass := w.current.place("Windlass")
+		if windlass != null:
+			await go(windlass.global_position, 120.0)
+			await idle(1.0)
 	var edges := w.current.get_node_or_null("Edges/mirewold_edge") as Marker3D
 	if edges != null:
 		await go(edges.global_position, 120.0)
