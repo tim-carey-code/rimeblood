@@ -633,6 +633,8 @@ func _tick_spawns() -> void:
 	# Put away far, sleeping packs.
 	var groups := {}
 	for e in crowd.enemies:
+		if not is_instance_valid(e):
+			continue
 		if e.has_meta("pack_name") and e.team == Enemy.Team.HOSTILE:
 			var key := "%s/%s" % [e.get_meta("zone"), e.get_meta("pack_name")]
 			if not groups.has(key):
@@ -1880,7 +1882,9 @@ func _tick_whiteout(delta: float) -> void:
 			var key := "whiteout_begins" if wc.is_on() else "whiteout_ends"
 			hud.show_message(GameData.text(key) % GameData.text(str(row.name)), 4.0)
 	_sync_whiteout_look()
-	whiteout_elites = whiteout_elites.filter(func(x: Enemy) -> bool: return is_instance_valid(x) and not x.is_queued_for_deletion())
+	# A freed element would throw at the lambda's checks before it could be rejected (validity first: even `is`
+	# throws on a freed instance).
+	whiteout_elites = whiteout_elites.filter(func(x: Variant) -> bool: return is_instance_valid(x) and x is Enemy and not x.is_queued_for_deletion())
 	if whiteout_active() and not _busy and player.alive and not DebugFlags.nomobs_on() and wc.tick_elite(dt):
 		if spawn_whiteout_elite() == null:
 			wc.elites -= 1

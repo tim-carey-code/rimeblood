@@ -591,7 +591,7 @@ func update_outlines() -> void:
 	var r2 := Tuning.whiteout_outline_range * Tuning.whiteout_outline_range
 	var n := 0
 	for e in crowd.enemies:
-		if e.mesh == null:
+		if not is_instance_valid(e) or e.mesh == null:
 			continue
 		var d := e.global_position - at
 		d.y = 0.0
