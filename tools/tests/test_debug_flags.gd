@@ -152,8 +152,14 @@ func _check_event(w: Overworld, zid: String) -> void:
 	check(w.events.running == zid and _event_hostiles(w, zid) > 0, "%s: mobs on, the event starts and spawns" % zid)
 	var figures := w.current.dressing.event_nodes
 	if w.events.template(zid) == "rescue":
+		# World events: a thaw is a channel on the ice (use it, then stand still).
 		w.put_hero(figures[0].global_position + Vector3(1.2, 0, 0))
-		await frames(150)
+		await frames(2)
+		w.use(w.nearest_use(w.player))
+		for i in 240:
+			await frames(1)
+			if w.events.freed_count() == 1:
+				break
 		check(w.events.freed_count() == 1, "%s: a villager thawed before F12" % zid)
 	var completions := w.events.completions
 	var xp := w.player.state.xp
@@ -165,7 +171,8 @@ func _check_event(w: Overworld, zid: String) -> void:
 		"%s: cancelling pays no event rewards" % zid)
 	match w.events.template(zid):
 		"rescue":
-			check((figures[0].get_node("Ice") as Node3D).visible, "%s: the thawed villager is back in its ice" % zid)
+			check(figures[0].visible and (figures[0].get_node("Ice") as Node3D).visible and w.events.allies().is_empty(),
+				"%s: the thawed villager is back in its ice (no event ally left standing)" % zid)
 		"break":
 			check(figures.all(func(n: Node3D) -> bool: return n.visible), "%s: the rope anchors are restored" % zid)
 	_press_nomobs(w)
