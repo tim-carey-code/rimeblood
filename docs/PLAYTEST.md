@@ -2,6 +2,12 @@
 
 Each milestone ends with something for the owner to run. Newest first.
 
+## C1: The Cutters, the Ice Mine's side quest (about 5 minutes on top of the mine)
+
+Working title; every line is DRAFT. After Skarrow's Table, Old Hessa in Saltwick asks about the cutters' adit. Pin the
+quest in the Journal to follow its marker. It is done when Mother Seamfast dies at the Red Seam (floor 2) and pays 150
+gold (placeholder) and 2 Tinder. Say whether the walk is worth it, and write over Hessa's lines.
+
 ## F5 starts the game (2026-12-06)
 
 The main scene is now the Overworld (`scenes/main/world.tscn`): open `~/Projects/rimeblood` in the Godot editor and

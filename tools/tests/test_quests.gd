@@ -26,8 +26,8 @@ func fresh() -> CharacterState:
 
 func _data() -> void:
 	var ids := QuestBook.ids()
-	check(ids == ["the_relief_sledge", "the_quay_pot", "tallow_then_soot", "what_the_ice_keeps", "the_sledge_going_north", "the_kept_dead", "skarrows_table", "the_drag_marks"],
-		"Act 1's eight quests, in order (C1 adds The Drag Marks): %s" % ", ".join(ids))
+	check(ids == ["the_relief_sledge", "the_quay_pot", "tallow_then_soot", "what_the_ice_keeps", "the_sledge_going_north", "the_kept_dead", "skarrows_table", "the_drag_marks", "the_cutters"],
+		"Act 1's eight main quests in order plus the side quest (C1): %s" % ", ".join(ids))
 	var titles_ok := true
 	for qid: String in LOCKED:
 		titles_ok = titles_ok and GameData.text("quest_" + qid) == LOCKED[qid]
@@ -197,7 +197,7 @@ func _events() -> void:
 	check(QuestBook.step_index(st, "skarrows_table") == 2, "flag: Skarrow slain without stepping into the hall first still counts (the hall step is behind it)")
 	var sk0 := st.skill_points
 	QuestBook.handle(st, "talk", ["tova"])
-	check(QuestBook.is_done(st, "skarrows_table") and st.skill_points == sk0 + 1 and QuestBook.active(st) == ["the_drag_marks"], "Tova: Skarrow's Table done, 1 skill point; The Drag Marks starts")
+	check(QuestBook.is_done(st, "skarrows_table") and st.skill_points == sk0 + 1 and QuestBook.active(st) == ["the_drag_marks", "the_cutters"], "Tova: Skarrow's Table done, 1 skill point; The Drag Marks starts, and the Cutters with it")
 
 func _rules() -> void:
 	# Flags set before a quest begins are caught up when it does.

@@ -73,7 +73,7 @@ func _steps() -> void:
 	check(QuestBook.is_active(s, "skarrows_table") and not QuestBook.is_active(s, Q), "during Skarrow's Table: not running yet")
 	st = after_skarrow()
 	check(QuestBook.is_active(st, Q) and QuestBook.step_index(st, Q) == 0 and QuestBook.talk_for(st, "tova").get("talk") == "drag_marks_give"
-		and QuestBook.npcs_waiting(st) == ["tova"] and QuestBook.tracked(st) == Q,
+		and QuestBook.npcs_waiting(st) == ["tova", "hessa"] and QuestBook.tracked(st) == Q,   # Hessa has the Cutters ready too
 		"Skarrow's Table done: running at once (the gate opens), Tova's talk waiting, tracked")
 	QuestBook.handle(st, "near", ["mirewold_edge"])
 	QuestBook.handle(st, "reach", ["falls_road"])
@@ -89,8 +89,8 @@ func _steps() -> void:
 	ch = QuestBook.handle(st, "near", ["mirewold_edge"])
 	var done: Array = ch.filter(func(c: Dictionary) -> bool: return c.type == "done")
 	check(QuestBook.is_done(st, Q) and st.xp == xp0 + 150 and st.act == 2 and st.chapter == 1 and done.size() == 1 and done[0].reward.card == "act_1"
-		and QuestBook.active(st).is_empty(),
-		"at the Mirewold edge: done, 150 XP, act 2 (chapter 1), the card; nothing left running")
+		and not QuestBook.active(st).any(func(q: String) -> bool: return q == Q),
+		"at the Mirewold edge: done, 150 XP, act 2 (chapter 1), the card; the Drag Marks no longer running")
 	# A later step's event also completes the ones before it (no talk between): the edge reached straight from the gate.
 	var s2 := after_skarrow()
 	QuestBook.handle(s2, "talk", ["tova"])
