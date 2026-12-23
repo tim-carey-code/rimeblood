@@ -70,6 +70,7 @@ hearth-witch who banked the sun is **the Widow of Varrow** (never "Mother Rime")
 godot --headless --audio-driver Dummy --path . --import          # import assets (run after pulling new assets)
 tools/run_tests.sh                                                # import check + every test; fails on FAIL or SCRIPT ERROR
 tools/run_tests.sh movement enemies                               # just these tests
+GODOT=/path/to/godot tools/run_tests.sh                           # another engine build (also play.sh, setup_mixamo.sh)
 godot --headless --audio-driver Dummy --path . -s res://tools/check_scripts.gd # quick: every script compiles
 python3 tools/check_docs.py                                       # doc links and referenced files exist
 ```
