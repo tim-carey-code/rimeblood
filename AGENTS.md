@@ -4,6 +4,8 @@ Rules for any AI agent or contributor working in this repo. Claude Code reads it
 directly. Detail that only some tasks need lives in skills under `.claude/skills/` (listed at the end): load one when the
 task touches its area.
 
+For any game-development task, load the `router` skill first and follow the skill it points to.
+
 ## What this is
 A 3D action RPG (working title) in Godot 4.7.2: typed GDScript, Forward+ renderer, Jolt physics, Linux first, gamepad
 first with keyboard and mouse. Read `docs/planning/OWNER_BRIEF.md` (owner decisions override everything else) and
