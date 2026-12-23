@@ -496,7 +496,8 @@ func fight_step() -> bool:
 	# Prefer the boss only when the hero is not swarmed: a hero that channels the boss through a pack is free-hit
 	# to death (run 5: thirty deaths at the Sledge-Hound while the yard's trash stood on the hero).
 	if (w.boss != null and w.boss.alive and Overworld._flat_dist(hero.global_position, w.boss.global_position) < 22.0
-			and w.crowd.hostiles_near(hero.global_position, 6.0).size() < 3):
+			and w.crowd.hostiles_near(hero.global_position, 6.0).size() < 3
+			and not _ignore.has(w.boss.get_instance_id())):
 		e = w.boss
 	if e == null:
 		return false
@@ -834,13 +835,14 @@ func _floor(fid: String, everything: bool, waypoint: bool) -> void:
 	while game_t - t0 < 420.0:
 		await idle(1.0 / 60.0)   # every loop turn advances game time (the 420 s bound must be able to fire)
 		if fight_step():
-			await idle(1.0 / 60.0)
 			continue
 		if not hero.alive:
 			await idle(2.0)
 			continue
 		_seen_markers(z, seen)
-		var alive := w.crowd.enemies.any(func(e: Enemy) -> bool: return is_instance_valid(e) and e.alive and e.get_meta("zone", "") == fid)
+		# the lambda parameter is untyped on purpose: GDScript checks a typed parameter before the body runs, so
+		# `e: Enemy` would be converted (and error) on a freed entry; Crowd._sweep_freed() has the same rule
+		var alive := w.crowd.enemies.any(func(raw) -> bool: return is_instance_valid(raw) and (raw as Enemy).alive and raw.get_meta("zone", "") == fid)
 		var uniq := _unique_point(z, seen)
 		var mleft: Marker3D = null
 		for m: Marker3D in z.spawn_markers():
