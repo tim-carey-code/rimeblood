@@ -59,7 +59,7 @@ func _migrations() -> void:
 	r = _load("skarrow")
 	st = r[0]
 	raw = r[1]
-	check(QuestBook.is_done(st, "the_kept_dead") and QuestBook.is_done(st, "skarrows_table") and QuestBook.active(st) == ["the_drag_marks"]
+	check(QuestBook.is_done(st, "the_kept_dead") and QuestBook.is_done(st, "skarrows_table") and QuestBook.active(st).has("the_drag_marks")   # plus the side quest (the_cutters), open now that Skarrow is slain
 		and st.skill_points == int(raw.skill_points) + 1 and st.stat_points == int(raw.stat_points) + 2,
 		"skarrow_slain: The Kept Dead and Skarrow's Table done; 1 skill and 2 stat points; The Drag Marks (C1) starts on load, so the Mill Head gate is open")
 	check(st.to_dict().save_version == 7 and CharacterState.SAVE_VERSION == 7, "a migrated hero saves as version 7")

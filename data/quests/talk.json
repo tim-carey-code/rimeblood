@@ -11,6 +11,7 @@
 		"sledge_north_done": ["edda_sn_1", "hero_sn_1", "edda_sn_2", "edda_sn_3", "edda_sn_4"],
 		"ice_keeps_give": ["hessa_ik_1", "hessa_ik_2", "hero_ik_1", "hessa_ik_3"],
 		"ice_keeps_done": ["hessa_ik_4", "hero_ik_2", "hessa_ik_5"],
+		"cutters_give": ["hessa_cut_1", "hessa_cut_2", "hero_cut_1", "hessa_cut_3"],
 		"skarrows_table_done": ["hero_st_1", "tova_st_1", "hero_st_2", "tova_st_2"],
 		"drag_marks_give": ["tova_dm_1", "hero_dm_1", "tova_dm_2", "tova_dm_3", "hero_dm_2"]
 	},
