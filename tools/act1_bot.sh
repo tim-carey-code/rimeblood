@@ -14,10 +14,15 @@ if [ -z "$GODOT" ]; then
   [ -x "$GODOT" ] || GODOT="godot"
 fi
 HOME_PREFIX="${XDG_ISOLATION_DIR:-$HOME/.cache/rimeblood-agents/scratch}"
+mkdir -p "$HOME_PREFIX"
 TMPHOME="$(mktemp -d "$HOME_PREFIX/act1_bot.XXXXXX")"
 trap 'rm -rf "$TMPHOME"' EXIT
 export XDG_DATA_HOME="$TMPHOME/data"
 export XDG_CONFIG_HOME="$TMPHOME/cfg"
 mkdir -p "$XDG_DATA_HOME" "$XDG_CONFIG_HOME"
 cd "$DIR/.."
-exec timeout -k 10 "${ACT1_BOT_TIMEOUT:-5400}" "$GODOT" --headless --audio-driver Dummy --fixed-fps 60 --path . res://tools/tests/act1_bot.tscn
+# no exec: the shell must stay alive for the EXIT trap that removes TMPHOME
+set +e
+timeout -k 10 "${ACT1_BOT_TIMEOUT:-5400}" "$GODOT" --headless --audio-driver Dummy --fixed-fps 60 --path . res://tools/tests/act1_bot.tscn
+rc=$?
+exit "$rc"

@@ -13,8 +13,8 @@ extends "res://tools/tests/test_road_bot.gd"
 ## level in -> out / kills like the M4a bot; both journeys' totals print side by side. It can die; the game brings it
 ## back at the last waypoint. Boss/feel numbers observed are bot measurements, not balance changes. Writes nothing. Run:
 ##   godot --headless --audio-driver Dummy --fixed-fps 60 --path . res://tools/tests/act1_bot.tscn
-## Observed on this machine (run 15, full clear), for the level floors checked below:
-##   drift_road out level 5, at the Sledge-Hound 10, at Skarrow 11, at the edge 13.
+## Observed on this machine (the probe run of 2026-12-22, ae0f3e4 + fixes), for the level floors checked below:
+##   drift_road out level 5, at the Sledge-Hound 11, at Skarrow 11, at the edge 14 (main road: 4, 7, 9, 11).
 
 ## The falls-practice build (overworld.gd _setup_falls_practice), placed as the points arrive: a skill that is locked
 ## (Open Vein from level 6) or capped is skipped and retried next level.
@@ -29,7 +29,7 @@ var st: CharacterState
 var full := true                     # this journey's style
 var gate_ok := false                 # the_drag_marks was active when the bot crossed the mill-head gate
 var route_end_ok := false            # the last "go" step of the last walked route was arrived at, not skipped
-var lowerings := 0                   # road break events kept alive to the end (one per event id)
+var lowerings := 0                   # road events kept to the end (one per event id; kept_events.size())
 var kept_events := {}                # road event id -> true once that zone's event was finished
 var _thrall_t := 0.0
 var _uniq_dead := {}                 # dungeon id -> true once one of its uniques has fallen
@@ -40,8 +40,8 @@ func _tag() -> String:
 
 func _init() -> void:
 	## Under --fixed-fps 60 the SceneTreeTimer counts game time, not wall time: both journeys together measured
-	## about 83 minutes of game time on a clean run (run 15: 79.0 + 39.1 min), so the watchdog is a game-time bound
-	## (150 minutes, covering deaths and a slower CPU). Wall time is bounded by the wrapper's timeout (5400 s).
+	## about 110 minutes of game time on a clean run (2026-12-22 probe: 73.2 + 37.1 min), so the watchdog is a game-time
+	## bound (150 minutes, covering deaths). Wall time varies with the CPU and is bounded by the wrapper's timeout (5400 s).
 	watchdog_s = 9000.0
 
 func run() -> void:
@@ -116,6 +116,8 @@ func _journey(is_full: bool) -> void:
 	await _ensure_waypoint("drift_road")
 	await _portal_home()
 	await _town_chain()
+	for q: String in ["the_quay_pot", "the_relief_sledge", "what_the_ice_keeps", "tallow_then_soot"]:
+		check(QuestBook.is_done(st, q), "%s: %s done (Q1-Q4)" % [_tag(), q])
 	var drift_level := st.level
 	# Out again: the gate, Drift Road's main road, over the bridge, Blackpine Wood to the mill pass.
 	await go(SALTWICK_FIRE)
@@ -149,8 +151,9 @@ func _journey(is_full: bool) -> void:
 	pin_pos = Vector3.INF
 	check(QuestBook.is_done(st, "the_sledge_going_north"), "%s: Q5 done with Edda" % _tag())
 	_close()
-	# Q6 The Kept Dead: the Barrow Door, three floors (the full clear fights them down to the last Barrow-Kin; the
-	# main road only walks to the Kept Thane and through — Q6 needs him), then the Hall Door, Q7, Skarrow for real.
+	# Q6 The Kept Dead: the Barrow Door, three floors (the full clear fights floors 1-2 down to the last Barrow-Kin and
+	# clears floor 3 too; the main road only walks floors 1-2 to the exit and clears floor 3 — the Kept Thane is on
+	# floor 3 and Q6 needs him), then the Hall Door, Q7, Skarrow for real.
 	await _barrows()
 	check(QuestBook.is_done(st, "the_kept_dead"), "%s: the Kept Thane slain (Q6 done)" % _tag())
 	if not QuestBook.is_done(st, "the_kept_dead"):
@@ -188,6 +191,7 @@ func _journey(is_full: bool) -> void:
 		# per-event record captured when the event ran is the evidence (run 12: kept 1, then the re-entry reset it).
 		# The event is asserted by its own id: the Drift Road cairn's or Blackpine's rescue is not The Lowering.
 		check(kept_events.has("the_lowering"), "%s: the_lowering broken and kept (road event)" % _tag())
+		check(kept_events.has("keep_the_cairn_lit"), "%s: keep_the_cairn_lit kept (road event)" % _tag())
 	await _mine_and_edge()
 	if _zone != "":
 		_close()
@@ -203,8 +207,9 @@ func _journey(is_full: bool) -> void:
 	_tot[full] = t
 	_report()
 	# §7's level floors (lower bounds, not bands: §7's numbers are what a player following the main line reaches at
-	# least; the bot's full clear kills every pack it passes — run 15: 1315 kills, 45.5k XP, level 13 at the edge —
-	# which over-delivers XP on purpose).
+	# least; the bot's full clear kills every pack it passes — 2026-12-22 probe: 1377 kills, 51663 XP, level 14 at the
+	# edge — which over-delivers XP on purpose).
+	check(t.quests == 8, "%s: all 8 of Act 1's quests done (%d)" % [_tag(), t.quests])
 	check(drift_level >= 3, "%s: left Drift Road's first pass at level %d (§7 about 5, floor 3)" % [_tag(), drift_level])
 	check(hound_level >= 6, "%s: met the Sledge-Hound at level %d (§7 about 8, floor 6)" % [_tag(), hound_level])
 	check(skarrow_level >= 8, "%s: went to Skarrow at level %d (§7 about 10, floor 8)" % [_tag(), skarrow_level])
@@ -355,6 +360,10 @@ func _road_event(at: Vector3, ev_id: String) -> void:
 				tgt = e
 		if tgt != null and Overworld._flat_dist(hero.global_position, tgt.global_position) > 4.0:
 			hero.move_to(NavigationServer3D.map_get_closest_point(w.get_world_3d().navigation_map, tgt.global_position))
+		elif tgt == null and Overworld._flat_dist(hero.global_position, at) > 4.0:
+			# a defend event (the cairn): no break targets, keep near the anchor so fight_step cannot pull the hero out
+			# of the 10 m hold radius
+			hero.move_to(NavigationServer3D.map_get_closest_point(w.get_world_3d().navigation_map, at + Vector3(2.5, 0, 0)))
 		fight_step()
 		await idle(1.0 / 60.0)
 		t += 1.0 / 60.0
@@ -496,7 +505,8 @@ func fight_step() -> bool:
 		_stall_e = e
 		_stall_hp = e.health + e.shield
 		_stall_t = 0.0
-		_stall_closes = 0
+	_stall_closes = 0
+	_stall_e = null
 	_stall_t += 1.0 / 60.0
 	if e.health + e.shield < _stall_hp - 0.01:
 		_stall_hp = e.health + e.shield
@@ -626,7 +636,8 @@ func _ensure_sledge(drift: ZoneLayout) -> void:
 		return
 	for o: Dictionary in drift.obstacles:
 		if str(o.model) == "sledge":
-			await go(drift.to_global(Vector3((o.at as Vector2).x, 0, (o.at as Vector2).y)), 40.0)
+			# a ZoneLayout's coordinates are already the world's (zone_layout.gd: "Coordinates are the world's")
+			await go(Vector3((o.at as Vector2).x, 0, (o.at as Vector2).y), 40.0)
 			await idle(1.0)
 			return
 
@@ -716,8 +727,9 @@ func _town_chain() -> void:
 	if shop != null:
 		for it: Item in w.vendor.stock.items():
 			if it.kind == "tinder":
-				if st.gold < 200:
-					st.gold += 200   # the bot earns gold on the road; top up only what the Tinder costs
+				var price := Vendor.tinder_price(st.level) + 10
+				if st.gold < price:
+					st.gold += price   # the bot earns gold on the road; top up only what the Tinder costs (+10 margin)
 				shop.buy(it)
 				break
 		shop.cycle_side(shop.sides.find("pot") - shop.sides.find(shop.side))
@@ -748,8 +760,8 @@ func _take(kind: String, id: String) -> Item:
 # --- Dungeons and bosses ----------------------------------------------------------------------
 
 ## The Barrow Door, floors 1-3 (waypoints on 1 and 3 touched on the way), the Kept Thane fought on 3, then the Hall
-## Door. The full clear fights every floor down to the last Barrow-Kin and opens the caches; the main road only walks
-## to the Thane and through to the exit.
+## Door. The full clear fights every floor down to the last Barrow-Kin and opens the caches; the main road walks
+## floors 1-2 to the exit and clears floor 3 (the Kept Thane's floor), with the same floor-clear logic.
 func _barrows() -> void:
 	await _use_stair_into("barrows_1", "Barrow Door")
 	await _floor("barrows_1", full, true)
@@ -852,8 +864,16 @@ func _floor(fid: String, everything: bool, waypoint: bool) -> void:
 						tgt = mleft.global_position if mleft != null else tgt
 				if tgt != Vector3.INF:
 					await go(tgt, 40.0)
-				elif cleft == null:
+				if tgt != Vector3.INF:
+					continue
+				if cleft == null:
+					push_warning("act1 bot: %s left %s with stragglers alive and nothing reachable (floor not fully cleared)" % ["full clear", fid])
 					break   # every marker stood at, nothing alive in reach: the floor is as cleared as it gets
+				# a cache is still unopened: go open it (never `continue` without an await: the loop would spin in
+				# one coroutine slice and the 420 s bound would never fire)
+				await go(cleft.global_position, 30.0)
+				w.open_cache(cleft)
+				seen[cleft.get_instance_id()] = true
 				continue
 			if cleft != null:
 				await go(cleft.global_position, 30.0)
@@ -861,6 +881,7 @@ func _floor(fid: String, everything: bool, waypoint: bool) -> void:
 				seen[cleft.get_instance_id()] = true
 				continue
 			break
+		await idle(1.0 / 60.0)   # every loop turn advances game time (the 420 s bound must be able to fire)
 		# Walk through: the unique (the Kept Thane) first, then the exit.
 		if uniq != Vector3.INF:
 			await go(uniq, 40.0)
@@ -891,7 +912,7 @@ func _exit_place(z: Zone) -> Marker3D:
 ## enemy is the thing to walk at (a ranged unique keeps its marker behind it).
 func _live_unique(z: Zone, fid: String) -> Vector3:
 	for e in w.crowd.enemies:
-		if e.alive and str(e.get_meta("zone", "")) == fid and e.variant == "unique":
+		if is_instance_valid(e) and e.alive and str(e.get_meta("zone", "")) == fid and e.variant == "unique":
 			return e.global_position
 	return Vector3.INF
 
@@ -943,16 +964,18 @@ func _use_stair_into(fid: String, stair: String) -> void:
 func _mine_and_edge() -> void:
 	if full:
 		pin = w.current.zone_id
-		if w.current.place("Mine Door") != null:
+		var door := w.current.place("Mine Door")
+		check(door != null, "%s: the Falls Road's Mine Door is there" % _tag())
+		if door != null:
 			pin = ""
 			await _use_stair_into("ice_mine_1", "Mine Door")
 			await _floor("ice_mine_1", true, false)
 			await _use_stair_into("ice_mine_2", "Stair Down")
 			await _floor("ice_mine_2", true, true)
-			check(_unique_dead("ice_mine_2"), "%s: Mother Seamfast fought and slain" % _tag())
 			# The way out is up: the Red Seam's stair to the workings, then the adit onto the Falls Road.
 			await _use_stair_into("ice_mine_1", "Stair Up")
 			await _use_stair_into("falls_road", "Stair Up")
+		check(_unique_dead("ice_mine_2"), "%s: Mother Seamfast fought and slain" % _tag())
 		pin = w.current.zone_id
 	# Q8's near steps are watched one at a time (the current step only, Overworld.near_targets): the main-road-only
 	# journey never takes the Windlass Head spur, so "falls" (near the windlass) is still the current step and the
