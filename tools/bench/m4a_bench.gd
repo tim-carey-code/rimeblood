@@ -7,6 +7,12 @@ extends Node
 ## per leg; the 60 m either side of the bridge are also timed on their own ("edge"). Pass (§10): the 95th-percentile
 ## frame under 16.6 ms and no frame over 33 ms.
 ##
+## The Falls Road route (falls=1, run_m4a_bench.sh --falls): the falls practice hero (level 11, the Mill relit,
+## Skarrow done, so the Mill Head gate is open) walks from the Mill Head gate down the Falls Road — its main line
+## and the Cutters' Track loop, the way a player who explores a little walks it — on to the Mirewold edge. The
+## "edge" is the 60 m round the Mill Head gate (§11 again: cross it with no pause). Files bench_falls.* (an agent
+## check writes bench_falls_check.*).
+##
 ## Two modes (bench v3, docs/PERF_RESULTS.md "Bench v3"):
 ##   realistic (the default, the pass/fail run): a hero who plays like a player (tools/bench/bench_hero.gd): he can
 ##     die, has a kit for each zone's level band, and fights what wakes before walking on, so the crowd round him is
@@ -26,9 +32,14 @@ const OWNER_OUT := "bench_m4a"
 const CHECK_OUT := "bench_m4a_check"
 const STRESS_OUT := "bench_m4a_stress"
 const STRESS_CHECK_OUT := "bench_m4a_stress_check"
+const FALLS_OUT := "bench_falls"
+const FALLS_CHECK_OUT := "bench_falls_check"
+const FALLS_STRESS_OUT := "bench_falls_stress"
+const FALLS_STRESS_CHECK_OUT := "bench_falls_stress_check"
 const BRIDGE := Vector3(-34, 0, -480)
+const FALLS_GATE := Vector3(-104, 0, -1100)
 const EDGE_SPAN := 60.0
-const LEG_NAMES := {"saltwick": "Saltwick Hold", "drift_road": "Drift Road", "blackpine": "Blackpine Wood", "edge": "edge (bridge)"}
+const LEG_NAMES := {"saltwick": "Saltwick Hold", "drift_road": "Drift Road", "blackpine": "Blackpine Wood", "falls_road": "Falls Road", "edge": "edge (bridge)"}
 ## GAME_PLAN §7 "Density": 30-45 on screen at peak, about 30 kills a minute on average. The run is UNREPRESENTATIVE
 ## when a zone's awake crowd peaks under half or over double the plan, or the outdoor kill rate while fighting (an
 ## enemy awake, the hero alive and not walking back) is under half or over double it.
@@ -56,12 +67,19 @@ var trace: Node                       ## FrameTrace
 var bot: RefCounted                   ## BenchHero (realistic mode)
 var reached := {}                     ## leg -> "points reached / route length"
 var crossed := false
+var falls := false                    ## the Falls Road route (falls=1): the practice hero, the Mill Head gate -> the Mirewold edge
 
 signal finished
 
 var _label: Label
 var _vp := RID()
 var _legs := ["saltwick", "drift_road", "blackpine"]
+var _bench_name := "M4a"              ## the label and the summary's route name
+var _title := "Saltwick -> Drift Road -> Blackpine Wood"
+var _edge_at := BRIDGE                ## the edge frames are the 60 m round this point
+var _edge_txt := "Drift Road -> Blackpine Wood"
+var _crossed_txt := "the bridge"
+var _leg_names: Dictionary = LEG_NAMES.duplicate()
 var _leg := -1
 var _route: Array[Vector3] = []
 var _reach: Array[float] = []         ## how near each route point counts as reached
@@ -84,11 +102,13 @@ var _aside_n := 0
 var _deaths_seen := 0
 
 ## The output name a run may write: quick and headless runs are agent checks and never get the owner's files.
-static func resolve_out_name(asked: String, run_mode: String, is_quick: bool, headless: bool) -> String:
+static func resolve_out_name(asked: String, run_mode: String, is_quick: bool, headless: bool, falls := false) -> String:
 	var check := is_quick or headless
-	var own := STRESS_OUT if run_mode == "stress" else OWNER_OUT
-	var chk := STRESS_CHECK_OUT if run_mode == "stress" else CHECK_OUT
-	if asked == "" or (check and asked in [OWNER_OUT, STRESS_OUT]):
+	# --stress --falls is its own run (the worst-case pile dragged down the Falls Road): it must never write the
+	# plain stress files, whose numbers the owner compares against the M4a zones'.
+	var own := FALLS_STRESS_OUT if (falls and run_mode == "stress") else STRESS_OUT if run_mode == "stress" else FALLS_OUT if falls else OWNER_OUT
+	var chk := FALLS_STRESS_CHECK_OUT if (falls and run_mode == "stress") else STRESS_CHECK_OUT if run_mode == "stress" else FALLS_CHECK_OUT if falls else CHECK_OUT
+	if asked == "" or (check and asked in [OWNER_OUT, STRESS_OUT, FALLS_OUT, FALLS_STRESS_OUT]):
 		return chk if check else own
 	return asked
 
@@ -111,8 +131,18 @@ func _ready() -> void:
 				_tune(kv[1])
 			elif kv.size() == 2 and kv[0] == "mode" and kv[1] in ["realistic", "stress"]:
 				mode = kv[1]
+			elif kv.size() == 2 and kv[0] == "falls" and kv[1] == "1":
+				falls = true
+	if falls:
+		_bench_name = "Falls Road"
+		_title = "the Mill -> the Falls Road -> the Mirewold edge"
+		_edge_at = FALLS_GATE
+		_edge_txt = "the Mill Head gate into the Falls Road"
+		_crossed_txt = "the Mill Head gate"
+		_leg_names["edge"] = "edge (Mill Head gate)"
+		_legs = ["falls_road"]
 	var headless := DisplayServer.get_name() == "headless"
-	out_name = resolve_out_name(out_name, mode, quick, headless)
+	out_name = resolve_out_name(out_name, mode, quick, headless, falls)
 	if leg_limit <= 0.0:
 		leg_limit = 25.0 if quick else (600.0 if mode == "stress" else 900.0)
 	if headless:
@@ -123,6 +153,8 @@ func _ready() -> void:
 	world = load("res://scenes/main/world.tscn").instantiate()
 	world.save_enabled = false
 	world.load_on_start = false
+	if falls:
+		world.falls_practice = true
 	add_child(world)
 	_vp = get_viewport().get_viewport_rid()
 	trace = FrameTrace.new()
@@ -144,10 +176,11 @@ func _route_for(leg: String) -> Array[Vector3]:
 	match leg:
 		"saltwick":
 			out = [Vector3(12, 0, 0), Vector3(23, 0, -9), Vector3(23, 0, -30), Vector3(23, 0, -44)]
-		"drift_road", "blackpine":
+		"drift_road", "blackpine", "falls_road":
 			var lay: ZoneLayout = Zone.layout_for(leg)     # shared and warmed (M4e: a fresh build costs ~70 ms in the frame)
 			# M4e S9: the main road plus each loop (taken at its fork: Drift Road's shore path; Blackpine's Stream walk to
-			# its waypoint), the way a player who explores a little walks it.
+			# its waypoint; the Falls Road route the same, its Cutters' Track loop), the way a player who explores a
+			# little walks it.
 			for st: Array in lay.route("loop"):
 				if st[0] == "go":
 					out.append(Vector3((st[1] as Vector2).x, 0, (st[1] as Vector2).y))
@@ -198,12 +231,20 @@ func _start_leg(i: int) -> void:
 		_route = _route.slice(0, route_cut)
 		_reach = _reach.slice(0, route_cut)
 	if quick:
-		# The agent check: start each leg near its end, and the road leg just before the bridge.
-		var keep := 3 if leg != "drift_road" else 4
-		_route_from = maxi(0, _route.size() - keep)
-		_reach = _reach.slice(maxi(0, _route.size() - keep))
-		_route = _route.slice(maxi(0, _route.size() - keep))
-		world.put_hero(world.crowd.ground(NavigationServer3D.map_get_closest_point(world.get_world_3d().navigation_map, _route[0])))
+		if falls:
+			# The agent check: the head of the road — from the Mill Head across the gate (the edge the real run
+			# times) and into the first packs beyond it.
+			var keep := mini(6, _route.size())
+			_reach = _reach.slice(0, keep)
+			_route = _route.slice(0, keep)
+			world.put_hero(world.crowd.ground(NavigationServer3D.map_get_closest_point(world.get_world_3d().navigation_map, _route[0])))
+		else:
+			# The agent check: start each leg near its end, and the road leg just before the bridge.
+			var keep := 3 if leg != "drift_road" else 4
+			_route_from = maxi(0, _route.size() - keep)
+			_reach = _reach.slice(maxi(0, _route.size() - keep))
+			_route = _route.slice(maxi(0, _route.size() - keep))
+			world.put_hero(world.crowd.ground(NavigationServer3D.map_get_closest_point(world.get_world_3d().navigation_map, _route[0])))
 	if bot:
 		bot.enter_leg(leg)
 	_game[leg] = {"kills": 0, "leg_s": 0.0, "fight_s": 0.0, "dead_s": 0.0, "back_s": 0.0, "deaths": 0, "unstuck": 0, "given_up": 0,
@@ -253,9 +294,9 @@ func _process(delta: float) -> void:
 	if not world._busy:
 		var ws := get_window().size
 		_win_sizes["%dx%d" % [ws.x, ws.y]] = true
-		trace.note(_leg, Overworld._flat_dist(hero.global_position, BRIDGE) < EDGE_SPAN, awake, seen, world.crowd.enemies.size(),
+		trace.note(_leg, Overworld._flat_dist(hero.global_position, _edge_at) < EDGE_SPAN, awake, seen, world.crowd.enemies.size(),
 			bot.state_code() if bot else 0, hero.state.level)
-	if world.current and world.current.zone_id == "blackpine":
+	if world.current and world.current.zone_id == _legs[_legs.size() - 1]:
 		crossed = true
 	if mode == "stress":
 		_drive(delta)
@@ -268,8 +309,8 @@ func _process(delta: float) -> void:
 		else:
 			_leg += 1
 			_finish()
-	_label.text = "Rimeblood M4a bench%s (Saltwick -> Drift Road -> Blackpine Wood)\n%s, %d fps\nPlease don't touch anything; it closes itself." % [
-		", STRESS" if mode == "stress" else "", leg if _leg < _legs.size() else "done", Engine.get_frames_per_second()]
+	_label.text = "Rimeblood %s bench%s (%s)\n%s, %d fps\nPlease don't touch anything; it closes itself." % [
+		_bench_name, ", STRESS" if mode == "stress" else "", _title, leg if _leg < _legs.size() else "done", Engine.get_frames_per_second()]
 
 ## Stress mode, the bench as it was before v3: walk the route; fight whatever is awake within 12 m (Leech Bolt, Clot
 ## Shards) for 2 s in every 3 and walk on in the third, so nothing he passes is ever left behind.
@@ -443,7 +484,7 @@ func diag_lines() -> Array[String]:
 	var out: Array[String] = ["Where the time goes, each part on its own frame (ms; '-' = not measured; unaccounted = wall - max(game cpu + render cpu, gpu frame): the present, the blit, the compositor, waits):"]
 	var v := func(x: float) -> String: return "-" if x < 0.0 else "%.2f" % x
 	for i in _legs.size():
-		var nm: String = LEG_NAMES[_legs[i]]
+		var nm: String = _leg_names[_legs[i]]
 		var p: Dictionary = trace.parts(i)
 		if int(p.all.frames) == 0:
 			continue
@@ -470,7 +511,7 @@ func crowd_lines() -> Array[String]:
 		if int(m.level_given) > 0:
 			lvl += " (arrived at %d, given §7's level %d)" % [int(m.level_arrived), int(m.level_given)]
 		out.append("%-16s awake mean %.1f, p95 %d, max %d | on screen mean %.1f, p95 %d, max %d (alive max %d) | %d kills in %.1f min: %.1f a minute while fighting (%.1f min), %.1f over the leg | deaths %d (dead %.0f s, walking back %.0f s)%s | hero %s" % [
-			LEG_NAMES[leg], float(m.awake_mean), int(m.awake_p95), int(m.awake_max), float(m.on_screen_mean), int(m.on_screen_p95), int(m.on_screen_max), int(m.alive_max), int(m.kills), float(m.leg_s) / 60.0,
+			_leg_names[leg], float(m.awake_mean), int(m.awake_p95), int(m.awake_max), float(m.on_screen_mean), int(m.on_screen_p95), int(m.on_screen_max), int(m.alive_max), int(m.kills), float(m.leg_s) / 60.0,
 			float(m.kills_per_min_fighting), float(m.fight_s) / 60.0, float(m.kills_per_min_leg), int(m.deaths), float(m.dead_s), float(m.walk_back_s),
 			(", stepped out of a snag %d times" % int(m.unstuck)) if int(m.unstuck) > 0 else "", lvl])
 	var o: Dictionary = legs_info.outdoors
@@ -488,12 +529,12 @@ func _finish() -> void:
 				sum += trace.field(i, f)
 				n += 1
 		return sum / n if n > 0 else 0.0
-	for leg: String in ["saltwick", "drift_road", "blackpine", "edge"]:
+	for leg: String in _legs + ["edge"]:
 		var li := _legs.find(leg)
 		var ms: PackedFloat32Array = trace.wall_of(li, leg == "edge")
 		if leg != "edge":
 			all.append_array(ms)
-		var r := M2.summarise(LEG_NAMES[leg], ms)
+		var r := M2.summarise(_leg_names[leg], ms)
 		r.draws_avg = mean_of.call(li, leg == "edge", FrameTrace.F_DRAWS)
 		r.gpu_ms_avg = mean_of.call(li, leg == "edge", FrameTrace.F_GVP)
 		r.enemies_avg = mean_of.call(li, leg == "edge", FrameTrace.F_ALIVE)
@@ -508,7 +549,7 @@ func _finish() -> void:
 		legs_info[leg] = _leg_info(i)
 		deaths += int(legs_info[leg].deaths)
 		if leg != "saltwick":                       # the town has no packs: nothing to judge
-			flags.append_array(judge(LEG_NAMES[leg], legs_info[leg]))
+			flags.append_array(judge(_leg_names[leg], legs_info[leg]))
 			out_kills += int(legs_info[leg].kills)
 			out_fight += float(legs_info[leg].fight_s)
 	flags.append_array(judge_rate(out_kills, out_fight))
@@ -524,7 +565,7 @@ func _finish() -> void:
 		"display_server": DisplayServer.get_name(), "vsync_off": DisplayServer.window_get_vsync_mode() == DisplayServer.VSYNC_DISABLED,
 		"screen_hz": hz, "max_fps": Engine.max_fps,
 		"date": Time.get_datetime_string_from_system(), "wall_seconds": (Time.get_ticks_usec() - _started_us) / 1e6,
-		"mode": mode, "kills": world.crowd.kills, "deaths": deaths, "level": world.player.state.level, "fades": world.fades, "crossed": crossed, "routes": reached, "quick": quick,
+		"mode": mode, "falls": falls, "kills": world.crowd.kills, "deaths": deaths, "level": world.player.state.level, "fades": world.fades, "crossed": crossed, "routes": reached, "quick": quick,
 		"window": ",".join(_win_sizes.keys()), "window_expected": _expect,
 		"window_ok": _win_sizes.size() == 1 and _win_sizes.has(_expect), "tuned": tuned,
 		"representative": flags.is_empty() and not stress and not quick, "flags": flags,
@@ -532,13 +573,13 @@ func _finish() -> void:
 		"whiteout": world.player.state.whiteout.to_dict(), "whiteout_log": world.whiteout_log.duplicate(),
 	}
 	var lines: Array[String] = []
-	lines.append("Rimeblood M4a bench (the road out: Saltwick -> Drift Road -> Blackpine Wood), %s" % info.date)
+	lines.append("Rimeblood %s bench (%s), %s" % [_bench_name, ("the road out: " if not falls else "") + _title, info.date])
 	lines.append("Mode: %s" % ("STRESS (a hero who cannot die drags every pack he passes: the worst-case pile, not the pass/fail run)" if stress
 		else "realistic (a hero who can die, with a kit for each zone, fighting as he goes: the pass/fail run)"))
 	lines.append("Godot %s | %s | GPU: %s | window %s | V-Sync %s | %s | screen %s | fps cap %s" % [info.godot, info.renderer, info.gpu, info.resolution,
 		"off" if info.vsync_off else "ON", info.display_server, ("%.0f Hz" % hz) if hz > 0.0 else "refresh unknown", "none" if Engine.max_fps == 0 else str(Engine.max_fps)])
-	lines.append("CPU: %s | %d kills, %d deaths, hero level %d | crossed the bridge: %s, edge fades: %d | routes %s | output %s" % [info.cpu,
-		info.kills, deaths, info.level, "yes" if crossed else "NO", info.fades, str(reached), out_name])
+	lines.append("CPU: %s | %d kills, %d deaths, hero level %d | crossed %s: %s, edge fades: %d | routes %s | output %s" % [info.cpu,
+		info.kills, deaths, info.level, _crossed_txt, "yes" if crossed else "NO", info.fades, str(reached), out_name])
 	if not tuned.is_empty():
 		lines.append("Tuning changed for this run: %s" % str(tuned))
 	lines.append("Whiteout (M4d) at the end: %s, %s left; phases begun during the run: %s" % [info.whiteout.phase,
@@ -549,9 +590,9 @@ func _finish() -> void:
 		lines.append("%-16s %6d %7.1f %7.2f %7.2f %7.2f %7.2f %6d %5d %6s %7s %s" % [r.leg, r.frames, r.fps_avg, r.ms_p50,
 			r.ms_p95, r.ms_p99, r.ms_max, r.over_16_6, r.over_33, ("%.0f" % r.draws_avg) if r.has("draws_avg") else "",
 			("%.2f" % r.gpu_ms_avg) if r.has("gpu_ms_avg") else "", "PASS" if r.pass else "FAIL"])
-	var edge: Dictionary = results[3]
-	lines.append("Pass rule (GAME_PLAN §10): 95th-percentile frame under 16.6 ms and no frame over 33 ms. Whole run: %s. The edge (§11 M4: no pause crossing Drift Road -> Blackpine Wood): %s" % [
-		"PASS" if total.pass else "FAIL", "PASS" if edge.pass and crossed and world.fades == 0 else "FAIL"])
+	var edge: Dictionary = results[_legs.size()]
+	lines.append("Pass rule (GAME_PLAN §10): 95th-percentile frame under 16.6 ms and no frame over 33 ms. Whole run: %s. The edge (§11 M4: no pause crossing %s): %s" % [
+		"PASS" if total.pass else "FAIL", _edge_txt, "PASS" if edge.pass and crossed and world.fades == 0 else "FAIL"])
 	lines.append("Real window size (every recorded frame): %s, expected %s: %s" % [info.window, _expect,
 		"VALID" if info.window_ok else "INVALID RUN, the numbers are not comparable"])
 	lines.append_array(crowd_lines())

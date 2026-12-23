@@ -4,6 +4,9 @@
 #
 #   tools/bench/run_m4a_bench.sh                 # realistic mode, 1920x1080, about 15 minutes, one window, no sound
 #   tools/bench/run_m4a_bench.sh --stress        # the worst-case pile (the bench as it was before v3); not the pass/fail run
+#   tools/bench/run_m4a_bench.sh --falls         # the Falls Road route: the practice hero from the Mill Head gate down the
+#                                                # Falls Road (main line and the Cutters' Track loop) to the Mirewold edge;
+#                                                # writes bench_falls.*
 #
 # It imports assets first, then opens ONE game window (V-Sync off, audio muted: dummy audio driver) on the M4a world with
 # the night look in every zone and its packs. A fresh hero walks Saltwick Hold to the gate, the whole of Drift Road
@@ -21,7 +24,8 @@
 #   tools/bench/run_m4a_bench.sh --whiteout      # M4d: the same with Blackpine Wood's Whiteout on for the whole run
 #
 # Agent checks only (numbers meaningless): --quick (short legs), --headless (no window, dummy renderer). Both
-# write user://bench_m4a_check.* (bench_m4a_stress_check.* with --stress) and never the owner's files.
+# write user://bench_m4a_check.* (bench_m4a_stress_check.* with --stress, bench_falls_check.* with --falls) and
+# never the owner's files.
 # Anything after "--" is passed to Godot as extra engine arguments.
 # A/B runs: --tune=<name>:<value>[,...] sets Tuning values for the run (printed with the results), e.g.
 #   tools/bench/run_m4a_bench.sh --tune=enemy_one_surface:0 --out=bench_m4a_twosurf
@@ -33,12 +37,14 @@ user_args=()
 engine_args=()
 headless=0
 stress=0
+falls=0
 while [ $# -gt 0 ]; do
 	case "$1" in
 		--1440) res=2560x1440 ;;
 		--quick) user_args+=(quick=1) ;;
 		--whiteout) user_args+=(whiteout=on whiteout_left=1200) ;;
 		--stress) user_args+=(mode=stress); stress=1 ;;
+		--falls) user_args+=(falls=1); falls=1 ;;
 		--headless) headless=1 ;;
 		--out=*) user_args+=("out=${1#*=}") ;;
 		--tune=*) user_args+=("tune=${1#*=}") ;;
@@ -64,15 +70,17 @@ user_args+=("expect=$res")
 commit=$(git rev-parse --short HEAD 2>/dev/null || echo unknown)
 branch=$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo unknown)
 if [ -n "$(git status --porcelain --untracked-files=no 2>/dev/null)" ]; then commit="$commit+local-edits"; fi
+bench_name="M4a bench"
+if [ "$falls" -eq 1 ]; then bench_name="Falls Road bench"; fi
 if [ "$headless" -eq 1 ]; then
 	mode_args=(--headless)
-	echo "Starting the M4a bench headless (agent check: no window, no real GPU numbers)."
+	echo "Starting the $bench_name headless (agent check: no window, no real GPU numbers)."
 elif [ "$stress" -eq 1 ]; then
 	mode_args=(--resolution "$res")
-	echo "Starting the M4a bench, STRESS mode ($res). A window opens; please don't touch it until it closes."
+	echo "Starting the $bench_name, STRESS mode ($res). A window opens; please don't touch it until it closes."
 else
 	mode_args=(--resolution "$res")
-	echo "Starting the M4a bench ($res). A window opens; please don't touch it until it closes."
+	echo "Starting the $bench_name ($res). A window opens; please don't touch it until it closes."
 fi
 log=$(mktemp "$logdir/m4a_bench.XXXXXX.log")
 set +e
