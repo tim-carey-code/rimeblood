@@ -60,7 +60,7 @@ Each runs headless (`godot --headless --audio-driver Dummy --fixed-fps 60 --path
 - `tools/tests/test_perf.tscn` (perf pass, `docs/PERF_RESULTS.md`): pines, rocks and road props merged per cell in each outdoor zone (all placed, none wider than a cell, no zone-wide MultiMesh, a drawable budget), spawns never mark a family's shared clips changed, the enemy shadow cull and the moon's fitted shadow (and both switches off); part 2: every `a_tree` spawn has its tree, a night-look body is one surface, the proposed leash (off by default), a 140-enemy crowd's CPU budget (judged on real hardware; on a virtual CPU, the
   x86 `hypervisor` flag, it prints `SKIP` with the numbers and fails only past 3 x the mean budget;
   `RIMEBLOOD_PERF=strict` judges it anywhere), the barrows' walls merged per cell
-- `tools/tests/test_m4a_bench.tscn` (bench v3, `docs/PERF_RESULTS.md` "Bench v3", about 25 s): the M4a bench's realistic mode on a short road (the hero's kit, the awake crowd bounded by §7, the kill rate, a real death and the walk back, out of Saltwick's wall corner), stress mode (still a pile), and the per-frame trace's CSV (columns, each part on its own frame)
+- `tools/tests/test_m4a_bench.tscn` (bench v3, `docs/PERF_RESULTS.md` "Bench v3", about 35 s): the M4a bench's realistic mode on a short road (the hero's kit, the awake crowd bounded by §7, the kill rate, a real death and the walk back, out of Saltwick's wall corner), stress mode (still a pile), the Falls Road route (the practice hero crosses the Mill Head gate into the Falls Road with no pause), and the per-frame trace's CSV (columns, each part on its own frame)
 - `tools/tests/test_skills_m4b.tscn` (M4b): §5's data for the five M4b skills, gates and points, each skill's behaviour, the
   minion cap, all ten from a button, the Mixamo hero clips (real or stand-in)
 - `tools/tests/test_mixamo.tscn`: no committed model holds a Mixamo clip; MixamoClips gives the hero and Skarrow every
@@ -216,7 +216,9 @@ tools/bench/run_m2_bench.sh                                       # OWNER ONLY: 
 tools/bench/run_m2_bench.sh --headless --quick                    # agent check of its logic (writes user://bench_m2_check.*)
 tools/bench/run_m4a_bench.sh                                      # OWNER ONLY: M4a's pass rule over the three zones and the bridge edge, realistic mode: a hero who can die and fights as a player does (about 15 min; bench v3)
 tools/bench/run_m4a_bench.sh --stress                             # OWNER ONLY: the worst-case pile (a hero who cannot die drags 100+); not the pass/fail run; writes bench_m4a_stress.*
+tools/bench/run_m4a_bench.sh --falls                              # OWNER ONLY: the Falls Road route: the practice hero (level 11, the Mill Head gate open) from the Mill to the Mirewold edge; writes bench_falls.*
 tools/bench/run_m4a_bench.sh --headless --quick                   # agent check of its logic (writes user://bench_m4a_check.*; with --stress bench_m4a_stress_check.*)
+tools/bench/run_m4a_bench.sh --headless --quick --falls           # agent check of the Falls Road route (writes user://bench_falls_check.*)
 godot --headless --audio-driver Dummy --fixed-fps 60 --disable-vsync --path . res://tools/bench/m4a_bench.tscn -- out=bench_m4a_dev [mode=stress]   # the whole road headless in about 30 s: the crowd, the kills, the trace's shape
 godot --headless --audio-driver Dummy --disable-vsync --path . res://tools/bench/spike_probe.tscn -- spike=12   # perf: the M4a walk, every slow frame with its cause
 godot --headless --audio-driver Dummy --path . res://tools/bench/spike_probe.tscn -- uncap=1 spike=8 barrows=1   # perf part 2: no 6.9 ms headless sleep, the barrows too, a PROFILE table
