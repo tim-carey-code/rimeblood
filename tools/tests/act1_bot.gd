@@ -85,6 +85,7 @@ func _journey(is_full: bool) -> void:
 	pin_pos = Vector3.INF
 	_pin_pos = Vector3.INF
 	_kite_t = 0.0
+	_stall_e = null
 	_stall_t = 0.0
 	_stall_hp = -1.0
 	_close_t = 0.0
@@ -505,8 +506,7 @@ func fight_step() -> bool:
 		_stall_e = e
 		_stall_hp = e.health + e.shield
 		_stall_t = 0.0
-	_stall_closes = 0
-	_stall_e = null
+		_stall_closes = 0
 	_stall_t += 1.0 / 60.0
 	if e.health + e.shield < _stall_hp - 0.01:
 		_stall_hp = e.health + e.shield
@@ -832,6 +832,7 @@ func _floor(fid: String, everything: bool, waypoint: bool) -> void:
 	var seen := {}                       # markers already stood at
 	var t0 := game_t
 	while game_t - t0 < 420.0:
+		await idle(1.0 / 60.0)   # every loop turn advances game time (the 420 s bound must be able to fire)
 		if fight_step():
 			await idle(1.0 / 60.0)
 			continue
@@ -839,7 +840,7 @@ func _floor(fid: String, everything: bool, waypoint: bool) -> void:
 			await idle(2.0)
 			continue
 		_seen_markers(z, seen)
-		var alive := w.crowd.enemies.any(func(e: Enemy) -> bool: return e.alive and e.get_meta("zone", "") == fid)
+		var alive := w.crowd.enemies.any(func(e: Enemy) -> bool: return is_instance_valid(e) and e.alive and e.get_meta("zone", "") == fid)
 		var uniq := _unique_point(z, seen)
 		var mleft: Marker3D = null
 		for m: Marker3D in z.spawn_markers():
@@ -881,7 +882,6 @@ func _floor(fid: String, everything: bool, waypoint: bool) -> void:
 				seen[cleft.get_instance_id()] = true
 				continue
 			break
-		await idle(1.0 / 60.0)   # every loop turn advances game time (the 420 s bound must be able to fire)
 		# Walk through: the unique (the Kept Thane) first, then the exit.
 		if uniq != Vector3.INF:
 			await go(uniq, 40.0)
