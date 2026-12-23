@@ -497,7 +497,7 @@ func fight_step() -> bool:
 	# to death (run 5: thirty deaths at the Sledge-Hound while the yard's trash stood on the hero).
 	if (w.boss != null and w.boss.alive and Overworld._flat_dist(hero.global_position, w.boss.global_position) < 22.0
 			and w.crowd.hostiles_near(hero.global_position, 6.0).size() < 3
-			and not _ignore.has(w.boss.get_instance_id())):
+			and not (_ignore.has(w.boss.get_instance_id()) and game_t < float(_ignore[w.boss.get_instance_id()]))):
 		e = w.boss
 	if e == null:
 		return false
