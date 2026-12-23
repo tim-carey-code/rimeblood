@@ -2,7 +2,8 @@
 
 **SHAPES APPROVED (Tim, 2026-12-03: "C1-1 to C1-6 approved").** Proposed 2026-12-02. World & Level Designer, with the Game Director. Planning
 only: nothing here is built, and no zone, data or save changes come with this doc. Building waits on Tim's word on the
-shapes (PIPELINE §2, "A new zone or region's shape"). The milestone around it is [briefs/C1_BRIEF.md](briefs/C1_BRIEF.md).
+shapes (PIPELINE §2, "A new zone or region's shape"). Since then both zones have been built and merged; this stays as
+the proposal as approved. The milestone around it is [briefs/C1_BRIEF.md](briefs/C1_BRIEF.md).
 
 **Sources.** The story bible (**SB**, [STORY_BIBLE.md](../story/STORY_BIBLE.md) §6 and §8, Act 1), the quest plan
 ([QUESTS_PLAN.md](QUESTS_PLAN.md) §4.1, quest 8), the content roadmap ([CONTENT_ROADMAP.md](CONTENT_ROADMAP.md) §4, §5,
