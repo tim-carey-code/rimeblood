@@ -13,8 +13,8 @@ extends "res://tools/tests/test_road_bot.gd"
 ## level in -> out / kills like the M4a bot; both journeys' totals print side by side. It can die; the game brings it
 ## back at the last waypoint. Boss/feel numbers observed are bot measurements, not balance changes. Writes nothing. Run:
 ##   godot --headless --audio-driver Dummy --fixed-fps 60 --path . res://tools/tests/act1_bot.tscn
-## Observed on this machine (full clear | main road only), for the level checks below:
-##   drift_road out level 5 | 4, at the Sledge-Hound 8 | 8, at Skarrow 10 | 10, at the edge 11 | 10.
+## Observed on this machine (run 15, full clear), for the level floors checked below:
+##   drift_road out level 5, at the Sledge-Hound 10, at Skarrow 11, at the edge 13.
 
 ## The falls-practice build (overworld.gd _setup_falls_practice), placed as the points arrive: a skill that is locked
 ## (Open Vein from level 6) or capped is skipped and retried next level.
@@ -29,7 +29,8 @@ var st: CharacterState
 var full := true                     # this journey's style
 var gate_ok := false                 # the_drag_marks was active when the bot crossed the mill-head gate
 var route_end_ok := false            # the last "go" step of the last walked route was arrived at, not skipped
-var lowerings := 0                   # road break events kept alive to the end
+var lowerings := 0                   # road break events kept alive to the end (one per event id)
+var kept_events := {}                # road event id -> true once that zone's event was finished
 var _thrall_t := 0.0
 var _uniq_dead := {}                 # dungeon id -> true once one of its uniques has fallen
 var _tot := {}                       # a journey's totals, captured at its end
@@ -38,7 +39,9 @@ func _tag() -> String:
 	return "ACT1 BOT %s" % ("full clear" if full else "main road only")
 
 func _init() -> void:
-	## Both journeys together measured about 83 minutes of game time on a clean run; the margin covers deaths.
+	## Under --fixed-fps 60 the SceneTreeTimer counts game time, not wall time: both journeys together measured
+	## about 83 minutes of game time on a clean run (run 15: 79.0 + 39.1 min), so the watchdog is a game-time bound
+	## (150 minutes, covering deaths and a slower CPU). Wall time is bounded by the wrapper's timeout (5400 s).
 	watchdog_s = 9000.0
 
 func run() -> void:
@@ -54,6 +57,8 @@ func run() -> void:
 	print("  deaths       %5d | %5d   refills %d | %d" % [a.deaths, b.deaths, a.refills, b.refills])
 	print("  dungeons     %5d | %5d   road events kept %d | %d" % [a.dungeons.size(), b.dungeons.size(), a.lowerings, b.lowerings])
 	print("  quests done  %5d | %5d" % [a.quests, b.quests])
+	if str(a.get("aborted", "")) != "" or str(b.get("aborted", "")) != "":
+		print("  aborted: full clear %s | main road only %s" % [str(a.get("aborted", "-")), str(b.get("aborted", "-"))])
 
 # --- One journey -------------------------------------------------------------------------------
 
@@ -85,6 +90,10 @@ func _journey(is_full: bool) -> void:
 	_close_t = 0.0
 	_thrall_t = 0.0
 	_uniq_dead = {}
+	_ignore = {}
+	_foe_ok = {}
+	_stall_closes = 0
+	kept_events = {}
 	hero.leveled.connect(func(_l: int) -> void: _place())
 	w.crowd.enemy_died.connect(func(e: Enemy, _k: Node) -> void:
 		if e.team == Enemy.Team.HOSTILE:
@@ -123,7 +132,7 @@ func _journey(is_full: bool) -> void:
 	check(st.quests.get("sledge_hound_slain", false), "%s: the Sledge-Hound fought and slain" % _tag())
 	if not st.quests.get("sledge_hound_slain", false):
 		pin = ""
-		push_warning("act1 bot: journey aborted after the Sledge-Hound")
+		_abort(t0, kills0, deaths0, refills0, reentries0, "after the Sledge-Hound")
 		return
 	var fire := _place_point("Mill Fire")
 	if fire == Vector3.INF:
@@ -145,7 +154,7 @@ func _journey(is_full: bool) -> void:
 	await _barrows()
 	check(QuestBook.is_done(st, "the_kept_dead"), "%s: the Kept Thane slain (Q6 done)" % _tag())
 	if not QuestBook.is_done(st, "the_kept_dead"):
-		push_warning("act1 bot: journey aborted after the Kept Thane")
+		_abort(t0, kills0, deaths0, refills0, reentries0, "after the Kept Thane")
 		return
 	# Floor 3's Hall Door into the Gnawing Hall (its way back is the hall's Stair Up); Skarrow waits inside, and the
 	# home travel after the fight works from the hall like it does for a player (a fade, every other zone freed).
@@ -158,7 +167,7 @@ func _journey(is_full: bool) -> void:
 	pin_pos = Vector3.INF
 	check(st.quests.get("skarrow_slain", false), "%s: Skarrow fought and slain" % _tag())
 	if not st.quests.get("skarrow_slain", false):
-		push_warning("act1 bot: journey aborted after Skarrow")
+		_abort(t0, kills0, deaths0, refills0, reentries0, "after Skarrow")
 		return
 	if _zone != "":
 		_close()
@@ -176,8 +185,9 @@ func _journey(is_full: bool) -> void:
 	check(gate_ok, "%s: crossed the mill-head gate with The Drag Marks active" % _tag())
 	if full:
 		# Not a live re-query: the mine's stair re-enters the Falls Road and the event status is per-visit, so the
-		# kept count captured when the event ran is the evidence (run 12: kept 1, then the re-entry reset it).
-		check(lowerings >= 1, "%s: the_lowering broken and kept (road event)" % _tag())
+		# per-event record captured when the event ran is the evidence (run 12: kept 1, then the re-entry reset it).
+		# The event is asserted by its own id: the Drift Road cairn's or Blackpine's rescue is not The Lowering.
+		check(kept_events.has("the_lowering"), "%s: the_lowering broken and kept (road event)" % _tag())
 	await _mine_and_edge()
 	if _zone != "":
 		_close()
@@ -188,17 +198,28 @@ func _journey(is_full: bool) -> void:
 	var t: Dictionary = {"minutes": (game_t - t0) / 60.0, "level": st.level, "xp": st.xp, "kills": kills - kills0,
 		"deaths": w.deaths - deaths0, "refills": w.refills - refills0, "reentries": reentries - reentries0,
 		"dungeons": DUNGEONS.filter(func(c: String) -> bool: return report.has(c)), "lowerings": lowerings,
-		"quests": QuestBook.ids().filter(func(q: String) -> bool: return st.quests.get(q, false)).size()}
+		"quests": QuestBook.ids().filter(func(q: String) -> bool: return st.quests.get(q, false)).size(),
+		"aborted": ""}
 	_tot[full] = t
 	_report()
-	# §7's plan bands, kept generous around the observed values (the header comment records them). §7's numbers are
-	# what a player following the main line reaches; the bot's full clear kills every pack it passes (run 12: 1342
-	# kills, 49.5k XP), which over-delivers XP on purpose — so the band's §7 floor is what matters, and the upper
-	# bound is the bot's own over-clear reality, not a pace failure.
+	# §7's level floors (lower bounds, not bands: §7's numbers are what a player following the main line reaches at
+	# least; the bot's full clear kills every pack it passes — run 15: 1315 kills, 45.5k XP, level 13 at the edge —
+	# which over-delivers XP on purpose).
 	check(drift_level >= 3, "%s: left Drift Road's first pass at level %d (§7 about 5, floor 3)" % [_tag(), drift_level])
 	check(hound_level >= 6, "%s: met the Sledge-Hound at level %d (§7 about 8, floor 6)" % [_tag(), hound_level])
 	check(skarrow_level >= 8, "%s: went to Skarrow at level %d (§7 about 10, floor 8)" % [_tag(), skarrow_level])
 	check(route_end_ok and t.level >= 9, "%s: reached the Mirewold edge at level %d (§7 crossing about 11 on a full clear, floor 9)" % [_tag(), t.level])
+
+## Fills the journey's totals when it stops early (a check failed and the rest of the chain cannot run), so the
+## side-by-side summary always has both journeys and an abort never becomes a second script error (run 15).
+func _abort(t0: float, kills0: int, deaths0: int, refills0: int, reentries0: int, what: String) -> void:
+	_tot[full] = {"minutes": (game_t - t0) / 60.0, "level": st.level, "xp": st.xp, "kills": kills - kills0,
+		"deaths": w.deaths - deaths0, "refills": w.refills - refills0, "reentries": reentries - reentries0,
+		"dungeons": DUNGEONS.filter(func(c: String) -> bool: return report.has(c)), "lowerings": lowerings,
+		"quests": QuestBook.ids().filter(func(q: String) -> bool: return st.quests.get(q, false)).size(),
+		"aborted": what}
+	push_warning("act1 bot: %s journey aborted %s" % [_tag(), what])
+	_report()
 
 ## The report block, in the M4a bot's style.
 func _report() -> void:
@@ -234,7 +255,28 @@ func walk_route(steps: Array) -> void:
 				# Saltwick's gate). A far snap means "walk and let the re-issue re-snap once the zone streams in";
 				# a near snap the map will not serve is a real gate or edge cut.
 				var snap := NavigationServer3D.map_get_closest_point(w.get_world_3d().navigation_map, stp[1])
-				if snap.distance_to(stp[1]) < 3.0 and not reachable(w, hero.global_position, stp[1]):
+				var ok := snap.distance_to(stp[1]) >= 3.0 or reachable(w, hero.global_position, stp[1])
+				for retry in 4:
+					# The map can still be weaving a zone back in (run 15: right after the root cellar the waypoint's
+					# clearing read as unreachable from the cellar's exit for a moment): retry before believing it.
+					if ok or not hero.alive:
+						break
+					await frames(15)
+					ok = snap.distance_to(stp[1]) >= 3.0 or reachable(w, hero.global_position, stp[1])
+				if not ok:
+					# A target just off the navmesh (a waypoint marker standing beside the stone's collider: Blackpine's
+					# is 1.3 m off, inside the 3 m snap but outside reachable()'s 1 m) is walkable at its snap; only a
+					# target far from any ground is behind a closed gate or an edge cut.
+					var near_wp := false
+					for zid: String in ["drift_road", "blackpine"]:
+						if (Zone.layout_for(zid) as ZoneLayout).waypoint.distance_to(Vector2(stp[1].x, stp[1].z)) < 3.0:
+							near_wp = true
+					var s2 := NavigationServer3D.map_get_closest_point(w.get_world_3d().navigation_map, stp[1])
+					if near_wp and s2.distance_to(stp[1]) < 6.0:
+						await go(s2)
+						if i == last_go:
+							route_end_ok = hero.global_position.distance_to(s2) < 6.0
+						continue
 					push_warning("act1 bot: route step to %s skipped (not reachable: a closed gate or an edge cut)" % [stp[1]])
 					continue
 				await go(stp[1])
@@ -298,10 +340,18 @@ func _road_event(at: Vector3, ev_id: String) -> void:
 		w.events.start(zone_id)
 	var t := 0.0
 	while t < 100.0 and w.events.running != "":
+		# break_targets() holds one entry per spot: a broken one is null (or a freed object), so every entry is
+		# checked with is_instance_valid before its .alive (run 15: a SCRIPT ERROR on a Nil entry aborted the event
+		# before its status was read, and the old counter still passed on an earlier event's count).
 		var targets: Array = w.events.break_targets()
 		var tgt: Enemy = null
-		for e: Enemy in targets:
-			if e.alive and (tgt == null or e.global_position.distance_squared_to(hero.global_position) < tgt.global_position.distance_squared_to(hero.global_position)):
+		for raw in targets:
+			if not is_instance_valid(raw):
+				continue
+			var e := raw as Enemy
+			if e == null or not e.alive:
+				continue
+			if tgt == null or e.global_position.distance_squared_to(hero.global_position) < tgt.global_position.distance_squared_to(hero.global_position):
 				tgt = e
 		if tgt != null and Overworld._flat_dist(hero.global_position, tgt.global_position) > 4.0:
 			hero.move_to(NavigationServer3D.map_get_closest_point(w.get_world_3d().navigation_map, tgt.global_position))
@@ -309,7 +359,8 @@ func _road_event(at: Vector3, ev_id: String) -> void:
 		await idle(1.0 / 60.0)
 		t += 1.0 / 60.0
 	if w.events.status(zone_id) == "done":
-		lowerings += 1
+		kept_events[ev_id] = true
+		lowerings = kept_events.size()
 	else:
 		push_warning("act1 bot: road event on %s not kept (%s)" % [zone_id, w.events.status(zone_id)])
 
@@ -324,11 +375,17 @@ var _diag_foe := 0                   # fight_step frames that found a foe (diagn
 func go(target: Vector3, limit_s := 240.0) -> void:
 	if w.current != null and w.current.zone_id == pin:
 		_pin_pos = hero.global_position
-	await super.go(target, limit_s)
-	if pin == "" or not hero.alive or w.current == null or w.current.zone_id == pin:
+	# A target past a closed edge (the route's last step ends beyond the Mirewold edge) has no reachable point of
+	# its own: walk to the map's closest point instead, so the walk ends where the ground does instead of standing
+	# 9 m short of an unreachable ask until the stuck check warns (runs 15-17).
+	var map := w.get_world_3d().navigation_map
+	var snap := NavigationServer3D.map_get_closest_point(map, target)
+	await super.go(snap if snap.distance_to(target) >= 3.0 else target, limit_s)
+	var in_cellar := w.current != null and w.current.is_cellar()
+	if pin == "" or not hero.alive or w.current == null or w.current.zone_id == pin or in_cellar:
 		return
 	for attempt in 3:
-		await super.go(_pin_pos if _pin_pos != Vector3.INF else NavigationServer3D.map_get_closest_point(w.get_world_3d().navigation_map, hero.global_position), 60.0)
+		await super.go(_pin_pos if _pin_pos != Vector3.INF else NavigationServer3D.map_get_closest_point(map, hero.global_position), 60.0)
 		if w.current != null and w.current.zone_id == pin:
 			return
 
@@ -336,13 +393,68 @@ func go(target: Vector3, limit_s := 240.0) -> void:
 ## drifts the hero across the edge link into Blackpine (runs 6 and 7 flapped there until the limit ran out).
 ## Pinned and straying past the anchor's ring, the step walks back to the anchor instead of further out.
 func _kite() -> bool:
-	if _kite_t <= 0.0 and pin != "" and pin_pos != Vector3.INF:
+	if _kite_t <= 0.0 and pin != "" and pin_pos != Vector3.INF and w.current != null and not w.current.is_cellar():
 		var near := w.crowd.hostiles_near(hero.global_position, 2.5)
 		if near.size() >= 2 and hero.global_position.distance_to(pin_pos) > 16.0:
 			hero.move_to(NavigationServer3D.map_get_closest_point(w.get_world_3d().navigation_map, pin_pos))
 			_kite_t = 0.5
 			return true
 	return super._kite()
+
+## The foes to aim at: the base bot's nearest (or very near) awake one, but only when the hero can actually get to
+## it: a navmesh path reaches its spot and a straight ray at chest height is not blocked by a wall or a closed door.
+## A pack woken in the next room (packs wake together, 20 m) put aggro foes 5-10 m away behind a wall: the base bot
+## stood in the doorway shooting the wall at them and never walked on (run 16: every Barrow floor frozen for its
+## whole 420 s with 40-60 enemies alive and kills not moving; the same pattern in cellar_falls_1 in run 15).
+## Results are cached per enemy for a second, and a foe that resisted for too long is ignored for a while.
+var _ignore := {}                    # instance id -> game_t until which the foe is not chosen
+var _foe_ok := {}                    # instance id -> [stamp, Vector3 position, bool]
+var _stall_closes := 0               # close-in attempts on the current target since it last lost health
+
+func _foe(r: float) -> Enemy:
+	var map := w.get_world_3d().navigation_map
+	var space := w.get_world_3d().direct_space_state
+	var best: Enemy = null
+	var bd := INF
+	for raw in w.crowd.enemies:
+		if not is_instance_valid(raw):
+			continue
+		var e := raw as Enemy
+		if e == null or not e.alive:
+			continue
+		var id := e.get_instance_id()
+		if _ignore.has(id) and game_t < float(_ignore[id]):
+			continue
+		var d := e.global_position.distance_squared_to(hero.global_position)
+		if not (e.aggro or d < 81.0) or d > r * r:
+			continue
+		var score := d + (400.0 if e.is_elite() else 0.0)
+		if best != null and score >= bd:
+			continue
+		if not _can_fight(e, id, map, space):
+			continue
+		bd = score
+		best = e
+	return best
+
+func _can_fight(e: Enemy, id: int, map: RID, space: PhysicsDirectSpaceState3D) -> bool:
+	var rec: Array = _foe_ok.get(id, [])
+	if rec.size() == 3 and game_t - float(rec[0]) < 1.0 and (rec[1] as Vector3).distance_squared_to(e.global_position) < 4.0:
+		return bool(rec[2])
+	var ok := false
+	var from := hero.global_position + Vector3(0, 0.9, 0)
+	var to := e.global_position + Vector3(0, 0.9, 0)
+	var q := PhysicsRayQueryParameters3D.create(from, to, Player.WORLD_MASK)
+	q.exclude = [hero.get_rid()]
+	var hit := space.intersect_ray(q)
+	if hit.is_empty() or (hit.position as Vector3).distance_to(e.global_position) < 1.2:
+		# reachable: a path from the hero's ground to the enemy's own ground ends at the enemy
+		var qb := NavigationServer3D.map_get_closest_point(map, e.global_position)
+		if Vector2(qb.x - e.global_position.x, qb.z - e.global_position.z).length() < 1.2:
+			var path := NavigationServer3D.map_get_path(map, NavigationServer3D.map_get_closest_point(map, hero.global_position), qb, true)
+			ok = path.size() > 0 and path[path.size() - 1].distance_to(qb) < 0.8
+	_foe_ok[id] = [game_t, e.global_position, ok]
+	return ok
 
 ## The Act 1 fight: the M4a bot's drink, kite and stall-close, with the practice build's kit: Open Vein channels into
 ## elites and bosses (as the bench hero's fight does), Heartburst onto packs of three, Red Thaw when hurt, Raise
@@ -359,7 +471,10 @@ func fight_step() -> bool:
 	# The pin means the hero's work is inside one zone: a kite or a death respawn can leave it, so walk back
 	# to the anchor before fighting anything (runs 6 and 7: the hound phase flapped across the mill's edge
 	# into Blackpine until the whole limit ran out, then the rest of the chain was looked up in the wrong zone).
-	if pin != "" and w.current != null and w.current.zone_id != pin:
+	# A cellar is an instance over the pinned road (entered by the route's own cellar steps), not a straying: treat
+	# it as still inside the pin or the hero stands in it until every floor's limit runs out (runs 15 and 17 lost
+	# 7 minutes in cellar_falls_1 this way).
+	if pin != "" and w.current != null and w.current.zone_id != pin and not w.current.is_cellar():
 		hero.path = PackedVector3Array()
 		var anchor := pin_pos if pin_pos != Vector3.INF else _pin_pos
 		hero.move_to(anchor if anchor != Vector3.INF else NavigationServer3D.map_get_closest_point(w.get_world_3d().navigation_map, hero.global_position))
@@ -381,13 +496,26 @@ func fight_step() -> bool:
 		_stall_e = e
 		_stall_hp = e.health + e.shield
 		_stall_t = 0.0
+		_stall_closes = 0
 	_stall_t += 1.0 / 60.0
 	if e.health + e.shield < _stall_hp - 0.01:
 		_stall_hp = e.health + e.shield
 		_stall_t = 0.0
+		_stall_closes = 0
 	if _stall_t > 3.0:
 		_stall_t = 0.0
-		_close_t = 1.2
+		if _stall_closes == 0:
+			_stall_closes = 1
+			_close_t = 1.2
+		else:
+			# The close-in was already tried on this target and its health still did not move: leave it to whoever
+			# can reach it later and let the walk go on to the next marker/target (so one blocked foe can never hold
+			# a floor, an event or a boss walk for its whole limit).
+			if is_instance_valid(_stall_e):
+				_ignore[_stall_e.get_instance_id()] = game_t + 8.0
+			_stall_closes = 0
+			_stall_e = null
+			return false
 	if _close_t > 0.0:
 		_close_t -= 1.0 / 60.0
 		hero.move_to(NavigationServer3D.map_get_closest_point(w.get_world_3d().navigation_map, e.global_position))
@@ -456,10 +584,13 @@ func _track() -> void:
 	super._track()
 	if w.current and not w.current.is_cellar():
 		var zid := w.current.zone_id
+		# The mill-head gate is the mill-to-Falls edge itself: the crossing counts only when the zone changed from the
+		# mill into the Falls Road while The Drag Marks is active (being in the zone after some other route is not a
+		# crossing — a waypoint trip or a teleport would have counted in the earlier version).
+		if zid == "falls_road" and _zone == "frostgate_mill" and QuestBook.is_active(st, "the_drag_marks"):
+			gate_ok = true
 		if zid != _zone and zid in ["frostgate_mill", "falls_road", "gnawing_hall", "barrows_1", "barrows_2", "barrows_3", "ice_mine_1", "ice_mine_2"]:
 			_enter(zid)
-		if zid == "falls_road" and QuestBook.is_active(st, "the_drag_marks"):
-			gate_ok = true
 
 # --- Quest work a player does -----------------------------------------------------------------
 
@@ -536,17 +667,19 @@ func _town_chain() -> void:
 	var view := w.menu.inventory
 	if view != null:
 		for i in 3:
-			st.pot.add(_take("cinder", "soot"))
+			_stow(st.pot, "cinder", "soot")
 		view.stoke()
-		var peat: Item = st.pot.items()[0]
-		st.pot.remove(peat)
-		st.backpack.add(peat)
+		if not st.pot.items().is_empty():
+			var peat: Item = st.pot.items()[0]
+			st.pot.remove(peat)
+			st.backpack.add(peat)
 		for i in 3:
-			st.pot.add(_take("gem", "amber_rough"))
+			_stow(st.pot, "gem", "amber_rough")
 		view.stoke()
-		var cut: Item = st.pot.items()[0]
-		st.pot.remove(cut)
-		st.backpack.add(cut)
+		if not st.pot.items().is_empty():
+			var cut: Item = st.pot.items()[0]
+			st.pot.remove(cut)
+			st.backpack.add(cut)
 	w.menu.close()
 	await frames(2)
 	await talk("brannoc")   # Q2 done
@@ -560,10 +693,14 @@ func _town_chain() -> void:
 		await frames(2)
 		view = w.menu.inventory
 		if view != null:
-			view.held = _take("cinder", "tallow")
-			view._insert(lancet)
-			view.held = _take("cinder", "soot")
-			view._insert(lancet)
+			var h1 := _take("cinder", "tallow")
+			if h1 != null:
+				view.held = h1
+				view._insert(lancet)
+			var h2 := _take("cinder", "soot")
+			if h2 != null:
+				view.held = h2
+				view._insert(lancet)
 		w.menu.close()
 		await frames(2)
 	await talk("brannoc")   # Q3 done
@@ -585,12 +722,20 @@ func _town_chain() -> void:
 				break
 		shop.cycle_side(shop.sides.find("pot") - shop.sides.find(shop.side))
 		st.pot.clear()
-		st.pot.add(_take("frozen", block.id))
-		st.pot.add(_take("tinder", "tinder"))
+		_stow(st.pot, "frozen", block.id)
+		_stow(st.pot, "tinder", "tinder")
 		shop.stoke()
 	w.menu.close()
 	await frames(2)
 	await talk("hessa")   # Q4 done
+
+## Moves one item from the pack into `to` (a pot or nothing): a missing item warns and is skipped, not added as null.
+func _stow(to, kind: String, id: String) -> bool:
+	var it := _take(kind, id)
+	if it == null:
+		return false
+	to.add(it)
+	return true
 
 func _take(kind: String, id: String) -> Item:
 	for it: Item in st.backpack.items():
@@ -617,6 +762,8 @@ func _barrows() -> void:
 ## then fights (fight_step already goes for the boss first). Never re-spawns a boss who has fallen.
 func _boss_fight(boss_id: String, limit_s: float) -> void:
 	hero.refill()
+	if w.boss == null and w.boss_slain(boss_id):
+		return   # already fallen on the walk in (both journeys kill the Sledge-Hound in the mill's yard)
 	var t := 0.0
 	while t < 60.0 and w.boss == null and not w.boss_slain(boss_id):
 		var bp := _place_point("Boss")
@@ -629,7 +776,8 @@ func _boss_fight(boss_id: String, limit_s: float) -> void:
 		await idle(1.0)
 		t += 1.0
 	if w.boss == null:
-		push_warning("act1 bot: the boss never spawned")
+		if not w.boss_slain(boss_id):
+			push_warning("act1 bot: the boss never spawned")
 		return
 	t = 0.0
 	var next_log := 30.0
@@ -657,7 +805,7 @@ func _boss_fight(boss_id: String, limit_s: float) -> void:
 			await idle(2.0)
 	if w.boss != null and w.boss.alive and t >= limit_s:
 		push_warning("act1 bot: %s fight ran out its %.0f s limit at hp %.0f/%.0f" % [boss_id, limit_s, w.boss.health, w.boss.max_health])
-	elif w.boss == null:
+	elif w.boss == null and not w.boss_slain(boss_id):
 		push_warning("act1 bot: %s freed mid-fight (the zone was streamed out or the loop lost it)" % boss_id)
 
 ## One dungeon floor: the enter is done; fight what wakes, walk to what is left (pack markers spawn as the hero
@@ -670,9 +818,8 @@ func _floor(fid: String, everything: bool, waypoint: bool) -> void:
 	_enter(fid)
 	var z := w.current
 	var seen := {}                       # markers already stood at
-	var t := 0.0
-	while t < 420.0:
-		t += 1.0 / 60.0
+	var t0 := game_t
+	while game_t - t0 < 420.0:
 		if fight_step():
 			await idle(1.0 / 60.0)
 			continue
@@ -705,6 +852,8 @@ func _floor(fid: String, everything: bool, waypoint: bool) -> void:
 						tgt = mleft.global_position if mleft != null else tgt
 				if tgt != Vector3.INF:
 					await go(tgt, 40.0)
+				elif cleft == null:
+					break   # every marker stood at, nothing alive in reach: the floor is as cleared as it gets
 				continue
 			if cleft != null:
 				await go(cleft.global_position, 30.0)
@@ -805,6 +954,15 @@ func _mine_and_edge() -> void:
 			await _use_stair_into("ice_mine_1", "Stair Up")
 			await _use_stair_into("falls_road", "Stair Up")
 		pin = w.current.zone_id
+	# Q8's near steps are watched one at a time (the current step only, Overworld.near_targets): the main-road-only
+	# journey never takes the Windlass Head spur, so "falls" (near the windlass) is still the current step and the
+	# edge's near step is not watched until it is done. A player on the main line walks to the windlass (the place
+	# sits just off the road); so does the bot here before it walks on to the edge.
+	if QuestBook.is_active(st, "the_drag_marks") and QuestBook.step_index(st, "the_drag_marks") == 2:
+		var windlass := w.current.place("Windlass")
+		if windlass != null:
+			await go(windlass.global_position, 120.0)
+			await idle(1.0)
 	var edges := w.current.get_node_or_null("Edges/mirewold_edge") as Marker3D
 	if edges != null:
 		await go(edges.global_position, 120.0)
