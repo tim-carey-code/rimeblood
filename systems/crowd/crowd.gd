@@ -414,16 +414,23 @@ func pick_foe_for_ally(a: Enemy) -> Node3D:
 	var best: Enemy = null
 	var best_d := INF
 	for list: Dictionary in [_attackers, _hero_targets]:
-		for k: Enemy in list.keys():
-			if not is_instance_valid(k) or not k.alive or _time - float(list[k]) > 8.0:
+		for k in list.keys():
+			# Keys can be freed mid-run (a body's corpse is freed while the dictionary still holds it), and a
+			# typed `for k: Enemy` conversion or even `k is Enemy` throws on a freed key before the body can
+			# check it — validity first, then type.
+			if not is_instance_valid(k) or not k is Enemy:
 				list.erase(k)
 				continue
-			if k.global_position.distance_squared_to(hero) > engage2:
+			var foe: Enemy = k as Enemy
+			if not foe.alive or _time - float(list[foe]) > 8.0:
+				list.erase(foe)
 				continue
-			var d := k.global_position.distance_squared_to(a.global_position)
+			if foe.global_position.distance_squared_to(hero) > engage2:
+				continue
+			var d := foe.global_position.distance_squared_to(a.global_position)
 			if d < best_d:
 				best_d = d
-				best = k
+				best = foe
 	return best
 
 ## World events: an event ally's foe, the nearest living hostile within 10 m of it that stands inside its event's
@@ -505,6 +512,10 @@ func enemy_strike(e: Enemy, foe: Node3D) -> void:
 func damage_enemy(e: Enemy, amount: float, source: Node = null, kind := "") -> bool:
 	if not is_instance_valid(e) or not e.alive:
 		return false
+	# Normalise a freed source first: the signal's `source: Node` parameter and every listener's typed check
+	# (`source is Enemy`) reject a freed instance before the guard below the emit is reached.
+	if source != null and not is_instance_valid(source):
+		source = null
 	# M4c: a Barrow-Kin's shield takes part of a projectile that comes at its front (Projectiles sets shot_dir).
 	if shot_dir != Vector3.ZERO and e.shield_faces(shot_dir):
 		amount *= 1.0 - e.def.front_block
@@ -512,7 +523,7 @@ func damage_enemy(e: Enemy, amount: float, source: Node = null, kind := "") -> b
 	amount = e.taken(amount, kind)
 	var killed := e.take_hit(amount)
 	enemy_damaged.emit(e, amount, source)
-	if source is Enemy and e.team == Enemy.Team.ALLY:
+	if is_instance_valid(source) and source is Enemy and e.team == Enemy.Team.ALLY:
 		_attackers[source] = _time
 	elif source != null and source == player and e.team == Enemy.Team.HOSTILE:
 		_hero_targets[e] = _time
@@ -584,9 +595,19 @@ func force_skinned(e: Enemy) -> void:
 
 # --- Per-frame work -------------------------------------------------------------------------------
 
+## Drops freed bodies from every Crowd list before any typed read (a body freed outside the Crowd's own flow —
+## test code, a zone streamed out — leaves a stale pointer in a typed Array[Enemy]). `is_instance_valid` must
+## come first: in Godot 4, even `e is Enemy` throws on a freed instance.
+func _sweep_freed() -> void:
+	for list: Array in [enemies, allies, dying, rising]:
+		for i in range(list.size() - 1, -1, -1):
+			if not is_instance_valid(list[i]):
+				list.remove_at(i)
+
 func _process(delta: float) -> void:
 	frame += 1
 	_time += delta
+	_sweep_freed()
 	var t0 := Time.get_ticks_usec()
 	var center := player.global_position if player else Vector3.ZERO
 	var near2 := Tuning.lod_near * Tuning.lod_near
@@ -660,6 +681,8 @@ func _physics_process(delta: float) -> void:
 		move_us = 0
 		return
 	var t0 := Time.get_ticks_usec()
+	# A body freed outside the Crowd's own flow leaves a stale entry; drop it before any typed read.
+	_sweep_freed()
 	for e in enemies:
 		e.ai_acc += delta
 		if not lod or not Tuning.lod_ai_scale or (frame + e.phase) % e.lod_every == 0:
@@ -1054,6 +1077,7 @@ func _cull_shadows() -> void:
 	var on := Tuning.enemy_shadow_cull
 	var off := shadow_offset() if on else Vector3.ZERO
 	var culled := 0
+	_sweep_freed()
 	for e in enemies:
 		var mi := e.mesh as GeometryInstance3D
 		if mi == null:

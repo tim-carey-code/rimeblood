@@ -266,7 +266,7 @@ func _update_target(p: Player) -> void:
 	if t == null:
 		var best_d := 25.0 * 25.0
 		for e in world.crowd.enemies:
-			if e.is_elite() and e.aggro:
+			if is_instance_valid(e) and e.is_elite() and e.aggro:
 				var d := e.global_position.distance_squared_to(p.global_position)
 				if d < best_d:
 					best_d = d

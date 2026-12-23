@@ -453,7 +453,7 @@ func _flinch(e: Enemy, dir: Vector3) -> void:
 
 func _end_flinch(i: int) -> void:
 	var e: Variant = _flinch_e[i]
-	if e is Enemy and is_instance_valid(e) and (e as Enemy).model:
+	if is_instance_valid(e) and e is Enemy and (e as Enemy).model:
 		(e as Enemy).model.position = Vector3.ZERO
 	_flinch_e[i] = null
 	_flinch_t[i] = 0.0

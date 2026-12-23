@@ -149,7 +149,7 @@ func _physics_process(delta: float) -> void:
 		if crowd:
 			var found: Array = []
 			for e in crowd.enemies:
-				if s.hits.has(e):
+				if not is_instance_valid(e) or s.hits.has(e):
 					continue
 				var c := e.global_position + Vector3(0, HEIGHT, 0)
 				var t := clampf((c - s.pos).dot(s.dir), 0.0, (end - s.pos).length())
